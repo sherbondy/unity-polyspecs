@@ -449,3 +449,62 @@ test('Non-ray reticles query the attach transform and honor distance, masks and 
     const n=c.instance.$node;
     s.destroyObject(c,true);tick();assert.ok(n.dead);assert.equal(s.map[7].reticleVisual,null);
 });
+
+test('XRI exposes stable, live List views on both sides through transfer and cancellation',()=>{
+    const {p,a,b,s,call,tick}=fixture(({p,b})=>{
+        p.interactor.monitorContacts=true;
+        p.shapes=[{kind:'BoxCollider',size:[1,1,1],center:[0,0,0],enabled:true,trigger:true}];
+        b.s=[.5,.5,.5];b.interactable.distanceMode=2;
+    });
+    const read=()=>[
+        call(point,'get_interactablesHovered',p),call(select,'get_interactablesSelected',p),
+        call(target,'get_interactorsHovering',a),call(target,'get_interactorsHovering',b),
+        call(receiver,'get_interactorsSelecting',a),call(receiver,'get_interactorsSelecting',b)
+    ];
+    const views=read();
+    const counts=()=>read().map((row,i)=>{
+        assert.ok(row===views[i],'same list for slot '+i);
+        assert.equal(s.collections.isList(row),true);
+        return row.length;
+    });
+    assert.deepEqual(counts(),[0,0,0,0,0,0]);
+    tick();
+    assert.deepEqual(counts(),[2,1,1,1,0,1]);
+    assert.ok(views[1][0]===b&&views[5][0]===p);
+    const cursor=s.collections.call('System.Collections.Generic.List`1','GetEnumerator',views[0],[]);
+    const more=()=>s.collections.call('System.Collections.Generic.List`1+Enumerator','MoveNext',cursor,[]);
+    assert.equal(more(),1);
+    const manager=call(point,'get_interactionManager',p);
+    call(managerType,'SelectExit',manager,p,b);
+    assert.deepEqual(counts(),[2,0,1,1,0,0]);
+    assert.equal(more(),1);
+    call(managerType,'SelectEnter',manager,p,a);
+    assert.deepEqual(counts(),[2,1,1,1,1,0]);
+    call('Behaviour','set_enabled',p,0);
+    assert.deepEqual(counts(),[0,0,0,0,0,0]);
+    assert.throws(more,/modified during enumeration/);
+});
+
+test('Single-target interactors keep the original selection and hover lists across manager events',()=>{
+    const {p,a,b,s,call}=fixture(()=>{},false);
+    const manager=call(point,'get_interactionManager',p);
+    const hovered=call(point,'get_interactablesHovered',p),selected=call(point,'get_interactablesSelected',p);
+    const owners=call(target,'get_interactorsSelecting',a),visitors=call(target,'get_interactorsHovering',a);
+    const rows=[hovered,selected,owners,visitors];
+    const record=()=>rows.map(list=>list.length);
+    const events=[];
+    for(const ev of ['hoverEntered','selectEntered','selectExited','hoverExited']){
+        s.listen(call(target,'get_'+ev,a),'AddListener',[{$nativeDelegate:()=>events.push([ev,...record()])}]);
+    }
+    call(managerType,'HoverEnter',manager,p,a);
+    call(managerType,'SelectEnter',manager,p,a);
+    assert.deepEqual(record(),[1,1,1,1]);
+    call(managerType,'SelectExit',manager,p,a);
+    call(managerType,'HoverExit',manager,p,a);
+    assert.deepEqual(record(),[0,0,0,0]);
+    assert.deepEqual(events,[['hoverEntered',1,0,0,1],['selectEntered',1,1,1,1],
+        ['selectExited',1,0,0,1],['hoverExited',0,0,0,0]]);
+    call(managerType,'HoverEnter',manager,p,b);
+    assert.equal(hovered.length,1);assert.ok(hovered[0]===b);
+    assert.equal(visitors.length,0);
+});

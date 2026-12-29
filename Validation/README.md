@@ -192,7 +192,17 @@ python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unit
 | Keel, Windbreak | Included | None | Rigidbody2D changes and terrain edits |
 | Overlook, Printshop | Included | None | Camera settings and screen capture |
 | Flare, Alloy | Included | None | Assertions, logging, object pools, conversions and queries |
+| Tandem, Touchpad, Turnstile, Gauges, Needle, Stylus, Keylight, Quiver | [Input System 6.7.0](input-system.json) package directory | None | Joining, two touches, UI focus, visualizers and Unity Remote |
+| Trident | [XR Interaction Toolkit 3.7.0](interaction-simulator.json) package directory | None | Controller and hand simulation |
+| Pigment | [Shader Graph 17.7.0](ui-shaders.json) package directory | None | UI panel colors, gradients and opacity |
+| Andante | [Timeline 6.7.0 and uGUI 2.7.0](timeline-samples.json) in the same `Library/PackageCache` directory | None | Timeline and TMP resources |
+| Footing, Roadster | [Cinemachine 6.7.0](camera-projects.json) package directory | None | Character animation and two cars |
+| Coronet | [Unity Royale](https://github.com/Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo/tree/9b5006d2580101b4d08d59d03d7dadc697d75311) | None | UI Toolkit assets |
+| Marquee | [AR Foundation Demos](https://github.com/Unity-Technologies/arfoundation-demos/tree/e2abd2e3f5f947b8ea202e8a3a8580d38105a26d) | None | Tracked image events |
+| Bubbles | [Gem Hunter Match](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) project directory | None | Pooled VFX Graph playback |
 | Other [recording profiles](Players/probes.json) | Included | None | XR interaction, navigation, 2D and 3D physics, animation and hands |
+
+Roadster uses Cinemachine’s original help panel. Unity may report that `SamplesUIStyle.uss` moved. The UXML stores an older folder name. The [staging tool](../tools/stage-cinemachine-rig.py) checks the referenced GUID against the [pinned metadata](brain-mode.json) and copies the stylesheet with its original identity. If the warning names the new 6.7.0 path, leave the UXML unchanged.
 
 1. Keep one project open at a time. Use the Unity CLI in batch Edit Mode on macOS with a clean saved scene or an untouched empty scene and the macOS build target. Let Unity import materials and upgrade its Editor APIs. The Sentry project sets input execution order to −200. Strands removes Editor selection from the FullBodyIK controller in both builds. No upstream job implementation changes.
 2. If the table lists a selector, write exactly one choice to that file. Run `AgentScripts/<lab>Export.cs` through Unity Pipeline. For a second test in the same project, change the selector and run the exporter again. Check that the exporter accepted and signed the build. Read the output directory in `Builds/latest-<label>.txt`. The [catalog](players67.json) maps test labels to projects.
@@ -208,7 +218,13 @@ node tools/record-player.mjs --verify Ridgeline
 
 Supply each linked project before opening it in Unity. For Ridgeline, Starlane and Canopy, pass the linked subdirectory to `--source`. The other links identify repository roots. Canopy drops one unused Editor namespace so the original script compiles in a player. Crosswire and Starlane use deterministic key input in the reference player. The Lens receives keys through Unity input bindings. Starlane preloads the prefabs to isolate event order from disk timing.
 
-The [comparison tables](../Manual/Performance.md#compare-two-players) include full frame intervals for the four timed runs. For the remaining tests the measurements describe correctness. For example, the camera and cloud components in Waterline only cover part of Boat Attack.
+For a package directory, pass the folder containing `package.json` and `Samples~` to `--source`. For Andante, pass its parent cache directory. Use a project with a single copy of each required version. Source hashes are checked during staging. The tests exercise selected assets, scenes or scripts from each source. For example, the camera and cloud components in Waterline only cover part of Boat Attack.
+
+```sh
+python3 -B tools/stage-player.py Touchpad --source Playground/Library/PackageCache/com.unity.inputsystem@* --sdk Builds/Unity
+```
+
+The [comparison tables](../Manual/Performance.md#compare-two-players) separate timed runs from checks without frame measurements. Review the [field limits](Players/comparisons.json) before comparing. If a signed run diverges, retain its measurements in [observations](observations/) separately from successful replays. Use `node tools/check-differences.mjs --json` to inspect the first affected reading and maximum error in each section. The tool exits nonzero while any comparison is outside its limits. A divergent recording cannot count toward [binding coverage](../Manual/Usage.md).
 
 For example, run the following after exporting Gauge and closing the batch Editor.
 
@@ -785,10 +801,16 @@ node --test tests/cell-measures.test.mjs tests/example-measures.test.mjs
 node --test tests/contact-lifetime.test.mjs tests/kinematic-contacts.test.mjs
 ```
 
-For a paired comparison, record the five board scenes, six [XR stations](../Manual/Stations.md) and three [Gem Hunter runs](../Manual/Projects.md#gem-hunter-match) at a **30 fps** preview limit. Repeat with the same 14 signed packages at **60 fps** using one muted Simulator. Save the second reports in a separate folder under the same filenames. Restore the preview limit. Pass the folder to [preview-cadence.mjs](../tools/preview-cadence.mjs). The capture requires identical build hashes, usage, Unity controls and gameplay observations. Only wall clock intervals can change. The [paired recordings](preview-cadence.json) store those intervals and both report digests.
+### Compare Simulator preview limits
+
+1. Record the five board scenes, [Warriors](../Manual/Animation.md#test-an-optimized-character), [Prefab Workflows](../Manual/Projects.md#try-a-card-carousel), six [XR stations](../Manual/Stations.md), three [Gem Hunter runs](../Manual/Projects.md#gem-hunter-match) and three [Input System samples](../Manual/Input.md#follow-two-touches) in one muted Simulator. Start the three Gem Hunter runs at **60 fps** and the other 16 at **30 fps**.
+2. Set the opposite preview limit for the second capture of each package. Use **30 fps** for Gem Hunter and **60 fps** for the other scenes. Save the project so the workspace and preview settings agree. Keep the resolution and recorded input fixed. For this pass, append `--repeat` after the log window in the `tools/accept.mjs` command. Each run writes a new file under `.work/cadence` and stops if the file already exists.
+3. Restore the normal preview limit. Run the commands below to validate all the repeats, inspect the published timing summary and check the verifier.
+
+Each repeat must preserve the build hashes, method usage, Unity reference and recorded gameplay. The Warriors trace interleaves timing with state, poses and vertices. To check every other byte, the recorder inserts the original intervals into a copy and compares its digest with the original trace. The [paired recordings](preview-cadence.json) retain the new intervals, both report digests and the digest of the unmodified Warriors repeat.
 
 ```sh
-node tools/preview-cadence.mjs "$SECOND_RECORDINGS" > preview-candidate.json
+node tools/preview-cadence.mjs .work/cadence > .work/preview-candidate.json
 node tools/preview-cadence.mjs
 node --test tests/preview-cadence.test.mjs
 ```
@@ -943,7 +965,7 @@ Use a separate run for each row. Install the two C# clients from [Runtime](Runti
 | Stations · xr-selection | SelectionCases / SelectionTrial.cs and SelectionCapture.cs | GrabSelectionTrials.cs → SelectionExport.cs | GrabSelectionTrace.js → SelectionTrace.js | Selection.app |
 | Warriors · deformation | SkinCases / DeformationTrial.cs and SkinCapture.cs | DeformationTrials.cs → SkinExport.cs | SkinTrace.js | Skin.app |
 
-Run the executable under the player's `Contents/MacOS` with `-batchmode -force-metal -noaudio -logFile "$RUN/capture.log"`, where `RUN` is the absolute directory containing the app. Keep the binary `selection.values` or `skin.values` alongside the log. Move the clients and their enclosing folder to `AgentScripts` before the original scene tests. Keep a single copy of each folder. For each row, open `$RUN/Project` and use the command below. Set `LABEL` to the row's label and `MARKER` to `Selection | 145 checks, 1382 measurements PASS` or `Deformation | 221 checks, 5390 measurements PASS`.
+Run the executable under the player's `Contents/MacOS` with `-batchmode -force-metal -noaudio -logFile "$RUN/capture.log"`, where `RUN` is the absolute directory containing the app. Keep the binary `selection.values` or `skin.values` alongside the log. Move the clients and their enclosing folder to `AgentScripts` before the original scene tests. Keep a single copy of each folder. For each row, open `$RUN/Project` and use the command below. Set `LABEL` to the row's label and `MARKER` to `Selection | 193 checks, 1427 measurements PASS` or `Deformation | 221 checks, 5390 measurements PASS`.
 
 ```sh
 node tools/accept.mjs "$RUN/Project" "$LABEL" "$MARKER" "$MARKER" 99000
@@ -1186,6 +1208,19 @@ For a keyboard round trip, open Beacon Atlas in Play Mode with a **private** hos
 Open **Playground** and choose **Window / TextMeshPro / Import TMP Essential Resources** if the project lacks TMP Settings. Wait for the fonts and materials to import. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
+
+### Compile the guide examples
+
+Run `python3 -B tools/compile-guides.py --list` to check C# code fences in [Manual](../Manual/) without opening Unity. To type-check the examples on macOS, compile Playground with the target Editor. In a separate Input System project, import [Rally.inputactions](Fixtures/Rally.inputactions) into `Assets` and run [RallyGenerate](Editor/RallyGenerate.cs) in batch mode. Keep the two files together. Supply the directories containing the Addressables and AR Foundation assemblies from projects compiled with the same Editor.
+
+```bash
+python3 -B tools/compile-guides.py \
+  --rally "$INPUT_PROJECT/Assets/Rally.cs" \
+  --assemblies "$ADDRESSABLES_PROJECT/Library/ScriptAssemblies" \
+  --assemblies "$AR_PROJECT/Library/ScriptAssemblies"
+```
+
+The check uses Unity's C# compiler and the real package references. It supplies enclosing declarations for short fragments, reports errors at the original Markdown lines and deletes the temporary library. It does not run the examples or test their behavior in a Lens.
 
 ### Compare compiled game logic
 

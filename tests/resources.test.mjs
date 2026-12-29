@@ -100,3 +100,30 @@ test('Asynchronous requests yield across an update and allow callback changes an
     frame();frame();
     assert.deepEqual(events,['missing','chart','late','north']);
 });
+
+test('mixed computed and literal folder queries enumerate each source asset once',()=>{
+    const row=i=>({$textAsset:i});
+    const s=polyScene({v:1,scale:100,nodes:[],scenes:[{index:0,name:'Bay',path:'Bay.unity'}],
+        textAssets:['Top','East','South'].map(name=>({name,text:name})),
+        resources:{
+            'all:TextAsset/Deck/East':[row(1)],
+            'all:TextAsset/deck/east/chart':[row(1)],
+            'all:TextAsset/deck/south/chart':[row(2)],
+            'all:TextAsset/decklog':[row(0)]
+        },resourceTrees:{TextAsset:['deck/east/chart','deck/south/chart','decklog']}},[]);
+    const query=path=>s.call('Resources','LoadAll',null,[path],file);
+    function expect(path,ids){
+        const values=query(path);
+        assert.equal(values.length,ids.length);
+        ids.forEach((id,i)=>assert.equal(values[i],s.decode(row(id))));
+    }
+    expect('',[1,2,0]);
+    const group=query('DeCk');
+    expect('DeCk',[1,2]);
+    assert.equal(query('Deck/East')[0],group[0]);
+    expect('dEcK/EasT',[1]);
+    assert.equal(query('deck/south/chart')[0],group[1]);
+    group.shift();
+    assert.equal(query('deck').length,2);
+    expect('unknown',[]);
+});

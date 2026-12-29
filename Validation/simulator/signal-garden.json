@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.garden",
-  "packageSha256": "f4d8ab5e1f8c792b6abe7cfe1e7eba924f368aacb9556bda72768dfb65a920f2",
-  "scriptSha256": "67a4b64052d161c60deb77a9c8bf1e79a027f376a525a518cec7eef92cc18f8e",
-  "packageBytes": 2734033,
+  "packageSha256": "4c539061dc5d5b5a1ebc1f85ed787b45ac2f82bddb68470da08bc189e87e4949",
+  "scriptSha256": "63be1fc1bc18c79148b2d759abca1c79f45256602e57434309fc0f24461ab285",
+  "packageBytes": 2773833,
   "signatureVerified": true,
   "meshCount": 11,
   "triangles": 1400,
@@ -16,6 +16,7 @@
   "scripts": 7,
   "methods": 469,
   "diagnostics": [
+    "PS500",
     "PS329",
     "PS452"
   ],

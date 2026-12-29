@@ -255,14 +255,15 @@ function polyQueries2D(M,S){
         if(!pa&&!a.shape&&b.shape&&P.owner(b.$node,true)===a.$node)
             throw S.exception('The collider cannot be attached to the Rigidbody2D being searched.','System.ArgumentException');
         if(pa){requireBody(a,'Distance');requireBody(b,'Distance')}
-        return distance(sources(a,pa,ra),sources(b,pb,rb));
+        const index=a.shape&&b.shape?null:P.planarIndex();
+        return distance(sources(a,pa,ra,null,true,index),sources(b,pb,rb,null,true,index));
     }
-    function sources(obj,position,rotation,selected,includeTriggers=true){
+    function sources(obj,position,rotation,selected,includeTriggers=true,index=null){
         let src;
         if(obj.shape){
             const b=P.shape(obj.$node,obj.shape);
             src=b.empty?[]:[b];
-        }else src=P.all(true).filter(b=>b.owner===obj.$node);
+        }else src=P.planarSources(index||P.planarIndex(),obj.$node);
         if(selected||!includeTriggers)src=src.filter(b=>(!selected||b.source.component===selected)&&(includeTriggers||!b.source.trigger));
         if(position){
             const w=P.pose(obj.$node,true,src[0]?.owner),a=rotation*rad-2*Math.atan2(w.q.z,w.q.w),c=Math.cos(a),s=Math.sin(a);
@@ -283,7 +284,7 @@ function polyQueries2D(M,S){
         }
         return best||{$struct:true,$type:'ColliderDistance2D',pointA:v2(),pointB:v2(),distance:0,normal:v2(),isValid:0,isOverlapped:0};
     }
-    function scan(src,offset,direction,limit,f,siblings=true,slide=false,candidates=null,perShape=false){
+    function scan(src,offset,direction,limit,f,siblings=true,slide=false,candidates=null,perShape=false,index=null){
         const dir=direction&&unit(direction);
         const found=[];
         if(dir&&(length(dir)<.5||limit<0))return found;
@@ -296,7 +297,11 @@ function polyQueries2D(M,S){
             const dx=dir.x?dir.x*limit:0,dy=dir.y?dir.y*limit:0;
             x+=Math.min(0,dx);y+=Math.min(0,dy);x1+=Math.max(0,dx);y1+=Math.max(0,dy);
         }
-        for(const box of candidates||P.all(true,mask(f))){
+        const layers=mask(f);
+        const boxes=candidates||(index||S.spatialRead?
+            P.planarCandidates(index||P.planarIndex(),x,y,x1,y1):P.all(true,layers));
+        for(const box of boxes){
+            if(!candidates&&!(layers&(1<<box.n.layer)))continue;
             const item=box.source.component;
             if(!accepted(item,f))continue;
             const margin=(box.source.skin2D??skin)+(box.source.edge||0);
@@ -360,7 +365,8 @@ function polyQueries2D(M,S){
         const o=ray.origin,d=ray.direction,len=Math.hypot(d.x,d.y,d.z);
         const planar=Math.hypot(d.x,d.y);
         if(Math.abs(d.z)>1e-10&&len>1e-10&&limit>0){
-            for(const b of P.all(true,mask)){
+            for(const b of P.planarRay(o,d,(limit+1e-7)/len,mask)){
+                if(!(mask&(1<<b.n.layer)))continue;
                 if(b.source.trigger&&S.doc.queriesHitTriggers2D===false)continue;
                 // A 3D ray meets each 2D collider at its actual Z plane.
                 // The centroid and normal describe the projected XY cast.
@@ -489,8 +495,9 @@ function polyQueries2D(M,S){
         }
         if(placed)requireBody(obj,cast?'Cast':'Overlap');
         const rule=f||filter(),multi=cast&&!obj.shape;
-        const src=sources(obj,placed?args[0]:null,placed?args[1]:0,null,!multi||!!rule.useTriggers);
-        const result=scan(src,v2(),direction,limit,rule,args[i]===undefined||!!args[i],false,null,multi);
+        const index=obj.shape?null:P.planarIndex();
+        const src=sources(obj,placed?args[0]:null,placed?args[1]:0,null,!multi||!!rule.useTriggers,index);
+        const result=scan(src,v2(),direction,limit,rule,args[i]===undefined||!!args[i],false,null,multi,index);
         return output(buffer,result,flags);
     }
     function movement(){
@@ -502,12 +509,12 @@ function polyQueries2D(M,S){
         const node=body.$node,w=P.pose(node,true),base=v2(w.p.x,w.p.y);
         let pos=m.useStartPosition?copy(m.startPosition):base;
         const f=filter(m.useLayerMask?m.layerMask:-1);f.useTriggers=false;
-        const src=sources(body,null,0,m.selectedCollider,!!m.useAttachedTriggers);
+        const index=P.planarIndex(),src=sources(body,null,0,m.selectedCollider,!!m.useAttachedTriggers,index);
         const up=unit(m.surfaceUp||v2()),slope=normal=>length(up)?Math.acos(clamp(dot(normal,up),-1,1))*deg:0;
         const result={$type:'Rigidbody2D+SlideResults',$struct:true,position:pos,iterationsUsed:0,remainingVelocity:v2(),
             slideHit:emptyHit(),surfaceHit:emptyHit()};
         const sweepBy=delta=>{
-            const hit=scan(src,minus(pos,base),delta,length(delta),f,true,true)[0];
+            const hit=scan(src,minus(pos,base),delta,length(delta),f,true,true,null,false,index)[0];
             // Slide reports the swept body origin, even for an offset sensor.
             if(hit)hit.centroid=point(pos,unit(delta),hit.distance);
             return hit;
@@ -570,8 +577,9 @@ function polyQueries2D(M,S){
         const obj=args[placed?2:0],buffer=args.find(Array.isArray);
         const f=args.find(x=>x?.$type==='ContactFilter2D')||filter(!placed&&Array.isArray(args[1])?args[2]??-1:-1);
         if(placed)requireBody(obj,'Overlap');
-        const src=sources(obj,placed?args[0]:null,placed?args[1]:0);
-        return output(buffer,scan(src,v2(),null,0,f),flags);
+        const index=obj.shape?null:P.planarIndex();
+        const src=sources(obj,placed?args[0]:null,placed?args[1]:0,null,true,index);
+        return output(buffer,scan(src,v2(),null,0,f,true,false,null,false,index),flags);
     }
     function handles(type,name,args){
         if(type==='Physics2D'&&(name.startsWith('GetRayIntersection')||name.endsWith('NonAlloc')))return true;

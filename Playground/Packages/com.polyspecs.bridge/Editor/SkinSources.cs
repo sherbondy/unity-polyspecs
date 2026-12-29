@@ -10,10 +10,14 @@ namespace PolySpecs.Editor
     {
         bool readsSkinAsset,meshChannels,skinValues;
         internal bool SkinBuffers {get;private set;}
+        internal bool ChangesSkinBudget {get;private set;}
+        internal void RetainSkinBudgets()=>skinValues=UsesMeshes=true;
         internal bool NeedsSkinSource=>skinValues||readsSkinAsset&&meshChannels;
 
         void SkinOperation(string type,string name)
         {
+            if(type=="QualitySettings" && name is ("set_skinWeights" or "set_blendWeights" or "SetQualityLevel" or "IncreaseLevel" or "DecreaseLevel"))
+                ChangesSkinBudget=true;
             if(type=="SkinnedMeshRenderer"){
                 if(name is "BakeMesh" or "set_sharedMesh" or "set_bones" or "set_quality")skinValues=UsesMeshes=true;
                 if(name=="get_sharedMesh")readsSkinAsset=true;

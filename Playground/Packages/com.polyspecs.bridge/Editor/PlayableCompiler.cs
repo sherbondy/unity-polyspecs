@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
@@ -44,6 +45,54 @@ namespace PolySpecs.Editor
             UsesOverrides=UsesClipPlayables=UsesAnimator=true;
         }
 
+        internal bool UsesAnimatedProperties { get; private set; }
+
+        internal void RequireAnimatedProperties()
+        {
+            UsesPlayables=UsesClipPlayables=UsesAnimator=UsesCurves=UsesAnimatedProperties=true;
+        }
+
+        // Animation bindings can arrive before or after their script types.
+        // Match against serialized fields on the concrete graph instance.
+        // The PlayableAsset that stores the template can have a different type.
+        readonly Dictionary<Type,JObject> playableFields=new Dictionary<Type,JObject>();
+        readonly HashSet<string> playablePaths=new HashSet<string>(StringComparer.Ordinal);
+
+        internal void RegisterAnimatedProperty(string path)
+        {
+            if(!playablePaths.Add(path))return;
+            foreach(var pair in playableFields)BindParameter(pair.Key,pair.Value,path);
+        }
+
+        static void BindParameter(Type type,JObject calls,string path)
+        {
+            var kind=AnimationFieldKind(type,path);
+            if(kind==null)return;
+            if(calls["$parameters"]==null)calls["$parameters"]=new JObject();
+            calls["$parameters"][path]=kind;
+        }
+
+        internal static string AnimationFieldKind(Type type,string path)
+        {
+            if(string.IsNullOrEmpty(path))return null;
+            var names=path.Split('.');
+            var current=type;
+            foreach(var name in names){
+                if(name.Length==0||name[0]=='$'||name=="__proto__")return null;
+                FieldInfo field=null;
+                for(var owner=current;owner!=null&&owner!=typeof(UnityEngine.MonoBehaviour);owner=owner.BaseType){
+                    field=owner.GetField(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
+                    if(field!=null)break;
+                }
+                if(field==null||field.IsInitOnly||field.IsLiteral||field.IsDefined(typeof(NonSerializedAttribute))||
+                    (!field.IsPublic&&!field.IsDefined(typeof(UnityEngine.SerializeField)))||
+                    typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))return null;
+                current=field.FieldType;
+                if(current.IsArray||current.IsGenericType&&current.GetGenericTypeDefinition()==typeof(List<>))return null;
+            }
+            return current==typeof(float)?"f":current==typeof(bool)?"b":current==typeof(int)||current.IsEnum?"i":null;
+        }
+
         internal static bool IsGraphValue(Type type)
         {
             if(!type.IsValueType) return false;
@@ -70,6 +119,8 @@ namespace PolySpecs.Editor
             Observe(type);
             var calls=new JObject{{"$init",Id(ctor)}};
             types["$playables"][key]=calls;
+            playableFields[type]=calls;
+            foreach(var path in playablePaths)BindParameter(type,calls,path);
             foreach(var m in type.GetMethods(Instance).OrderBy(m=>m.MetadataToken)){
                 if(m.DeclaringType==typeof(PlayableBehaviour)||m.GetBaseDefinition().DeclaringType!=typeof(PlayableBehaviour))continue;
                 calls[m.Name]=Id(m);
@@ -146,6 +197,7 @@ namespace PolySpecs.Editor
             }
             if(type is "Audio.AudioClipPlayable" or "Audio.AudioMixerPlayable" or "Audio.AudioPlayableBinding" or "Audio.AudioPlayableOutput" or
                 "Timeline.AudioPlayableAsset" or "Timeline.AudioTrack")RequireAudioPlayables();
+            if(type=="Animations.AnimationPlayableExtensions"&&name=="SetAnimatedProperties")RequireAnimatedProperties();
             if(type=="Animations.AnimationClipPlayable")UsesPlayableFootIK=true;
             if(type=="AnimationClip"&&name=="SampleAnimation")SamplesClips=true;
             if(type=="Animations.AnimationClipPlayable"&&name=="SetApplyPlayableIK")

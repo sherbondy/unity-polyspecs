@@ -228,12 +228,15 @@ public struct Progress
     public int coins;
 }
 
-public static Progress Award(string saved)
+public static class SaveGame
 {
-    var progress = UnityEngine.JsonUtility.FromJson<Progress>(saved);
-    object target = progress;
-    UnityEngine.JsonUtility.FromJsonOverwrite("{\"coins\":10}", target);
-    return (Progress)target;
+    public static Progress Award(string saved)
+    {
+        var progress = UnityEngine.JsonUtility.FromJson<Progress>(saved);
+        object target = progress;
+        UnityEngine.JsonUtility.FromJsonOverwrite("{\"coins\":10}", target);
+        return (Progress)target;
+    }
 }
 ```
 

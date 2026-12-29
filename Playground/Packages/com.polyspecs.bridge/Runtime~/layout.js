@@ -8,7 +8,7 @@ function polyLayout(M,S){
     const kinds={element:'UI.LayoutElement',fit:'UI.ContentSizeFitter',aspect:'UI.AspectRatioFitter'};
     const on=c=>!!c?.$enabled&&!c.$dead;
     const callbacks=x=>S.doc.types?.[x?.$type]?.$layout;
-    const metric=['min','preferred','flexible'];
+    const metric=['min','preferred','flexible','max'];
     const axes=['Horizontal','Vertical'];
     const supports=type=>groupTypes.includes(type)||Object.values(kinds).includes(type);
     const children=n=>S.childNodes(n).filter(c=>c.ui&&!c.dead&&S.active(c));
@@ -56,7 +56,7 @@ function polyLayout(M,S){
         const role=axis>=0?'group':Object.keys(kinds).find(k=>kinds[k]===type);
         if(!n.layout)n.layout={};
         if(n.layout[role])return null;
-        const d=role==='element'?{minWidth:-1,minHeight:-1,preferredWidth:-1,preferredHeight:-1,
+        const d=role==='element'?{minWidth:-1,minHeight:-1,maxWidth:-1,maxHeight:-1,preferredWidth:-1,preferredHeight:-1,
             flexibleWidth:-1,flexibleHeight:-1,layoutPriority:1,ignoreLayout:false}:
             role==='fit'?{horizontalFit:0,verticalFit:0}:role==='aspect'?{aspectMode:0,aspectRatio:1}:
             {axis,childAlignment:0,padding:[0,0,0,0],...(
@@ -173,7 +173,8 @@ function polyLayout(M,S){
         if(name==='layoutPriority')return n.ui?.intrinsic?.[6]??0;
         const a=+name.endsWith('Height'),i=metric.findIndex(p=>name.startsWith(p));
         if(i<0)return 0;
-        if(x.total)return x.total[a]?.[i]??0;
+        if(x.total)return x.total[a]?.[i]??(i===3?Infinity:0);
+        if(i===3)return x.$type==='UI.LayoutElement'?-1:n.ui?.intrinsic?.[7+a]??Infinity;
         if(i===1&&x.$type==='UI.Text'&&n.ui.legacy)
             return S.typography.metrics(n)[a?'height':'width'];
         if(x.$type==='UI.Image'&&n.ui.sprite!==undefined&&S.doc.pictures)
@@ -181,25 +182,56 @@ function polyLayout(M,S){
         if(x.$type==='UI.ScrollRect')return 0;
         return n.ui?.intrinsic?.[3*a+i]??(i===2?-1:0);
     }
-    function select(n,read,initial=0,source=null){
+    function select(n,read,initial=0,source=null,prefer=null){
         let priority=-2147483648,result=initial,winner=null;
         if(S.active(n))for(const x of members(n,'Element')){
             if(!on(x))continue;
             const rank=property(x,'layoutPriority');
             if(rank<priority)continue;
             const v=typeof read==='string'?property(x,read):S.broadcast(read,[x]);
-            if(v<0)continue;
-            if(rank>priority||v>result){priority=rank;result=v;winner=x}
+            if(!(v>=0))continue;
+            if(rank>priority||(prefer===-1?v<result:prefer?S.broadcast(prefer,[v,result]):v>result)){
+                priority=rank;result=v;winner=x;
+            }
         }
         if(source)S.write(source,winner);
         return result;
     }
+    function preferred(n,a){
+        // Resolve three independent priorities in component order. A custom
+        // element can supply just one bound and delegate the rest to a graphic.
+        let min=0,want=0,max=3.4028234663852886e+38;
+        let lowRank=-2147483648,wantRank=lowRank,highRank=lowRank;
+        if(S.active(n))for(const x of members(n,'Element')){
+            if(!on(x))continue;
+            const rank=property(x,'layoutPriority');
+            if(rank>=lowRank){
+                const v=property(x,'min'+dim[a]);
+                if(v>=0&&(rank>lowRank||v>min)){min=v;lowRank=rank}
+            }
+            if(rank>=wantRank){
+                const v=property(x,'preferred'+dim[a]);
+                if(v>=0&&(rank>wantRank||v>want)){want=v;wantRank=rank}
+            }
+            if(rank>=highRank){
+                const v=property(x,'max'+dim[a]);
+                if(v>=0&&(rank>highRank||v<max)){max=v;highRank=rank}
+            }
+        }
+        return want<min?min:Math.min(want,max);
+    }
     function value(n,a,i){
-        return i===1?Math.max(select(n,'min'+dim[a]),select(n,'preferred'+dim[a])):select(n,metric[i]+dim[a]);
+        if(i===1)return preferred(n,a);
+        if(i===3)return select(n,'max'+dim[a],Infinity,null,-1);
+        return select(n,metric[i]+dim[a]);
     }
     function demand(n,a,control=true,force=false){
-        const min=control?value(n,a,0):n.ui.size[key[a]];
-        return [min,control?value(n,a,1):min,Math.max(force?1:0,control?value(n,a,2):0)];
+        if(!control){
+            const width=n.ui.size[key[a]];
+            return [width,width,force?1:0,Infinity];
+        }
+        const min=value(n,a,0),max=value(n,a,3),pref=value(n,a,1);
+        return [min,pref,Math.max(force?1:0,value(n,a,2)),max];
     }
     function cells(g,a){
         const k=key[a],cell=g.cellSize[k]+g.spacing[k];
@@ -218,14 +250,18 @@ function polyLayout(M,S){
         const children=g.items;
         if(g.axis===2){g.total[a]=gridMeasure(g,children.length,a);return}
         const main=g.axis===a,space=padding(g,a),gaps=main?g.spacing*Math.max(0,children.length-1):0;
-        let min=0,pref=0,flex=0;
+        let min=0,pref=0,flex=0,max=main&&children.length?0:Infinity;
         for(const n of children){
             const k=factor(g,n,a),d=demand(n,a,controlled(g,a),expand(g,a));
             min=main?min+k*d[0]:Math.max(min,k*d[0]);
             pref=main?pref+k*d[1]:Math.max(pref,k*d[1]);
             flex=main?flex+k*d[2]:Math.max(flex,k*d[2]);
+            const limit=d[3]===Infinity?Infinity:k*d[3];
+            max=main?max+limit:Math.min(max,limit);
         }
-        g.total[a]=[space+gaps+min,space+gaps+Math.max(min,pref),flex];
+        max=Math.max(min,max);
+        const fixed=space+gaps;
+        g.total[a]=[fixed+min,fixed+clamp(pref,min,max),flex,fixed+max];
     }
     function grid(g,a){
         const count=g.items.length;
@@ -246,6 +282,30 @@ function polyLayout(M,S){
             drive(g.items[i],a,first+(fromEnd?used-cell-1:cell)*step,g.cellSize[k]);
         }
     }
+    // Each flexible child consumes increasing space until its cap. Process
+    // caps in order, then share the rest among the still flexible children.
+    function distribute(cells,available,weight){
+        if(available<=0||weight<=0)return [0,Math.max(available,0)];
+        let units=available/weight,limits=null;
+        for(const c of cells)if(c.grow>0&&Number.isFinite(c.cap)){
+            c.until=(c.cap-c.base)/c.grow;
+            (limits||(limits=[])).push(c);
+        }
+        if(limits){
+            limits.sort((x,y)=>x.until-y.until);
+            let remaining=0;
+            for(const c of cells)if(c.grow>0)remaining++;
+            for(const c of limits){
+                if(c.until>units)break;
+                c.full=true;
+                available-=(c.cap-c.base)*c.scale;
+                weight-=c.grow*c.scale;
+                if(--remaining===0||weight<=0)return [units,Math.max(0,available)];
+                units=available/weight;
+            }
+        }
+        return [units,0];
+    }
     function place(g,a){
         if(!a){
             disown(g);
@@ -253,17 +313,37 @@ function polyLayout(M,S){
         }
         if(g.axis===2){grid(g,a);return}
         const main=g.axis===a,length=size(g.$node,a),inner=length-padding(g,a),alignBy=align(g,a);
-        const [min,pref,flex]=g.total[a],extra=Math.max(0,length-pref);
-        const fraction=pref>min?clamp((length-min)/(pref-min)):0;
-        let cursor=inset(g,a)+(flex>0?0:extra*alignBy);
-        const control=controlled(g,a);
-        for(const n of g.reverseArrangement?g.items.slice().reverse():g.items){
-            const [lo,hi,grow]=demand(n,a,control,expand(g,a)),scale=factor(g,n,a);
-            const lengthInCell=main?mix(lo,hi,fraction)+(flex>0?extra*grow/flex:0):clamp(inner,lo,grow>0?length:hi);
-            let start=main?cursor:inset(g,a)+(inner-lengthInCell*scale)*alignBy;
-            if(!control)start+=alignBy*(lengthInCell-n.ui.size[key[a]]);
-            drive(n,a,start,control?lengthInCell:null,scale);
-            cursor+=lengthInCell*scale+g.spacing;
+        const [min,pref,flex]=g.total[a];
+        const fraction=pref!==min?clamp((length-min)/(pref-min)):0;
+        const control=controlled(g,a),force=expand(g,a);
+        const first=g.reverseArrangement?g.items.length-1:0,step=g.reverseArrangement?-1:1;
+        if(!main){
+            for(let i=first;i>=0&&i<g.items.length;i+=step){
+                const n=g.items[i],scale=factor(g,n,a);
+                const [lo,hi,grow,cap]=demand(n,a,control,force);
+                const width=clamp(inner,lo,Math.max(lo,Math.min(cap,grow>0?length:hi)));
+                let start=inset(g,a)+(inner-width*scale)*alignBy;
+                if(!control)start+=alignBy*(width-n.ui.size[key[a]]);
+                drive(n,a,start,control?width:null,scale);
+            }
+            return;
+        }
+        let used=g.spacing*Math.max(0,g.items.length-1);
+        const sizes=[];
+        for(const n of g.items){
+            const [lo,hi,grow,limit]=demand(n,a,control,force),scale=factor(g,n,a);
+            const base=mix(lo,hi,fraction);
+            sizes.push({base,scale,grow,cap:Math.max(limit,lo,base)});
+            used+=base*scale;
+        }
+        const [units,unused]=distribute(sizes,inner-used,flex);
+        let cursor=inset(g,a)+unused*alignBy;
+        for(let i=first;i>=0&&i<g.items.length;i+=step){
+            const n=g.items[i],c=sizes[i];
+            const width=c.full?c.cap:Math.min(c.cap,c.base+c.grow*units);
+            const offset=control?0:alignBy*(width-n.ui.size[key[a]]);
+            drive(n,a,cursor+offset,control?width:null,c.scale);
+            cursor+=width*c.scale+g.spacing;
         }
     }
     function validAspect(n){
@@ -521,17 +601,18 @@ function polyLayout(M,S){
             return;
         }
         if(type==='UI.LayoutUtility'){
-            if(!a){if(args[3])S.write(args[3],null);return 0}
-            if(name==='GetLayoutProperty')return select(a.$node,b,args[2],args[3]);
+            const custom=name==='GetLayoutProperty'&&args.length===5;
+            if(!a){const source=args[custom?4:3];if(source)S.write(source,null);return 0}
+            if(name==='GetLayoutProperty')return custom?select(a.$node,b,args[3],args[4],args[2]):select(a.$node,b,args[2],args[3]);
             const axis=name.endsWith('Size')?+!!b:+name.endsWith('Height');
-            return value(a.$node,axis,name.startsWith('GetMin')?0:name.startsWith('GetPreferred')?1:2);
+            return value(a.$node,axis,name.startsWith('GetMin')?0:name.startsWith('GetPreferred')?1:name.startsWith('GetMax')?3:2);
         }
         if(name==='IsComponentValidOnObject')return +validAspect(x.$node);
         if(name==='IsAspectModeValid')return +(x.aspectMode<3||!!parent(x.$node));
         if(name.startsWith('CalculateLayoutInput')||name.startsWith('SetLayout'))
             return stage(x,name,+name.endsWith('Vertical'),name.startsWith('Calculate'));
         if(name.startsWith('get_')){
-            if(k==='layoutPriority'||k==='ignoreLayout'||/^(min|preferred|flexible)(Width|Height)$/.test(k))
+            if(k==='layoutPriority'||k==='ignoreLayout'||/^(min|max|preferred|flexible)(Width|Height)$/.test(k))
                 return +property(x,k);
             return typeof x[k]==='boolean'?+x[k]:copy(x[k]);
         }

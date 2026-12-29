@@ -78,9 +78,9 @@ namespace PolySpecs.Editor
                     if(pair.Value!=null&&!pair.Value.forward&&!panelReferences.ContainsKey(pair.Key))
                         panelReferences.Add(pair.Key,pair.Key.name);
             if(panelReferences.Count==0)return;
-            bool individual=panelSlots.Any(s=>!s.batch)||swap&&data["ui"]!=null,batch=panelSlots.Any(s=>s.batch);
+            bool individual=panelSlots.Any(s=>!s.batch)||data["panelMaterials"]!=null||swap&&data["ui"]!=null,batch=panelSlots.Any(s=>s.batch);
             foreach(var pair in panelReferences){
-                if(!swap&&panelPrograms.Any(p=>p.Key.Item1==pair.Key))continue;
+                if(!swap&&data["panelMaterials"]==null&&panelPrograms.Any(p=>p.Key.Item1==pair.Key))continue;
                 if(individual||!batch)PanelProgram(pair.Key,false,pair.Value);
                 if(batch)PanelProgram(pair.Key,true,pair.Value);
             }
@@ -114,7 +114,12 @@ namespace PolySpecs.Editor
                 panelPrograms[key]=shader;
                 shaders.Add(shader);
                 var notes=shader.Vertex.Length>0?" Vertex transforms use object and scene coordinates.":"";
+                if(shader.UsesOpaque){
+                    data["captureOpaque"]=true;
+                    report.Warn("PS519",path,asset.name+" samples the opaque scene of the primary game screen. Enable Opaque Texture in URP or on that camera. Other views, the headset background and transparent surfaces are excluded.");
+                }
                 if(shader.UsesScene)notes+=" The primary panel supplies the sorting-layer texture.";
+            if(shader.customInk)report.Warn("PS518",path,asset.name+" uses a custom text or SVG gradient branch. The panel shader applies to fills and images. Glyphs and gradient geometry use their own materials.");
                 report.Warn("PS170",path,asset.name+" translated to a Lens material. Compare noise, lighting, normals and precision in Preview."+notes);
             }
             return shader;
@@ -136,9 +141,30 @@ namespace PolySpecs.Editor
             if(shader.UsesLighting)node["lit2D"]=true;
         }
 
+        // A ribbon is one generated strip. Every additional material renders
+        // another pass over that strip with its own texture transform and block.
+        JArray RibbonSurfaces(Renderer renderer,JObject node,string path)
+        {
+            var slots=renderer.sharedMaterials;
+            var parts=new JArray();
+            if(slots.Length==0){parts.Add(assets.Surface(null,path,true));return parts;}
+            for(int i=0;i<slots.Length;i++){
+                var mat=slots[i];
+                var part=assets.Surface(mat,path,true);
+                if(i>0){part["pass"]=i;part["slot"]=i;}
+                parts.Add(part);
+                if(!mat||!mat.shader)continue;
+                panelSlots.Add((part,mat,true,path));
+                var shader=PanelProgram(mat.shader,true,path);
+                if(shader==null)continue;
+                part["paint"]=PanelPaint(mat,path);
+                if(shader.UsesLighting)node["lit2D"]=true;
+            }
+            return parts;
+        }
         void CapturePanelShader(Renderer renderer,JObject node,string path)
         {
-            if(!(renderer is SpriteRenderer||renderer is TilemapRenderer||renderer is ParticleSystemRenderer||renderer is LineRenderer||renderer is TrailRenderer))
+            if(!(renderer is SpriteRenderer||renderer is TilemapRenderer||renderer is ParticleSystemRenderer))
                 return;
             var mat=renderer.sharedMaterial;
             if(!mat||!mat.shader)return;
@@ -203,7 +229,7 @@ namespace PolySpecs.Editor
             foreach(var program in shaders.ToArray()){
                 try{
                     program.Finish(data["lightStyles"] as JArray,(int?)data["forward"]?["limit"]??0,
-                        data["fog"]!=null,data["probes"]!=null||data["forward"]?["reflectionAtlas"]!=null,atlasLighting);
+                        data["fog"]!=null,data["probes"]!=null||data["forward"]?["reflectionAtlas"]!=null,atlasLighting,(int?)data["forward"]?["cookies"]??0,data["forward"]?["fixedExposure"]!=null);
                     programs[program.id]=program.Describe();
                 }catch(NotSupportedException error){
                     // The complete set of 2D light textures is only known

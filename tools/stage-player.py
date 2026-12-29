@@ -31,6 +31,11 @@ EXTRA = {
     'Windbreak': {},
     'Waterline': {'render-pipelines.universal': '17.7.0'},
 }
+UPSTREAM.update(dict.fromkeys(('Tandem', 'Touchpad', 'Turnstile', 'Gauges', 'Needle',
+                              'Stylus', 'Keylight', 'Quiver'), 'input-system'))
+UPSTREAM.update({'Andante': 'timeline-samples', 'Roadster': 'cinemachine-rig', 'Coronet': 'royale-ui',
+                 'Marquee': 'image-tracking', 'Bubbles': 'effect-pool', 'Footing': 'motion-rig', 'Pigment': 'ui-shaders',
+                 'Trident': 'interaction-simulator'})
 LEGACY = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Alloy')
 
 
@@ -55,10 +60,18 @@ def probe_source(name, filename):
     if filename == name + 'Capture.cs':
         base = (PLAYERS / 'Capture.cs.in').read_text()
     elif filename == name + 'Trace.js':
-        keys = 'const keys=null;'
-        if profile.get('controls'):
+        keys, before = 'const keys=null;', ''
+        if 'replay' in profile:
+            tag = profile['replay']
+            if (not isinstance(tag, str) or not tag.isascii() or not tag.isalnum() or
+                    not tag[0].isupper() or profile.get('controls')):
+                raise ValueError('Invalid input replay')
+            keys = (PLAYERS / name / 'Interop' / (tag + '.js')).read_text().strip()
+            before = '        replay' + tag + '(s,t);\n'
+        elif profile.get('controls'):
             keys = (PLAYERS / name / 'Interop/Controls.js').read_text().strip()
-        base = (PLAYERS / 'Trace.js.in').read_text().replace('@Controls@', keys)
+        base = (PLAYERS / 'Trace.js.in').read_text()
+        base = base.replace('@BeforeFrame@', before).replace('@Controls@', keys)
     else:
         raise ValueError('Expected a player recorder or a trace')
     return (base.replace('@Name@', name).replace('@SYMBOL@', name.upper())
@@ -119,13 +132,19 @@ def manifest(name, sdk):
 def inputs(name):
     readers = ('Cadence', 'Chorus') if name == 'Cadence' else (name,)
     clients = ('Ledger', 'Archive', 'Quill', 'Census') if name == 'Scribe' else readers
-    yield 'Fixtures', name + '.asmdef', 'Assets'
+    # Avoid moving the upstream scene scripts out of Assembly-CSharp.
+    root = 'Assets/' + name if name in ('Coronet', 'Roadster') else 'Assets'
+    yield 'Fixtures', name + '.asmdef', root
     for trial in clients:
-        yield 'Runtime', trial + 'Trial.cs', 'Assets'
+        yield 'Runtime', trial + 'Trial.cs', root
     for reader in readers:
-        yield 'Runtime', reader + 'Capture.cs', 'Assets'
+        yield 'Runtime', reader + 'Capture.cs', root
         yield 'Editor', reader + 'Export.cs', 'AgentScripts'
         yield 'Interop', reader + 'Trace.js', 'Inputs'
+    if name == 'Marquee':
+        yield 'Runtime', 'MarqueeSource.cs', root
+    if name == 'Atrium':
+        yield 'Runtime', 'AtriumDaylight.cs', root
     if name == 'Cadence':
         yield 'Runtime', 'ChorusCue.cs', 'Assets'
     if name == 'Scribe':
@@ -154,8 +173,10 @@ def inputs(name):
 def build(name, parent, source=None, sdk=None):
     if name not in UPSTREAM and name not in LOCAL:
         raise ValueError('Unknown test project.')
-    if (name in UPSTREAM) != (source is not None):
-        raise ValueError('Supply --source only for Canopy, Crosswire, Cutscene, Pines, Ravine, Ridgeline, Routes, Sentry, Starlane, Strands, Switchback, Tincture or Waterline.')
+    if name in UPSTREAM and source is None:
+        raise ValueError('Supply --source for ' + name + ' (see Validation/README.md).')
+    if name not in UPSTREAM and source is not None:
+        raise ValueError(name + ' is self-contained. Omit --source.')
     config = manifest(name, sdk)
     validation = input_root(name)
     stage = None
@@ -180,6 +201,7 @@ def build(name, parent, source=None, sdk=None):
                 stage(source, lab)
             for folder, file, where in inputs(name):
                 dst = lab / where / ('csc.rsp' if file == 'Scribe.rsp' else file)
+                dst.parent.mkdir(exist_ok=True)
                 with dst.open('xb') as output:
                     output.write(input_bytes(name, folder, file))
         # Publish a complete directory only after source checks and copies succeed.

@@ -1,0 +1,7 @@
+{
+  "name": "Hearth",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

@@ -39,20 +39,14 @@ try
         bool desk=scene.name=="Ferry Desk";
         var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter"});
         var expected=new List<string>();
-        // The original XRI runtime looks up its settings by type. Require
-        // exactly one such asset and reject a wider Resources dependency.
-        if(scene.name is "Cloud Post" or "Hand Lab" or "Beacon Atlas" or
-            "Pocket Rail" or "Glowbrook" or "Field Notes")
-        {
-            var settings=report.issues.Where(i=>i.code=="PS325").ToArray();
-            if(settings.Length!=1||settings[0].path!="Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings"||
-                !settings[0].message.StartsWith("A runtime path retains 1 matching Resources entries.",System.StringComparison.Ordinal))
-                throw new System.Exception("Check XRI runtime settings in "+scene.name);
-            expected.Add("warning PS325");
-        }
         if(desk)expected.Add("warning PS146");
         if(scene.name=="Beacon Atlas")expected.Add("warning PS334");
         if(scene.name=="Echo Keys")expected.Add("warning PS369");
+        if(scene.name is "Beacon Atlas" or "Breakwater" or "Cloud Post" or "Hand Lab" or "Lantern Trail" or
+            "Orbit Foundry" or "Port Shift" or "Prism Relay" or "Signal Garden" or "Stride Sync" or "Updraft")
+            expected.Add("warning PS500");
+        // Breakwater clones its terrain at runtime. The light budget accounts for possible clones.
+        if(scene.name=="Breakwater")expected.Add("warning PS107");
         if(report.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",System.StringComparison.Ordinal)))
             expected.Add("warning PS329");
         if(report.assets.TryGetValue("environment/Default-Skybox-Cubemap",out var bytes))

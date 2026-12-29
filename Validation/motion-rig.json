@@ -1,0 +1,10 @@
+{
+  "version": "6.7.0",
+  "metadata": {
+    "Shared Assets/Cameron/Model/Cameron_Model.fbx": "e0954b9135ce56ec8345eb07c49c695ed4159079231001dd15543ea6d51b7142",
+    "Shared Assets/Cameron/Animations/Cameron@Walk.fbx": "e4941708d83ed25927068be3f94d877ed3f582d8e01cc27a9ea758a0387dc230",
+    "Shared Assets/Cameron/Animations/Cameron@Run.fbx": "e525fd4bde879b7e8f54bafedddcc5d2790bd67f6fac63d5d778c694f8b7d2f4",
+    "Shared Assets/Materials/Cameron_Material.mat": "facf50cfaed595f6933a78465016e47d03cea9487e36f96167158f8179716898",
+    "Shared Assets/Textures/Cameron_Material_Base_Color.png": "9bf1edf6b61eca7989141c2b10cd6a656721ec0f133999dd08be78a14cf810ed"
+  }
+}

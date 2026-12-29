@@ -133,13 +133,13 @@ function polyLegacyInput(M,S){
         }else devices.delete(index);
         transitions(was?.buttons||new Set(),next);
     }
-    function setGamepad(state){
-        if(!state){setJoystick(1,null);return}
+    function setGamepad(state,index=1){
+        if(!state){setJoystick(index,null);return}
         const pair=k=>[state[k]?.x??state[k]?.[0]??0,-(state[k]?.y??state[k]?.[1]??0)];
         const buttons=['buttonSouth','buttonEast','buttonWest','buttonNorth','leftShoulder','rightShoulder',
             'selectButton','startButton','leftStickButton','rightStickButton'];
         const l=state.leftTrigger??0,r=state.rightTrigger??0;
-        setJoystick(1,{name:state.name,axes:[...pair('leftStick'),l-r,...pair('rightStick'),...pair('dpad'),0,l,r],
+        setJoystick(index,{name:state.name,axes:[...pair('leftStick'),l-r,...pair('rightStick'),...pair('dpad'),0,l,r],
             buttons:buttons.map((k,i)=>state[k]?i:-1).filter(i=>i>=0)});
     }
     // Match Unity's XR Input legacy index table. The Input Manager
@@ -325,5 +325,15 @@ function polyLegacyInput(M,S){
         if(name==='GetAxis'||name==='GetAxisRaw')return Math.fround(name==='GetAxis'?group.value:group.raw);
         return button(group,name);
     }
-    return {profile,tick,suspend,read,setKeys,setGamepad,setJoystick};
+    const controller=({kind,pad,value})=>{
+        if(kind==='reset'||kind==='sync'){
+            for(const index of devices.keys())setJoystick(index,null);
+            return;
+        }
+        if(pad.slot>16)return;
+        if(kind==='disconnect')setGamepad(null,pad.slot);
+        else if(kind==='connect')setGamepad({name:pad.name},pad.slot);
+        else if(kind==='state')setGamepad(value,pad.slot);
+    };
+    return {profile,tick,suspend,read,setKeys,setGamepad,setJoystick,controller};
 }

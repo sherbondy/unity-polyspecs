@@ -15,7 +15,8 @@ function polyTrails(M,S){
         if(t.stream){
             // Play Mode owns emission, TTL and the target transform.
             const on=raw.on||[];
-            t.samples=n.line.points.map((p,i)=>({p:copy(p),on:on[i]!==false,at:t.clock}));
+            for(let i=0;i<n.line.points.length;i++)
+                append(t.samples,n.line.points[i],t.clock,on[i]!==false);
             t.streamTail=raw.tail&&vec(raw.tail);
         }
         active.add(n);
@@ -33,7 +34,7 @@ function polyTrails(M,S){
         const t=n.trail;
         d.points=[];
         d.trail=Object.fromEntries(properties.map(k=>[k,t[k]]));
-        delete d.visibility;delete d.station;
+        delete d.visibility;delete d.station;delete d.staticOffset;
         return d;
     }
     function trim(t){
@@ -50,6 +51,14 @@ function polyTrails(M,S){
             a.splice(0,first-1);t.changed=true;
         }
     }
+    // Static rendering offsets the whole strip by the distance travelled
+    // at its head. Interior edits change the segment lengths, but must not
+    // reset this odometer when the oldest visible sample expires.
+    function append(a,p,at,on){
+        const prior=a[a.length-1];
+        const u=prior?prior.u-len(sub(p,prior.p)):0;
+        a.push({p:copy(p),at,on,u});
+    }
     function addAll(t,points,at=now(),earliest){
         if(!points.length)return;
         const a=t.samples;
@@ -58,7 +67,7 @@ function polyTrails(M,S){
         for(let i=0;i<points.length;i++){
             const p=points[i];
             if(!p||!Number.isFinite(p.x+p.y+p.z))throw S.exception('Invalid trail position','System.ArgumentException');
-            a.push({p:copy(p),at:start+(at-start)*(i+1)/points.length,on:t.emitting});
+            append(a,p,start+(at-start)*(i+1)/points.length,t.emitting);
         }
         t.changed=t.ever=true;
     }
@@ -86,8 +95,10 @@ function polyTrails(M,S){
         if(!t.changed&&(!fade||t.clock===now()))return;
         t.changed=false;t.clock=now();
         const points=[],visibility=[],station=[];
+        l.staticOffset=0;
         if(a.length){
             points.push(t.head);visibility.push(t.emitting);station.push(a[a.length-1].at);
+            if(l.mapping===4)l.staticOffset=a[a.length-1].u-len(sub(t.head,a[a.length-1].p));
             for(let i=a.length-1;i>=0;i--){
                 let p=a[i].p;
                 if(!i){

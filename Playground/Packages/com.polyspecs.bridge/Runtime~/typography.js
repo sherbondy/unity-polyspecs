@@ -40,7 +40,7 @@ function polyTypography(M,S){
     }
     function invalidate(n){
         const u=n.ui;
-        u.fontRevision++;u.metrics=null;S.layout?.mark(n);
+        u.fontRevision++;u.metrics=null;S.legacyText?.invalidate(n);S.layout?.mark(n);
     }
     function label(n,value){
         value=value||'';
@@ -58,7 +58,7 @@ function polyTypography(M,S){
             data=font.rows[actual];
         }
         const r=data[style]||data[0];
-        return {height:r[0]*px/actual,step:r[1]*px/actual,advances:r[2],pairs:r[3],factor:px/actual};
+        return {height:r[0]*px/actual,step:r[1]*px/actual,advances:r[2],pairs:r[3],cursor:r[4],factor:px/actual};
     }
     function advance(ch,r){
         const i=lookup[ch];
@@ -132,6 +132,7 @@ function polyTypography(M,S){
     function metrics(n){
         const u=n.ui,d=u.legacy,w=n.rect[2],h=n.rect[3],before=u.metrics;
         if(before&&before.w===w&&before.h===h&&before.text===n.label.text)return before;
+        if(S.legacyText&&u.face)return u.metrics=S.legacyText.metrics(n,w,h);
         const result=measure(n,d.fontSize,w);
         let rendered=d.fontSize;
         if(d.resizeTextForBestFit&&u.face?.dynamic){

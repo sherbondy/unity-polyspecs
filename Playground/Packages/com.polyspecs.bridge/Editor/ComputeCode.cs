@@ -33,7 +33,7 @@ namespace PolySpecs.Editor
                 if(name.Contains("IntoNative"))options["into"]=true;
                 if(awaitable)options["async"]=true;
                 if(pars.Any(p=>p.ParameterType==typeof(Texture))){
-                    UsesTextureReadback=UsesPixels=UsesTargets=true;
+                    UsesTransfers=UsesTextureReadback=UsesPixels=UsesTargets=true;
                     options["texture"]=true;
                     if(pars.Any(p=>p.ParameterType==typeof(TextureFormat)))options["format"]="t";
                     if(pars.Any(p=>p.ParameterType==typeof(UnityEngine.Experimental.Rendering.GraphicsFormat)))options["format"]="g";
@@ -45,6 +45,7 @@ namespace PolySpecs.Editor
         static bool ComputeAPI(string type,string name)
         {
             return ReadbackAPI(type,name)||type=="ComputeBuffer"||type=="GraphicsBuffer"||type=="ComputeShader"||
+                (type=="Graphics"||type=="Rendering.CommandBuffer")&&name=="CopyBuffer"||
                 type=="GraphicsBufferHandle"||type=="Texture3D"||type=="Texture2DArray"||
                 (type=="Material"||type=="MaterialPropertyBlock"||type=="Shader")&&
                     (name.EndsWith("Buffer",StringComparison.Ordinal)||name.EndsWith("BufferProperty",StringComparison.Ordinal))||

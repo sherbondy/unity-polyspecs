@@ -11,16 +11,23 @@ test('Player tables use the signed projects, complete timing windows and indepen
     const read=k=>load('Validation/simulator/'+k+'.json');
     const programs=load('Validation/bindings67.json').programs;
     const summary=playerComparisons(read,programs);
-    assert.equal(summary.total,193491);
-    assert.equal(summary.rows.length,4);
-    assert.equal(summary.values.length,51);
+    assert.equal(summary.total,291339);
+    assert.equal(summary.rows.length,7);
+    assert.equal(summary.values.length,88);
+    assert.equal(summary.differences.length,3);
+    const failures={imprint:'65 / 19,344',roadster:'5,855 / 7,320',panorama:'172 / 11,591'};
+    for(const [id,bounds] of Object.entries(failures)){
+        const row=summary.differences.find(r=>r.includes('/observations/'+id+'.json)'));
+        assert(row?.includes(bounds));
+        assert(!summary.values.concat(summary.rows).some(r=>r.includes('/'+id+'.json)')));
+    }
     assert.deepEqual(summary.groups.flatMap(g=>g[2]).sort(),[...summary.values].sort());
-    assert.match(manual,/Across 54 numeric tests/);
+    assert.match(manual,/Across 94 numeric tests/);
     assert.equal(manual.includes('signed 0.70 preview'),summary.preview);
     assert.equal(playerGuide(manual,{...summary,preview:false}).includes('signed 0.70 preview'),false);
     assert(summary.warnings.some(row=>row.includes('Starter Assets jump')&&row.includes('#PS218) ×4')));
     assert.equal(playerGuide(manual,summary),manual);
-    for(const key of ['pines','ridgeline','starlane','crosswire']){
+    for(const key of ['tandem','turnstile','touchpad','pines','ridgeline','starlane','crosswire']){
         const row=summary.rows.find(t=>t.includes('/'+key+'.json)'));
         const times=read(key)[key].timing.intervals;
         assert(row.endsWith(' | '+times.filter(us=>us*30>1e6).length+' / '+times.length+' |'));

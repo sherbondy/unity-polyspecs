@@ -498,24 +498,8 @@ namespace PolySpecs.Editor
             string ScriptKey(Type type,string path)
             {
                 if(!typeof(MonoBehaviour).IsAssignableFrom(type)||!scene.scripts.Compiles(type))return null;
-                var names=path.Split('.');
-                var segments=new List<string>();
-                Type current=type;
-                for(int i=0;i<names.Length;i++){
-                    FieldInfo field=null;
-                    for(var owner=current;owner!=null&&owner!=typeof(MonoBehaviour);owner=owner.BaseType){
-                        field=owner.GetField(names[i],BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
-                        if(field!=null)break;
-                    }
-                    if(field==null||field.IsInitOnly||field.IsLiteral||field.IsDefined(typeof(NonSerializedAttribute))||
-                        (!field.IsPublic&&!field.IsDefined(typeof(SerializeField)))||
-                        typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))return null;
-                    current=field.FieldType;
-                    if(current.IsArray||current.IsGenericType&&current.GetGenericTypeDefinition()==typeof(List<>))return null;
-                    segments.Add(field.Name);
-                }
-                string kind=current==typeof(float)?"f":current==typeof(bool)?"b":current==typeof(int)||current.IsEnum?"i":null;
-                return kind==null?null:"field:"+kind+":"+TypeKey(type)+":"+string.Join(".",segments);
+                var kind=ScriptCompiler.AnimationFieldKind(type,path);
+                return kind==null?null:"field:"+kind+":"+TypeKey(type)+":"+path;
             }
 
             static string BlockKey(string property)
@@ -564,6 +548,7 @@ namespace PolySpecs.Editor
                 double frames=(double)clip.length*Mathf.Clamp(clip.frameRate,30,60);
                 double nearest=Math.Round(frames);
                 int steps=Mathf.Clamp((int)(Math.Abs(frames-nearest)<=Math.Max(1,frames)*2e-7?nearest:Math.Ceiling(frames)),1,7200);
+                var parameters=new JArray();
                 int omitted=0;
                 string example="";
                 Transform Node(EditorCurveBinding channel)=>!target?null:string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
@@ -577,6 +562,19 @@ namespace PolySpecs.Editor
                     if(generic&&GenericRoot(channel))continue;
                     var t=Node(channel);
                     string p=channel.propertyName,key=null;
+                    // SetAnimatedProperties supplies property names relative to
+                    // the playable behaviour. Keep the original weighted keys,
+                    // separately from the resampled transform animation.
+                    if(relative&&scene.scripts.UsesAnimatedProperties&&string.IsNullOrEmpty(channel.path)&&
+                       (typeof(ScriptableObject).IsAssignableFrom(channel.type)||
+                        typeof(MonoBehaviour).IsAssignableFrom(channel.type))){
+                        var parameter=AnimationUtility.GetEditorCurve(clip,channel);
+                        if(parameter!=null&&parameter.length!=0){
+                            scene.scripts.RegisterAnimatedProperty(p);
+                            parameters.Add(new JArray(p,CurveData.Curve(parameter)));
+                            if(typeof(ScriptableObject).IsAssignableFrom(channel.type)||channel.type==typeof(MonoBehaviour))continue;
+                        }
+                    }
                     // Imported custom curves live on the root Animator. A clip may
                     // be shared by controllers with different parameter tables.
                     // Match the entire property name (including dots) at binding.
@@ -732,6 +730,7 @@ namespace PolySpecs.Editor
                 if(human<0&&!generic&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
                 var record=new JObject{{"name",clip.name},{"time",clip.length},{"legacy",clip.legacy},{"wrapMode",(int)clip.wrapMode},{"frameRate",clip.frameRate},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
+                if(parameters.Count>0)record["parameters"]=parameters;
                 record["eventSource"]=scene.EventSource(clip);
                 if(human<0&&!clip.legacy&&settings.loopBlend)record["loopPose"]=true;
                 if(human>=0)record["human"]=human;

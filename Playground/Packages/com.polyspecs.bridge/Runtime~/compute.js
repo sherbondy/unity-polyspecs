@@ -8,7 +8,7 @@ function polyCompute(M,S){
     const invalid=msg=>error(msg,'System.ArgumentException');
     const prop=k=>S.visual.propertyName(k);
     const command=name=>name.startsWith('SetCompute')||name==='DispatchCompute'||name==='SetBufferData'||
-        name==='SetBufferCounterValue'||name==='CopyCounterValue'||name==='SetGlobalBuffer'||name==='SetGlobalConstantBuffer';
+        name==='SetBufferCounterValue'||name==='CopyCounterValue'||name==='CopyBuffer'||name==='SetGlobalBuffer'||name==='SetGlobalConstantBuffer';
     let reason=null;
     function supported(){
         if(reason==null)reason=driver?driver.run():'No native compute device';
@@ -178,6 +178,10 @@ function polyCompute(M,S){
         error('Unknown kernel operation '+name);
     }
     function capture(name,args,mode){
+        if(name==='CopyBuffer'){
+            storage.copyBuffer(args[0],args[1],true);
+            return [name,args.slice()];
+        }
         if(name==='SetBufferData'||name==='SetComputeBufferData')
             return ['SetBufferBytes',storage.transfer(args[0],false,args.slice(1),mode,true)];
         return null;
@@ -188,8 +192,10 @@ function polyCompute(M,S){
             case 'SetBufferBytes':storage.requireBuffer(x).data.set(a,b);x.owner?.commit(b,a.length);return;
             case 'SetBufferCounterValue':case 'SetComputeBufferCounterValue':
                 return storage.call(x.$type,'SetCounterValue',x,[a]);
+            case 'CopyBuffer':return storage.copyBuffer(x,a);
             case 'CopyCounterValue':return storage.copyCounter(x,a,b);
-            case 'SetGlobalBuffer':case 'SetGlobalConstantBuffer':return property('Shader',name,null,args);
+            case 'SetGlobalBuffer':return property('Shader',name,null,args);
+            case 'SetGlobalConstantBuffer':return property('Shader',name,null,[a,x,b,c]);
             case 'SetComputeTextureParam':return shader('SetTexture',x,[a,b,image(c),d,e]);
             case 'SetComputeBufferParam':return shader('SetBuffer',x,[a,b,c]);
             case 'SetComputeConstantBufferParam':return shader('SetConstantBuffer',x,[a,b,c,d]);

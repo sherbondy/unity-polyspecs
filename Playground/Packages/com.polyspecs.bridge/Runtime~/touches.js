@@ -11,7 +11,10 @@ function polyTouches(M,S,settings,screen,control,parent=null){
         return polyTouches(M,S,settings,()=>device,control,group);
     }
     function join(){group.screens.add(api)}
-    function leave(){group.screens.delete(api);clearHistory();links.clear();events.length=0}
+    function leave(){
+        for(const c of byFinger)if(c.uiSlot!=null)uiRelease(c);
+        group.screens.delete(api);clearHistory();links.clear();events.length=0;
+    }
     const {copy,clamp,v2}=M;
     const Began=1,Moved=2,Ended=3,Canceled=4,Stationary=5;
     const max=10,depth=64,links=new Map(),events=[],empty=[];
@@ -94,6 +97,29 @@ function polyTouches(M,S,settings,screen,control,parent=null){
         const key=began?'onFingerDown':live(c)?'onFingerMove':'onFingerUp';
         if(changes[key])S.broadcast(changes[key],[f]);
     }
+    // InputSystem.QueueStateEvent and InputState.Change can address
+    // several touchscreens simultaneously. A finger ID is local to the
+    // device. Allocate an independent UI slot for its active lifetime,
+    // beyond the physical Lens pointer, hands and ten screen contacts.
+    function uiRelease(c){
+        S.ui?.contact(c.uiSlot,c.position.x/S.screen.width,c.position.y/height(),false,true,
+            c.touchId,c.index,false,0,screen());
+        group.pointers.delete(c.uiSlot);c.uiSlot=null;
+    }
+    function uiChange(i,c,isPrimary){
+        if(!S.ui||!S.doc.moduleInput||c.panel||i<0)return;
+        const held=live(c);
+        if(c.uiSlot==null){
+            if(!held)return;
+            const occupied=group.pointers||(group.pointers=new Set());
+            let slot=13;
+            while(occupied.has(slot))slot++;
+            occupied.add(slot);c.uiSlot=slot;
+        }
+        S.ui.contact(c.uiSlot,c.position.x/S.screen.width,c.position.y/height(),
+            held,c.phase===Canceled,c.touchId,i,isPrimary,c.pressure,screen());
+        if(!held){group.pointers.delete(c.uiSlot);c.uiSlot=null}
+    }
     function write(e){
         const began=e.phase===Began;
         const i=byFinger.findIndex(c=>began?!live(c):live(c)&&c.touchId===e.id);
@@ -116,11 +142,12 @@ function polyTouches(M,S,settings,screen,control,parent=null){
         // The first screen contact also feeds the compatibility pointer.
         // The Input System module needs the original finger and lifetime
         // even after a different contact becomes Point.activeControl.
-        if(S.ui&&!parent&&(e.source>=3||e.source===0&&S.doc.moduleInput))
+        if(S.ui&&!parent&&c.panel&&(e.source>=3||e.source===0&&S.doc.moduleInput))
             S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled,
                 e.id,i,primary===e.id,e.pressure);
         c.deltaTime=began?0:now-c.time;
         c.position=point;c.phase=e.phase;c.pressure=e.pressure;c.time=now;
+        uiChange(i,c,primary===e.id);
         c.isTap=false;
         if(!live(c)){
             c.up=current();
@@ -228,10 +255,14 @@ function polyTouches(M,S,settings,screen,control,parent=null){
     // contacts. They replace the indicated state block as supplied.
     function replace(i,x,time){
         const c=all[i+1],held=live(c);
+        if(c.uiSlot!=null&&(x.touchId!==c.touchId||!x.phaseId))uiRelease(c);
+        if(i>=0&&c.panel&&held&&c.source!=null&&S.ui&&(c.source>=3||c.source===0&&S.doc.moduleInput))
+            S.ui.contact(c.source,c.position.x/S.screen.width,c.position.y/height(),false,true,c.touchId,i,false,0);
         Object.assign(c,{panel:false,mirrored:false,touchId:x.touchId,position:x.position,delta:x.delta,pressure:x.pressure,radius:x.radius,
             phase:x.phaseId,tapCount:x.tapCount,displayIndex:x.displayIndex,flags:x.flags,
             startPosition:x.startPosition,startTime:x.startTime,time,index:i,updateStepCount:x.updateStepCount,
             pulsing:!!(x.flags&16),isTap:!!(x.flags&16)});
+        uiChange(i,c,primary===c.touchId);
         if(held!==live(c))c[held?'up':'down']=current();
         if(i<0){primary=x.flags&8?x.touchId:null;orphan=!!(x.flags&64)}
         if(group.enabled&&i>=0&&c.phase)record(fingers[i],c,c.phase===Began&&!held);

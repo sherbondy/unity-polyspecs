@@ -1,0 +1,7 @@
+{
+  "name": "Quiver",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

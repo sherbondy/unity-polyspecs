@@ -15,6 +15,14 @@ import {showroom} from './showroom-controls.mjs';
 import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
 
 const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
+const repeating=process.argv.slice(2).includes('--repeat');
+const repeat=repeating?await import('./preview-cadence.mjs'):null;
+if(repeat){
+    assert(process.argv.slice(7).includes('--repeat'),'Pass --repeat after the log window in milliseconds');
+    assert(!process.argv.includes('--record-errors'),'Cannot record errors during a timing comparison');
+    repeat.verifyRepeatLimit(folder,label);
+    repeat.repeatTarget(label);
+}
 // The 6000.2 declaration audit still references these original runs.
 if(['forms','freight','ownership','surface'].includes(label))throw Error('For 6000.7 use replay-'+label);
 const windowMs=Number(windowArg||(waitFor?55000:15000));
@@ -342,8 +350,28 @@ try{
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
     if(trial){
-        const payload=await captureTrial(lines,proof,parent,report);
-        if(payload)writeFileSync('Validation/'+label+'.bin.gz',payload);
+        let payload;
+        if(trial.module==='paired-probes'){
+            const {comparisons}=await import('./probe-comparisons.mjs');
+            const entry=comparisons.open.find(e=>e.id===label);
+            try{
+                await captureTrial(lines,proof,parent,report);
+            }catch(error){
+                if(!entry||repeating)throw error;
+                // Save only a complete numerical mismatch. Corrupt or
+                // partial captures must never replace a useful observation.
+                const {inspectDifference}=await import('./check-differences.mjs');
+                proof.status='different';
+                await inspectDifference(proof,entry);
+                const target='Validation/observations/'+label+'.json';
+                mkdirSync('Validation/observations',{recursive:true});
+                if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target)),proof);
+                writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
+                throw error;
+            }
+            if(entry)throw Error('All measurements match. Review the result and remove the open designation before accepting '+label);
+        }else payload=await captureTrial(lines,proof,parent,report);
+        if(payload&&!repeating)writeFileSync('Validation/'+label+'.bin.gz',payload);
     }
     if(label==='core2d'){
         const {coreSummary,verifyCore}=await import('./core-measures.mjs');
@@ -748,7 +776,8 @@ try{
             captureStation(lines,proof,folder);
         }else if(label==='warriors'){
             const {captureWarriors}=await import('./warrior-measures.mjs');
-            captureWarriors(lines,proof,folder);
+            const clock=repeat?JSON.parse(readFileSync('Validation/simulator/warriors.json','utf8')).comparison:null;
+            captureWarriors(lines,proof,folder,clock);
         }else{
             const {captureSamples}=await import('./player-measures.mjs');
             captureSamples(lines,proof,folder);
@@ -764,9 +793,14 @@ try{
     }
     // Retain the older server fixture and its byte-identical cache evidence.
     const receipt=label==='bundle'&&proof.unity.startsWith('6000.7.')?'bundle67':label;
-    const target='Validation/simulator/'+receipt+'.json';
-    if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
-    writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
+    if(repeat){
+        repeat.verifyRepeatLimit(folder,label);
+        repeat.saveRepeat(receipt,proof);
+    }else{
+        const target='Validation/simulator/'+receipt+'.json';
+        if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
+        writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
+    }
     console.log(JSON.stringify(proof,null,2));
     if(warnings.length)console.warn(warnings.slice(0,5));
 }finally{logs({mode:'close'})}

@@ -356,9 +356,11 @@ function polySpriteAssets(M,S){
         if(!edges.every(Number.isFinite))fail('Invalid sprite border');
         const s={$type:'Sprite',name:'',texture:tex.id,runtimeSprite:true,
             rect:[x,y,w,h],pivot:[f(pivot.x*w),f(pivot.y*h)],ppu,uv:[f(w/W),f(h/H),f(x/W),f(y/H)]};
+        const invW=f(1/W),invH=f(1/H);
+        s.outer=[f(x*invW),f(y*invH),f(f(x+w)*invW),f(f(y+h)*invH)];
         if(edges.some(z=>z!==0)){
             s.border=edges;
-            s.inner=[f((x+edges[0])/W),f((y+edges[1])/H),f((x+w-edges[2])/W),f((y+h-edges[3])/H)];
+            s.inner=[f(f(x+edges[0])*invW),f(f(y+edges[1])*invH),f(f(f(x+w)-edges[2])*invW),f(f(f(y+h)-edges[3])*invH)];
         }
         if(extra){
             s.secondary=extra.map(item=>{
@@ -474,6 +476,12 @@ function polySpriteAssets(M,S){
             case 'GetBlendShapeFrame':case 'AddBlendShape':case 'AddBlendShapeFrame':
             case 'UpdateBlendShapeFrame':case 'ClearBlendShapes':
                 return S.spriteBlend.call(name,s,args);
+            case 'GetPadding':return M.q(...(s.padding||[0,0,0,0]));
+            case 'GetInnerUVs':case 'GetOuterUVs':{
+                const [du,dv,u,w]=s.uv||[1,1,0,0];
+                const value=name==='GetInnerUVs'?s.inner||s.outer:s.outer;
+                return value?M.q(...value):M.q(u,w,f(u+du),f(w+dv));
+            }
             case 'get_textureRect':
                 if(s.packed&&!s.packingMode)fail('Tightly packed sprite has no rectangular region','UnityException');
                 return rect(s.textureRect||s.rect);

@@ -21,7 +21,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     }
     function deadzone(x,p){
         const lo=p.min||settings.defaultDeadzoneMin,hi=p.max||settings.defaultDeadzoneMax;
-        return x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
+        return polyDeadzone(x,lo,hi,v2);
     }
     function normalize(value,min,max,zero){
         zero=Math.max(zero,min);
@@ -37,9 +37,14 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     function process(chain,value,control){
         for(const p of chain){
             if(p.custom&&typeof p.custom==='object'){value=processors.apply(p.custom,value,control);continue}
+            if(settings.compensateForScreenOrientation&&value?.z!==undefined&&
+                p.name===(value.w!==undefined?'compensaterotation':'compensatedirection')){
+                value=M.orientSensor(S.screen.orientation,value);
+                continue;
+            }
             if(typeof value==='number'){
                 switch(p.name){
-                    case 'axisdeadzone':value=Math.sign(value)*deadzone(Math.abs(value),p);break;
+                    case 'axisdeadzone':value=deadzone(value,p);break;
                     case 'clamp':value=clamp(value,p.min??0,p.max??0);break;
                     case 'invert':value=-value;break;
                     case 'normalize':{
@@ -49,8 +54,9 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                 }
             }else if(value&&value.x!==undefined&&value.w===undefined){
                 const three=value.z!==undefined;
-                if(p.name==='stickdeadzone'&&!three||p.name===(three?'normalizevector3':'normalizevector2')){
-                    const d=len(value),factor=d>1e-6?(p.name==='stickdeadzone'?deadzone(d,p):1)/d:0;
+                if(p.name==='stickdeadzone'&&!three)value=deadzone(value,p);
+                else if(p.name===(three?'normalizevector3':'normalizevector2')){
+                    const d=len(value),factor=d>1e-6?1/d:0;
                     value=three?v(value.x*factor,value.y*factor,value.z*factor):v2(value.x*factor,value.y*factor);
                 }else if(p.name===(three?'scalevector3':'scalevector2')){
                     const x=value.x*(p.x??1),y=value.y*(p.y??1);
@@ -70,14 +76,24 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         if(!/^<touchscreen>\/touch\*(?:\/|$)/i.test(path))return [path];
         return Array.from({length:10},(_,i)=>path.replace('*',String(i)));
     }
-    function compile(a){
+    function compile(a,prior){
+        // Device changes re-resolve paths without reinitializing surviving
+        // controls. Preserve the running interaction, processor state and
+        // pass-through history for each exact (binding, control) pair.
         const result=[],bindings=a.bindings;
+        const previous=prior&&new Map();
+        if(prior)for(const e of prior){
+            if(!previous.has(e.binding))previous.set(e.binding,new Map());
+            previous.get(e.binding).set(e.c,e);
+        }
         const accepts=b=>!S.actions?.bindings||S.actions.bindings.accepts(a,b);
         if(parameters)parameters.begin(a);
         for(let i=0;i<bindings.length;i++){
             const b=bindings[i];
             if(b.part)continue;
-            const entry={pipe:prepare(b.processors).concat(prepare(a.processors)),
+            const old=previous?.get(b),source=old?.values().next().value;
+            const entry=source?(b.composite?source:{binding:b,pipe:source.pipe,interactions:source.interactions,managed:source.managed}):
+                {binding:b,pipe:prepare(b.processors).concat(prepare(a.processors)),
                 interactions:parse(b.interaction).concat(parse(a.interaction)).filter(p=>
                     interactions?interactions.configure(p)||p.name==='sector':/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
             if(interactions&&entry.interactions.length){
@@ -85,7 +101,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                 if(!entry.managed&&entry.interactions.some(p=>p.state))
                     throw S.exception('Separate a sector and timed interactions into different bindings.','System.NotSupportedException');
             }
-            if(b.composite){
+            if(!source&&b.composite){
                 entry.composite=parse(b.composite)[0];
                 if(entry.composite&&composites)composites.configure(entry.composite);
             }
@@ -95,6 +111,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                 parameters.remember(a,b,entry.pipe);
             }
             if(b.composite){
+                const parts=entry.parts;
                 entry.parts=[];
                 entry.complexity=1;
                 while(i+1<bindings.length&&bindings[i+1].part){
@@ -103,14 +120,21 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                     // can resolve to any number of connected controls.
                     ++entry.complexity;
                     if(!part.path||!accepts(part))continue;
-                    const pipe=prepare(part.processors);
+                    const pipe=parts?.find(p=>p.binding===part)?.pipe||prepare(part.processors);
                     if(parameters)parameters.remember(a,part,pipe);
-                    for(const path of expand(part.path,a))entry.parts.push({key:part.part.toLowerCase(),c:control(path,a),pipe});
+                    for(const path of expand(part.path,a)){
+                        const c=control(path,a);
+                        entry.parts.push(parts?.find(p=>p.binding===part&&p.c===c)||
+                            {binding:part,key:part.part.toLowerCase(),c,pipe});
+                    }
                 }
                 if(!entry.composite)continue;
                 if(entry.composite.custom?.h)composites.setup(entry,a,process);
             }else if(b.path&&accepts(b)){
-                for(const path of expand(b.path,a))result.push({...entry,c:control(path,a)});
+                for(const path of expand(b.path,a)){
+                    const c=control(path,a);
+                    result.push(old?.get(c)||{...entry,c});
+                }
                 continue;
             }
             else continue;

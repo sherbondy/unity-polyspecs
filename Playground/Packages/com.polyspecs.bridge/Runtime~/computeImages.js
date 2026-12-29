@@ -46,6 +46,11 @@ function polyComputeImages(M,S){
         const t={...plan,$type:type,id,$volume:true,name:imported?.name||'',dimension:array?5:3,
             width,height,depth,mipmapCount:levels,levels:info,bytes,data,view:new DataView(data.buffer),
             wrap:imported?.wrap??0,filter:imported?.filter??1,readable:imported?.readable??true};
+        if(array&&!imported){
+            const descriptor=args[7];
+            t.ignoreMipmapLimit=!descriptor?.useMipmapLimit;
+            t.mipmapLimitGroup=descriptor?.groupName||'';
+        }
         if(imported){
             for(const field of ['wrapU','wrapV','wrapW','anisoLevel','mipMapBias','ignoreMipmapLimit','mipmapLimitGroup','activeMipmapLimit'])
                 if(imported[field]!=null)t[field]=imported[field];
@@ -110,8 +115,11 @@ function polyComputeImages(M,S){
         if(name==='get_isReadable')return +t.readable;
         if(name==='get_mipmapLimitGroup')return t.mipmapLimitGroup||'';
         if(name==='get_ignoreMipmapLimit')return +!!t.ignoreMipmapLimit;
-        if(name==='get_activeMipmapLimit')return t.ignoreMipmapLimit?0:t.activeMipmapLimit??0;
-        if(name==='set_ignoreMipmapLimit'){t.ignoreMipmapLimit=!!args[0];return}
+        if(name==='get_activeMipmapLimit')return S.host?.mipLimit(t,true)??(t.ignoreMipmapLimit?0:t.activeMipmapLimit??0);
+        if(name==='set_ignoreMipmapLimit'){
+            if(!t.readable)fail('Texture is no longer CPU readable','UnityException');
+            t.ignoreMipmapLimit=!!args[0];return;
+        }
         if(name==='CopyPixels')return S.pixels.copyPixels(t,args);
         if(!t.readable)fail('Texture is no longer CPU readable','UnityException');
         const [a,b,c,d,e]=args,array=type==='Texture2DArray';
@@ -120,7 +128,7 @@ function polyComputeImages(M,S){
                 if(fmt.compressed(t.format))fail('Supply compressed mip data explicitly');
                 build(t);
             }
-            if(b){t.readable=false;views.release(t)}
+            if(b){t.$frozenMip=S.host?.mipLimit(t)??0;t.readable=false;views.release(t)}
             t.uploaded=b?t.data:t.data.slice();t.updateCount=(t.updateCount||0)+1;return;
         }
         if(name==='SetPixelData')return views.write(t,mip(t,b,array?c:undefined),mode,a,(array?d:c)??0);
@@ -191,17 +199,17 @@ function polyComputeImages(M,S){
         target.computePixels=raw;target.computeId=id;
     }
     function sampleColor(t){
-        const width=t.sourceWidth||t.width,height=t.sourceHeight||t.height;
+        const {width,height,mip}=S.targets.extent(t);
         const id=t.computePixels?t.computeId:graphics[t.graphicsFormat];
         let src;
         if(t.channel&&!t.computePixels){
             const ch=t.channel;
             src=resource(new Uint8Array(ch.buffer,ch.byteOffset,ch.byteLength),ch.BYTES_PER_ELEMENT===2?15:8);
         }else if(t.computePixels&&texture[id])src=resource(t.computePixels,id);
-        else if(!t.target&&t.uploaded&&t.uploadLevels?.[0]){
-            const l=t.uploadLevels[0],data=t.uploaded;
+        else if(!t.target&&t.uploaded&&t.uploadLevels?.[mip]){
+            const l=t.uploadLevels[mip],data=t.uploaded.subarray(l.offset,l.offset+l.length);
             src={...t,data,view:new DataView(data.buffer,data.byteOffset,data.byteLength)};
-            if(l.offset||l.width!==width||l.height!==height)src=null;
+            if(l.width!==width||l.height!==height)src=null;
         }
         if(!src)src=resource(S.targets.data(t),1);
         const level={width,height,offset:0},gamma=t.sRGB&&S.doc.targets?.linear;
@@ -263,7 +271,9 @@ function polyComputeImages(M,S){
         const pass=custom&&custom.$type==='CustomRenderTexture'&&(custom===t||custom.doubleBuffered&&custom.back===t);
         if(write&&(!t.target||!t.enableRandomWrite&&!pass))fail('Writable kernel images require enableRandomWrite');
         const count=t.mipmapCount??1;
-        if(level<0||level>=count)fail('Invalid compute texture mip');
+        if(!Number.isInteger(level)||level<0)fail('Invalid compute texture mip');
+        level+=S.host?.mipLimit(t)||0;
+        if(level>=count)fail('Invalid compute texture mip');
         const w=Math.max(1,(t.sourceWidth??t.width)>>level),h=Math.max(1,(t.sourceHeight??t.height)>>level);
         const d=t.target?t.volumeDepth??1:t.$volume?t.levels[level].depth:1;
         let id=graphics[t.graphicsFormat],bytes;

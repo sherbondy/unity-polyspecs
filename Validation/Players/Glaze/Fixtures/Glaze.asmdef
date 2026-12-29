@@ -1,0 +1,7 @@
+{
+  "name": "Glaze",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

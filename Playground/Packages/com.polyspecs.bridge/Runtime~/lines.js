@@ -50,7 +50,7 @@ function polyLines(M,S){
     }
     function addLine(n){
         if(n.kind||n.line)throw Error('A renderer is already attached to '+n.name);
-        n.parts=[{color:color(),lit:false}];n.kind='LineRenderer';n.visible=true;
+        n.parts=[{color:color(),lit:false,layout:S.doc.spriteShaders?'batch':undefined}];n.kind='LineRenderer';n.visible=true;
         load(n,{points:[[0,0,0],[0,0,1]],world:true,width:1,widths:[1,1],colors:[[1,1,1,1],[1,1,1,1]],
             curve:{$curve:[[0,1,0,0]]}});
         return S.attach(n,n.kind);
@@ -212,7 +212,8 @@ function polyLines(M,S){
         }
         const h0=.5*Math.max(0,l.width*style.first),h1=.5*Math.max(0,l.width*style.last);
         if(!h0&&!h1)return null;
-        const ux=l.texScale[0]*(uv?uv[0]:1)*(l.mapping===1||l.mapping===4?length:1);
+        const tiled=l.mapping===1||l.mapping===4;
+        const ux=l.texScale[0]*(uv?uv[0]:1)*(tiled?len(sub(l.points[1],l.points[0])):1);
         const uy=l.texScale[1]*(uv?uv[1]:1);
         const ox=uv?uv[2]:0,oy=(uv?uv[3]:0)+.5*((uv?uv[1]:1)-uy);
         const vertices=[];
@@ -227,7 +228,7 @@ function polyLines(M,S){
         }
         return {vertices,indices:[0,2,1,1,2,3]};
     }
-    function geometry(n,back,uv,pose,baking=false){
+    function geometry(n,back,uv,pose,baking=false,eye=null){
         const l=n.line;
         if(l.points.length<2||!l.width&&!baking)return null;
         const w=pose||S.world(n),qinv=inv(w.q);
@@ -244,8 +245,10 @@ function polyLines(M,S){
             source=Array.from({length:Math.min(l.samples,64)},(_,i)=>add(start,scale(axis,i/(l.samples-1))));
         }
         const points=[],distance=[],sides=[];
-        let total=0;
-        function append(p){
+        let total=0,previous;
+        // Distance and UVs are measured in the coordinate system of
+        // SetPositions. View-facing extrusion may use a different space.
+        function append(p,position){
             if(!Number.isFinite(p.x+p.y+p.z))throw Error('Invalid line point');
             if(points.length){
                 const delta=sub(p,points[points.length-1]),length=len(delta);
@@ -253,14 +256,22 @@ function polyLines(M,S){
                     if(!n.trail)return;
                     sides.push(null);distance.push(total);points.push(p);return;
                 }
-                let side=cross(delta,view);
+                let axis=delta;
+                if(eye&&!l.localZ){
+                    // BakeMesh projects each segment from the near-plane
+                    // origin. Keep the strip in the camera-facing plane.
+                    const a=sub(points[points.length-1],eye),b=sub(p,eye);
+                    axis=sub(scale(a,dot(b,view)),scale(b,dot(a,view)));
+                    if(len(axis)<1e-8)axis=delta;
+                }
+                let side=cross(axis,view);
                 if(len(side)<1e-7*length)side=sides[sides.length-1]||cross(delta,Math.abs(delta.y)<.98*length?v(0,1):v(1));
                 sides.push(unit(side));
-                total+=length;
+                total+=p===position?length:len(sub(position,previous));
             }
-            distance.push(total);points.push(p);
+            previous=position;distance.push(total);points.push(p);
         }
-        for(const p of source)append(l.localZ?(l.world?toLocal(p):p):(l.world?p:world(p)));
+        for(const p of source)append(l.localZ?(l.world?toLocal(p):p):(l.world?p:world(p)),p);
         if(points.length<2)return null;
         if(n.trail){
             // The head may deliberately coincide with the newest sample.
@@ -269,7 +280,7 @@ function polyLines(M,S){
             if(!first&&!baking)return null;
             for(let i=0;i<sides.length;i++)if(!sides[i])sides[i]=sides[i-1]||first||v();
         }
-        if(l.loop)append(points[0]);
+        if(l.loop)append(points[0],source[0]);
         const vertices=[],indices=[],last=points.length-1;
         const caps=l.loop?0:clamp(l.caps|0,0,256);
         const base=points.length*2+(caps?2*(caps+3):0);
@@ -279,16 +290,24 @@ function polyLines(M,S){
         const channel=convert?x=>unorm(srgb(x)):unorm;
         const uvX=l.texScale[0]*(uv?uv[0]:1),uvY=l.texScale[1]*(uv?uv[1]:1);
         const offsetX=uv?uv[2]:0,offsetY=(uv?uv[3]:0)+.5*((uv?uv[1]:1)-uvY);
-        let u,r,g,b,a,visible=false;
+        // UVs are constant on a cap and across each corner fan. The
+        // lighting frame comes from the swept edge, not its UV derivative.
+        const tangents=baking&&l.lighting?[]:null;
+        let u,r,g,b,a,visible=false,tangent;
+        function heading(side,width=1){
+            if(tangents)tangent=scale(unit(cross(view,side)),width);
+        }
         function vertex(pt,t){
             const p=l.localZ?pt:toLocal(pt);
             vertices.push(p.x,p.y,-p.z,normal.x,normal.y,-normal.z,u,t*uvY+offsetY,r,g,b,a);
+            if(tangents)tangents.push(tangent);
         }
         // Reflect Z at the buffer boundary, swapping triangle winding once.
         const tri=(i,j,k)=>indices.push(i,k,j);
         function cap(p,side,half,start){
             const center=vertices.length/12;
             const out=scale(cross(view,side),start?-1:1);
+            heading(side);
             vertex(p,.5);
             for(let j=0;j<=caps+1;j++){
                 const t=j/(caps+1),theta=Math.PI*t;
@@ -299,7 +318,9 @@ function polyLines(M,S){
         for(let i=0;i<=last;i++){
             const p=points[i];
             const t=l.mapping===2||l.mapping===3?i/last:distance[i]/(total||1);
-            u=(l.mapping===1||l.mapping===4?distance[i]:l.mapping===3?i:t)*uvX+offsetX;
+            const baseUV=l.mapping===4?distance[i]+(baking?0:l.staticOffset||0):
+                l.mapping===1?distance[i]:l.mapping===3?i:t;
+            u=baseUV*uvX+offsetX;
             const ink=tint(l,t);
             r=channel(ink.r);g=channel(ink.g);b=channel(ink.b);a=unorm(ink.a);
             const half=l.visibility&&!l.visibility[i]?0:Math.max(0,l.width*width(l,t))*.5;
@@ -316,6 +337,7 @@ function polyLines(M,S){
                 tri(k-1,k+1,k);
             }
             if(!corners||!l.loop&&(i===0||i===last)){
+                heading(right);
                 vertex(sub(p,tip),1);vertex(add(p,tip),0);
             }else{
                 // The inside miter stays fixed, the opposite side sweeps
@@ -330,6 +352,7 @@ function polyLines(M,S){
                     const radial=add(scale(left,Math.cos(angle)),scale(perpendicular,Math.sin(angle)));
                     const edge=add(pivot,scale(radial,-sign*half*2));
                     const at=vertices.length/12;
+                    heading(radial,half*2);
                     vertex(positive?edge:pivot,1);vertex(positive?pivot:edge,0);
                     if(i&&j){
                         if(positive)tri(at-2,at+1,at);else tri(at-1,at+1,at);
@@ -338,7 +361,7 @@ function polyLines(M,S){
             }
             if(caps&&i===last)cap(p,left,half,false);
         }
-        return visible||baking?{vertices,indices}:null;
+        return visible||baking?{vertices,indices,tangents}:null;
     }
     return {load,serialize,snapshot,profile,add:addLine,call,geometry,tint};
 }

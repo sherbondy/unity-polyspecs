@@ -57,7 +57,7 @@ function polySpriteMasks(M,S){
         const bands=[];
         for(const n of writers){
             n.stencilWrite=0;
-            if(!n.visible||!n.sprite||!S.active(n))continue;
+            if(!n.visible||n.forceRenderingOff||!n.sprite||!S.active(n))continue;
             const c=n.stencil,group=scope(n),custom=!!c.isCustomRangeActive;
             const front=custom?layer(c.frontSortingLayerID)*65536+c.frontSortingOrder:0;
             const back=custom?layer(c.backSortingLayerID)*65536+c.backSortingOrder:0;
@@ -73,7 +73,7 @@ function polySpriteMasks(M,S){
             n.stencilWrite=band.bit;
         }
         for(const n of readers){
-            if(!n.visible||!S.active(n))continue;
+            if(!n.visible||n.forceRenderingOff||!S.active(n))continue;
             let bits=0;
             for(const band of bands)if(covers(n,band))bits|=band.bit;
             n.stencilRead=bits;

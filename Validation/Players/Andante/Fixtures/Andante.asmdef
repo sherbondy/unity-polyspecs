@@ -1,0 +1,13 @@
+{
+  "name": "Andante",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Timeline",
+    "Unity.TextMeshPro",
+    "Timeline.Samples.TimeDilation",
+    "Timeline.Samples.Text",
+    "Timeline.Samples.Tween",
+    "Timeline.Samples.Utilities"
+  ]
+}

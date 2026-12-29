@@ -123,3 +123,116 @@ test('Unity and signed Lens compare all 21 formats with separate CPU and rendere
         assert.throws(()=>verifyTexture(edited));
     }
 });
+
+test('Quality transfers use resident levels while CPU mip indices and pending edits remain intact',()=>{
+    const sent=[];
+    const host={quality:{index:0,names:['Near','Far'],mipGroups:['Canopy','Sky'],
+        levels:[{globalTextureMipmapLimit:0,mipLimits:[[1,1],[0,1]]},{globalTextureMipmapLimit:2,mipLimits:[[1,2],[0,-1]]}]}};
+    const {s,call}=sample({host,targets:{},readback:true,compute:{shaders:{}}},
+        {upload(t,bytes,w,h){if(bytes)sent.push([t.id,w,h,bytes[0]])}});
+    const q=(name,...args)=>s.call('QualitySettings',name,null,args);
+    const desc=name=>s.call('MipmapLimitDescriptor','.ctor',null,[true,name]);
+    const make=(w,h,group)=>call('.ctor',null,[w,h,4,-1,false,false,group==null?undefined:desc(group)],'','levels');
+    const t=make(32,32,'Canopy'),raw=make(32,32),u=make(16,16);
+    assert.equal(call('get_ignoreMipmapLimit',raw),1);
+    assert.equal(call('get_activeMipmapLimit',t),1);
+    for(let i=0;i<6;i++)call('SetPixels32',t,[Array((32>>i)**2).fill({r:50+i,g:40,b:30,a:255}),i]);
+    call('Apply',t,[false,false]);
+    assert.deepEqual(sent.at(-1),[t.id,16,16,51]);
+    const copy=(...args)=>s.call('Graphics','CopyTexture',null,args);
+    const red=(tex,m=0)=>call('GetPixels32',tex,[m])[0].r;
+    assert.equal(red(t),50);
+    copy(t,u);
+    assert.equal(red(u),51);
+    assert.equal(red(u,2),53);
+    assert.equal(s.targets.data(u).length,1024);
+    call('SetPixel',t,[0,0,{r:1,g:0,b:0,a:1},2]);
+    q('SetQualityLevel',1,true);
+    assert.deepEqual(sent.at(-1),[t.id,8,8,52]);
+    assert.equal(red(t,2),255);
+    assert.equal(s.targets.data(t)[0],52);
+    assert.equal(s.readbacks.rgba(t).length,256);
+    assert.equal(s.readbacks.rgba(t)[0],52);
+    const dest=make(8,8);
+    copy(t,0,0,dest,0,0);
+    assert.equal(red(dest),255);
+    assert.equal(s.targets.data(dest)[0],52);
+    copy(t,0,0,4,4,4,4,raw,0,0,6,6);
+    assert.equal(call('GetPixels32',raw)[6*32+6].r,52);
+    assert.equal(call('GetPixels32',raw)[6*32+7].r,0);
+    assert.throws(()=>copy(t,0,2,dest,0,0));
+    const limit=q('GetTextureMipmapLimitSettings','Canopy');
+    const bias='<limitBias>k__BackingField';
+    limit[bias]=0;
+    assert.equal(q('GetTextureMipmapLimitSettings','Canopy')[bias],2);
+    q('SetTextureMipmapLimitSettings','Canopy',limit);
+    assert.deepEqual(sent.at(-1),[t.id,32,32,50]);
+    assert.equal(red(t),50);
+    assert.equal(host.quality.levels[1].mipLimits[0][1],2);
+    assert.throws(()=>q('GetTextureMipmapLimitSettings','Unregistered'));
+    call('set_ignoreMipmapLimit',raw,[false]);
+    assert.equal(call('get_activeMipmapLimit',raw),2);
+    call('Apply',raw,[false,true]);
+    q('set_globalTextureMipmapLimit',1);
+    assert.equal(call('get_activeMipmapLimit',raw),1);
+    assert.equal(s.host.mipLimit(raw),2);
+    assert.throws(()=>call('set_ignoreMipmapLimit',raw,[true]),/readable/);
+    const type='Texture2DArray',mode='Int32/Int32/Int32/TextureFormat/Int32/Boolean/Boolean/MipmapLimitDescriptor';
+    const a=s.call(type,'.ctor',null,[16,16,3,4,-1,false,false,desc('Sky')],'','',mode);
+    const array=(name,...args)=>s.call(type,name,a,args);
+    assert.equal(array('get_mipmapLimitGroup'),'Sky');
+    assert.equal(array('get_activeMipmapLimit'),0);
+    q('set_globalTextureMipmapLimit',2);
+    assert.equal(array('get_activeMipmapLimit'),1);
+    array('Apply',false,false);
+    const binding=s.compute.images.bind({kind:'r',dim:4,name:'_Slices',scalar:'f'},a,0);
+    assert.deepEqual(Array.from(binding.fields).slice(1,4),[8,8,3]);
+    array('set_ignoreMipmapLimit',true);
+    assert.equal(array('get_activeMipmapLimit'),0);
+});
+
+test('Texture policy overrides preserve quality levels and resident uploads on discard',()=>{
+    const host={quality:{index:0,names:['Near','Far'],levels:[{globalTextureMipmapLimit:0},{globalTextureMipmapLimit:1}]}};
+    const {s,call}=sample({host,targets:{},readback:true,compute:{shaders:{}}});
+    const tex=(name,...args)=>s.call('Texture',name,null,args);
+    const q=(name,...args)=>s.call('QualitySettings',name,null,args);
+    const fields={},ref=s.ref(fields,'descriptor');
+    s.call('MipmapLimitDescriptor','.ctor',ref,[true,'']);
+    const make=(w,h,levels=-1)=>call('.ctor',null,[w,h,4,levels,true,false,fields.descriptor],'','levels');
+    const t=make(64,64);
+    for(let i=0;i<7;i++)call('SetPixels32',t,[Array((64>>i)**2).fill({r:30*i+9,g:107,b:128,a:255}),i]);
+    call('Apply',t,[false,false]);
+    const inspect=()=>[q('get_globalTextureMipmapLimit'),tex('get_globalMipmapLimit'),
+        call('get_activeMipmapLimit',t),s.targets.data(t)[0],s.readbacks.rgba(t)[0]];
+    assert.deepEqual(inspect(),[0,0,0,9,9]);
+    tex('set_globalMipmapLimit',2);
+    assert.deepEqual(inspect(),[0,2,2,69,69]);
+    q('set_globalTextureMipmapLimit',3);
+    assert.deepEqual(inspect(),[3,3,3,99,99]);
+    call('Apply',t,[false,true]);
+    q('set_globalTextureMipmapLimit',0);
+    assert.deepEqual(inspect(),[0,0,0,99,99]);
+    tex('set_globalMipmapLimit',5);
+    assert.deepEqual(inspect(),[0,5,3,99,99]);
+    q('SetQualityLevel',1,true);
+    assert.deepEqual(inspect(),[1,1,1,99,99]);
+    q('set_anisotropicFiltering',0);
+    for(const apply of [false,true]){
+        tex('set_anisotropicFiltering',2);
+        tex('set_globalMipmapLimit',2);
+        assert.equal(q('get_anisotropicFiltering'),0);
+        assert.equal(tex('get_anisotropicFiltering'),2);
+        q('SetQualityLevel',1,apply);
+        assert.equal(tex('get_anisotropicFiltering'),0);
+        assert.equal(tex('get_globalMipmapLimit'),1);
+    }
+    q('set_globalTextureMipmapLimit',6);
+    for(const [w,h,levels,limit]of [[4,4,-1,0],[12,125,-1,0],[47,21,-1,1],[32,64,-1,2],
+        [64,32,-1,2],[140,70,-1,3],[128,8,-1,0],[64,64,2,1],[64,64,3,2],[64,64,4,3]]){
+        const src=make(w,h,levels);
+        assert.equal(call('get_activeMipmapLimit',src),limit);
+        const slices=s.call('Texture2DArray','.ctor',null,[w,h,2,4,levels,true,false,fields.descriptor],'','',
+            'Int32/Int32/Int32/TextureFormat/Int32/Boolean/Boolean/MipmapLimitDescriptor');
+        assert.equal(s.call('Texture2DArray','get_activeMipmapLimit',slices,[]),limit);
+    }
+});

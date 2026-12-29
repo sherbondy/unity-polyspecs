@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.deformation",
-  "packageSha256": "a700c5f6a37ee3d34f183b3605513b4ac748fb186b45e046436487ecea86aac6",
-  "scriptSha256": "9f649047ebf34f84f87642af42182d6337f9e16cdc287bf436b77d6ca05c7ca3",
-  "packageBytes": 1498010,
+  "packageSha256": "4da89aa9fcd7e1edd809514c955ed914c88e8dd96cd1822a39a4e1ebcddf1796",
+  "scriptSha256": "4344e15ec0882b119eadceeca0545ff56cd691a6c57596cc478d377f050ac38f",
+  "packageBytes": 1542202,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 2,
@@ -27,7 +27,7 @@
     "Deformation | 221 checks, 5390 measurements PASS"
   ],
   "usage": {
-    "id": "45bb0c7c1ac7aa7d370ee77c4c506740af3af109e4c1ba1ff9be039c2978d6a6",
+    "id": "2dc37feaadd2f8bc072a08812f1f47b7b9263967a29ffebc1eacb753ef476511",
     "slots": 188,
     "methods": 19,
     "bits": "n//////////4/////////////////v///38=",

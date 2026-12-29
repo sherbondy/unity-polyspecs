@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.handlab",
-  "packageSha256": "060e1e1f0ceb889ca0e65547427102f2bb29093a1e6af1212238a4fd0152efe5",
-  "scriptSha256": "cd5d1014b1e6c9d1930e195994532d6da2003ce7e0c4d7a07e146705bd15d66b",
-  "packageBytes": 3549140,
+  "packageSha256": "0ba0a54d09002d8bd6c4dadb43f2fa782e9ae581dc7348228e757c9c615e5722",
+  "scriptSha256": "def18f3df5d2733003d36ccbc5780d31d446a6fc741adb3ab6d6675e3dd9ff74",
+  "packageBytes": 3635591,
   "signatureVerified": true,
   "meshCount": 33,
   "triangles": 21958,
@@ -16,7 +16,7 @@
   "scripts": 16,
   "methods": 1085,
   "diagnostics": [
-    "PS325",
+    "PS500",
     "PS329",
     "PS452"
   ],

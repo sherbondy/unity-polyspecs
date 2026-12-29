@@ -1,0 +1,9 @@
+{
+  "name": "Caliper",
+  "allowUnsafeCode": true,
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Collections"
+  ]
+}

@@ -101,6 +101,7 @@ function polyTransformJobs(M,S){
             }
             indices.sort((a,b)=>depth(items[a].$node)-depth(items[b].$node)||a-b);
         }
+        const releases=S.jobs.enter(job);
         data.locked=true;
         try{
             for(const i of indices){
@@ -108,7 +109,7 @@ function polyTransformJobs(M,S){
                 try{S.jobs.execute(id,[job,i,{$type:accessType,$struct:true,view}])}
                 finally{view.live=false}
             }
-        }finally{data.locked=false}
+        }finally{data.locked=false;S.jobs.finish(releases)}
         if(scheduled)return S.jobs.done();
     }
     return {identity,array,access,run,forget:n=>ids.delete(n.transformId)};

@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -32,12 +34,16 @@ namespace PolySpecs.Editor
         {
             string k=p.name;
             if(p.type==typeof(float))return Invariant(fx.GetFloat(k));
+            if(p.type==typeof(Matrix4x4)){
+                var m=fx.GetMatrix4x4(k);
+                return string.Join(",",Enumerable.Range(0,16).Select(i=>Invariant(m[i])));
+            }
             if(p.type==typeof(int))return fx.GetInt(k).ToString();
             if(p.type==typeof(uint))return fx.GetUInt(k).ToString();
             if(p.type==typeof(bool))return fx.GetBool(k).ToString();
             if(p.type==typeof(Vector2))return fx.GetVector2(k).ToString("R",CultureInfo.InvariantCulture);
             if(p.type==typeof(Vector3))return fx.GetVector3(k).ToString("R",CultureInfo.InvariantCulture);
-            if(p.type==typeof(Vector4))return fx.GetVector4(k).ToString("R",CultureInfo.InvariantCulture);
+            if(p.type==typeof(Vector4)||p.type==typeof(Color))return fx.GetVector4(k).ToString("R",CultureInfo.InvariantCulture);
             if(p.type==typeof(AnimationCurve))return CurveData.Curve(fx.GetAnimationCurve(k)).ToString();
             if(p.type==typeof(Gradient))return CurveData.Ramp(fx.GetGradient(k)).ToString();
             if(typeof(Texture).IsAssignableFrom(p.type)||p.type==typeof(Mesh)){
@@ -47,48 +53,109 @@ namespace PolySpecs.Editor
             }
             return p.type.Name;
         }
-        internal static string Key(VisualEffect fx)
+        internal static string Key(VisualEffect fx)=>Signature(fx).Key();
+        internal static GraphSignature Signature(VisualEffect fx)
         {
             var a=fx.visualEffectAsset;
             var path=AssetDatabase.GetAssetPath(a);
             var text=new StringBuilder(Application.unityVersion).Append('|').Append(QualitySettings.activeColorSpace)
                 .Append('|').Append(AssetDatabase.GetAssetDependencyHash(path)).Append('|').Append(fx.initialEventName);
+            var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if(pipeline&&AssetDatabase.Contains(pipeline))
+                text.Append('|').Append(AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(pipeline)));
             var renderer=SceneCompiler.RendererData(null);
             if(renderer)text.Append('|').Append(AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(renderer)));
             if(fx.TryGetComponent<Renderer>(out var layer))
-                text.Append('|').Append(SortingLayer.GetLayerValueFromID(layer.sortingLayerID));
+                text.Append('|').Append(SortingLayer.GetLayerValueFromID(layer.sortingLayerID)).Append(':').Append(layer.sortingOrder);
             var props=new List<VFXExposedProperty>();
             a.GetExposedProperties(props);
-            foreach(var p in props.OrderBy(p=>p.name,StringComparer.Ordinal))text.Append('|').Append(p.name).Append('=').Append(Property(fx,p));
-            return Hash128.Compute(text.ToString()).ToString();
+            return new GraphSignature(text.ToString(),props.OrderBy(p=>p.name,StringComparer.Ordinal)
+                .Select(p=>(p.name,p.type==typeof(Color)?typeof(Vector4):p.type,Property(fx,p))).ToArray());
         }
         internal static string Image(string key)=>Path.Combine(Folder,key+".png");
         internal static string Flow(string key)=>Path.Combine(Folder,key+".flow.png");
+        internal static bool ValidFrames(JObject meta,byte[] image,byte[] flow)
+        {
+            if(image==null||image.Length==0||meta?["cache"] is not JObject cache||
+                (string)cache["image"]!=Format.Hash(image))return false;
+            if((bool?)meta["flow"]==true){
+                if(flow==null||flow.Length==0||(string)cache["flow"]!=Format.Hash(flow))return false;
+            }else if(flow!=null||cache["flow"]!=null)return false;
+            var payload=(JObject)meta.DeepClone();
+            payload.Remove("cache");
+            return (string)cache["layout"]==Format.Hash(Encoding.UTF8.GetBytes(payload.ToString(Newtonsoft.Json.Formatting.None)));
+        }
+        internal static JObject SealFrames(JObject layout,byte[] image,byte[] flow)
+        {
+            layout=JObject.Parse(layout.ToString(Newtonsoft.Json.Formatting.None));
+            var cache=new JObject{
+                {"image",Format.Hash(image)},
+                {"layout",Format.Hash(Encoding.UTF8.GetBytes(layout.ToString(Newtonsoft.Json.Formatting.None)))}};
+            if(flow!=null)cache["flow"]=Format.Hash(flow);
+            layout["cache"]=cache;
+            return layout;
+        }
+        internal static JObject ReadFrames(string key,out byte[] image,out byte[] flow)
+        {
+            var layout=JObject.Parse(File.ReadAllText(Manifest(key)));
+            image=File.ReadAllBytes(Image(key));
+            flow=(bool?)layout["flow"]==true?File.ReadAllBytes(Flow(key)):null;
+            if(!ValidFrames(layout,image,flow))throw new InvalidDataException("Stale or incomplete bake. Bake this graph again.");
+            layout.Remove("cache");
+            return layout;
+        }
+        internal static bool Silent(string key)
+        {
+            // Distinguish an observed fully transparent state from a
+            // missing bake. A changed image can never validate as silent.
+            string file=Manifest(key);
+            return File.Exists(file)&&new FileInfo(file).Length<100&&
+                File.ReadAllText(file)==SilentMarker(key);
+        }
+        static string SilentMarker(string key)=>"{\"silent\":\""+key+"\"}";
         static bool IsCached(string key)
         {
             if(!File.Exists(Manifest(key))||!File.Exists(Image(key)))return false;
-            try{
-                var meta=JObject.Parse(File.ReadAllText(Manifest(key)));
-                return (bool?)meta["flow"]!=true||File.Exists(Flow(key));
-            }catch(Exception){return false;}
+            try{ReadFrames(key,out _,out _);return true;}
+            catch(Exception){return false;}
         }
         internal static string Manifest(string key)=>Path.Combine(Folder,key+".json");
 
         [MenuItem("Tools/PolySpecs/Bake Visual Effects")]
         public static void BakeBuildScenes()=>Begin(true);
 
-        /// <summary>Start an asynchronous capture. Inspect Busy and Status from the editor update loop.</summary>
-        public static void Begin(bool includeBuildScenes=true,bool force=false)
+        /// <summary>Start an asynchronous capture of the active scene and optionally enabled build scenes.</summary>
+        public static void Begin(bool includeBuildScenes=true,bool force=false)=>
+            Begin(new BuildOptions{includeBuildScenes=includeBuildScenes},force);
+
+        /// <summary>Capture the same active, enabled and additional scenes selected for export.</summary>
+        public static void Begin(BuildOptions options,bool force=false)=>Launch(SceneManager.GetActiveScene(),options,force,default,null);
+
+        /// <summary>Await all referenced graph captures on the Unity Editor thread. Cancellation discards the unfinished capture.</summary>
+        public static Task PrepareAsync(bool includeBuildScenes=true,bool force=false,CancellationToken cancellationToken=default)=>
+            PrepareAsync(new BuildOptions{includeBuildScenes=includeBuildScenes},force,cancellationToken);
+
+        /// <summary>Prepare effects for the active scene and the scenes selected for this build.</summary>
+        public static Task PrepareAsync(BuildOptions options,bool force=false,CancellationToken cancellationToken=default)=>
+            PrepareSceneAsync(null,options,force,cancellationToken);
+
+        internal static Task PrepareSceneAsync(Scene? scene,BuildOptions options,bool force=false,CancellationToken cancellationToken=default)
         {
+            if(cancellationToken.IsCancellationRequested)return Task.FromCanceled(cancellationToken);
+            var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Launch(scene??SceneManager.GetActiveScene(),options,force,cancellationToken,done);
+            return done.Task;
+        }
+
+        static void Launch(Scene scene,BuildOptions options,bool force,CancellationToken token,TaskCompletionSource<bool> done)
+        {
+            if(options==null)throw new ArgumentNullException(nameof(options));
             if(Busy||EditorApplication.isCompiling||EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Bake one graph set at a time in Edit Mode.");
-            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||!SystemInfo.supportsComputeShaders)
-                throw new NotSupportedException("Baking visual effects needs a Unity editor with graphics and compute support.");
-            Directory.CreateDirectory(Folder);
             Baked=Empty=Cached=Errors=0;
             Status="Collecting effects";
-            job=new Capture();
-            try{job.Start(includeBuildScenes,force);}
+            job=new Capture(token,done);
+            try{job.Start(scene,options,force);}
             catch{Cancel();throw;}
         }
 
@@ -134,6 +201,59 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Keep per-system history in the Editor cache. SceneCompiler only
+        // ships it when a compiled caller observes particle/spawner state.
+        // Initial and invisible samples are significant for delayed bursts.
+        static JArray SpawnState(VisualEffect fx,string system,VFXSpawnerState state)
+        {
+            // Keep the fill and snapshot together. The native event attributes
+            // backing spawnCount only exist for a populated spawner.
+            var id=Shader.PropertyToID(system);
+            if(!fx.HasSystem(id))throw new InvalidDataException("Missing spawn system "+system);
+            fx.GetSpawnSystemInfo(id,state);
+            static object Number(float x)=>float.IsFinite(x)?(object)x:
+                float.IsPositiveInfinity(x)?"+":float.IsNegativeInfinity(x)?"-":"?";
+            return new JArray((int)state.loopState,state.newLoop,Number(state.spawnCount),
+                Number(state.deltaTime),Number(state.totalTime),Number(state.delayBeforeLoop),
+                Number(state.loopDuration),Number(state.delayAfterLoop),state.loopIndex,state.loopCount);
+        }
+        sealed class SystemCapture : IDisposable
+        {
+            readonly List<string> particles=new List<string>(),spawn=new List<string>();
+            readonly JArray frames=new JArray();
+            VFXSpawnerState state;
+            bool failed;
+            internal void Sample(VisualEffect fx)
+            {
+                if(failed)return;
+                try{
+                    if(frames.Count==0){
+                        fx.GetParticleSystemNames(particles);
+                        fx.GetSpawnSystemNames(spawn);
+                        if(spawn.Count>0)state=new VFXSpawnerState();
+                    }
+                    var sample=new JArray(fx.HasAnySystemAwake(),Mathf.Max(0,fx.aliveParticleCount));
+                    foreach(string name in particles){
+                        var info=fx.GetParticleSystemInfo(name);
+                        var p=info.bounds.center;
+                        var r=info.bounds.extents;
+                        if(!float.IsFinite(p.x+p.y+p.z+r.x+r.y+r.z))throw new InvalidDataException("Non-finite system bounds.");
+                        sample.Add(new JArray(info.aliveCount,info.capacity,info.sleeping,p.x,p.y,p.z,r.x,r.y,r.z));
+                    }
+                    foreach(string name in spawn)sample.Add(SpawnState(fx,name,state));
+                    // Store each distinct interval once, including idle spans.
+                    if(frames.Last is JArray previous&&JToken.DeepEquals(previous[1],sample))previous[0]=(int)previous[0]+1;
+                    else frames.Add(new JArray(1,sample));
+                }catch(Exception ex){
+                    failed=true;
+                    Debug.LogWarning("PolySpecs could not read VFX system counters for "+fx.name+". "+ex.Message);
+                }
+            }
+            internal JObject Data()=>failed||frames.Count==0?null:new JObject{
+                {"particles",new JArray(particles)},{"spawn",new JArray(spawn)},{"runs",frames}};
+            public void Dispose(){state?.Dispose();state=null;}
+        }
+
         sealed class Capture
         {
             Scene preview;
@@ -150,16 +270,44 @@ namespace PolySpecs.Editor
             bool measure;
             readonly Dictionary<string,bool> readsBackdrop=new Dictionary<string,bool>();
             CaptureWindow window;
+            SystemCapture systems;
             int next,left,bottom,right,top,wait,attempt;
             VisualEffect current;
             string id;
             bool linearSpace;
+            readonly CancellationToken token;
+            readonly TaskCompletionSource<bool> done;
+            internal Capture(CancellationToken token,TaskCompletionSource<bool> done)
+            {
+                this.token=token;
+                this.done=done;
+            }
+            static bool HasGraphs(string[] paths)=>paths.Any(path=>path.EndsWith(".vfx",StringComparison.OrdinalIgnoreCase));
             void Add(VisualEffect source,bool force)
             {
                 if(!source||!source.visualEffectAsset)return;
-                var key=Key(source);
+                var request=Signature(source);
+                Queue(source,request.Key(),force,null);
+                var cases=request.Cases(writes,out bool limited);
+                foreach(var changes in cases)Queue(source,request.Key(changes),force,changes);
+                if(limited&&!warned){
+                    warned=true;
+                    Debug.LogWarning("PolySpecs capped the effect state search. Bake explicit scene or prefab variants for other values.");
+                }
+            }
+            readonly ScriptCompiler.GraphLiterals writes=new ScriptCompiler.GraphLiterals();
+            bool warned;
+            void Queue(VisualEffect source,string key,bool force,ScriptCompiler.GraphValue[] changes)
+            {
                 if(!keys.Add(key))return;
+                if(!force&&Silent(key)){Empty++;return;}
                 if(!force&&IsCached(key)){Cached++;return;}
+                if(!preview.IsValid()){
+                    if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||!SystemInfo.supportsComputeShaders)
+                        throw new NotSupportedException("Baking visual effects needs a Unity editor with graphics and compute support.");
+                    Directory.CreateDirectory(Folder);
+                    preview=EditorSceneManager.NewPreviewScene();
+                }
                 var clone=new GameObject(source.name);
                 clone.SetActive(false);SceneManager.MoveGameObjectToScene(clone,preview);
                 var fx=clone.AddComponent<VisualEffect>();
@@ -170,33 +318,59 @@ namespace PolySpecs.Editor
                     copy.sortingLayerID=renderer.sortingLayerID;
                     copy.sortingOrder=renderer.sortingOrder;
                 }
+                if(changes!=null){
+                    foreach(var change in changes)change.Apply(fx);
+                    if(Key(fx)!=key)throw new InvalidOperationException("The graph rejected one or more exposed values on "+source.name+".");
+                }
                 pending.Enqueue((fx,key));
             }
             void Scan(Scene scene,bool force)
             {
-                foreach(var root in scene.GetRootGameObjects())
-                    foreach(var fx in root.GetComponentsInChildren<VisualEffect>(true))Add(fx,force);
+                var roots=scene.GetRootGameObjects();
+                var effects=roots.SelectMany(r=>r.GetComponentsInChildren<VisualEffect>(true)).ToArray();
+                if(effects.Length==0&&!scene.isDirty&&!string.IsNullOrEmpty(scene.path)&&
+                    !HasGraphs(AssetDatabase.GetDependencies(scene.path,true)))return;
+                writes.Scan(roots.SelectMany(r=>r.GetComponentsInChildren<MonoBehaviour>(true)));
+                foreach(var fx in effects)Add(fx,force);
             }
-            internal void Start(bool include,bool force)
+            internal void Start(Scene scene,BuildOptions options,bool force)
             {
-                var scene=SceneManager.GetActiveScene();
-                preview=EditorSceneManager.NewPreviewScene();
+                var levels=LensBuild.ExportPaths(scene.path,options).Skip(1).ToArray();
+                if(levels.Length>SceneCompiler.MaxAdditionalScenes)
+                    throw new NotSupportedException($"Split the build into at most {SceneCompiler.MaxAdditionalScenes} additional scenes.");
+                foreach(var path in levels)LensBuild.RequireLevel(path);
                 Scan(scene,force);
-                var paths=new HashSet<string>();
+                var paths=new HashSet<string>(levels,StringComparer.Ordinal);
                 if(!string.IsNullOrEmpty(scene.path))paths.Add(scene.path);
-                if(include)foreach(var entry in EditorBuildSettings.scenes.Where(e=>e.enabled&&File.Exists(e.path)))
-                    if(paths.Add(entry.path)){
-                        var existing=SceneManager.GetSceneByPath(entry.path);
-                        if(existing.isLoaded)Scan(existing,force);
-                        else{
-                            var other=EditorSceneManager.OpenPreviewScene(entry.path);
-                            try{Scan(other,force);}finally{EditorSceneManager.ClosePreviewScene(other);}
-                        }
+                foreach(var path in levels){
+                    var existing=SceneManager.GetSceneByPath(path);
+                    if(existing.isLoaded)Scan(existing,force);
+                    else if(HasGraphs(AssetDatabase.GetDependencies(path,true))){
+                        var other=SceneCompiler.ReadCatalogScene(path);
+                        try{Scan(other,force);}finally{EditorSceneManager.ClosePreviewScene(other);}
                     }
-                foreach(var path in AssetDatabase.GetDependencies(paths.ToArray(),true)
-                    .Where(p=>p.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.Ordinal)){
-                    var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                    if(asset)foreach(var fx in asset.GetComponentsInChildren<VisualEffect>(true))Add(fx,force);
+                }
+                // Follow unsaved references as well as saved scene dependencies.
+                // Prefabs created by code often have no instance in the scene.
+                var prefabs=new HashSet<GameObject>();
+                void ScanPrefab(GameObject prefab)
+                {
+                    if(!prefab||!prefabs.Add(prefab))return;
+                    var effects=prefab.GetComponentsInChildren<VisualEffect>(true);
+                    if(effects.Length==0)return;
+                    writes.Scan(prefab.GetComponentsInChildren<MonoBehaviour>(true));
+                    foreach(var fx in effects)Add(fx,force);
+                }
+                if(paths.Count>0){
+                    var dependencies=AssetDatabase.GetDependencies(paths.ToArray(),true);
+                    if(HasGraphs(dependencies))foreach(var path in dependencies
+                        .Where(p=>p.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.Ordinal))
+                        ScanPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                }
+                foreach(var loaded in Enumerable.Range(0,SceneManager.sceneCount).Select(SceneManager.GetSceneAt).ToArray()){
+                    if(!loaded.isLoaded||!loaded.isDirty||loaded!=scene&&!paths.Contains(loaded.path))continue;
+                    foreach(var go in EditorUtility.CollectDependencies(loaded.GetRootGameObjects()).OfType<GameObject>())
+                        if(EditorUtility.IsPersistent(go)&&go.transform.parent==null)ScanPrefab(go);
                 }
                 if(pending.Count==0){Finish(false);return;}
                 var main=new GameObject("Effect capture");
@@ -232,20 +406,32 @@ namespace PolySpecs.Editor
 
             internal void Finish(bool canceled)
             {
+                if(job!=this)return;
                 EditorApplication.update-=Tick;
                 AssemblyReloadEvents.beforeAssemblyReload-=Cancel;
                 EditorApplication.quitting-=Cancel;
-                calibration?.Dispose();
-                if(camera){camera.enabled=false;camera.targetTexture=null;}
-                if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
-                if(raw)Object.DestroyImmediate(raw);
-                if(target)RenderTexture.ReleaseTemporary(target);
-                Status=(canceled?"Canceled. ":"Complete. ")+$"{Baked} baked, {Cached} reused, {Empty} empty, {Errors} errors.";
-                job=null;
+                try{
+                    systems?.Dispose();systems=null;
+                    calibration?.Dispose();
+                    if(camera){camera.enabled=false;camera.targetTexture=null;}
+                    if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
+                    if(raw)Object.DestroyImmediate(raw);
+                    if(target)RenderTexture.ReleaseTemporary(target);
+                }catch(Exception e){
+                    Errors++;
+                    done?.TrySetException(e);
+                    throw;
+                }finally{
+                    Status=(canceled?"Canceled. ":"Complete. ")+$"{Baked} baked, {Cached} reused, {Empty} empty, {Errors} errors.";
+                    job=null;
+                    if(canceled||token.IsCancellationRequested)done?.TrySetCanceled();
+                    else if(Errors!=0)done?.TrySetException(new InvalidOperationException("Visual effect capture failed. "+Status));
+                    else done?.TrySetResult(true);
+                }
             }
             void Tick()
             {
-                if(EditorApplication.isPlayingOrWillChangePlaymode||!camera){Finish(true);return;}
+                if(token.IsCancellationRequested||EditorApplication.isCompiling||EditorApplication.isPlayingOrWillChangePlaymode||!camera){Finish(true);return;}
                 if(!current&&pending.Count==0){Finish(false);return;}
                 var prev=RenderTexture.active;
                 try{
@@ -278,6 +464,8 @@ namespace PolySpecs.Editor
                         if(attempt==0&&float.IsFinite(size)&&size>.01f)camera.orthographicSize=Mathf.Clamp(size*1.04f,.25f,32f);
                         current.Reinit();
                         if(attempt>0||current.initialEventName!="OnPlay")current.Play();
+                        systems?.Dispose();systems=new SystemCapture();
+                        systems.Sample(current);
                     }
                     current.Simulate(1f/60,Steps);
                     if(next<0){
@@ -287,6 +475,7 @@ namespace PolySpecs.Editor
                         var light=Read(Color.white);
                         var flow=measure?calibration.Measure(dark,light,calibration.Read(camera,Read)):null;
                         var color=new Color32[dark.Length];
+                        systems.Sample(current);
                         if(window.Sample(Matte(dark,light,color,flow))){
                             frames.Add(color);flows.Add(flow);
                             counts.Add(Mathf.Max(0,current.aliveParticleCount));
@@ -340,7 +529,11 @@ namespace PolySpecs.Editor
             }
             void Write()
             {
-                if(right<left){Empty++;return;}
+                if(right<left){
+                    File.WriteAllText(Manifest(id),SilentMarker(id));
+                    Empty++;
+                    return;
+                }
                 int length=window.Length,cols=Math.Min(Columns,Mathf.CeilToInt(Mathf.Sqrt(length))),rows=(length+cols-1)/cols;
                 int w=right-left+1,h=top-bottom+1,cellW=w+4,cellH=h+4;
                 var atlas=new Texture2D(cols*cellW,rows*cellH,TextureFormat.RGBA32,false);
@@ -365,15 +558,20 @@ namespace PolySpecs.Editor
                         {"gap",window.Gap*Steps/60f},{"frames",coords},{"counts",new JArray(counts.Take(length))},
                         {"size",new JArray(w*unit,h*unit)},{"center",new JArray((left+w*.5f-Resolution*.5f)*unit,(bottom+h*.5f-Resolution*.5f)*unit)},
                         {"edge",left==0||right==Resolution-1||top==Resolution-1||bottom==0}};
+                    if(systems?.Data() is JObject counters)info["counters"]=counters;
                     var bytes=atlas.EncodeToPNG();
+                    byte[] pixels=null;
                     if(mapped){
                         atlas.SetPixels32(motion);atlas.Apply(false);
-                        File.WriteAllBytes(Flow(id),atlas.EncodeToPNG());
+                        pixels=atlas.EncodeToPNG();
+                        File.WriteAllBytes(Flow(id),pixels);
                         info["flow"]=true;
                         info["bound"]=cutoff.Value;
                     }
                     File.WriteAllBytes(Image(id),bytes);
-                    File.WriteAllText(Manifest(id),info.ToString(Newtonsoft.Json.Formatting.None));
+                    // Publish the manifest last. Interrupted writes cannot validate
+                    // against the image and displacement sheet of a different bake.
+                    File.WriteAllText(Manifest(id),SealFrames(info,bytes,pixels).ToString(Newtonsoft.Json.Formatting.None));
                     Baked++;
                 }finally{Object.DestroyImmediate(atlas);}
             }

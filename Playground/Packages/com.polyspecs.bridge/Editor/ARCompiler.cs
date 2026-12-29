@@ -47,6 +47,64 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        readonly JObject arImageLibraries=new JObject();
+        readonly System.Collections.Generic.Dictionary<string,ScriptableObject> arImageSources=new();
+
+        void ImageData()
+        {
+            // Omit provider-specific blobs unless the game reads the store.
+            foreach(var pair in arImageSources){
+                if(pair.Value.GetType().GetProperty("dataStore")?.GetValue(pair.Value) is not
+                    System.Collections.Generic.IReadOnlyDictionary<string,byte[]> data||data.Count==0)continue;
+                var encoded=new JArray();
+                var keys=new System.Collections.Generic.List<string>(data.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                foreach(string key in keys)
+                    encoded.Add(new JArray(key,data[key]==null?null:Convert.ToBase64String(data[key])));
+                arImageLibraries[pair.Key]["data"]=encoded;
+            }
+        }
+
+        // Unity may omit the source Texture2D from a player build. Keep
+        // referenceImage.texture null in that case, but resolve its asset
+        // GUID in the Editor to compile the Lens marker itself.
+        JToken ImageLibrary(ScriptableObject library,string path)
+        {
+            var schema=library.GetType();
+            scripts.ARType(schema);
+            var id=(Guid)schema.GetProperty("guid").GetValue(library);
+            var key=id.ToString("D");
+            var token=new JObject{{"$imageLibrary",key}};
+            if(arImageLibraries[key]!=null)return token;
+            var rows=new JArray();
+            var result=new JObject{{"guid",key},{"name",library.name},{"images",rows}};
+            var mode=schema.GetProperty("movingImageType");
+            if(mode!=null)result["movingImageType"]=Convert.ToInt32(mode.GetValue(library));
+            arImageLibraries[key]=result;
+            arImageSources[key]=library;
+            foreach(object image in (System.Collections.IEnumerable)library){
+                object Field(string name)=>image.GetType().GetProperty(name)?.GetValue(image);
+                var texture=Field("texture") as Texture2D;
+                var guid=(Guid)Field("guid");
+                var texGuid=(Guid)Field("textureGuid");
+                var source=texture?texture:AssetDatabase.LoadAssetAtPath<Texture2D>(
+                    AssetDatabase.GUIDToAssetPath(texGuid.ToString("N")));
+                var size=(Vector2)Field("size");
+                var row=new JObject{{"name",(string)Field("name")},{"guid",guid.ToString("D")},
+                    {"textureGuid",texGuid.ToString("D")},{"keep",texture!=null},
+                    {"specifySize",(bool)Field("specifySize")},{"size",new JArray(size.x,size.y)},
+                    {"movingImageType",Convert.ToInt32(Field("movingImageType")??0)}};
+                if(source)row["texture"]=assets.TextureId(source);
+                if(!source||!(bool)row["specifySize"]||size.x<=0||size.y<=0)
+                    report.Warn("PS506",path+"["+rows.Count+"]","An image marker needs an imported Texture2D and a positive physical size. This entry is readable but cannot be tracked on SPECS.");
+                else if(Math.Abs(size.x/size.y*source.height/source.width-1)>.02)
+                    report.Warn("PS506",path+"["+rows.Count+"]","The marker dimensions differ from the texture aspect. Check the printed image. SPECS uses the height in centimeters and the texture aspect.");
+                rows.Add(row);
+            }
+            if(rows.Count>10)report.Warn("PS508",path,"Image tracking supports ten markers in a Lens. This library is readable but cannot be activated. Split it before starting tracking.");
+            return token;
+        }
+
         bool CaptureAR(Component c,JObject node,string path)
         {
             var type=c.GetType();
@@ -54,6 +112,7 @@ namespace PolySpecs.Editor
                 return false;
             switch(type.Name){
                 case "ARSession":case "ARAnchorManager":case "ARPlaneManager":case "ARRaycastManager":
+                case "ARTrackedImageManager":case "ARTrackedImage":
                 case "ARPlane":case "ARRaycast":case "ARAnchor":break;
                 case "ARCameraBackground":case "ARCameraManager":case "ARInputManager":
                     report.Warn("PS474",path,type.Name+" uses the SPECS display and device tracking. Camera images, native camera configuration and AR camera events are unavailable.");
@@ -75,6 +134,11 @@ namespace PolySpecs.Editor
                 var prefab=fields.FindProperty(prop)?.objectReferenceValue as GameObject;
                 if(prefab)item["prefab"]=Reference(prefab,path+"."+prop);
                 if(key=="Plane")item["requestedDetectionMode"]=Number("m_DetectionMode",-1);
+                if(key=="TrackedImage"){
+                    if(fields.FindProperty("m_SerializedLibrary")?.objectReferenceValue is ScriptableObject library)
+                        item["library"]=ImageLibrary(library,path+".referenceLibrary");
+                    item["moving"]=Number("m_MaxNumberOfMovingImages",0);
+                }
                 if(type.GetProperty("trackablesChanged",BindingFlags.Instance|BindingFlags.Public)?.GetValue(c) is UnityEventBase evt&&evt.GetPersistentEventCount()>0){
                     const string property="<trackablesChanged>k__BackingField";
                     item["changed"]=new JObject{{"$event",Callbacks(path,evt,c,property)},{"$type",TypeKey(evt.GetType())}};
@@ -111,7 +175,7 @@ namespace PolySpecs.Editor
             if(owner.Namespace!="UnityEngine.XR.ARSubsystems"||!name.StartsWith("m_",StringComparison.Ordinal)||name.Length<=2)
                 return name;
             switch(name){
-                case "m_Id":return owner.Name=="XRAnchor"?"trackableId":name;
+                case "m_Id":return owner.Name is "XRAnchor" or "XRTrackedImage"?"trackableId":name;
                 case "m_GuidLow":return "low";
                 case "m_GuidHigh":return "high";
             }
@@ -121,6 +185,8 @@ namespace PolySpecs.Editor
         internal bool UsesAR {get;private set;}
         internal bool UsesARAnchors {get;private set;}
         internal bool UsesARPlanes {get;private set;}
+        internal bool UsesARImages {get;private set;}
+        internal bool ReadsImageData {get;private set;}
 
         static bool ARNamespace(Type t)=>t.Namespace=="UnityEngine.XR.ARFoundation"||t.Namespace=="UnityEngine.XR.ARSubsystems";
         static bool ARPackage(Type t)=>ARNamespace(t)&&ModuleName(t.Assembly)=="Unity.XR.ARFoundation";
@@ -130,6 +196,10 @@ namespace PolySpecs.Editor
         // must never convert a subsystem provider into game code.
         bool ARManaged(Type t)
         {
+            if(t.Namespace=="Unity.XR.CoreUtils.Collections"&&t.Name.StartsWith("ReadOnlyStructSpan",StringComparison.Ordinal)||
+                t.DeclaringType?.Namespace=="Unity.XR.CoreUtils.Collections"&&t.DeclaringType.Name.StartsWith("ReadOnlyStructSpan",StringComparison.Ordinal))
+                return true;
+            if(t.Namespace=="UnityEngine.XR.ARSubsystems"&&t.Name is "XRReferenceImage" or "XRReferenceImageBuilder" or "XRTrackedImageBuilder")return true;
             if(!ARPackage(t)||t.IsEnum||t.IsArray||
                 t.IsByRef||t.IsPointer||t.IsInterface||typeof(Delegate).IsAssignableFrom(t)||
                 bindings.ContainsKey(TypeKey(t)))return false;
@@ -143,6 +213,15 @@ namespace PolySpecs.Editor
             if(type.Namespace=="Unity.XR.CoreUtils.Collections"&&type.Name.StartsWith("ReadOnlyList",StringComparison.Ordinal)){
                 UsesAR=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;
                 return false;
+            }
+            if(ARNamespace(type)&&!type.IsEnum&&type.Name is
+                "XRImageTrackingSubsystem" or "XRImageTrackingSubsystemDescriptor" or "XRReferenceImageLibrary" or
+                "IReferenceImageLibrary" or "RuntimeReferenceImageLibrary" or "MutableRuntimeReferenceImageLibrary" or
+                "XRTrackedImage" or "XRReferenceImage" or "XRReferenceImageBuilder" or "XRTrackedImageBuilder" or
+                "ARTrackedImageManager" or "ARTrackedImage" or "ARTrackedImagesChangedEventArgs" or "AddReferenceImageJobState"){
+                UsesAR=UsesARImages=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;
+                UsesARRecords=UsesAwaitables=UsesScheduling=true;
+                if(type.Name is "AddReferenceImageJobState" or "MutableRuntimeReferenceImageLibrary")UsesJobs=true;
             }
             if(!ARNamespace(type)||type.IsEnum||scripts.Contains(type.Assembly)||ARManaged(type))return false;
             UsesAR=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;

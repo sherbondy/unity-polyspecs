@@ -280,6 +280,44 @@ Place **Preview** at the source renderer's transform and assign matching materia
 
 Accessing the mesh from C# can retain additional source data in the package. Variable-length weight streams can contain more than four influences. The Lens draw uses up to four weights per vertex. Check [PS132](https://polyspecs.dev/diagnostics/#PS132) for reductions. Include a fast-moving joint in any visual test.
 
+## Replay a movement
+
+Use an Animator recording to scrub a dodge, inspect a transition or show a short finish-line replay. Record only the frames you need. The Lens keeps the sampled channels in memory. Start recording before the action, let the Animator advance, then stop recording before entering playback.
+
+```csharp
+using UnityEngine;
+
+public sealed class PoseReview : MonoBehaviour
+{
+    [SerializeField] Animator actor;
+
+    public void BeginTake() => actor.StartRecording(90);
+
+    public void Review()
+    {
+        actor.StopRecording();
+        if (actor.recorderStartTime >= 0f)
+            actor.StartPlayback();
+    }
+
+    public void Seek(float fraction)
+    {
+        if (actor.recorderMode != AnimatorRecorderMode.Playback) return;
+        actor.playbackTime = Mathf.Lerp(actor.recorderStartTime,
+            actor.recorderStopTime, fraction);
+        actor.Update(0f);
+    }
+
+    public void Resume() => actor.StopPlayback();
+}
+```
+
+Connect a slider’s **On Value Changed** event to **Seek**. Set its range to 0–1. A full buffer can discard its earliest frames, so use the Animator’s recorded time range. In the [four-frame example](../Validation/simulator/rewind.json), the last four samples span 0.5625–0.875 seconds. The recording also checks crossfades, seeking and the values of parameters between samples.
+
+[PS517](https://polyspecs.dev/diagnostics/#PS517) marks pose playback. It skips script, animation event and IK callbacks. Restoring a character pose leaves physics, scores and inventory where they are. Store those separately for a gameplay rewind.
+
+For a live character stepping onto a moving platform, use `Animator.MatchTarget` on the base layer with root motion enabled. Compare the character’s position at the start and end of the matching window. The [humanoid comparison](../Validation/simulator/footing.json) checks root placement and interruption. Review [PS516](https://polyspecs.dev/diagnostics/#PS516) when blending an animation into the match.
+
 ## Verify the export
 
 Review **PS137** for overlapping motions and **PS138** for missing or ambiguous receivers. Reproduce a blend at the same X and Y in Unity and on the Lens. Inspect `GetCurrentAnimatorClipInfo(0)` for each clip’s contribution and compare the resulting pose.

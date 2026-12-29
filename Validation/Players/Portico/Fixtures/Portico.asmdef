@@ -1,0 +1,7 @@
+{
+  "name": "Portico",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

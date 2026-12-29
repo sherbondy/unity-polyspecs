@@ -26,6 +26,11 @@ function polyCubemaps(M,S){
             t.uploadLevels=meta.levels;
             t.stride=meta.stride;
         }
+        // A procedural cubemap may be bound before its first Apply.
+        // Leave uncommitted CPU edits out of that initial GPU image.
+        if(!t.uploaded&&t.data&&t.levels){
+            t.uploaded=new Uint8Array(t.data.length);t.uploadLevels=t.levels;
+        }
         if(!t.uploaded)return null;
         return {...t,data:t.uploaded,levels:t.uploadLevels,
             view:new DataView(t.uploaded.buffer,t.uploaded.byteOffset,t.uploaded.byteLength)};
@@ -43,7 +48,7 @@ function polyCubemaps(M,S){
         if(!Number.isInteger(f)||f<0||f>=6)argument('Invalid CubemapFace '+f);
         if(!Number.isInteger(m)||m<0||m>=(t.mipmapCount||1))argument('Invalid cubemap mip level '+m);
         if(t.target||t.gpuFaces?.[f]){
-            if(m>0)return mip(t,f,m);
+            if(m>0)return S.transfers?S.transfers.rgba(t,m,f):mip(t,f,m);
             const item=face(t,f);
             const source=S.targets.data(item);
             if(!item.inverted)return source;
@@ -74,16 +79,17 @@ function polyCubemaps(M,S){
     // compact GPU representation separate from addressable Unity pixels.
     // Cubes with script-visible data take the raw path and normalize here
     // only when first bound as a reflection or after Apply.
-    function atlas(t){
+    function atlas(t,coverage=false){
         if(!owned(t)||t.width!==t.height||!(t.width>0&&t.width<=1024))fail('Reflection requires a live square cubemap up to 1024 pixels per face');
         if(t.atlasEdge){
+            if(coverage)fail('Rebuild with alpha data for built-in point light cookies');
             if(t.atlasEdge>256||t.atlasEdge<1||t.atlasEdge&(t.atlasEdge-1)||t.atlasMips<1||
                 t.atlasMips>1+Math.log2(t.atlasEdge))fail('Invalid reflection layout');
             return px.unpack(t,t.atlasEdge*t.atlasEdge*32);
         }
         const gpu=image(t);
         if(!gpu)fail('Apply the cubemap before displaying it');
-        const edge=Math.min(256,t.width),mips=mipLevels(t);
+        const edge=Math.min(256,t.width),mips=coverage?1:mipLevels(t);
         const out=new Uint8Array(32*edge*edge);
         const channel=t.sRGB?x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4):x=>x;
         for(let l=0;l<mips;l++){
@@ -95,11 +101,16 @@ function polyCubemaps(M,S){
                 for(let y=0;y<w;y++){
                     let j=((y0+y)*edge*4+x0)*4;
                     for(let x=0;x<w;x++){
-                        let r=0,g=0,b=0,count=0;
+                        let r=0,g=0,b=0,alpha=0,count=0;
                         const top=Math.floor((y+1)*n/w),right=Math.floor((x+1)*n/w);
                         for(let v=Math.floor(y*n/w);v<top;v++)for(let u=Math.floor(x*n/w);u<right;u++){
                             const c=px.fmt.read(gpu,level,v*n+u);
-                            r+=channel(c.r);g+=channel(c.g);b+=channel(c.b);count++;
+                            if(coverage)alpha+=c.a;
+                            else{r+=channel(c.r);g+=channel(c.g);b+=channel(c.b)}
+                            count++;
+                        }
+                        if(coverage){
+                            out[j+3]=px.fmt.q8(alpha/count);j+=4;continue;
                         }
                         const m=Math.min(255,Math.max(1,Math.ceil(Math.max(r,g,b)*255/(32*count))));
                         const gain=255/(32*m*count);
@@ -251,10 +262,10 @@ function polyCubemaps(M,S){
             list.push(entry);limit--;
         }
     }
-    function write(t,f,data){
+    function write(t,f,data,channel=null,copy=false){
         const out=face(t,f);
         queued.delete(out.id);
-        S.targets.uploaded(out,data);
+        S.targets.uploaded(out,data,channel,copy);
     }
     function download(t,m){
         if(t.width>1024||t.width!==t.height)fail('Cube readback needs square faces up to 1024 per edge');
@@ -303,5 +314,6 @@ function polyCubemaps(M,S){
         }
         return 1;
     }
-    return {pending:t=>!!t?.faces?.some(item=>item&&queued.has(item.id)),call,apply,release,face,image,atlas,layout,owned,capture,mark,append,download,read,copy,blend};
+    function waiting(t){return t?.faces?.find(item=>item&&queued.has(item.id))}
+    return {waiting,pending:t=>!!waiting(t),call,apply,release,face,image,atlas,layout,owned,capture,mark,append,download,read,write,copy,blend};
 }

@@ -8,6 +8,20 @@ function polyInteraction(M,S){
     const grabs=typeof polyXRGrabs==='function'&&S.doc.xr?.grabs?polyXRGrabs(M,S):null;
     const pipeline=grabs&&S.doc.xr?.grabTransformer?polyXRTransformers(M,S,grabs,transformCall,custom,transformHook):null;
     function nodeOf(c){return c&&c.$node}
+    // XRI's HashSetList exposes one List<T> for the lifetime of each
+    // relationship. A script can retain the result across callbacks.
+    // Keep insertion order separate from the current highest-ranked hit.
+    const roster=()=>S.collections?S.collections.create('List'):[];
+    function join(items,value){
+        if(S.collections)S.collections.appendList(items,value);
+        else items.push(value);
+    }
+    function depart(items,value){
+        const index=items.indexOf(value);
+        if(index<0)return;
+        items.splice(index,1);
+        items.$version=(items.$version||0)+1;
+    }
     function live(c){return !!(c&&c.$enabled&&!c.$dead&&!c.$retiring&&S.active(c.$node))}
     const controls=[];
     const targeting=polyXRTargets(M,S,live,custom);
@@ -127,14 +141,15 @@ function polyInteraction(M,S){
         if(raw.targetFilter)n.targetFilter=init(n,raw.targetFilter);
         if(raw.interactable){
             const c=n.target=init(n,raw.interactable);
-            c.selectors=[];c.hovers=[];c.velocity=v();
-            c.focusMode=c.config.focus??1;c.focusing=[];
+            c.selectors=roster();c.hovers=roster();c.velocity=v();
+            c.focusMode=c.config.focus??1;c.focusing=roster();
             targets.push(c);
             if(c.config.custom)controls.push(c);
         }
         if(raw.interactor){
             const c=n.pointer=init(n,raw.interactor);
             c.pose={position:v(),rotation:q()};c.reach=0;c.selected=null;c.hovered=null;c.cooldown=0;
+            c.hoverTargets=roster();c.selectTargets=roster();
             if(raw.interactor.socket){
                 c.cells=new Map();c.visitors=new Set();
             }
@@ -366,19 +381,20 @@ function polyInteraction(M,S){
             if(x){
                 if(!live(p)||!live(x)||p.visitors.has(x))return;
                 p.visitors.add(x);p.hovered=p.hovered||x;
-                x.hovers.push(p);dispatch(p,x,'hover',true);
+                join(p.hoverTargets,x);join(x.hovers,p);dispatch(p,x,'hover',true);
             }else if(leaving&&p.visitors.delete(leaving)){
                 p.hovered=p.visitors.values().next().value||null;
-                remove(leaving.hovers,p);dispatch(p,leaving,'hover',false,canceled);
+                depart(p.hoverTargets,leaving);depart(leaving.hovers,p);dispatch(p,leaving,'hover',false,canceled);
             }
             return;
         }
         if(p.hovered===x)return;
         const prev=p.hovered;p.hovered=null;
+        if(prev)depart(p.hoverTargets,prev);
         if(prev&&!p.selected&&p.activated===prev)changeActivation(p,null);
-        if(prev){remove(prev.hovers,p);dispatch(p,prev,'hover',false,canceled)}
+        if(prev){depart(prev.hovers,p);dispatch(p,prev,'hover',false,canceled)}
         if(x&&live(x)&&live(p)){
-            p.hovered=x;x.hovers.push(p);dispatch(p,x,'hover',true);
+            p.hovered=x;join(p.hoverTargets,x);join(x.hovers,p);dispatch(p,x,'hover',true);
         }
     }
     function hoverRanked(p,x){
@@ -474,8 +490,7 @@ function polyInteraction(M,S){
         focused.delete(g);
         for(let group=g;group;group=group.group)if(group.focusInteractable===x&&group.focusInteractor===p)
             group.focusInteractable=group.focusInteractor=null;
-        remove(x.focusing,g);
-        x.focusing.$version=(x.focusing.$version||0)+1;
+        depart(x.focusing,g);
         custom(x,'OnFocusExiting',[args]);
         notify(x,'OnFocusExited',args);
         if(!x.focusing.length)x.firstGroup=null;
@@ -500,8 +515,7 @@ function polyInteraction(M,S){
         }
         focused.add(g);
         if(!x.focusing.length)x.firstGroup=g;
-        x.focusing.push(g);
-        x.focusing.$version=(x.focusing.$version||0)+1;
+        join(x.focusing,g);
         custom(x,'OnFocusEntering',[args]);
         if(g.focusInteractable!==x)return;
         notify(x,'OnFocusEntered',args);
@@ -557,9 +571,10 @@ function polyInteraction(M,S){
         if(old&&p.cells&&!p.cells.has(old))return;
         if(old){
             if(p.cells)p.cells.delete(old);
+            depart(p.selectTargets,old);
             p.selected=p.cells?.keys().next().value||null;p.adjustment=null;p.scaleValue=0;
             if(p.activated===old)changeActivation(p,null,canceled);
-            if(!old.config.managedGrab)remove(old.selectors,p);
+            if(!old.config.managedGrab)depart(old.selectors,p);
             managers.select(p,old,false);
             targeting.restoreRay(p,old);
             if(!old.config.managedGrab&&old.selectors.length){
@@ -601,9 +616,10 @@ function polyInteraction(M,S){
         }
         if(!p.selected)p.firstSelected=x;
         p.selected=p.selected||x;
+        join(p.selectTargets,x);
         if(!x.config.managedGrab){
             if(!x.selectors.length)x.firstSelector=p;
-            x.selectors.push(p);
+            join(x.selectors,p);
         }
         managers.select(p,x,true);
         if(!x.config.managedGrab){
@@ -1765,11 +1781,11 @@ function polyInteraction(M,S){
                 const p=args[0]?.interactorObject;
                 if(name==='OnSelectEntering'){
                     if(!x.selectors.length)x.firstSelector=p;
-                    if(!x.selectors.includes(p))x.selectors.push(p);
+                    if(!x.selectors.includes(p))join(x.selectors,p);
                     targeting.capture(x,p);
                     return;
                 }
-                if(name==='OnSelectExiting'){remove(x.selectors,p);return}
+                if(name==='OnSelectExiting'){depart(x.selectors,p);return}
                 if(name==='OnSelectExited'){
                     callback(x,name,args[0]);
                     if(!x.selectors.length)x.firstSelector=null;
@@ -1938,10 +1954,10 @@ function polyInteraction(M,S){
         if(name==='get_hasHover')return +!!x.hovered;
         if(name==='get_firstInteractorSelecting')return x.firstSelector||null;
         if(name==='get_firstInteractableSelected')return x.firstSelected||null;
-        if(name==='get_interactorsSelecting')return x.selectors.slice();
-        if(name==='get_interactorsHovering')return x.hovers.slice();
-        if(name==='get_interactablesSelected')return x.cells?Array.from(x.cells.keys()):x.selected?[x.selected]:[];
-        if(name==='get_interactablesHovered')return x.visitors?Array.from(x.visitors):x.hovered?[x.hovered]:[];
+        if(name==='get_interactorsSelecting')return x.selectors;
+        if(name==='get_interactorsHovering')return x.hovers;
+        if(name==='get_interactablesSelected')return x.selectTargets;
+        if(name==='get_interactablesHovered')return x.hoverTargets;
         if(name==='get_transform')return S.component(x.$node,'Transform');
         if(name==='GetAttachTransform'&&x.config?.teleport)return x.teleportAnchorTransform||x.destinationAnchor||S.component(x.$node,'Transform');
         if(name==='GetAttachTransform')return S.component(S.map[x.attach]||x.$node,'Transform');

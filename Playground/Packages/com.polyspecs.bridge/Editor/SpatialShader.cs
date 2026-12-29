@@ -87,7 +87,7 @@ namespace PolySpecs.Editor
                 }
             }
 
-            internal void FinishMesh(int lights,bool fog,bool probes,bool baked)
+            internal void FinishMesh(int lights,bool fog,bool probes,bool baked,int cookies,bool fixedExposure)
             {
                 void Uniform(string key,int width)=>graph.inputs.Add(new PanelShader.Input{
                     slot=key,key=key,kind="forward",width=width,pixel=true});
@@ -103,8 +103,8 @@ namespace PolySpecs.Editor
                     Finish(null);
                     return;
                 }
-                foreach(string key in LensBuild.ForwardKeys(lights,fog,probes))Uniform(key,4);
-                LensBuild.ShadeForward(lights,false,fog,probes,(key,label)=>Uniform(key,0),Emit,null,graph.specular,baked);
+                foreach(string key in LensBuild.ForwardKeys(lights,fog,probes,cookies,fixedExposure))Uniform(key,4);
+                LensBuild.ShadeForward(lights,false,fog,probes,(key,label)=>Uniform(key,0),Emit,null,graph.specular,baked,cookies,fixedExposure);
             }
 
             // X,Y,Z are rows of the inverse placement matrix. Its uniform

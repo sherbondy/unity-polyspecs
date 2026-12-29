@@ -51,6 +51,8 @@ function attachSurfaces(){
         return {rows,panel:panel.baseTex.id,blend:panel.blendMode,objects:objects.length};
     }
     update.assign=display.assign;
+    update.backdrop=display.backdrop;update.opaque=display.opaque;
+    update.cameras=()=>objects.filter(o=>o.name.startsWith('Camera ')&&o.cam?.enabled).map(o=>o.cam.renderLayer.bits);
     return update;
 }
 
@@ -181,4 +183,64 @@ test('switching a shadow light to a spot restores its authored cone and origin a
     l.type='Point';
     sync(e,l,false,10);
     assert.equal(light.shadowType,0);
+});
+
+test('Scene Color renders only opaque game submeshes in a separate primary camera',()=>{
+    const update=attachSurfaces(),{state,base,view}=screens();
+    view.layers=[];base.components={Camera:{$enabled:true}};
+    const surface={raw:{shader:'glass'},visible:true,layer:1};
+    state.visible=[surface];state.doc.captureOpaque=true;
+    state.doc.urp={supportsCameraOpaqueTexture:true};state.doc.panelShaders={glass:{opaque:true}};
+    const a=update(state),opaque=update.opaque(surface);
+    assert.equal(a.rows.length,2);
+    assert.equal(a.rows[0].write,opaque.id);assert.equal(a.rows[1].write,a.panel);
+    assert.notEqual(a.panel,opaque.id);assert(a.rows[0].order<a.rows[1].order);
+    const layers=update.cameras(),[main,capture]=layers;
+    const sub={},part0={material:{queue:2500}},part1={material:{queue:2501}};
+    const n={visible:true,layer:1,raw:{},parts:[part0,part1]},e={obj:{},visuals:[]};
+    e.visuals=[e.obj,sub].map(item=>({visual:{getSceneObject:()=>item}}));
+    update.assign(n,e);
+    assert.equal(e.obj.layer.bits,main|capture);
+    assert.equal(sub.layer.bits,main);
+    part0.material.queue=3000;part1.material.queue=2000;
+    update.assign(n,e);
+    assert.equal(e.obj.layer.bits,main);assert.equal(sub.layer.bits,main|capture);
+    const reader={obj:{},visuals:[]};
+    update.assign({...surface,parts:[{queue:2000}]},reader);
+    assert.equal(reader.obj.layer.bits,main);
+    update.assign({...n,ui:{},parts:[part1]},reader);
+    assert.equal(reader.obj.layer.bits,main);
+    state.doc.urp.supportsCameraOpaqueTexture=false;
+    assert.equal(update(state).rows.length,1);assert.equal(update.opaque(surface),null);
+    base.universal={};
+    state.cameras.extension=(key,c)=>key==='get_requiresColorTexture'&&c===base;
+    assert.equal(update(state).rows.length,2);
+    assert.equal(update.opaque(surface),opaque);
+    state.toolkit={views:{owner:n=>n===surface?{}:null}};
+    assert.equal(update(state).rows.length,1);
+    state.toolkit=null;surface.visible=false;
+    assert.equal(update(state).rows.length,1);
+});
+
+test('Sorting layer and opaque scene captures remain separate even with eight active cameras',()=>{
+    const update=attachSurfaces(),{state,base,view,layer,pass}=screens();
+    view.layers=Array.from({length:7},()=>pass(layer));
+    base.components={Camera:{$enabled:true}};
+    state.visible=[{raw:{shader:'glass',readsBackdrop:true},visible:true,layer:1}];
+    state.doc.captureOpaque=true;state.doc.captureLayer=3;
+    state.doc.urp={supportsCameraOpaqueTexture:true};state.doc.panelShaders={glass:{opaque:true}};
+    const a=update(state),bits=update.cameras();
+    assert.equal(bits.length,10);
+    const render=update.opaque(state.visible[0]),sort=update.backdrop();
+    assert.equal(a.rows[0].write,render.id);assert.equal(a.rows[1].write,sort.id);
+    assert.notEqual(render,sort);
+    const n={raw:{},visible:true,layer:1,sortLayer:5,parts:[{queue:2000}]},e={obj:{},visuals:[]};
+    update.assign(n,e);
+    assert.equal(e.obj.layer.bits,bits[0]|bits[9]);
+    n.parts[0].queue=3000;n.sortLayer=2;
+    update.assign(n,e);
+    assert.equal(e.obj.layer.bits,bits[0]|bits[8]);
+    n.parts[0].queue=2000;
+    update.assign(n,e);
+    assert.equal(e.obj.layer.bits,bits[0]|bits[8]|bits[9]);
 });

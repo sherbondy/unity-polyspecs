@@ -1,0 +1,7 @@
+{
+  "name": "Touchpad",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

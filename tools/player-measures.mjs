@@ -83,9 +83,9 @@ const specs={
         clients:['CastTrial.cs','RigCapture.cs'],
         phases:[[87,386],[204,683],[240,707],[262,781]],
         digest:'fe27ccb44aca6a9ff142e13e82aaaae6ab2484d939f952b91eff2394e6fdfd19'},
-    devices:{checks:132,count:566,key:'Rigs',title:'Device layouts',
+    devices:{checks:173,count:566,key:'Rigs',title:'Device layouts',
         clients:['DeviceLayoutTrial.cs','RigCapture.cs'],
-        phases:[[10,6],[19,68],[26,99],[42,136],[46,167],[48,231],[58,257],[60,299],[64,325],[72,354],[75,377],[108,464],[124,551],[129,561],[131,565],[132,566]],
+        phases:[[10,6],[19,68],[26,99],[42,136],[46,167],[89,231],[99,257],[101,299],[105,325],[113,354],[116,377],[149,464],[165,551],[170,561],[172,565],[173,566]],
         digest:'bfb998a839f6f1518011e70971862064fef8c3a3027b1aec76510037c167b124'},
     filters:{checks:79,count:1069,key:'Rigs',title:'Filters',
         clients:['FilterTrial.cs','RigCapture.cs'],
@@ -123,7 +123,7 @@ const specs={
         clients:['BoardTrial.cs','CellCapture.cs','TickerTile.cs'],
         phases:[[21,34],[27,50],[51,188],[64,400],[74,514],[275,1986],[482,3458],[689,4930],[710,5183],[719,5268]],
         digest:'0ec585ffc0158840f9bb43e1102dbae78234d4395406056540763960a378c6d0'},
-    'xr-selection':{checks:145,count:1382,key:'Selection',title:'Selection',
+    'xr-selection':{checks:193,count:1427,key:'Selection',title:'Selection',
         clients:['SelectionTrial.cs','SelectionCapture.cs']},
     deformation:{checks:221,count:5390,key:'Skin',title:'Deformation',
         clients:['DeformationTrial.cs','SkinCapture.cs']},
@@ -235,6 +235,13 @@ export function verifySamples(proof){
             close(1319,[.13538462,.16,.09846154]); // aspect-preserving fit
             close(1334,[.33,.51,1.05]); // one 7 cm offset on drop
             close(1379,[.11,.13,.08]);
+            // Integer observations must be exact on each side. The three
+            // counts track the two interactors and the shared interactable.
+            assert.deepEqual(v.slice(1382,1412),[
+                0,0,0, 1,0,1, 0,0,0, 1,0,1, 1,0,1, 1,1,2, 1,0,1, 0,0,0, 0,1,1, 0,0,0
+            ],'Selection lists');
+            // Number hovered by the socket, then owners of each target.
+            assert.deepEqual(v.slice(1412),[0,0,0, 1,1,0, 2,1,1, 1,0,1, 0,0,0],'Hover lists');
         }
         let peak=0,exact=0;
         for(let i=0;i<count;i++){

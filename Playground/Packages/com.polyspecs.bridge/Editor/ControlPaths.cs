@@ -76,6 +76,8 @@ namespace PolySpecs.Editor
             var linked=typeof(InputControl).GetProperty("usesStateFromOtherControl",controlFlags);
             var button=typeof(InputControl).GetProperty("isButton",controlFlags);
             var keep=typeof(InputControl).GetProperty("dontReset",controlFlags);
+            var hasDefaults=typeof(InputDevice).GetProperty("hasControlsWithDefaultState",controlFlags);
+            var defaultValue=typeof(InputControl).GetField("m_DefaultState",controlFlags);
             var available=new HashSet<string>(InputSystem.ListLayouts(),StringComparer.OrdinalIgnoreCase);
             var methods=typeof(InputDevice).GetMethods(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public);
             var signature=new[]{typeof(string),typeof(string),typeof(InputDeviceDescription),typeof(bool)};
@@ -108,7 +110,25 @@ namespace PolySpecs.Editor
                         control.variants,TypeKey(control.valueType)));
                     if(includeState){
                         var block=control.stateBlock;
-                        ((JArray)rows.Last).Add(new JArray(block.byteOffset,block.bitOffset,block.sizeInBits,block.format.ToString()));
+                        var row=(JArray)rows.Last;
+                    row.Add(new JArray(block.byteOffset,block.bitOffset,block.sizeInBits,block.format.ToString()));
+                    // Keep packing information separate from a custom
+                    // layout's optional processor description at index 13.
+                    if(device is Gamepad&&control is UnityEngine.InputSystem.Controls.AxisControl axis){
+                        JArray encoding=null;
+                        if(control is UnityEngine.InputSystem.Controls.DiscreteButtonControl hat)
+                            encoding=new JArray("hat",hat.minValue,hat.maxValue,hat.nullValue,hat.wrapAtValue);
+                        else if(block.format.ToString()=="BYTE"&&axis.normalize)
+                        {
+                            encoding=new JArray("axis",axis.normalizeMin,axis.normalizeMax,axis.normalizeZero,axis.invert);
+                            // FinishSetup computes implicit zero points. InputManager
+                            // installs them only for layouts declaring a default.
+                            if(hasDefaults?.GetValue(device) is bool initialize &&
+                               defaultValue?.GetValue(axis) is UnityEngine.InputSystem.Utilities.PrimitiveValue value)
+                                encoding.Add(initialize&&!value.isEmpty?value.ToByte():(byte)0);
+                        }
+                        if(encoding!=null){row.Add(JValue.CreateNull());row.Add(encoding);}
+                    }
                     }
                 }
                 layouts[label]=rows;
@@ -146,7 +166,7 @@ namespace PolySpecs.Editor
         void CollectControlPaths(bool includeState)
         {
             try{
-                var paths=ControlCatalog(includeState,scripts.UsesSensors,scripts.ReferencedDeviceLayouts().ToArray());
+                var paths=ControlCatalog(includeState,scripts.UsesSensors||(bool?)data["gameControllers"]?["motion"]==true,scripts.ReferencedDeviceLayouts().ToArray());
                 data["inputPaths"]=paths;
                 if(scripts.UsesLayoutLibrary)data["inputLibrary"]=LayoutLibrary(paths,scripts.RequestedLayouts,scripts.DeviceLayouts);
             }catch(Exception ex){

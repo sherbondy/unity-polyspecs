@@ -13,7 +13,7 @@ polyExtension.beforeTick=(function(){
             lastTime=now;
             finished=!!t?.complete;
         }
-        frame++;
+@BeforeFrame@        frame++;
         if(keys)(s.actions||s.legacy).setKeys(keys(frame,t));
         // Allow the public 60-frame checkpoint to arrive first. A render
         // wait is a display callback, not another game tick.

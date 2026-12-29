@@ -141,6 +141,7 @@ namespace PolySpecs.Editor
         readonly Source root;
         readonly Stage fragment,vertex;
         internal bool UsesScene=>inputs.Any(i=>i.kind=="back");
+        internal bool UsesOpaque=>inputs.Any(i=>i.kind=="opaque");
         internal bool UsesNormals=>!mesh&&inputs.Any(i=>i.kind=="normal");
         internal bool UsesMasks=>!mesh&&inputs.Any(i=>i.kind=="mask");
         internal bool UsesLighting=>lit||inputs.Any(i=>i.kind=="light");
@@ -151,6 +152,8 @@ namespace PolySpecs.Editor
         internal JObject Describe()
         {
             var info=new JObject{{"parameters",new JArray(inputs.Where(i=>i.kind!="forward").Select(i=>i.Describe()))},{"lit",lit}};
+            if(UsesOpaque)info["opaque"]=true;
+            if(toolkit)info["toolkit"]=true;
             if(mesh){
                 info["mesh"]=true;info["forward"]=forward;
                 if(tangent)info["tangent"]=true;
@@ -232,7 +235,7 @@ namespace PolySpecs.Editor
         internal static bool SpriteTarget(string file,TextReader provided=null)
         {
             var model=ActiveModel(new Source(file,provided));
-            return model is "UniversalCanvasSubTarget" or "UniversalSpriteLitSubTarget" or "UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget";
+            return model is "UniversalUISubTarget" or "UniversalCanvasSubTarget" or "UniversalSpriteLitSubTarget" or "UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget";
         }
 
         Source Load(string file)
@@ -244,14 +247,23 @@ namespace PolySpecs.Editor
             return result;
         }
         readonly bool canvas,disableTint,canvasClip;
+        internal readonly bool toolkit,automaticOpacity;
+        internal bool customInk;
         internal PanelShader(string name,string file,bool colors,TextReader provided=null,bool mesh=false)
+            :this(name,file,colors,provided,mesh,QualitySettings.activeColorSpace) {}
+        internal PanelShader(string name,string file,bool colors,TextReader provided,bool mesh,ColorSpace colorSpace)
         {
-            id=name;batch=colors;linear=QualitySettings.activeColorSpace==ColorSpace.Linear;
+            id=name;batch=colors;linear=colorSpace==ColorSpace.Linear;
             root=provided==null?Load(file):new Source(file,provided);
             this.mesh=mesh;
             string target=mesh?null:ActiveModel(root);
             lit=target=="UniversalSpriteLitSubTarget";
             canvas=target=="UniversalCanvasSubTarget";
+            toolkit=target=="UniversalUISubTarget";
+            if(toolkit){
+                var config=root.objects.Values.FirstOrDefault(o=>Kind(o)=="UIData");
+                automaticOpacity=(bool?)config?["m_AutomaticOpacity"]??true;
+            }
             if(canvas){
                 var config=root.objects.Values.FirstOrDefault(o=>Kind(o)=="CanvasData");
                 disableTint=(bool?)config?["m_DisableTint"]??false;
@@ -259,16 +271,16 @@ namespace PolySpecs.Editor
             }
             if(mesh){
                 forward=ConfigureMesh();
-            }else if(!canvas&&!lit&&target is not ("UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget" or "UniversalUnlitSubTarget"))
+            }else if(!canvas&&!toolkit&&!lit&&target is not ("UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget" or "UniversalUnlitSubTarget"))
                 throw Gap("unsupported lighting target");
             vertex=new Stage(this,true);
             fragment=new Stage(this,false);
             vertex.Build();fragment.Build();
             if(inputs.Count(i=>i.Sampler)>(mesh?12:8)||inputs.Count>(mesh?64:40))throw Gap("material parameter limit");
         }
-        internal void Finish(JArray styles,int lights=0,bool fog=false,bool probes=false,bool baked=false)
+        internal void Finish(JArray styles,int lights=0,bool fog=false,bool probes=false,bool baked=false,int cookies=0,bool fixedExposure=false)
         {
-            if(mesh)fragment.FinishMesh(lights,fog,probes,baked);
+            if(mesh)fragment.FinishMesh(lights,fog,probes,baked,cookies,fixedExposure);
             else fragment.Finish(styles);
             if(inputs.Count(i=>i.Sampler)>12)throw Gap("material texture limit");
         }
@@ -318,12 +330,28 @@ namespace PolySpecs.Editor
                 main=new Context{source=program.root};
             }
             void Emit(string line)=>body.Append("                ").AppendLine(line);
-            Expr Temp(Expr expression)
+            // Inputs and outputs on the graph boundary are values. Reusing an
+            // existing register avoids copying each value through every
+            // level of a nested subgraph. Inline functions still get fresh
+            // writable locals through Temp for every call site.
+            readonly Dictionary<(int,string),Expr> shared=new Dictionary<(int,string),Expr>();
+            readonly HashSet<string> temporaries=new HashSet<string>();
+            int operations;
+            Expr Result(Expr value)
             {
-                if(expression.width<=0)return expression;
+                if(value.width<=0||temporaries.Contains(value.code))return value;
+                if(vert)return Temp(value);
+                var key=(value.width,value.code);
+                if(!shared.TryGetValue(key,out var result))shared.Add(key,result=Temp(value));
+                return result;
+            }
+            Expr Temp(Expr expression)=>expression.width<=0?expression:Declare(expression,Type(expression.width));
+            Expr Declare(Expr expression,string type)
+            {
                 if(++serial>384)throw Gap("too many graph operations");
                 var name=(vert?"vx":"px")+serial;
-                Emit(Type(expression.width)+" "+name+" = "+expression.code+";");
+                temporaries.Add(name);
+                Emit(type+" "+name+" = "+expression.code+";");
                 return new Expr(name,expression.width);
             }
             Expr Input(Context context,JObject node,int slot)
@@ -346,6 +374,22 @@ namespace PolySpecs.Editor
                 if(graph.mesh&&kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
                 if(graph.mesh&&kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
                 if(kind=="GradientInputMaterialSlot")return new Expr("",-1,pin["m_Gradient"] as JObject??pin["m_Value"] as JObject);
+                // An unwired dynamic slot still owns a whole vector of
+                // defaults. Resolve its dimension from connected numeric
+                // peers before reading it. Broadcasting the first channel
+                // loses independently authored values (notably alpha).
+                if(kind=="DynamicVectorMaterialSlot"||kind=="DynamicValueMaterialSlot"){
+                    int channels=0;
+                    foreach(var other in context.source.Pins(node)){
+                        if(Kind(other)!=kind||other==pin)continue;
+                        var edge=context.source.Edge(node,(int)other["m_Id"]);
+                        if(edge==null)continue;
+                        var value=Visit(context,context.source.Follow(edge["m_Node"]),(int)edge["m_SlotId"]);
+                        if(value.width<1)throw Gap("nonnumeric dynamic input");
+                        if(value.width>1)channels=channels==0?value.width:Math.Min(channels,value.width);
+                    }
+                    width=channels;
+                }
                 return SlotValue(pin,Math.Max(1,width));
             }
             Expr SlotValue(JObject pin,int width)
@@ -381,9 +425,10 @@ namespace PolySpecs.Editor
                 string key=Key(Id(node),slot);
                 if(c.registers.TryGetValue(key,out var result))return result;
                 if(++depth>96)throw Gap("cyclic or deeply nested graph");
+                if(++operations>8192)throw Gap("expanded graph size");
                 var expr=Operation(c,node,slot);
                 depth--;
-                return c.registers[key]=Temp(expr);
+                return c.registers[key]=Result(expr);
             }
             Expr Sub(Context c,JObject node,int slot)
             {
@@ -421,16 +466,59 @@ namespace PolySpecs.Editor
                 if(!texture)throw Gap("texture asset");
                 return Binding("image"+AssetDatabase.AssetPathToGUID(path),"constant",0,null,texture);
             }
+            // The importer preserves a slot's value when its GUID is
+            // unchanged. On a replacement GUID only connections migrate by
+            // shader reference name. New unconnected slots use the child's defaults.
+            static JObject SubgraphEdge(Context c,JObject property,out int? saved)
+            {
+                saved=null;
+                var guid=(string)property["m_Guid"]?["m_GuidSerialized"];
+                var ids=c.owner["m_PropertyIds"] as JArray;
+                var names=c.owner["m_PropertyGuids"] as JArray;
+                if(string.IsNullOrEmpty(guid)||ids==null||names==null||ids.Count!=names.Count)
+                    throw Gap("subgraph input mapping");
+                var source=c.parent.source;
+                int index=names.ToList().FindIndex(k=>(string)k==guid);
+                if(index>=0){
+                    int slot=(int)ids[index];
+                    if(source.Pin(c.owner,slot)!=null)saved=slot;
+                    var edge=source.Edge(c.owner,slot);
+                    if(edge!=null)return edge;
+                }
+                var key=(string)property["m_OverrideReferenceName"];
+                if(string.IsNullOrEmpty(key))key=(string)property["m_DefaultReferenceName"];
+                if(string.IsNullOrEmpty(key))return null;
+                var current=saved;
+                var old=source.Pins(c.owner).FirstOrDefault(s=>(int?)s["m_SlotType"]==0&&
+                    (string)s["m_ShaderOutputName"]==key&&(int)s["m_Id"]!=current);
+                return old==null?null:source.Edge(c.owner,(int)old["m_Id"]);
+            }
+            Expr SubgraphValue(Context c,JObject property)
+            {
+                var edge=SubgraphEdge(c,property,out int? saved);
+                var kind=Kind(property);
+                int n=Dimension(kind);
+                if(edge!=null){
+                    var parent=c.parent;
+                    var value=Visit(parent,parent.source.Follow(edge["m_Node"]),(int)edge["m_SlotId"]);
+                    return n>=0&&value.width!=n?value.Cast(n):value;
+                }
+                if(saved.HasValue){
+                    var pin=c.parent.source.Pin(c.owner,saved.Value);
+                    if(n<0||Dimension(Kind(pin))==n)return Input(c.parent,c.owner,saved.Value);
+                }
+                if(kind=="GradientShaderProperty")return new Expr("",-1,property);
+                if(n==0)return ConstantTexture(property["m_Value"]);
+                if(n<1||property["m_Value"]==null)throw Gap("missing subgraph default for "+kind);
+                return Literal(property["m_Value"],n);
+            }
             Expr Property(Context c,JObject node)
             {
                 var property=c.source.Follow(node["m_Property"]);
-                if(c.parent!=null){
-                    var guid=(string)property["m_Guid"]?["m_GuidSerialized"];
-                    var list=(JArray)c.owner["m_PropertyGuids"];
-                    int i=list.ToList().FindIndex(o=>(string)o==guid);
-                    if(i<0||i>=c.owner["m_PropertyIds"].Count())throw Gap("subgraph input");
-                    return Input(c.parent,c.owner,(int)c.owner["m_PropertyIds"][i]);
-                }
+                // Shader Graph promotes selected subgraph inputs into
+                // the final material. These have no port on the caller.
+                if(c.parent!=null&&string.IsNullOrEmpty((string)property["promotedFromAssetID"]))
+                    return SubgraphValue(c,property);
                 var type=Kind(property);
                 if(type=="GradientShaderProperty")return new Expr("",-1,property["m_Value"] as JObject??property);
                 int size=Dimension(type);
@@ -460,7 +548,7 @@ namespace PolySpecs.Editor
                 }
                 bool color=type.StartsWith("Color",StringComparison.Ordinal);
                 var value=Binding(key,color?"color":"value",size,val);
-                if(graph.mesh&&graph.linear&&color&&(int?)property["m_ColorMode"]!=1){
+                if((graph.mesh||graph.toolkit)&&graph.linear&&color&&(int?)property["m_ColorMode"]!=1){
                     library.Add("decode");
                     return new Expr("vec4(psLinear("+value+".rgb),"+value+".a)",4);
                 }
@@ -525,7 +613,9 @@ namespace PolySpecs.Editor
                 Emit("vec4 surface = vec4("+rgb+", "+alpha+");");
                 // URP Canvas applies vertex tint after evaluating the graph,
                 // even if a node has also read the vertex color explicitly.
-                if(graph.canvas?!graph.disableTint:!tint)Emit("surface *= "+ColorInput+";");
+                if(graph.toolkit){
+                    if(graph.automaticOpacity)Emit("surface.a *= "+PanelRow()+".y;");
+                }else if(graph.canvas?!graph.disableTint:!tint)Emit("surface *= "+ColorInput+";");
             }
             internal void Finish(JArray styles)
             {
@@ -555,6 +645,10 @@ namespace PolySpecs.Editor
                     Emit("vec3 radiance = max(surface.rgb, vec3(0.0));");
                     Emit("surface.rgb = mix(12.92 * radiance, 1.055 * pow(radiance, vec3(0.416666667)) - 0.055, step(vec3(0.0031308), radiance));");
                 }
+                // The UI Toolkit pass blends SrcAlpha for RGB and One
+                // for alpha. Premultiply once in shader so source-over can
+                // use One for both channels on the Lens render target.
+                if(graph.toolkit)Emit("surface.rgb *= surface.a;");
                 Emit("result = surface;");
             }
             Expr Light(int index)

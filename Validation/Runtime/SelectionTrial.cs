@@ -102,6 +102,57 @@ public sealed class SelectionTrial : MonoBehaviour
         Expect(p.sqrMagnitude<100&&size.sqrMagnitude<100);
         PoseSample(pose);Point(size);
     }
+    // Hold each list from before entry through the last exit. Keep these
+    // values at the end of the transcript, after the pose and filter checks.
+    List<IXRSelectInteractable> primary,helper;
+    List<IXRSelectInteractor> owners;
+    int index;
+    readonly float[] counts=new float[30];
+
+    void SelectionLists(bool a,bool b)
+    {
+        Expect(ReferenceEquals(primary,socket.interactablesSelected)&&
+            ReferenceEquals(helper,support.interactablesSelected)&&ReferenceEquals(owners,prop.interactorsSelecting));
+        int left=a?1:0,right=b?1:0;
+        Expect(primary.Count==left&&helper.Count==right&&owners.Count==left+right);
+        Expect((!a||ReferenceEquals(primary[0],prop)&&ReferenceEquals(owners[0],socket))&&
+            (!b||ReferenceEquals(helper[0],prop)&&ReferenceEquals(owners[left],support)));
+        counts[index++]=primary.Count;counts[index++]=helper.Count;counts[index++]=owners.Count;
+    }
+
+    List<IXRHoverInteractable> hits;
+    List<IXRHoverInteractor> near,far;
+    void HoverLists(bool a,bool b)
+    {
+        Expect(ReferenceEquals(hits,socket.interactablesHovered)&&ReferenceEquals(near,first.interactorsHovering)&&
+            ReferenceEquals(far,second.interactorsHovering));
+        int left=a?1:0,right=b?1:0;
+        Expect(hits.Count==left+right&&near.Count==left&&far.Count==right);
+        Expect((!a||ReferenceEquals(hits[0],first)&&ReferenceEquals(near[0],socket))&&
+            (!b||ReferenceEquals(hits[left],second)&&ReferenceEquals(far[0],socket)));
+        Record(hits.Count);Record(near.Count);Record(far.Count);
+    }
+    void HoverPass()
+    {
+        Expect(index==counts.Length);
+        for(int i=0;i<index;i++)Record(counts[i]);
+        hits=socket.interactablesHovered;near=first.interactorsHovering;far=second.interactorsHovering;
+        HoverLists(false,false);
+        manager.HoverEnterUnconditionally(socket,first);
+        HoverLists(true,false);
+        manager.HoverEnterUnconditionally(socket,second);
+        HoverLists(true,true);
+        var cursor=hits.GetEnumerator();
+        Expect(cursor.MoveNext()&&ReferenceEquals(cursor.Current,first));
+        manager.HoverCancel((IXRHoverInteractor)socket,first);
+        HoverLists(false,true);
+        bool invalidated=false;
+        try{cursor.MoveNext();}catch(InvalidOperationException){invalidated=true;}
+        Expect(invalidated);
+        manager.HoverExit((IXRHoverInteractor)socket,second);
+        HoverLists(false,false);
+    }
+
     void TransformPass(){
         // Compare the actual installed package bodies with the same
         // manager selections in an independent player and standalone.
@@ -116,6 +167,7 @@ public sealed class SelectionTrial : MonoBehaviour
         general.OnLink(prop);
         manager.SelectEnter((IXRSelectInteractor)socket,prop);
         Expect(socket.IsSelecting(prop)&&prop.interactorsSelecting.Count==1);
+        SelectionLists(true,false);
         general.OnGrab(prop);general.OnGrabCountChanged(prop,origin,scale);
         var update=XRInteractionUpdateOrder.UpdatePhase.Dynamic;
         var late=XRInteractionUpdateOrder.UpdatePhase.OnBeforeRender;
@@ -130,8 +182,10 @@ public sealed class SelectionTrial : MonoBehaviour
         Expect(!manager.IsSelectPossible(support,prop)&&!manager.CanSelect(support,prop));
         manager.SelectEnter((IXRSelectInteractor)support,prop);
         Expect(!support.hasSelection&&prop.interactorsSelecting.Count==1);
+        SelectionLists(true,false);
         manager.SelectEnterUnconditionally(support,prop);
         Expect(support.IsSelecting(prop)&&prop.interactorsSelecting.Count==2);
+        SelectionLists(true,true);
         pair.OnGrabCountChanged(prop,origin,scale);
         general.OnGrabCountChanged(prop,origin,scale);
         general.allowTwoHandedScaling=true;
@@ -151,12 +205,14 @@ public sealed class SelectionTrial : MonoBehaviour
         }
         manager.SelectExit((IXRSelectInteractor)support,prop);
         Expect(!support.hasSelection&&socket.IsSelecting(prop));
+        SelectionLists(true,false);
         general.OnGrabCountChanged(prop,origin,scale);
         var finalPose=origin;
         general.Process(prop,update,ref finalPose,ref scale);
         Variant(finalPose,scale);
         manager.SelectExit((IXRSelectInteractor)socket,prop);
         Expect(!prop.isSelected);
+        SelectionLists(false,false);
         general.OnUnlink(prop);
     }
 
@@ -310,6 +366,7 @@ public sealed class SelectionTrial : MonoBehaviour
         support.attachTransform.SetPositionAndRotation(new Vector3(.3f,.4f,.9f),Quaternion.Euler(13,35,-4));
         manager.SelectEnter((IXRSelectInteractor)support,prop);
         Expect(prop.isSelected&&support.IsSelecting(prop));
+        SelectionLists(false,true);
         Record(probe.grabs);
         Expect(prop.singleGrabTransformersCount==3);
     }
@@ -334,11 +391,13 @@ public sealed class SelectionTrial : MonoBehaviour
             Expect(prop.isSelected&&probe.drops==0);
             manager.SelectExit((IXRSelectInteractor)support,prop);
             Expect(!prop.isSelected&&probe.drops==1&&ReferenceEquals(probe.exit,support));
+            SelectionLists(false,false);
         }
         if(phase==9){
             Expect(probe.last==1);
             Expect(prop.RemoveSingleGrabTransformer(probe)&&probe.unlinks==1);
             Expect(!prop.isSelected&&prop.singleGrabTransformersCount==1);
+            HoverPass();
             complete=true;
         }
     }
@@ -362,15 +421,20 @@ public sealed class SelectionTrial : MonoBehaviour
                 Scoring();
             }else if(phase==1){
                 Expect(!socket.hasSelection&&entered==2&&exited==2);
+                primary=socket.interactablesSelected;helper=support.interactablesSelected;
+                owners=prop.interactorsSelecting;
+                SelectionLists(false,false);
                 manager.SelectEnter((IXRSelectInteractor)socket,prop);
                 Snapshots(prop,socket);
                 Expect(socket.IsSelecting(prop)&&prop.isSelected);
+                SelectionLists(true,false);
                 var at=prop.GetAttachTransform(socket);
                 Point(at.position);Point(at.localPosition);
                 anchor.localPosition+=new Vector3(0,.2f,0);
                 Snapshots(prop,socket);
                 socket.enabled=false;
                 Expect(canceled==1&&!socket.hasSelection&&!prop.isSelected);
+                SelectionLists(false,false);
                 Snapshots(prop,socket);
                 socket.enabled=true;
             }else if(phase==2){

@@ -298,6 +298,9 @@ namespace PolySpecs.Editor
                     return false;
                 for(int k=0;k<4;k++)if(branches.Contains(body[i+k].offset))return false;
             }
+            // No later duplicate may expose the array for another write.
+            for(int i=start+2+count*4;i<end;i++)
+                if(body[i].code=="dup"&&body[i].height==body[start].height+1)return false;
             for(int j=0;j<count;j++)IncludeAddress((string)body[start+4+j*4].operand);
             return true;
         }
@@ -311,7 +314,33 @@ namespace PolySpecs.Editor
             return TypeKey(result);
         }
 
-        void AddressCall(MethodBase call,List<Instruction> body,int index,HashSet<int> branches)
+        // The instruction that first placed a value in this slot need
+        // not be the producer of the key. Concat, for example, consumes
+        // its literal prefix before replacing it with the whole address.
+        static int DirectKey(List<Instruction> il,int site,int below,HashSet<int> branches)
+        {
+            int height=il[site].height-1-below;
+            for(int i=site-1;i>=0&&!branches.Contains(il[i+1].offset);i--){
+                var op=il[i];
+                if(op.height<0||il[i+1].height<=height)return -1;
+                if(il[i+1].height!=height+1||op.opcode.StackBehaviourPush==System.Reflection.Emit.StackBehaviour.Push0)
+                    continue;
+                if(op.code is "call" or "callvirt"&&op.operand is MethodBase method&&
+                   (!(method is MethodInfo candidate)||candidate.ReturnType==typeof(void)))continue;
+                return i;
+            }
+            return -1;
+        }
+        void ComputedAddress(MethodBase owner,MethodBody body,List<Instruction> il,int index,int below)
+        {
+            var keys=new KeyChoices(owner,body,il).Choices<string>(index,below);
+            if(keys==null||keys.Any(k=>k.Length==0||k.Length>1024)){
+                IncludeAddress(null);
+                return;
+            }
+            foreach(string key in keys.OrderBy(k=>k,StringComparer.Ordinal))IncludeAddress(key);
+        }
+        void AddressCall(MethodBase call,List<Instruction> body,int index,HashSet<int> branches,MethodBase ownerMethod,MethodBody source)
         {
             var owner=call.DeclaringType;
             if(owner.Namespace!="UnityEngine.AddressableAssets"&&
@@ -326,7 +355,7 @@ namespace PolySpecs.Editor
                 if(prev!=null&&prev.code=="ldstr"&&!branches.Contains(body[index].offset)){
                     var literal=(string)prev.operand;
                     if(!string.IsNullOrEmpty(literal))IncludeAddress(literal);
-                }else IncludeAddress(null);
+                }else ComputedAddress(ownerMethod,source,body,index,0);
             }
             if(call.Name is "LoadSceneAsync" or "UnloadSceneAsync" or "UnLoadScene"||owner.Name=="SceneInstance")
                 UsesScenes=true;
@@ -353,24 +382,21 @@ namespace PolySpecs.Editor
                 keyType.GetGenericArguments()[0].FullName==location)return;
             if(keyType!=typeof(string)&&keyType!=typeof(object)&&keyType!=typeof(IEnumerable))
                 throw new NotSupportedException("Unsupported Addressables key overload.");
-            int height=body[index].height-parameters.Length;
-            for(int i=index-1;i>=0&&!branches.Contains(body[i+1].offset);i--){
-                var step=body[i];
-                if(step.height==height+1){
-                    if(step.code=="ldfld"&&step.operand is FieldInfo field&&SceneCompiler.IsAddressReference(field.FieldType))return;
-                    if(step.operand is MethodInfo method&&method.Name=="get_RuntimeKey"&&
-                        SceneCompiler.IsAddressReference(method.DeclaringType))return;
-                }
-                if(step.height>height)continue;
-                if(step.height==height&&step.code=="ldstr"){
+            int producer=DirectKey(body,index,parameters.Length-1,branches);
+            if(producer>=0){
+                var step=body[producer];
+                if(step.code=="ldstr"){
                     IncludeAddress((string)step.operand);
                     return;
                 }
-                if(step.height==height&&step.operand is FieldInfo f&&SceneCompiler.IsAddressReference(f.FieldType))return;
-                if(step.height==height&&keyType==typeof(IEnumerable)&&AddressArray(body,i,index,branches))return;
-                break;
+                if(step.code is "ldfld" or "ldsfld"&&step.operand is FieldInfo field&&
+                    SceneCompiler.IsAddressReference(field.FieldType))return;
+                if(step.code is "call" or "callvirt"&&step.operand is MethodInfo method&&
+                    method.Name=="get_RuntimeKey"&&SceneCompiler.IsAddressReference(method.DeclaringType))return;
+                if(keyType==typeof(IEnumerable)&&step.code=="newarr"&&producer>0&&
+                    !branches.Contains(step.offset)&&AddressArray(body,producer-1,index,branches))return;
             }
-            IncludeAddress(null);
+            ComputedAddress(ownerMethod,source,body,index,parameters.Length-1);
         }
     }
 }

@@ -206,6 +206,10 @@ namespace PolySpecs.Editor
                 typeof(Delegate).IsAssignableFrom(t)||t.ContainsGenericParameters)return false;
             if(!receivers.Add(t))return true;
             ObserveSubsystem(t);
+            if(t.IsClass&&!PipelinePackage(t)){
+                if(PipelineType(t,"VolumeParameter")){RequireVolumeStack();RegisterParameter(t);}
+                else if(PipelineType(t,"VolumeComponent"))RequireVolumeProgram(t);
+            }
             var key=TypeKey(t);
             var bases=new List<string>();
             for(var type=t.BaseType;type!=null&&type!=typeof(object)&&type!=typeof(ValueType);type=type.BaseType)
@@ -219,6 +223,7 @@ namespace PolySpecs.Editor
                 if(types["$structs"]==null)types["$structs"]=new JObject();
                 types["$structs"][key]=true;
                 if(Core2DRecord(t)&&!t.IsByRefLike)Core2DRecords[key]=t;
+                JobFields(t,key);
             }
             // A manipulator is created with new, not by a scene loader. Its
             // protected overrides become reachable when a target is assigned.
@@ -389,7 +394,7 @@ namespace PolySpecs.Editor
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.UIElements.VisualElement).IsAssignableFrom(method.DeclaringType)&&
                 TypeKey(method.DeclaringType)!="UIElements.INotifyValueChanged`1"&&
-                !(method.DeclaringType.IsInterface&&(method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly||
+                !(method.DeclaringType.IsInterface&&(ImageIdentity(method.DeclaringType.Assembly)==ImageIdentity(typeof(UnityEngine.UI.Graphic).Assembly)||
                     method.DeclaringType==typeof(IFormattable)||method.DeclaringType==typeof(IConvertible)||
                     method.DeclaringType==typeof(IFormatProvider)||method.DeclaringType==typeof(ICustomFormatter)||
                     method.DeclaringType==typeof(IComparable)||TypeKey(method.DeclaringType)=="XR.Interaction.Toolkit.Transformers.IXRGrabTransformer"||

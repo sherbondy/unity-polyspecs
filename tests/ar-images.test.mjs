@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {randomBytes} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {polyScene,polyMath} from '../tools/runtime.mjs';
+
+const M=polyMath(),{v,v2,q,copy}=M;
+const ar='XR.ARFoundation.',sub='XR.ARSubsystems.';
+const asset=sub+'XRReferenceImageLibrary',mgr=ar+'ARTrackedImageManager',mutable=sub+'MutableRuntimeReferenceImageLibrary';
+const key='81828ada-76f2-4e31-bb7c-a3a444be933a',tex='3498ad88-c6a9-4b2b-aafa-f94e8938a510';
+const rid=i=>'831275a1-7136-41a6-a7d4-'+String(i+1).padStart(12,'0');
+const library={$imageLibrary:key},ref=sub+'XRReferenceImage';
+const pose=(x=0)=>({position:v(x,2,1),rotation:q()});
+const source=(i=0)=>({name:'Pattern '+i,guid:rid(i),textureGuid:tex,texture:'poster-'+i,
+    size:[.25,.125],specifySize:true,keep:i===0});
+function fixture({native=true,extra=false,images=[source(),source(1)],prefab=false,libraryId=library}={}){
+    const spec={guid:key,name:'Lobby',images,data:[['raw','Af8=']]};
+    const nodes=[
+        {id:1,name:'Origin',p:[1,0,0],ar:[{type:mgr,library:libraryId,moving:3,...(prefab?{prefab:{$id:4,kind:'GameObject'}}:{})}]},
+        {id:2,name:'Session',ar:[{type:ar+'ARSession'}]},
+        {id:3,name:'Camera',camera:{fov:60,near:.1,far:100}}];
+    if(prefab)nodes.push({id:4,name:'Marker prefab',prefab:true,ar:[{type:ar+'ARTrackedImage',destroyOnRemoval:false}]});
+    if(extra)nodes.push({id:5,name:'Second',ar:[{type:mgr,library:libraryId}]});
+    const doc={v:1,guids:true,int64:true,buffers:true,collections:true,awaitables:true,scheduling:true,
+        jobs:true,types:{},valueContracts:true,ar:{records:true,images:true,libraries:{[key]:spec}},camera:3,nodes};
+    const feed={ready:true,open:[],close:[],poses:new Map(),warnings:[]},events=[],legacy=[];
+    const provider={open(row){
+        feed.open.push(row);
+        if(feed.reject)throw Error('Rejected');
+        if(feed.wait)return;
+        return {read:()=>feed.poses.get(row.ref.m_Name),close(){feed.close.push(row)}};
+    },warn:t=>feed.warnings.push(t)};
+    const s=polyScene(doc,[],{random:randomBytes,environment:{images:native&&provider,
+        tracking:()=>({state:feed.ready?7:6,reason:0})}});
+    const call=(x,name,...args)=>s.call(x.$type,name,x,args);
+    const get=(x,name)=>call(x,'get_'+name);
+    const m=s.component(s.map[1],mgr),service=get(m,'subsystem');
+    const changed=get(m,'trackablesChanged');
+    s.call('Events.UnityEvent`1','AddListener',changed,[{$nativeDelegate:e=>events.push(
+        ['added','updated','removed'].map(k=>s.collections.items(get(e,k))))}]);
+    call(m,'add_trackedImagesChanged',{$nativeDelegate:e=>legacy.push(e)});
+    return {s,m,call,get,service,feed,events,legacy,tick:()=>s.tick(1/60),book:s.decode(library)};
+}
+test('image assets preserve their GUIDs, omitted textures, provider data and value copies',()=>{
+    const {book,s,m,service,get,call}=fixture();
+    assert.equal(s.decode(library),book);
+    assert.equal(get(book,'guid').id,key);
+    assert.equal(get(book,'count'),2);
+    const lib=get(m,'referenceLibrary');
+    assert.equal(lib.$type,mutable);
+    assert.equal(get(service,'imageLibrary'),lib);
+    assert.equal(s.call(sub+'IReferenceImageLibrary','get_count',lib,[]),2);
+    const first=call(book,'get_Item',0),second=call(book,'get_Item',1);
+    assert.equal(first.m_Texture,s.visual.texture('poster-0'));
+    assert.equal(second.m_Texture,null);
+    assert.equal(s.ar.values.compose(second.m_SerializedTextureGuid).id,tex);
+    first.m_Size.y=90;
+    assert.equal(call(lib,'get_Item',0).m_Size.y,.125);
+    assert.equal(call(book,'indexOf',second),1);
+    const data=get(book,'dataStore');
+    const bytes=s.collections.call('System.Collections.Generic.Dictionary`2','get_Item',data,['raw']);
+    assert.deepEqual(Array.from(bytes),[1,255]);
+    assert.throws(()=>call(book,'get_Item',-1));
+    assert.throws(()=>call(lib,'get_Item',2));
+    const iter=call(lib,'GetEnumerator'),other=copy(iter);
+    assert.equal(call(iter,'Equals',other),1);
+    assert.equal(call(iter,'MoveNext'),1);
+    assert.equal(get(iter,'Current').m_Name,'Pattern 0');
+    assert.equal(call(iter,'Equals',other),0);
+    assert.equal(call(iter,'MoveNext'),1);
+    assert.equal(call(iter,'MoveNext'),0);
+    assert.throws(()=>get(iter,'Current'));
+    const rebuilt=s.call(asset,'Create',null,[{m_List:[first,second],'<Start>k__BackingField':1,'<Count>k__BackingField':1},1]);
+    assert.equal(get(rebuilt,'movingImageType'),1);
+    assert.equal(get(rebuilt,'count'),1);
+    assert.equal(call(rebuilt,'indexOf',second),0);
+});
+test('image detection, tracking loss, re-acquisition and library replacement keep manager and subsystem changes independent',()=>{
+    const {s,m,get,call,tick,feed,events,legacy,service}=fixture();
+    const d=get(m,'descriptor');
+    assert.ok(get(d,'requiresPhysicalImageDimensions')&&get(d,'supportsMutableLibrary'));
+    assert.ok(!get(d,'supportsImageValidation'));
+    assert.equal(get(m,'currentMaxNumberOfMovingImages'),1);
+    assert.equal(get(service,'requestedMaxNumberOfMovingImages'),3);
+    const delta=()=>call(service,'GetChanges',4);
+    feed.poses.set('Pattern 1',pose(3));tick();
+    assert.equal(events.length,1);
+    const item=events[0][0][0],id=get(item,'trackableId');
+    assert.equal(legacy[0].added[0],item);
+    assert.equal(get(item,'referenceImage').m_Name,'Pattern 1');
+    assert.equal(get(item,'trackingState'),2);
+    assert.equal(get(item,'pose').position.x,2);
+    assert.deepEqual(get(item,'extents'),v2(.125,.0625));
+    const a=delta(),old=s.buffers.get(a.added,0);
+    assert.equal(old.sourceImageId.id,rid(1));
+    assert.deepEqual(old.trackableId,id);
+    assert.equal(s.buffers.count(delta().added),0);
+    feed.poses.clear();tick();tick();
+    assert.equal(events.length,2);
+    assert.equal(events[1][1][0],item);
+    assert.equal(get(item,'trackingState'),1);
+    assert.equal(s.buffers.get(delta().updated,0).trackingState,1);
+    feed.poses.set('Pattern 1',pose(7));tick();
+    assert.equal(events[2][1][0],item);
+    assert.deepEqual(get(item,'trackableId'),id);
+    assert.equal(get(item,'trackingState'),2);
+    assert.equal(s.buffers.get(delta().updated,0).pose.position.x,6);
+    assert.equal(old.pose.position.x,2);
+    const other=call(m,'CreateRuntimeLibrary',null);
+    assert.equal(call(m,'TrySetReferenceLibrary',other).statusCode,0);tick();
+    assert.deepEqual(events[3][2][0].Key,id);
+    assert.equal(legacy[3].removed[0],item);
+    assert.ok(item.$node.dead);
+    assert.equal(feed.close.length,2);
+    assert.deepEqual(s.buffers.get(delta().removed,0),id);
+});
+test('a provider can be absent, pending texture decode, or reject a marker without inventing a trackable',()=>{
+    const missing=fixture({native:false});
+    const {call,m,get,book}=missing;
+    missing.tick();
+    assert.equal(get(m,'referenceLibrary'),book);
+    assert.ok(!get(get(m,'descriptor'),'supportsMutableLibrary'));
+    assert.equal(call(m,'TrySetReferenceLibrary',null).statusCode,-5);
+    assert.equal(call(m,'TryCreateRuntimeLibraryAsync',book).output.status.statusCode,-3);
+    assert.throws(()=>call(m,'CreateRuntimeLibrary',book));
+    assert.deepEqual(missing.events,[]);
+    const h=fixture({images:[source()]});
+    h.feed.poses.set('Pattern 0',pose(3));h.feed.wait=true;h.tick();
+    assert.deepEqual(h.events,[]);
+    h.feed.wait=false;h.feed.reject=true;h.tick();h.tick();
+    assert.deepEqual(h.events,[]);
+    assert.equal(h.feed.warnings.length,1);
+    h.feed.reject=false;h.s.ar.pause(true);h.s.ar.pause(false);h.tick();
+    assert.equal(h.events.length,1);
+});
+test('image source ownership follows pause, manager stop, destruction and acquisition in another origin',()=>{
+    const {feed,s,service,tick,m,events}=fixture({extra:true,images:[source()]});
+    const other=s.component(s.map[5],mgr);
+    feed.poses.set('Pattern 0',pose(2));tick();
+    assert.equal(feed.open.length,1);
+    const item=events[0][0][0],item2=[...other.rows.values()][0];
+    assert.notEqual(item,item2);
+    assert.notEqual(item.$node.parent,item2.$node.parent);
+    s.call('ISubsystem','Stop',service,[]);tick();
+    assert.equal(item.trackingState,1);
+    assert.equal(item2.trackingState,2);
+    assert.equal(feed.close.length,0);
+    s.dispose(s.map[5]);tick();
+    assert.equal(feed.close.length,1);
+    s.call('ISubsystem','Start',service,[]);tick();
+    assert.equal(item.trackingState,2);
+    assert.equal(feed.open.length,2);
+    s.ar.pause(true);
+    assert.equal(feed.close.length,2);
+    s.ar.pause(false);tick();
+    assert.equal(events.at(-1)[1][0],item);
+    const length=events.length;
+    feed.ready=false;tick();tick();
+    assert.equal(events.length,length+1);
+    feed.ready=true;tick();
+    assert.equal(events.at(-1)[1][0],item);
+    s.ar.close();s.ar.close();
+    assert.equal(feed.open.length,feed.close.length);
+});
+test('library activation is atomic across size, marker-count, identity and cancellation failures',()=>{
+    const h=fixture(),{s,feed,book,m,service,get,call,tick}=h;
+    feed.poses.set('Pattern 0',pose());tick();
+    const current=get(m,'referenceLibrary');
+    const req=(x,token)=>call(m,'TrySetReferenceLibraryAsync',x,token);
+    assert.throws(()=>call(service,'set_imageLibrary',null));
+    const clone=call(book,'get_Item',0);
+    function make(items){return s.call(asset,'Create',null,[{m_List:items,'<Start>k__BackingField':0,'<Count>k__BackingField':items.length},0])}
+    assert.equal(req(make([clone,clone])).output.status.statusCode,-5);
+    assert.equal(req(make(Array(11).fill(clone))).output.status.statusCode,-9);
+    clone.m_Size.y=0;
+    assert.equal(req(make([clone])).output.status.statusCode,-5);
+    assert.ok(req(book,{owner:{canceled:true}}).error);
+    assert.equal(get(m,'referenceLibrary'),current);
+    assert.equal(feed.close.length,0);
+    const created=call(service,'TryCreateRuntimeLibraryAsync',book);
+    assert.ok(created.done);
+    assert.equal(created.output.status.statusCode,0);
+    assert.notEqual(created.output.value,current);
+    assert.equal(get(m,'referenceLibrary'),current);
+    const accepted=req(book);
+    assert.equal(accepted.output.status.statusCode,0);
+    assert.equal(get(m,'referenceLibrary'),accepted.output.value);
+    assert.equal(feed.close.length,2);
+    tick();
+    assert.equal(h.events.at(-1)[2].length,1);
+    assert.equal(h.events.at(-1)[0].length,1);
+});
+test('marker prefabs can outlive their removed image and the replacement gets a distinct trackable ID',()=>{
+    const {s,m,tick,feed,events,call,book}=fixture({prefab:true,images:[source()]});
+    assert.equal(m.prefab.$node.id,4);
+    feed.poses.set('Pattern 0',pose(3));tick();
+    const item=events[0][0][0];
+    assert.equal(item.destroyOnRemoval,false);
+    assert.notEqual(item.$node.id,4);
+    call(m,'set_referenceLibrary',book);tick();
+    assert.ok(!item.$node.dead);
+    assert.equal(item.manager,null);
+    assert.notDeepEqual(events.at(-1)[0][0].trackableId,item.trackableId);
+    s.dispose(item.$node);
+});
+test('adding a native byte slice snapshots pixels, assigns a new ID and never edits the input reference',()=>{
+    const h=fixture({images:[]}),{s,feed,get,call,m,tick}=h;
+    const lib=get(m,'referenceLibrary'),item=s.zero(ref);
+    const add=(bytes,size,format,image=item)=>call(lib,'ScheduleAddImageWithValidationJob',bytes,size,format,image,s.jobs.done());
+    item.m_Size=v2(.1,.2);item.m_SpecifySize=1;item.m_Name='Card';
+    const owner=s.buffers.make('Unity.Collections.NativeArray`1',10,4,0,1);
+    const bytes={...owner,$type:'Unity.Collections.NativeSlice`1',owns:false,start:1,size:8};
+    for(let i=0;i<10;i++)s.buffers.put(owner,i,10+i);
+    assert.equal(get(lib,'supportsValidation'),0);
+    const expected=[[4,[11,12,13,14,15,16,17,18]],[3,[11,12,13,255,14,15,16,255]],
+        [5,[12,13,14,11,16,17,18,15]],[14,[13,12,11,14,17,16,15,18]],[63,[11,11,11,255,12,12,12,255]]];
+    assert.equal(get(lib,'supportedTextureFormatCount'),expected.length);
+    assert.throws(()=>call(lib,'GetSupportedTextureFormatAt',-1));
+    const guids=new Set(),size=v2(1,2);
+    for(let i=0;i<expected.length;i++){
+        const [format]=expected[i];
+        assert.equal(call(lib,'GetSupportedTextureFormatAt',i),format);
+        assert.equal(call(lib,'IsTextureFormatSupported',format),1);
+        item.m_Name='Card '+i;
+        const state=add(bytes,size,format);
+        assert.equal(get(state,'status'),2);
+        assert.equal(call(state,'AsIntPtr'),0);
+        const j=get(state,'jobHandle');
+        assert.equal(s.jobs.handle('get_IsCompleted',j,[]),1);
+        const r=call(lib,'get_Item',i);
+        guids.add(s.ar.values.compose(r.m_SerializedGuid).id);
+        assert.equal(r.m_Name,'Card '+i);
+        assert.throws(()=>add(bytes,size,format,r));
+    }
+    assert.equal(guids.size,5);
+    assert.ok(!guids.has(s.ar.values.compose(item.m_SerializedGuid).id));
+    assert.throws(()=>add(bytes,v2(3,3),4));
+    assert.throws(()=>add(bytes,v2(1,0),4));
+    assert.throws(()=>add(bytes,size,99));
+    assert.throws(()=>add(bytes,size,4,{...item,m_Name:''}));
+    assert.throws(()=>add(bytes,size,4,{...item,m_SpecifySize:0}));
+    s.buffers.dispose(owner);
+    feed.poses.set('Card 4',pose());tick();
+    assert.deepEqual(feed.open.map(row=>Array.from(row.pixels.rgba)),expected.map(v=>v[1]));
+    assert.equal(get(h.events[0][0][0],'referenceImage').m_Name,'Card 4');
+    assert.equal(s.ar.values.compose(get(h.events[0][0][0],'referenceImage').m_SerializedGuid).id,[...guids].at(-1));
+});
+test('a mutable and a serialized library can share sources and cannot jointly register an eleventh active marker',()=>{
+    const {book,s,m,feed,tick,call,get}=fixture({extra:true,images:Array.from({length:10},(_,i)=>source(i))});
+    tick();
+    assert.equal(feed.open.length,10);
+    const other=s.component(s.map[5],mgr);
+    const empty=call(m,'CreateRuntimeLibrary',null);
+    assert.equal(call(other,'TrySetReferenceLibrary',empty).statusCode,0);
+    const item={...s.zero(ref),m_Name:'new',m_SpecifySize:1,m_Size:v2(.1,.1)};
+    const bytes=s.buffers.make('Unity.Collections.NativeArray`1',4,4,0,1);
+    const add=()=>call(empty,'ScheduleAddImageWithValidationJob',bytes,v2(1,1),4,item,s.jobs.done());
+    assert.throws(add);assert.equal(get(empty,'count'),0);
+    s.call('ISubsystem','Stop',get(m,'subsystem'),[]);tick();
+    add();tick();
+    assert.equal(feed.open.length,11);
+    assert.equal(feed.close.length,10);
+    s.call('ISubsystem','Start',get(m,'subsystem'),[]);tick();tick();
+    assert.equal(feed.warnings.length,1);
+    assert.equal(feed.open.length,11);
+    assert.equal(call(other,'TrySetReferenceLibraryAsync',book).output.status.statusCode,0);
+    tick();
+    assert.equal(feed.open.length-feed.close.length,10);
+});
+test('Lens camera markers use centimetres, measured aspect, mounted poses and a single native lifetime',()=>{
+    const src=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/lensImages.js','utf8');
+    const events=[],camera={},matrix={},raw={marker:null,autoEnableWhenTracking:true,isTracking(){return this.ready}};
+    const object={
+        createComponent(type){assert.equal(type,'Component.MarkerTrackingComponent');return raw},
+        getTransform(){return {getWorldTransform:()=>matrix}},
+        destroy(){events.push('destroy')}
+    };
+    const marker={getAspectRatio:()=>1.5};
+    const texture={createMarkerAsset:()=>marker,control:{setPixels(...args){events.push(args)}}};
+    const code=new Function('ProceduralTextureProvider','TextureFormat',src+'; return polyLensImages;');
+    const make=code({createWithFormat(w,h,fmt){assert.deepEqual([w,h,fmt],[3,2,7]);return texture}},{RGBA8Unorm:7});
+    let source;
+    const provider=make(M,{pose(m){assert.equal(m,matrix);return pose(8)}},{getSceneObject:()=>camera},
+        parent=>{assert.equal(parent,camera);return object},id=>{assert.equal(id,'poster');return source},()=>{});
+    const row={texture:'poster',ref:{m_Name:'Sign',m_Size:v2(.2,.125)}};
+    assert.equal(provider.open(row),undefined);
+    assert.equal(events.length,0);
+    source=texture;
+    const handle=provider.open(row);
+    assert.equal(marker.height,12.5);
+    assert.equal(raw.autoEnableWhenTracking,false);
+    assert.equal(raw.marker,marker);
+    assert.equal(handle.read(),null);
+    raw.ready=true;
+    const out=handle.read();
+    assert.deepEqual(out.position,v(8,2,1));
+    assert.deepEqual(out.size,v2(.1875,.125));
+    assert.ok(M.len(M.sub(M.rotate(out.rotation,v(0,1,0)),v(0,0,-1)))<1e-6);
+    assert.ok(M.len(M.sub(M.rotate(out.rotation,v(0,0,1)),v(0,1,0)))<1e-6);
+    handle.close();handle.close();assert.equal(handle.read(),null);
+    assert.deepEqual(events,['destroy']);
+    const rgba=new Uint8Array(24);
+    provider.open({...row,pixels:{width:3,height:2,rgba}}).close();
+    assert.deepEqual(events[1],[0,0,3,2,rgba]);
+    assert.equal(events[2],'destroy');
+});

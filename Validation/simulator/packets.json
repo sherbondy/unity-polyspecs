@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.packets",
-  "packageSha256": "1d1f5ecf16105b49f47f2f85507b97555ed40bbf8cadc7d0c6057128cfd95bb1",
-  "scriptSha256": "e644c4f200652569aea2df72a6e1c1e517d5bbea90b54cf5386f16d4feea7958",
-  "packageBytes": 1434029,
+  "packageSha256": "381a5a26927fd9931b0d159e3b62d8ba2e882d678ba92708ce17eff5288eecbb",
+  "scriptSha256": "2b49a5eb8dc696611a3e2d9a358bfee021056956d4dd3f6d2db307b468416280",
+  "packageBytes": 1536987,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -15,7 +15,9 @@
   "objects": 2,
   "scripts": 1,
   "methods": 11,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS499"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
@@ -25,7 +27,7 @@
     "Packets | 27 checks, 26 measurements PASS"
   ],
   "usage": {
-    "id": "220aa4aea06ccd374f3a3cdc3ec154d4b1b291f435072cf00c9650c962e0a6a5",
+    "id": "a52b0d0c9fa2cfa385508c06775b82c1f4b9ab4380810f74b7718cc5af3b8308",
     "slots": 77,
     "methods": 11,
     "bits": "/////////z/H+f0=",
@@ -66,6 +68,6 @@
     ],
     "player": "StandaloneOSX",
     "reference": "AACAPwAAID8AAAAAAACAPwAAID8AACA/AAAgPwAAID8AAAAAAACAPwAAgD4AAAA/IXJ4PiFy+D4hcng+IXL4PgAAgD8AAAAAIXJ4PiFy+D4AAIA/AAAAAAAAQD8AAIC/AAAAAAAAgD8=",
-    "simulator": "AACAPwAAID8AAAAAAACAPwAAID8AACA/AAAgPwAAID8AAAAAAACAPwAAgD4AAAA/InJ4PiJy+D4icng+InL4PgAAgD8AAAAAInJ4PiJy+D4AAIA/AAAAAAAAQD8AAIC/AAAAAAAAgD8="
+    "simulator": "AACAPwAAID8AAAAAAACAPwAAID8AACA/AAAgPwAAID8AAAAAAACAPwAAgD4AAAA/IXJ4PiFy+D4hcng+IXL4PgAAgD8AAAAAIXJ4PiFy+D4AAIA/AAAAAAAAQD8AAIC/AAAAAAAAgD8="
   }
 }

@@ -1,4 +1,26 @@
 {
+  "Andante": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "timeline": "6.7.0"
+    }
+  },
+  "Atrium": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
+  },
   "Bascule": {
     "sections": 34,
     "hz": 30,
@@ -22,6 +44,26 @@
       "xr.hands": "1.10.0"
     }
   },
+  "Bearing": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Belfry": {
+    "sections": 22,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
   "Berth": {
     "sections": 20,
     "hz": 30,
@@ -33,6 +75,27 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Bubbles": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0",
+      "visualeffectgraph": "17.7.0"
+    }
+  },
+  "Caliper": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Canopy": {
     "sections": 10,
     "hz": 30,
@@ -40,6 +103,33 @@
       800,
       600
     ]
+  },
+  "Cartridge": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Chalk": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
+  },
+  "Coronet": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      1080,
+      1920
+    ],
+    "packages": {}
   },
   "Crosswire": {
     "sections": 30,
@@ -53,6 +143,24 @@
       150,
       150
     ]
+  },
+  "Cutout": {
+    "sections": 22,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
+  },
+  "Daybreak": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
   },
   "Deflector": {
     "sections": 10,
@@ -108,16 +216,23 @@
     ],
     "packages": {}
   },
-  "Belfry": {
-    "sections": 22,
+  "Footing": {
+    "sections": 50,
     "hz": 30,
     "window": [
       800,
       600
     ],
-    "packages": {
-      "xr.interaction.toolkit": "3.7.0"
-    }
+    "packages": {}
+  },
+  "Gauges": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Gauntlet": {
     "sections": 14,
@@ -143,8 +258,35 @@
       "xr.hands": "1.10.0"
     }
   },
+  "Glaze": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Harbour": {
     "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Hearth": {
+    "sections": 19,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Imprint": {
+    "sections": 93,
     "hz": 30,
     "window": [
       800,
@@ -211,6 +353,15 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Keylight": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Keystone": {
     "sections": 75,
     "hz": 30,
@@ -222,7 +373,16 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
-  "Sightline": {
+  "Kiosk": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Laces": {
     "sections": 21,
     "hz": 30,
     "window": [
@@ -230,6 +390,51 @@
       600
     ],
     "packages": {}
+  },
+  "Longbow": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Marquee": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.arfoundation": "6.7.1",
+      "xr.core-utils": "6.0.0",
+      "xr.management": "6.0.0"
+    },
+    "replay": "Markers"
+  },
+  "Metronome": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
+  },
+  "Montage": {
+    "sections": 20,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "timeline": "6.7.0"
+    }
   },
   "Mooring": {
     "sections": 18,
@@ -242,10 +447,55 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Needle": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Octave": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Octets": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Overlook": {
     "sections": 28,
     "hz": 60,
     "foreground": true
+  },
+  "Overture": {
+    "sections": 49,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Panorama": {
+    "sections": 36,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
   },
   "Paver": {
     "sections": 10,
@@ -255,6 +505,17 @@
       600
     ],
     "packages": {}
+  },
+  "Pigment": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
   },
   "Pines": {
     "packages": {
@@ -279,6 +540,15 @@
   },
   "Portage": {
     "sections": 19,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Portico": {
+    "sections": 12,
     "hz": 30,
     "window": [
       800,
@@ -315,9 +585,38 @@
     ],
     "packages": {}
   },
+  "Quilt": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
+  },
+  "Quiver": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
+  },
   "Ravine": {
     "sections": 5,
     "hz": 60
+  },
+  "Rewind": {
+    "sections": 11,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Ridgeline": {
     "sections": 60,
@@ -335,6 +634,20 @@
       600
     ],
     "packages": {}
+  },
+  "Roadster": {
+    "sections": 60,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "cinemachine": "6.7.0",
+      "timeline": "6.7.0",
+      "splines": "2.9.2",
+      "render-pipelines.universal": "17.7.0"
+    }
   },
   "Sconce": {
     "sections": 29,
@@ -372,6 +685,24 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Sextant": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Sightline": {
+    "sections": 21,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Signet": {
     "sections": 8,
@@ -425,6 +756,24 @@
       900
     ]
   },
+  "Stipple": {
+    "sections": 23,
+    "hz": 30,
+    "window": [
+      640,
+      480
+    ],
+    "packages": {}
+  },
+  "Stylus": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Switchback": {
     "sections": 60,
     "hz": 50
@@ -437,6 +786,21 @@
       600
     ],
     "packages": {}
+  },
+  "Tandem": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "timing": [
+      96,
+      96
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
   },
   "Thimble": {
     "sections": 30,
@@ -457,6 +821,19 @@
       600
     ]
   },
+  "Touchpad": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "timing": [
+      96,
+      96
+    ],
+    "packages": {}
+  },
   "Towline": {
     "sections": 14,
     "hz": 30,
@@ -468,6 +845,30 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Trellis": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Trident": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.core-utils": "6.0.0",
+      "xr.management": "6.0.0",
+      "xr.arfoundation": "6.7.1"
+    }
+  },
   "Tumbler": {
     "sections": 6,
     "hz": 30,
@@ -476,6 +877,21 @@
       600
     ],
     "packages": {}
+  },
+  "Turnstile": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      1024,
+      768
+    ],
+    "timing": [
+      96,
+      96
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
   },
   "Typeset": {
     "sections": 9,
@@ -486,9 +902,27 @@
     ],
     "foreground": true
   },
+  "Vestige": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Waterline": {
     "sections": 24,
     "hz": 60
+  },
+  "Waybill": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Wicket": {
     "sections": 19,

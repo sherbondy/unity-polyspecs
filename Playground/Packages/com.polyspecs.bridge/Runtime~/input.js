@@ -7,7 +7,7 @@ function polyActions(M,S){
     let paths=null,events=null;
     const tracked=[false,false,false];
     let allocated=0;
-    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,backgroundBehavior:0,scrollDeltaBehavior:0,
+    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,backgroundBehavior:0,scrollDeltaBehavior:0,locationAccuracy:10,locationDistanceThreshold:10,compensateForScreenOrientation:true,
         maxEventBytesPerUpdate:5*1024*1024,maxQueuedEventsPerUpdate:1000,
         defaultDeadzoneMin:.125,defaultDeadzoneMax:.925,defaultButtonPressPoint:.5,buttonReleaseThreshold:.75,
         defaultHoldTime:.4,defaultTapTime:.2,defaultSlowTapTime:.5,multiTapDelayTime:.75,tapRadius:5,shortcutKeysConsumeInput:false,shortcutKeysUseActionPriority:false},S.doc.inputSettings);
@@ -37,12 +37,33 @@ function polyActions(M,S){
         return keyTable=result;
     }
     let hadMouse=virtualMouse,hadKeys=virtualKeys||textKeyboard;
-    let lastPad=null,needsGestures=false,padPresent=false,padPaused=false,motorLow=0,motorHigh=0,renew=0;
-    function motors(){
+    let lastPad=null,needsGestures=false;
+    const vibrating=new Map();
+    function sendMotors(d,low,high,on){
         if(!S.adapter.rumble)return;
-        renew=clock()+.25;
-        const active=!padPaused&&(motorLow||motorHigh);
-        S.adapter.rumble(active?motorLow:0,active?motorHigh:0,active ? .35 : 0);
+        const args=on?[low,high,.35]:[0,0,0];
+        if(d?.controllerId!=null)S.adapter.rumble(...args,d.controllerId);
+        else if(!d?.$local)S.adapter.rumble(...args);
+    }
+    function haptics(d,action,low,high){
+        // A virtual or remoted gamepad must not vibrate another
+        // player's controller. The adapter only owns its own devices.
+        if(d?.$local&&(d.controllerId==null||!d.added))return;
+        let motor=vibrating.get(d);
+        if(action==='SetMotorSpeeds'){
+            const l=Number.isFinite(low)?clamp(low):0,r=Number.isFinite(high)?clamp(high):0;
+            motor=l||r?{low:l,high:r,paused:false}:null;
+        }else if(action==='ResetHaptics')motor=null;
+        else if(motor)motor.paused=action==='PauseHaptics';
+        if(!motor){
+            vibrating.delete(d);sendMotors(d,0,0,false);return;
+        }
+        vibrating.set(d,motor);
+        motor.renew=clock()+.25;
+        sendMotors(d,motor.low,motor.high,!motor.paused);
+    }
+    function stopMotors(d){
+        if(vibrating.delete(d))sendMotors(d,0,0,false);
     }
     function contacts(d){
         if(d?.$local&&d.contacts)return d.contacts;
@@ -129,7 +150,8 @@ function polyActions(M,S){
     function control(path,action,cold=false){
         // WithoutGeneralizingPathOfSelectedControl preserves an absolute
         // device path on the binding. Normalize only the lookup key.
-        if(path?.[0]==='/')path=path.replace(/^\/([^/]+)\//,(_,layout)=>{
+        if(path?.startsWith('/<'))path=path.slice(1);
+        else if(path?.[0]==='/')path=path.replace(/^\/([^/]+)\//,(_,layout)=>{
             const hand=/^(XRController|XRHandDevice|HandInteraction|MetaAimHand)(Left|Right)$/i.exec(layout);
             return hand?'<'+hand[1]+'>{'+hand[2]+'Hand}/':'<'+layout+'>/';
         });
@@ -378,6 +400,26 @@ function polyActions(M,S){
     }
     const project=at(S.doc.projectActions);
     const hooks={layouts,paths,pipeline,stream:()=>events,device,read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
+        resolve(a){
+            if(!a.enabled||!a.plan)return hooks.change(a);
+            profileCache=null;handPresses=new WeakMap();touchActions.remove(a);
+            const next=pipeline.compile(a,a.plan);
+            const retains=c=>next.some(e=>e.c===c||e.parts?.some(p=>p.c===c));
+            if(a.activeControl&&(!retains(a.activeControl)||!sources.available(a.activeControl))||
+                a.driving&&!next.includes(a.driving)){
+                phases.cancel(a);
+                if(!a.enabled)return;
+            }
+            if(a.initial)for(const c of a.initial.keys())if(!retains(c))a.initial.delete(c);
+            // A partial binding resolution restores the driving control,
+            // phase, magnitude and button frame stamps. The separate
+            // pressed flag is reset until the next threshold change.
+            a.pressed=false;
+            a.plan=next;
+            if(a.map)a.map.handChannels=null;
+            a.skipped=null;
+            touchActions.add(a);
+        },
         change(a){
             profileCache=null;handPresses=new WeakMap();touchActions.remove(a);
             if(a.enabled)phases.cancel(a);
@@ -516,26 +558,42 @@ function polyActions(M,S){
         active(n);
         return n.player;
     }
+    function participant(n,key){
+        const p=n[key];
+        if(!p||p.$dead)return;
+        const on=!!(S.active(n)&&p.$enabled);
+        if(key==='playerManager')players.manager.active(p,on);
+        else if(players)players.active(p,on);
+        else enable(p.current,on);
+    }
     function active(n,defer=false){
         if(n.uiModule&&!defer)S.ui.navigation.modules.active(n);
         if(n.onScreen)onScreen.activate(n);
         const on=S.active(n);
-        if(n.playerManager)players.manager.active(n.playerManager,!!(on&&n.playerManager.$enabled));
-        if(n.player&&players)players.active(n.player,!!(on&&n.player.$enabled));
-        else if(n.player)enable(n.player.current,on&&n.player.$enabled);
+        if(!defer){
+            if(n.playerManager)participant(n,'playerManager');
+            if(n.player)participant(n,'player');
+        }
         for(const id of n.raw.enableActions||[])enable(at(id),on);
     }
     function refreshPaths(d,usageOnly=false){
         if(!paths)return;
         for(const action of actions.slice()){
+            // A device outside the map's resolved device list cannot
+            // change its controls. In particular, unplugging one player's
+            // controller must not cancel another player's held action.
+            const allowed=action.map&&bindings?.devices(action.map);
+            if(allowed&&!allowed.includes(d))continue;
             if(!action.bindings.some(b=>paths.depends(b.path,d,usageOnly)))continue;
-            if(action.enabled)hooks.change(action);
+            if(action.enabled)hooks.resolve(action);
             else action.plan=null;
         }
     }
     function deviceEvent(d,kind){
+        if(kind===1||kind===5||kind===8||kind===9)stopMotors(d);
         // Reset and power changes preserve the same control identities.
-        if(kind<4||kind===6||kind===7)refreshPaths(d);
+        if(kind<2||kind===6||kind===7)refreshPaths(d);
+        if(kind<2&&events)users?.connection(d,kind===0);
         S.broadcast(deviceChange,[d,kind]);
     }
     // Unity consumes a change only within one action state. Maps on
@@ -631,14 +689,14 @@ function polyActions(M,S){
         }
         const nextPad=sources.hasGamepad()?device('Gamepad'):null;
         if(lastPad!==nextPad){
-            if(lastPad){
-                motorLow=motorHigh=0;padPaused=false;
-                deviceEvent(lastPad,1);
-            }
-            padPresent=!!nextPad;lastPad=nextPad;
+            if(lastPad)deviceEvent(lastPad,1);
+            lastPad=nextPad;
             if(nextPad)deviceEvent(nextPad,0);
         }
-        if(padPresent&&!padPaused&&(motorLow||motorHigh)&&clock()>=renew)motors();
+        for(const [d,motor] of vibrating)if(!motor.paused&&clock()>=motor.renew){
+            sendMotors(d,motor.low,motor.high,true);
+            motor.renew=clock()+.25;
+        }
         sources.tick(width,height,needsGestures);
         users?.tick();
         if(events)events.update(true);
@@ -779,7 +837,35 @@ function polyActions(M,S){
                 if(users)return users.call(type,'ToString',x,[]);
         }
     }
+    let remote;
+    function remoting(){
+        const ctor=S.doc.types?.$inputRemote;
+        if(ctor==null)return null;
+        if(!remote){
+            const manager={$type:'InputSystem.InputManager',m_Layouts:{
+                $type:'InputSystem.Layouts.InputControlLayout+Collection',$struct:true,
+                get layoutBuilders(){return registry.generated()}
+            }};
+            remote=S.make('InputSystem.InputRemoting',ctor,[manager,0]);
+        }
+        return remote;
+    }
+    // Keep an InputManager instance and the static InputSystem API on the
+    // same device set, subscriptions, layout registry and ordered event queue.
+    function managerCall(name,args){
+        const [a,b,c]=args;
+        switch(name){
+            case 'add_onEvent':case 'remove_onEvent':return events.listen(a,name[0]==='a');
+            case 'TryGetDeviceById':name='GetDeviceById';break;
+            case 'TryLoadControlLayout':name='LoadLayout';args=[a?.text??a];break;
+            case 'RegisterControlLayout':name=c?'RegisterLayoutOverride':'RegisterLayout';args=[a,b];break;
+            case 'AddDevice':args=[a?.text??a,b];break;
+        }
+        return call('InputSystem.InputSystem',name,null,args);
+    }
     function call(type,name,x,args,generic,target,param){
+        if(name==='get_remoting'&&type==='InputSystem.InputSystem')return remoting();
+        if(type==='InputSystem.InputManager')return managerCall(name,args);
         if(registry){
             const result=registry.call(type,name,x,args,generic,target,param);
             if(result!==registry.pass)return result;
@@ -830,7 +916,12 @@ function polyActions(M,S){
             }
         }
         if(layouts?.isPad(type)){
-            if(name==='get_current')return sources.hasGamepad()&&layouts.padMatches(device('Gamepad'),type)?device('Gamepad'):null;
+            if(name==='get_current'){
+                const current=events?.call('InputSystem.Gamepad','get_current',null,[]);
+                if(current&&layouts.padMatches(current,type))return current;
+                if(events)return events.devices().filter(d=>layouts.padMatches(d,type)).pop()||null;
+                return sources.hasGamepad()&&layouts.padMatches(device('Gamepad'),type)?device('Gamepad'):null;
+            }
             if(name==='SetLightBarColor'){
                 // The built-in Lens adapter has no light-bar output (PS370).
                 if(S.adapter.lightBar)S.adapter.lightBar(M.copy(a));
@@ -840,9 +931,8 @@ function polyActions(M,S){
         }
         if(type.startsWith('InputSystem.OnScreen.'))return onScreen.call(name,x,a);
         if(type==='InputSystem.Gamepad'||type==='InputSystem.Haptics.IDualMotorRumble'||type==='InputSystem.Haptics.IHaptics'){
-            if(name==='SetMotorSpeeds'){motorLow=clamp(a);motorHigh=clamp(b);motors();return}
-            if(name==='ResetHaptics'){motorLow=motorHigh=0;padPaused=false;motors();return}
-            if(name==='PauseHaptics'||name==='ResumeHaptics'){padPaused=name==='PauseHaptics';motors();return}
+            if(name==='SetMotorSpeeds'||name==='ResetHaptics'||name==='PauseHaptics'||name==='ResumeHaptics')
+                return haptics(x,name,a,b);
         }
         if(type.startsWith('InputSystem.EnhancedTouch.')||type==='InputSystem.LowLevel.TouchState'||
             type==='InputSystem.Touchscreen'&&name!=='get_current'||
@@ -1018,7 +1108,11 @@ function polyActions(M,S){
                 const old=settings[k];
                 if(k==='updateMode'&&a!==1&&a!==2&&a!==3)
                     throw S.exception('Unknown input update mode','System.ArgumentOutOfRangeException');
-                if(k==='shortcutKeysConsumeInput'||k==='shortcutKeysUseActionPriority')settings[k]=!!a;
+                if(k==='locationAccuracy'||k==='locationDistanceThreshold')settings[k]=Number.isFinite(a)?Math.max(0,a):0;
+                else if(k==='compensateForScreenOrientation'){
+                    settings[k]=!!a;
+                    if(settings[k]!==old)for(const c of Object.values(controls))c.stamp=-1;
+                }else if(k==='shortcutKeysConsumeInput'||k==='shortcutKeysUseActionPriority')settings[k]=!!a;
                 else if(Number.isFinite(a))settings[k]=k==='defaultButtonPressPoint'?Math.max(.0001,a):a;
                 if(settings[k]!==old&&settingsChange)S.broadcast(settingsChange,[]);
                 return;
@@ -1240,8 +1334,7 @@ function polyActions(M,S){
     }
     function suspend(){
         if(rebinding)rebinding.suspend();
-        if(motorLow||motorHigh){motorLow=motorHigh=0;motors()}
-        padPaused=false;
+        for(const d of vibrating.keys())stopMotors(d);
         if(onScreen)onScreen.suspend();
         events?.suspend();sources.suspend();lastPoint=null;
         for(const c of Object.values(controls)){c.stamp=null;c.pressed=false;c.up=c.down=-1}
@@ -1255,6 +1348,7 @@ function polyActions(M,S){
     }
     if(project)enable(project,true);
     return {inputText,events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
-        capture,tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
+        capture,tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,participant,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
+        controller:S.doc.gameControllers?events?.controller:null,controllerSettings:S.doc.gameControllers,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

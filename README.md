@@ -41,6 +41,8 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 ## Bring your own project
 
+[Follow two touches](https://polyspecs.dev/input/#follow-two-touches) through Unity’s On-Screen Controls sample. Compare gamepad readings with UI movement, [join a local game](Manual/Multiplayer.md#join-a-local-game) or [switch from controllers to hands](Manual/Hands.md#switch-from-controllers-to-hands).
+
 [Compare a Starter Assets jump](https://polyspecs.dev/animation/#compare-a-jump) frame by frame. Inspect the character, camera and joints against Unity’s player, then [check frame times](Manual/Performance.md#compare-two-players) before adapting controls.
 
 [Load a prefab by address](Manual/LocalAssets.md#spawn-a-resident-prefab), [select a sprite from an atlas](Manual/LocalAssets.md#load-a-sprite-by-name) or [capture a game image](Manual/Cameras.md#save-a-picture-of-the-game).

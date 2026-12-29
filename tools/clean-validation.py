@@ -260,6 +260,15 @@ PLAYERS = {
     'Belfry': None, 'Kestrel': None, 'Thimble': None, 'Wicket': None, 'Rivet': None,
     'Sconce': None, 'Keycap': None, 'Prism': None, 'Iris': None, 'Bascule': None,
     'Keystone': None, 'Sightline': None,
+    'Andante': None, 'Atrium': None, 'Bearing': None, 'Bubbles': None, 'Caliper': None,
+    'Cartridge': None, 'Chalk': None, 'Coronet': None, 'Cutout': None, 'Daybreak': None,
+    'Footing': None, 'Gauges': None, 'Glaze': None, 'Hearth': None, 'Imprint': None,
+    'Keylight': None, 'Kiosk': None, 'Laces': None, 'Longbow': None, 'Marquee': None,
+    'Metronome': None, 'Montage': None, 'Needle': None, 'Octave': None, 'Octets': None,
+    'Overture': None, 'Panorama': None, 'Pigment': None, 'Portico': None, 'Quilt': None,
+    'Quiver': None, 'Rewind': None, 'Roadster': None, 'Sextant': None, 'Stipple': None,
+    'Stylus': None, 'Tandem': None, 'Touchpad': None, 'Trellis': None, 'Trident': None,
+    'Turnstile': None, 'Vestige': None, 'Waybill': None,
 }
 
 

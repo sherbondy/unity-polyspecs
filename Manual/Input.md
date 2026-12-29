@@ -141,6 +141,24 @@ For **Gamepad Mouse Cursor**, follow the [Virtual Mouse Input](https://docs.unit
 
 These checks supply device state in software. To try the same controls on glasses, [pair a gamepad](#test-haptics-and-a-bluetooth-gamepad) or map hand input to the actions. The Simulator results do not measure Bluetooth latency.
 
+## Follow two touches
+
+In **Package Manager → Input System → Samples**, import **On-Screen Controls**. Open `OnScreenControlsSample` and move both sticks. Lift the left finger while you hold the right stick. The left stick should return to center while the right stick keeps its value.
+
+Step through the [Unity and Simulator recordings](../Validation/simulator/touchpad.json). The dots show the virtual gamepad axes. Expand **Compare values** for both readings. Of 1,248 paired values, 1,138 match exactly. Differences stay below 0.000001 on the sticks and 0.00002 canvas units on the handles. Button, key and touch states agree on all 96 samples. **UI** shows each stick’s `RectTransform.anchoredPosition` in canvas units. The [test driver](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Touchpad/Runtime/TouchpadTrial.cs) queues touches on an 800 × 600 display and samples the controls in `LateUpdate`.
+
+| Sample | What to look for |
+| --- | --- |
+| 27 | The left stick stays off center while a second touch presses the north button. |
+| 39 | Both sticks move on the same virtual gamepad. |
+| 42–43 | The left UI handle returns first. The gamepad reads zero on the next sample. The right stick stays active. |
+| 59 | The virtual keyboard holds A and B together. |
+| 87–88 | After both contacts are cancelled, the touchscreen releases. Advance one sample to see West and the right stick return to idle. |
+
+For a hand-controlled game, keep separate pointer IDs for the two hands. Check what happens when one hand leaves tracking while the other stays on a control. A single `primaryTouch` flag cannot tell you which finger owns a drag. Use the [pointer event](#follow-a-drag-through-ugui) for that.
+
+For a game with a pause menu, import **UI vs. Game Input**. Fire once, open the menu, select a button, then resume and fire again. Compare menu visibility, action maps, aim and projectiles with the [recorded run](../Validation/simulator/turnstile.json). If a shot fires when you select a button, inspect the active action map and the events bound to **Submit** and **Fire**.
+
 ## Steer and press at the same time
 
 For WASD and arrow keys on separate sticks, [try a two-handed game](Games.md). Use the [input timing guide](Games.md#choose-when-to-read-input) for actions read in FixedUpdate or after a manual update.
@@ -276,10 +294,84 @@ Map a hand gesture to an action or send an explicit delta if the game depends on
 - **Distance manipulation**. With an axis bound, rotate, translate and scale an attached object. Check scroll input separately over a ScrollRect. The [manipulation trace](../Validation/simulator/manipulation.json) checks a directional control, simulated haptic routing and release. Momentum and custom transformers need separate verification.
 - **Hand menus**. Bind palm anchors, menu UI and the tracking preset. Check the palm-facing threshold and the return after tracking loss. PS436 identifies incomplete settings. Compare [follow and stabilization](../Validation/simulator/follow.json) with the raw pose. The pose used to draw a displaced finger can differ from the joint used by gameplay.
 
+## Read motion and location
+
+In **Build and Preview → Screen and input**, enable only the sources your standalone game needs. Leave both options off for a recording that supplies its own sensor events.
+
+| Option | Data available to scripts | What to check |
+| --- | --- | --- |
+| **Head motion** | Attitude, gravity, angular velocity and acceleration estimated from tracked head poses | [PS510](https://polyspecs.dev/diagnostics/#PS510). A tracking interruption can break a motion sequence. Do not treat these samples as a raw IMU stream. |
+| **Location and compass** | Precise position and a north-aligned heading from the [Snap location service](https://www.developers.snap.com/spectacles/about-spectacles-features/apis/location) | [PS509](https://polyspecs.dev/diagnostics/#PS509). Check access, accuracy, startup delay and permission denial on SPECS. There is no magnetic field vector or measured heading error in degrees. |
+
+For a command-line build, the flags are `-polyTrackedMotion true` and `-polyLocationServices true`. In an Editor script set `BuildOptions.trackedMotion` or `BuildOptions.locationServices`. The two options are independent. If the Lens also connects to the internet, review Snap’s [Transparent Permission requirements](https://www.developers.snap.com/spectacles/permission-privacy/transparent-permission) before distribution. Explain the feature before requesting location. Avoid putting coordinates in logs or exported traces.
+
+For a game that only needs one location fix, connect a button to `Locate` on this component. Use **Input Manager (Old)** or **Both** for this example. Assign a visible indicator to **Ready**. A rejected or delayed request leaves it off. This component owns the service while it runs, so share one instance across consumers.
+
+```csharp
+using UnityEngine;
+
+public sealed class LocationGate : MonoBehaviour
+{
+    public GameObject ready;
+    bool pending;
+    float deadline;
+
+    void OnEnable() => ready.SetActive(false);
+
+    public void Locate()
+    {
+        if (pending || !isActiveAndEnabled) return;
+        ready.SetActive(false);
+        if (!SystemInfo.supportsLocationService || !Input.location.isEnabledByUser) return;
+        pending = true;
+        deadline = Time.realtimeSinceStartup + 20f;
+        Input.location.Start(20f, 10f);
+    }
+
+    void Update()
+    {
+        if (!pending) return;
+        var state = Input.location.status;
+        if (state == LocationServiceStatus.Running)
+        {
+            var fix = Input.location.lastData;
+            if (fix.horizontalAccuracy > 0 && fix.horizontalAccuracy <= 50f)
+            {
+                Stop();
+                ready.SetActive(true);
+                return;
+            }
+        }
+        if (state == LocationServiceStatus.Failed || Time.realtimeSinceStartup >= deadline)
+            Stop();
+    }
+
+    void OnDisable() => Stop();
+
+    void Stop()
+    {
+        if (!pending) return;
+        pending = false;
+        Input.location.Stop();
+    }
+}
+```
+
+With the Input System, check the device’s `current` property, enable it with `InputSystem.EnableDevice` and stop sampling when the last consumer exits. To compare the same motion on a desktop and a Lens, use `ReadUnprocessedValue()` in device coordinates. With `InputSystem.settings.compensateForScreenOrientation` enabled, `ReadValue()` rotates the reading for the active screen. A landscape panel and a desktop window can return different values for the same event.
+
+The [device layout test](../Validation/simulator/devices.json) checks both readings for accelerometer, gyroscope, gravity, linear acceleration and attitude events. The [sensor comparison](../Validation/simulator/sextant.json) also tests switching compensation on and off. The [Unity Remote comparison](../Validation/simulator/quiver.json) supplies device messages in memory. Neither run measures a live GPS fix, remote connection or physical sensor accuracy.
+
 ## Test haptics and a Bluetooth gamepad
 
-Keep **Bluetooth gamepad** off for distribution. In a private standalone build choose the option in Build and Preview, set `BuildOptions.bluetoothGamepad`, or pass `-polyBluetoothGamepad true`. This requests experimental Lens APIs and emits PS313. The adapter uses Snap’s [GameControllerModule](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerModule.html) and [GameControllerSession](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerSession.html) for a single connected pad. Test disconnect and reconnect before relying on it.
+Keep **Bluetooth gamepad** off for distribution. In a private standalone build choose the option in Build and Preview, set `BuildOptions.bluetoothGamepad`, or pass `-polyBluetoothGamepad true`. This requests experimental Lens APIs and emits PS313. The adapter uses Snap’s [GameControllerModule](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerModule.html) and [GameControllerSession](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerSession.html) to register a separate Input System gamepad for each controller reported by the session. For local multiplayer, read actions from each player’s `PlayerInput`. Reading `Gamepad.current` for both players can give control of both to the same person.
 
-Lens Studio uses simulated input. Test Bluetooth pairing, disconnects and motor output on a physical device before relying on them.
+Enable extra devices only for games that use them. Both options require **Bluetooth gamepad** and a controller that advertises the capability.
+
+| Build and Preview | Editor script | Command line | Input System devices |
+| --- | --- | --- | --- |
+| Gamepad motion | `BuildOptions.bluetoothMotion` | `-polyBluetoothMotion true` | A gyroscope and accelerometer for the controller. Enable the sensors before reading them. |
+| Gamepad touchpad | `BuildOptions.bluetoothTouchpad` | `-polyBluetoothTouchpad true` | A separate touchscreen. Touch positions map to the game screen, with the origin at the lower left. |
+
+Test the [join and leave sequence](Multiplayer.md) in Lens Studio with simulated input. On SPECS, pair the pads you plan to use. Hold a stick on one pad while disconnecting the other. The remaining player should keep moving. Reconnect and check the player assignments, optional sensors and rumble. The Simulator cannot confirm how many physical pads can connect at once.
 
 `HapticImpulsePlayer` and `SimpleHapticFeedback` can route to a compatible extension. Set `polyExtension.haptic = function(side, amplitude, duration, frequency) { ... }` and return `true` only if the output accepted the request. Duration is in seconds. This callback takes priority over pad rumble. A dual-motor pad approximates frequency and cannot address each hand separately. Rumble requests are bounded to five seconds. Hand tracking alone has no actuator. Use a visible hover and press response even when testing haptics.

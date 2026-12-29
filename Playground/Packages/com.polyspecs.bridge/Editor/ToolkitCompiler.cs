@@ -13,6 +13,46 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        // Keep inline and resolved values distinct. The inline declaration
+        // can be cleared, revealing the rule on the panel's style sheet.
+        void CaptureElementMaterial(UIE.VisualElement element,JObject node,string path)
+        {
+            if(!Standalone)return;
+            var inline=element.style.unityMaterial;
+            var active=element.resolvedStyle.unityMaterial;
+            if(!active.material&&!inline.value.material)return;
+            data["panelSurfaces"]=true;
+            data["panelMaterials"]=true;
+            JObject Definition(UIE.MaterialDefinition value)
+            {
+                var asset=value.material;
+                if(!asset||!asset.shader)return null;
+                if(SpriteReference(asset.shader,path))PanelProgram(asset.shader,false,path);
+                var result=new JObject{{"asset",Reference(asset,path+"/material")}};
+                const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+                var field=typeof(UIE.MaterialDefinition).GetField("propertyValues",flags);
+                if(field==null)throw new NotSupportedException("Inspect the UI Toolkit material property layout.");
+                if(field.GetValue(value) is System.Collections.IEnumerable properties){
+                    var rows=new JArray();
+                    foreach(var property in properties){
+                        object Read(string key)=>property.GetType().GetField(key,flags).GetValue(property);
+                        var name=(string)Read("name");
+                        int kind=Convert.ToInt32(Read("type"));
+                        if(kind<0||kind>3)throw new NotSupportedException("Unknown UI Toolkit material property "+name);
+                        var packed=(Vector4)Read("packedValue");
+                        JToken contents=kind==3?Reference((Texture)Read("textureValue"),path+"/"+name):
+                            new JArray(packed.x,packed.y,packed.z,packed.w);
+                        rows.Add(new JArray(name,kind,contents));
+                    }
+                    if(rows.Count>0)result["values"]=rows;
+                }
+                return result;
+            }
+            if(inline.keyword==UIE.StyleKeyword.Undefined&&inline.value.material)
+                node["inlineMaterial"]=Definition(inline.value);
+            else if(active.material)node["unityMaterial"]=Definition(active);
+        }
+
         // Class membership affects matching. Interned class IDs depend on
         // Editor load order and must not affect a saved Lens. Keep the
         // cascade (style sheets and rules) in its authored order.
@@ -621,6 +661,25 @@ namespace PolySpecs.Editor
                     for(int i=0;i<root.styleSheets.count;i++)sheets.Add(root.styleSheets[i]);
                     if(source)themes[source]=sheets;
                 }
+                // Measuring a hidden template requires making it visible.
+                // Keep that temporary pass from running the application's
+                // own geometry handlers and saving their changes as defaults.
+                // The runtime creates a fresh instance with all handlers.
+                // Leave the built-in layout callbacks on controls intact.
+                var scan=new Stack<UIE.VisualElement>();
+                scan.Push(root);
+                while(scan.Count>0){
+                    var item=scan.Pop();
+                    var type=item.GetType();
+                    if(type.Assembly!=typeof(UIE.VisualElement).Assembly){
+                        while(type.Assembly!=typeof(UIE.VisualElement).Assembly)type=type.BaseType;
+                        if(type==typeof(UIE.VisualElement))
+                            item.RegisterCallback<UIE.GeometryChangedEvent>(e=>e.StopImmediatePropagation(),
+                                UIE.TrickleDown.TrickleDown);
+                    }
+                    var children=item.hierarchy;
+                    for(int i=children.childCount-1;i>=0;i--)scan.Push(children[i]);
+                }
                 var layout=panel?.GetType().GetMethod("ValidateLayout",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,
                     null,Type.EmptyTypes,null);
                 if(layout==null)throw new NotSupportedException("This Unity version cannot measure UI Toolkit panels.");
@@ -742,6 +801,7 @@ namespace PolySpecs.Editor
                         !float.IsNaN(pivot.x)&&!float.IsNaN(pivot.y)&&!float.IsNaN(pivot.z))node["origin"]=V(pivot);
                     if(s.rotate.angle.value!=0)node["rotation"]=s.rotate.angle.ToDegrees();
                     CaptureSurface(element,node);
+                    CaptureElementMaterial(element,node,path);
                     var image=s.backgroundImage;
                     var vector=image.vectorImage;
                     Sprite sprite=image.sprite;

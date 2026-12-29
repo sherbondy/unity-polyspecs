@@ -72,15 +72,10 @@ void Export(string label,string extension=null){
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
     const string environment="environment/Default-Skybox-Cubemap";
     var strict=LensBuild.Analyze(options);
-    // These samples run XRI's own settings lookup in the installed kit.
-    // Keep strict build coverage for the exact resource and cardinality.
-    if(label is "kit-hands" or "kit-beacon" or "kit-rail" or "kit-brook" or "kit-photo"){
-        var settings=strict.issues.Where(i=>i.code=="PS325").ToArray();
-        if(settings.Length!=1||settings[0].path!="Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings"||
-           !settings[0].message.StartsWith("A runtime path retains 1 matching Resources entries.",StringComparison.Ordinal))
-            throw new InvalidDataException("Check XRI runtime settings in "+label+". "+strict.ToJson());
-        expected.Insert(0,"warning PS325");
-    }
+    if(label is "kit-install" or "kit-beacon" or "kit-port" or "kit-hands" or "kit-updraft" or "kit-breakwater" or "kit-stride")
+        expected.Add("warning PS500");
+    // Breakwater clones its terrain at runtime. The light budget accounts for possible clones.
+    if(label=="kit-breakwater")expected.Add("warning PS107");
     if(strict.assets.TryGetValue(environment,out var atlas)){
         if(atlas!=32*64*64)throw new InvalidDataException("Check default skybox allocation for "+label);
         expected.Add("warning PS452");
@@ -97,6 +92,14 @@ void Export(string label,string extension=null){
         throw new InvalidDataException("Build differs from analysis for "+label+". "+result.ToJson());
     if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
         throw new InvalidDataException(result.ToJson());
+    if(label is "kit-hands" or "kit-beacon" or "kit-rail" or "kit-brook" or "kit-photo"){
+        var doc=JObject.Parse(File.ReadAllText(Path.Combine(root,label,"scene.json")));
+        var keys=doc["resources"] as JObject;
+        var index=(int?)keys?["one:Object/xrinteractionruntimesettings"]?["$asset"];
+        if(keys?.Count!=1||index==null||index<0||index>=doc["assets"].Count()||
+           (string)doc["assets"][index.Value]["type"]!="XR.Interaction.Toolkit.XRInteractionRuntimeSettings")
+            throw new InvalidDataException("Expected one XRI settings lookup in "+label);
+    }
     if(label=="kit-pulse"){
         var doc=JObject.Parse(File.ReadAllText(Path.Combine(root,label,"scene.json")));
         if(doc["primitives"]?.Count()!=1||doc["primitiveTemplates"]?["3"]?["name"]?.ToString()!="Cube"||result.meshes!=1)

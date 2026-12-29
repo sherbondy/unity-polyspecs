@@ -23,7 +23,9 @@ function polyOnScreen(M,S,control){
         active.delete(c);
         c.control=null;
         if(!S.active(c.$node)||c.$dead||!c.$enabled)return;
-        if(!/^<(Gamepad|Keyboard|Mouse|Joystick)>\/[^/]+(?:\/[^/]+)?$/i.test(c.controlPath))return;
+        // Unity serializes both /<Layout>/control and <Layout>/control.
+        // Keep the original value visible through controlPath.
+        if(!/^\/?<(Gamepad|Keyboard|Mouse|Joystick)>\/[^/]+(?:\/[^/]+)?$/i.test(c.controlPath))return;
         const target=control(c.controlPath);
         if(c.stick!==/^(leftstick|rightstick|dpad|stick|delta|scroll)$/.test(target.name))return;
         c.control=target;

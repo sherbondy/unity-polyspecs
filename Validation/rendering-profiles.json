@@ -7,8 +7,8 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
-        "PS325",
         "PS334",
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -23,6 +23,8 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
+        "PS107",
         "PS452"
       ],
       "errors": [
@@ -37,7 +39,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
-        "PS325",
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -89,12 +91,8 @@
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
-      "warnings": [
-        "PS325"
-      ],
-      "errors": [
-        "PS304"
-      ],
+      "warnings": [],
+      "errors": [],
       "methods": 916,
       "objects": 125
     },
@@ -113,12 +111,8 @@
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
-      "warnings": [
-        "PS325"
-      ],
-      "errors": [
-        "PS304"
-      ],
+      "warnings": [],
+      "errors": [],
       "methods": 919,
       "objects": 90
     },
@@ -128,7 +122,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
-        "PS325",
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -143,6 +137,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -167,6 +162,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -180,12 +176,8 @@
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
-      "warnings": [
-        "PS325"
-      ],
-      "errors": [
-        "PS304"
-      ],
+      "warnings": [],
+      "errors": [],
       "methods": 911,
       "objects": 74
     },
@@ -195,6 +187,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -209,6 +202,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -223,6 +217,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -247,6 +242,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -271,6 +267,7 @@
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
       "warnings": [
+        "PS500",
         "PS452"
       ],
       "errors": [
@@ -297,8 +294,8 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
         "PS334",
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -316,6 +313,8 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
+        "PS107",
         "PS329",
         "PS452"
       ],
@@ -333,7 +332,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -401,7 +400,6 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
         "PS329"
       ],
       "errors": [
@@ -434,7 +432,6 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
         "PS329"
       ],
       "errors": [
@@ -451,7 +448,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -469,6 +466,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -502,6 +500,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -519,7 +518,6 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
-        "PS325",
         "PS329"
       ],
       "errors": [
@@ -536,6 +534,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -553,6 +552,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -570,6 +570,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -603,6 +604,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],
@@ -636,6 +638,7 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS500",
         "PS329",
         "PS452"
       ],

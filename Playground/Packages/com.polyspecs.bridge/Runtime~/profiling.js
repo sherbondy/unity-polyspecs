@@ -1,6 +1,6 @@
 // CPU markers are measured on the Lens update thread. No synthetic GPU,
 // memory, renderer, or GC counters. The catalog is private to this mount.
-function polyRecorders(M,S,stamp){
+function polyRecorders(M,S,stamp,reportStage){
     const ns='Unity.Profiling.',low=ns+'LowLevel.Unsafe.ProfilerRecorder';
     const markers=new Map(),names=new Map(),categories=new Map(),alias=new Map();
     const legacy=new Map(),running=new Set(),enabled=new Set();
@@ -12,10 +12,47 @@ function polyRecorders(M,S,stamp){
         else if(target)Object.assign(target,v);
         return v;
     };
+    const byId=new Map(),disabled=new Set();
     function category(name,id=categories.size+64,color=1){
         if(!name)bad('Expected a category name','ArgumentException');
-        if(!categories.has(name))categories.set(name,{$type:ns+'ProfilerCategory',$struct:true,name,id,color});
+        if(!categories.has(name)){
+            if(id>=65535)bad('Profiler category capacity reached');
+            const cat={$type:ns+'ProfilerCategory',$struct:true,name,id,color,m_CategoryId:id};
+            categories.set(name,cat);byId.set(id,cat);
+        }
         return categories.get(name);
+    }
+    const catId=c=>c?.m_CategoryId??c?.id??0;
+    function registered(c){
+        const cat=byId.get(catId(c));
+        if(!cat)bad('Argument should be a valid category','ArgumentException');
+        return cat;
+    }
+    function controls(name,args){
+        const [c,on]=args;
+        switch(name){
+            case 'GetCategoriesCount':return categories.size;
+            case 'GetAllCategories':{
+                if(!c)bad('categories','NullReferenceException');
+                const count=c.$buffer?S.buffers.count(c):c.length;
+                let i=0;
+                for(const cat of categories.values()){
+                    if(i>=count)break;
+                    if(c.$buffer)S.buffers.put(c,i,M.copy(cat));
+                    else c[i]=M.copy(cat);
+                    i++;
+                }
+                return;
+            }
+            case 'IsCategoryEnabled':return +!disabled.has(registered(c).id);
+            case 'SetCategoryEnabled':{
+                const id=registered(c).id;
+                if(on)disabled.delete(id);
+                else disabled.add(id);
+                return;
+            }
+        }
+        bad('Unknown profiler category operation','NotSupportedException');
     }
     for(const [prop,name,id,color] of [
         ["Render","Render",0,0],
@@ -23,6 +60,9 @@ function polyRecorders(M,S,stamp){
         ["Gui","Gui",4,3],
         ["Physics","Physics",5,4],
         ["Physics2D","Physics2D",33,3],
+        ["PhysicsCore2D","Physics Core 2D",42,4],
+        ["U2D","U2D",39,14],
+        ["UIToolkit","UI Toolkit",40,14],
         ["Animation","Animation",6,5],
         ["Ai","Ai",7,3],
         ["Audio","Audio",8,6],
@@ -42,7 +82,7 @@ function polyRecorders(M,S,stamp){
     function register(name,cat=alias.get('Scripts'),flags=2){
         name=String(name??'');
         if(names.has(name))return names.get(name);
-        const entry={id:markers.size+1,name,cat,flags,active:new Set()};
+        const entry={id:markers.size+1,name,cat:registered(cat),flags,active:new Set()};
         markers.set(entry.id,entry);names.set(name,entry);
         if(legacy.has(name))entry.legacy=legacy.get(name);
         return entry;
@@ -53,7 +93,16 @@ function polyRecorders(M,S,stamp){
         Update:register('Update.ScriptRunBehaviourUpdate',alias.get('PlayerLoop'),0),
         LateUpdate:register('PreLateUpdate.ScriptRunBehaviourLateUpdate',alias.get('PlayerLoop'),0),
         FixedUpdate:register('FixedUpdate.ScriptRunBehaviourFixedUpdate',alias.get('PlayerLoop'),0),
-        Render:register('PolySpecs.SceneSync',alias.get('Render'),0)
+        Render:register('PolySpecs.SceneSync',alias.get('Render'),0),
+        Planar:register('PolySpecs.Physics2D',alias.get('Physics2D'),0),
+        Spatial:register('PolySpecs.Physics3D',alias.get('Physics'),0),
+        Core2D:register('PolySpecs.PhysicsCore2D',alias.get('PhysicsCore2D'),0),
+        Motion:register('PolySpecs.Animation',alias.get('Animation'),0),
+        Input:register('PolySpecs.Input',alias.get('Input'),0),
+        UI:register('PolySpecs.UI',alias.get('Gui'),0),
+        Hands:register('PolySpecs.Interaction',alias.get('Vr'),0),
+        Navigation:register('PolySpecs.Navigation',alias.get('Ai'),0),
+        Effects:register('PolySpecs.Effects',alias.get('Particles'),0)
     };
     const fill=(list,fn)=>{
         if(list){list.length=0;list.$version=(list.$version||0)+1;for(const m of markers.values())list.push(fn(m))}
@@ -73,7 +122,10 @@ function polyRecorders(M,S,stamp){
         return legacy.get(name);
     }
     const record=(m,ns)=>{
-        const meter=m?.legacy;
+        // The profiler's category switch hides samples from the
+        // timeline. An explicit recorder attached to a live marker
+        // continues collecting independently of that switch.
+        const meter=m.legacy;
         if(meter?.enabled){meter.sum+=ns;meter.hits++}
         if(m?.active.size)for(const r of m.active){
             if(r.gpu)continue;
@@ -145,8 +197,10 @@ function polyRecorders(M,S,stamp){
         let [src,capacity=1,options=24]=args;
         let marker,cat,label;
         if(typeof src==='string'&&typeof args[1]==='string'||src?.$type===ns+'ProfilerCategory'){
-            cat=typeof src==='string'?src:src.name;
-            [,label,capacity=1,options=24]=args;
+            cat=typeof src==='string'?src:registered(src).name;
+            if(args.length===5){
+                label=S.pointers.readString(args[1],0,args[2]);capacity=args[3];options=args[4];
+            }else [,label,capacity=1,options=24]=args;
         }else if(typeof src==='string')label=src;
         else {
             marker=fromKey(src);
@@ -188,12 +242,30 @@ function polyRecorders(M,S,stamp){
             case 'GetSample':
                 if(!Number.isInteger(a)||a<0||a>=r.data.length)bad('Invalid sample index','IndexOutOfRangeException');
                 return M.copy(r.data[a]);
-            case 'ToArray':return r.data.slice(0,r.cursor).map(M.copy);
+            // Count is the write cursor, while bulk reads expose all
+            // occupied slots in storage order, even after wraparound.
+            case 'ToArray':return r.data.map(M.copy);
             case 'CopyTo':{
                 if(!a)bad('A sample list is required','ArgumentNullException');
                 const size=r.data.length;
+                if(args.length===3){
+                    if(!Number.isInteger(b)||b<0)bad('destSize','ArgumentOutOfRangeException');
+                    const amount=Math.min(size,b);
+                    // The player lays out value, count and reference value as
+                    // three int64 fields in each ProfilerRecorderSample.
+                    S.pointers.check(a,amount*24,true);
+                    for(let i=0;i<amount;i++){
+                        const row=r.data[i];
+                        const address=S.pointers.add(a,i*24);
+                        S.pointers.store(address,'Int64',row.value);
+                        S.pointers.store(S.pointers.add(address,8),'Int64',row.count);
+                        S.pointers.store(S.pointers.add(address,16),'Int64',row.refValue??0);
+                    }
+                    if(args[2])reset(r);
+                    return amount;
+                }
                 a.length=0;a.$version=(a.$version||0)+1;
-                for(let i=0;i<size;i++)a.push(M.copy(r.data[(r.wrapped?r.cursor+i:i)%size]));
+                for(let i=0;i<size;i++)a.push(M.copy(r.data[i]));
                 if(b)reset(r);
                 return;
             }
@@ -225,9 +297,9 @@ function polyRecorders(M,S,stamp){
         }
         if(type===ns+'ProfilerCategory'){
             if(name==='.ctor')return assign(type,target,category(a,undefined,b));
-            if(name==='op_Implicit')return a?.id||0;
-            if(name==='get_Name'||name==='ToString')return x?.name||'Render';
-            if(name==='get_Color')return M.color(...(colors[x?.color||0]||colors[1]));
+            if(name==='op_Implicit')return catId(a);
+            if(name==='get_Name'||name==='ToString')return registered(x).name;
+            if(name==='get_Color')return M.color(...(colors[registered(x).color]||colors[1]));
             return M.copy(alias.get(name.slice(4)));
         }
         throw Error('Unhandled profiler call '+type+'.'+name);
@@ -246,7 +318,26 @@ function polyRecorders(M,S,stamp){
             if(r.sum&&!r.gpu)commit(r);
         }
     }
-    return {register,record,call,finish,
-        start(phase){const m=stages[phase];if(m)m.at=stamp()},
-        end(phase){const m=stages[phase];if(m)record(m,Math.max(0,stamp()-m.at))}};
+    return {register,record,call,finish,controls,
+        command(key){
+            if(typeof key==='string')return names.get(key)||register(key,alias.get('Render'),0);
+            if(!key)bad('sampler','ArgumentNullException');
+            const value=fromKey(key);
+            if(!value)bad('Invalid profiler marker','ArgumentException');
+            return value;
+        },
+        sampling:m=>!disabled.has(m.cat.id),
+        start(phase){
+            const m=stages[phase];
+            if(m)m.at=(m.active.size||m.legacy?.enabled||reportStage&&!disabled.has(m.cat.id))?stamp():-1;
+        },
+        end(phase){
+            const m=stages[phase];
+            if(!m||!(m.at>=0))return;
+            const ns=Math.max(0,stamp()-m.at);
+            m.at=-1;
+            record(m,ns);
+            if(disabled.has(m.cat.id))return;
+            reportStage?.(phase,ns);
+        }};
 }

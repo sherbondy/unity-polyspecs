@@ -429,7 +429,15 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
         draws.length=0;
         const eye=camera&&S.world(camera).p;
         for(const c of sources){
-            const t=c.data,n=c.$node,s=c.settings;
+            const t=c.data,n=c.$node;
+            // Rendering overrides must not mutate the serialized Terrain. An
+            // inactive bit restores the latest per-component value immediately.
+            const q=S.host?.level,mask=q?.terrainQualityOverrides||0;
+            let s=c.settings;
+            if(mask&28)s={...s,
+                detailObjectDensity:mask&4?q.terrainDetailDensityScale:s.detailObjectDensity,
+                detailObjectDistance:mask&8?q.terrainDetailDistance:s.detailObjectDistance,
+                treeDistance:mask&16?q.terrainTreeDistance:s.treeDistance};
             if(!t||n.prefab||n.dead||!c.$enabled||!s.drawTreesAndFoliage||!S.active(n))continue;
             const g=state(t),w=S.world(n);
             let art=c.foliage;

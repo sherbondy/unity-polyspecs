@@ -27,12 +27,15 @@ function polyWheels(M,S){
         if(!config)configs.set(root.body,config={root,threshold:5,low:5,high:1,limit:false,generation:0});
         return config;
     }
-    function frame(c){
-        const t=S.world(c.component.$node);
+    function frame(c,visible=false){
+        // The solver mounts on fixed-time body transforms. GetWorldPose
+        // belongs to the displayed frame, including interpolation of any
+        // ancestor, even when the wheel object has no body of its own.
+        const n=c.component.$node,t=visible?S.unityWorld(n):S.world(n);
         return {p:add(t.p,rotate(t.q,mul(c.center,t.s))),q:t.q,size:Math.abs(t.s.y)};
     }
     function pose(c,state,position,rotation){
-        const t=frame(c);
+        const t=frame(c,true);
         const distance=state.distance??c.suspensionDistance*t.size;
         S.write(position,M.single(add(t.p,rotate(t.q,v(0,-distance,0)))));
         S.write(rotation,M.single(qnorm(product(t.q,product(axisAngle(c.steerAngle,v(0,1,0)),axisAngle(state.angle*deg,v(1)))))));

@@ -177,17 +177,52 @@ namespace PolySpecs.Editor
                 "B),dot(sky5Input,"+name+"B)) + sky6Input.rgb * ("+axis+".z * "+axis+".z));");
         }
 
-        internal static List<string> ForwardKeys(int count,bool fog,bool reflections)
+        // World-to-light rows include the light transform, projected
+        // cookie size and UV bias. The final row remains unbiased so
+        // perspective divides use the signed distance from the apex.
+        static void ShadeCookie(int index,Action<string,string> texture,Action<string> emit)
+        {
+            string key="cookie"+index,info=key+"InfoInput";
+            texture(key+"Map","Light mask "+(index+1));
+            emit("    vec3 transmission = vec3(1.0);");
+            emit("    if ("+info+".x > 0.5) {");
+            emit("        vec4 scenePoint = vec4(P,1.0);");
+            emit("        vec3 dir = vec3(dot("+key+"XInput,scenePoint),dot("+key+"YInput,scenePoint),dot("+key+"ZInput,scenePoint));");
+            emit("        vec2 st = dir.xy + 0.5;");
+            emit("        if ("+info+".x > 2.5) {");
+            CubeFace(emit);
+            emit("            float rowId = floor(faceNo/3.0);");
+            emit("            float pad = abs("+info+".z);");
+            emit("            vec2 tile = vec2(faceNo-rowId*3.0,rowId)+clamp(faceUV,vec2(pad),vec2(1.0-pad));");
+            emit("            st=tile*vec2(0.25,0.5);");
+            emit("        } else if ("+info+".x > 1.5) {");
+            emit("            st=clamp(dir.xy/max(0.00001,dir.z)+0.5,vec2(0.0),vec2(1.0));");
+            emit("        }");
+            emit("        vec4 tap = "+key+"MapInput.sample(st);");
+            emit("        transmission = tap.rgb;");
+            emit("        if ("+info+".z > 0.0) transmission*=tap.a*32.0;");
+            emit("        if ("+info+".w > 0.5) transmission=mix(transmission/12.92,pow(max((transmission+0.055)/1.055,vec3(0.0)),vec3(2.4)),step(vec3(0.04045),transmission));");
+            emit("        if ("+info+".y > 1.5) transmission=vec3(transmission.r);");
+            emit("        else if ("+info+".y > 0.5) transmission=vec3(tap.a);");
+            emit("    }");
+        }
+
+        internal static List<string> ForwardKeys(int count,bool fog,bool reflections,int cookies=0,bool fixedExposure=false)
         {
             var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ","viewAxis"};
             if(reflections)for(int i=0;i<2;i++){
                 keys.Add("probeOrigin"+i);keys.Add("probeData"+i);
                 keys.Add("probeMin"+i);keys.Add("probeMax"+i);
             }
+            if(fixedExposure)keys.Add("sceneExposure");
             if(fog)keys.AddRange(new[]{"hazeColor","hazePlane","hazeTerms"});
             for(int i=0;i<7;i++)keys.Add("sky"+i);
             for(int i=0;i<count;i++){
                 keys.Add("lamp"+i);keys.Add("power"+i);keys.Add("cone"+i);
+                if(i<cookies){
+                    string slot="cookie"+i;
+                    keys.Add(slot+"Info");keys.Add(slot+"X");keys.Add(slot+"Y");keys.Add(slot+"Z");
+                }
             }
             return keys;
         }
@@ -196,7 +231,7 @@ namespace PolySpecs.Editor
         // the same surface inputs in Unity working space. Keep BRDF, scene
         // lighting, reflections, fog and output encoding in one place.
         internal static void ShadeForward(int count,bool layer,bool fog,bool reflections,
-            Action<string,string> Texture,Action<string> Emit,Action<string> ToLinear,bool specular=false,bool baked=false)
+            Action<string,string> Texture,Action<string> Emit,Action<string> ToLinear,bool specular=false,bool baked=false,int cookies=0,bool fixedExposure=false)
         {
             void Axis(string name,string source,bool point=false){
                 string field=point?"":".xyz";
@@ -261,7 +296,10 @@ namespace PolySpecs.Editor
                 Emit("    float lh = clamp(dot(L,halfway),0.0,1.0);");
                 Emit("    float q = (a2-1.0)*nh*nh + 1.00001;");
                 Emit("    float lobe = min(1000.0,a2/(q*q*max(0.1,lh*lh)*(4.0*width+2.0)));");
-                Emit("    rgb += (dye+f0*(lobe*responseInput.z))*("+power+".rgb * (amount*max(dot(N,L),0.0)));");
+                if(i<cookies)ShadeCookie(i,Texture,Emit);
+                string tint=i<cookies?"transmission*":"";
+                // Half strength in the slot tag denotes diffuse-only lighting.
+                Emit("    rgb += (dye+f0*(lobe*responseInput.z*step(0.75,"+lamp+".w)))*("+tint+power+".rgb * (amount*max(dot(N,L),0.0)));");
                 Emit("}");
             }
             if(fog){
@@ -272,6 +310,7 @@ namespace PolySpecs.Editor
                 Emit("    rgb = mix(hazeColorInput.rgb, rgb, transmission);");
                 Emit("}");
             }
+            if(fixedExposure)Emit("rgb *= sceneExposureInput.x;");
             Emit("rgb=max(rgb,vec3(0.0));");
             if(layer){
                 Texture("layerTex","Previous layer");
@@ -286,9 +325,9 @@ namespace PolySpecs.Editor
             Emit(layer?"result=vec4(rgb,alpha);":"result=vec4(rgb,alpha*(1.0-blendInfoInput.z));");
         }
 
-        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false,bool baked=false)
+        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false,bool baked=false,int cookies=0,bool fixedExposure=false)
         {
-            var keys=ForwardKeys(count,fog,reflections);
+            var keys=ForwardKeys(count,fog,reflections,cookies,fixedExposure);
             if(baked){keys.Add("bakeInfo");keys.Add("bakeST");}
             string slot=layout==2?"mappedNormal":layout==1?"mapped":"painted";
             if(layer)slot+="Layer";
@@ -339,7 +378,7 @@ namespace PolySpecs.Editor
                     Texture("bakeTex","Baked light");
                     Texture("bakeDir","Directionality");
                 }
-                ShadeForward(count,layer,fog,reflections,Texture,Emit,ToLinear,baked:baked);
+                ShadeForward(count,layer,fog,reflections,Texture,Emit,ToLinear,baked:baked,cookies:cookies,fixedExposure:fixedExposure);
             },parameters:keys.ToArray());
         }
     }

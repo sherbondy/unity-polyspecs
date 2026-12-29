@@ -1,0 +1,7 @@
+{
+  "name": "Roadster",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

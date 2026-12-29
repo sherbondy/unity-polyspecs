@@ -209,6 +209,7 @@ function polyModuleInput(M,S,slots){
         const key='touch'+t.index+'/';
         function match(target,field){
             if(target?.enabled)return actions().entries(target).find(e=>e.c?.device==='touchscreen'&&
+                (e.c.sourceDevice||null)===(t.device?.$local?t.device:null)&&
                 (e.c.name===key+field||t.primary&&(e.c.name===field||e.c.name==='primarytouch/'+field)));
         }
         const point=match(a,'position');

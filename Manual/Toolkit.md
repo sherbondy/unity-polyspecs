@@ -141,6 +141,26 @@ Assign a RenderTexture to `PanelSettings.targetTexture` and use that texture on 
 
 [Billboard](../Validation/Runtime/Clients/BillboardTrial.cs) swaps two live targets and compares pixels, point mapping and picked elements in the [same run](../Validation/simulator/billboard.json). [Insignia](../Validation/simulator/insignia.json) checks panel colors. These comparisons sample selected pixels.
 
+## Shade a panel
+
+Give a fuel gauge its own material settings without changing every gauge that uses the same material asset. Choose a Shader Graph for UI Toolkit and expose a float with the reference name `_MeterValue`. Use that value to place the edge of the fill. Give the element a nonzero size and a white background so the panel has geometry to shade.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UIElements;
+
+static void SetFuel(VisualElement gauge, Material material, float fraction)
+{
+    var definition = new MaterialDefinition(material);
+    definition.SetFloat("_MeterValue", Mathf.Clamp01(fraction));
+    gauge.style.unityMaterial = definition;
+}
+```
+
+Call `SetFuel` at 0, 0.5 and 1. Check the fill edge and opacity against a contrasting background. Read `gauge.resolvedStyle.unityMaterial.material` after the panel updates to confirm which material won. If the gauge changes size, update any size property your graph uses.
+
+The [UI shader comparison](../Validation/simulator/pigment.json) uses Unity’s sample materials, a button and a meter. It checks assignments, layout and sampled colors during pointer and value changes. Check text and SVG gradients separately. [PS518](https://polyspecs.dev/diagnostics/#PS518) identifies a custom shader branch for geometry that keeps its own material. For a translucent panel that reads scene color, enable **Opaque Texture** on the primary game camera or URP asset. [PS519](https://polyspecs.dev/diagnostics/#PS519) describes which surfaces the panel can sample.
+
 ## Draw on demand
 
 Subscribe once to `generateVisualContent`. Keep the geometry local to the element. Use `MarkDirtyRepaint()` after changing a value that affects the art. Sky Dial keeps the stars in their own element so moving a needle does not redraw every star.

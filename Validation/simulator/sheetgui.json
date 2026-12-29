@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sheetgui",
-  "packageSha256": "a90f8ff7788efb14a86761de8572a8a8a1c1f00ab3af6b21f5e091cf0dc3713b",
-  "scriptSha256": "d80ea3bcb942a6000b03389d177db09d86f58454a808d0a979116388346a5fe0",
-  "packageBytes": 1353598,
+  "packageSha256": "60db993fe98e87b22a8d88161b90469681bdf8db46074f641bb7d9ce902fdc48",
+  "scriptSha256": "dbae1e37c974bcc2921ce8c8770f01c39dd291cc76884fa2623c87a9ad604264",
+  "packageBytes": 1391451,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -27,7 +27,7 @@
     "Panel layout | 61 checks, 254 measurements PASS"
   ],
   "usage": {
-    "id": "177905dac393e734e98cd6a7acfbfdaad49a3d20568486f7a457ae5f5c276c54",
+    "id": "5ad30e63371bc2fc246d594bcb3e4c7ea48b44b418e829d3911a5148578a5187",
     "slots": 123,
     "methods": 10,
     "bits": "/8////////////////z//x8=",

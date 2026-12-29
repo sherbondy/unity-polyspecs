@@ -50,7 +50,7 @@ try{
     var b=LensBuild.Build(dir,options);
     // Motion comparisons use the author's actual renderer. Retain its AO
     // diagnostic in the receipt. RenderingProfiles also tests strict refusal.
-    var expected=new List<string>();
+    var expected=new List<string>{"warning PS500"};
     if(b.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",StringComparison.Ordinal)))
         expected.Add("warning PS329");
     if(b.assets.TryGetValue("environment/Default-Skybox-Cubemap",out var bytes)){

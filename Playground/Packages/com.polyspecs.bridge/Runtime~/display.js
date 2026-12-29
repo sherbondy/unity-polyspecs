@@ -541,7 +541,7 @@ function polyVisibility(M,S){
         // already have their own objects. A backdrop capture installed
         // after this pass can see other meshes, so stay conservative.
         ordinary=allViews;
-        filtered=!!driven&&views?.[0]===driven&&S.doc.captureLayer==null;
+        filtered=!!driven&&views?.[0]===driven&&S.doc.captureLayer==null&&!S.doc.captureOpaque;
         if(filtered)for(let i=0;i<total;i++){
             const info=volumes[i].info;
             if(info.onlyDraws||info.graphSubview)ordinary&=~(1<<i);
@@ -552,7 +552,7 @@ function polyVisibility(M,S){
         enabled=true;
         for(const n of S.visible){
             const sprite=n.kind==='SpriteRenderer',mesh=n.kind==='MeshRenderer'||n.kind==='SkinnedMeshRenderer';
-            n.culled=sprite?(!n.visible||n.sprite===null||!n.skin&&!spriteInside(n)):
+            n.culled=n.forceRenderingOff?true:sprite?(!n.visible||n.sprite===null||!n.skin&&!spriteInside(n)):
                 mesh&&(!n.visible||!meshInside(n));
             if(n.pinned||n.light||n.sound||n.speakers||n.label||n.line||n.ui||n.tilemap||n.button||
                 (n.fx?n.fx.items.length:!n.culled&&n.parts?.length)){
@@ -587,7 +587,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     let inputScreen=null,config=null,mainMask=-1;
     let filters=false,runtime=null,substitute=null,splitHUD=false;
     let board=null,panel=null,maskVersion=0;
-    let backdrop=null,requiresScene=false;
+    let backdrop=null,requiresScene=false,opaqueScene=null,opaqueBit=0;
     function renderTexture(w,h){
         const tex=scene.createRenderTargetTexture(),control=tex.control;
         const factor=Math.min(1,1024/Math.max(w,h));
@@ -940,7 +940,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         // A subview with a shifted projection or a viewport resolves
         // through a separate texture. Start that scratch surface empty
         // and leave untouched pixels of the destination visible.
-        const overlay=(info.graphSubview||info.screenWindow||info.hud)&&(info.clearFlags===3||info.clearFlags===4);
+        const overlay=(info.drawCrop||info.graphSubview||info.screenWindow||info.hud)&&(info.clearFlags===3||info.clearFlags===4);
         crop.quad.pass.blendMode=overlay?BlendMode.Normal:BlendMode.Disabled;
         crop.obj.enabled=true;
         crop.c.renderOrder=order;
@@ -1018,7 +1018,12 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 p.aoDepth=white;
             }
         }
-        const {u,t,x,y}=image;
+        let {u,t,x,y}=image;
+        if(info.drawCrop){
+            const [a,b,w,h]=info.drawCrop;
+            x+=u*(a+w*.5-.5);y+=t*(b+h*.5-.5);
+            u*=w;t*=h;
+        }
         if(runtime.doc.post?.color&&script.resolveColor){
             const pass=crop.quad.pass;
             colorTable(crop,post);
@@ -1254,7 +1259,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     }
     function drawSky(view,faces,pose,image){
         let item=view.sky;
-        if(!faces){
+        if(!faces?.texture){
             if(item)item.obj.enabled=false;
             return;
         }
@@ -1276,7 +1281,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const sy=image.ortho?1:Math.tan(image.fov*.5);
         const sx=image.ortho?1:sy*image.aspect;
         const h=image.ortho?image.size:2*d*sy;
-        const q=pose.q;
+        const q=faces.yaw?M.product(M.q(0,Math.sin(faces.yaw*.5),0,Math.cos(faces.yaw*.5)),pose.q):pose.q;
+        const gain=faces.gain,k=Math.pow(2,-(view.info?.fixedExposure??0));
+        item.pass.baseColor=gain?new vec4(k*gain[0],k*gain[1],k*gain[2],1):new vec4(k,k,k,1);
         item.pass.skyRotation=new vec4(q.x,q.y,q.z,q.w);
         item.pass.skyProjection=new vec4(sx,sy,1-2/faces.span,0);
         item.t.setLocalPosition(new vec3(0,0,-d));
@@ -1284,7 +1291,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         item.obj.enabled=true;
     }
     function view(index,capture){
-        if(index>=(capture?9:8))throw Error('At most eight active render cameras are supported');
+        if(index>=(capture?10:8))throw Error('At most eight active render cameras are supported');
         if(views[index])return views[index];
         const obj=child(root,'Camera '+index);
         const c=obj.createComponent('Component.Camera');
@@ -1292,7 +1299,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const layer=LayerSet.makeUnique();
         c.renderLayer=layer;
         c.devicePropertyUsage=Camera.DeviceProperty.None;
-        return views[index]={obj,c,layer,t:obj.getTransform(),mask:0};
+        // Bit 9 is the physical eye, also used by LOD and panel masks.
+        const maskBit=index===9?1024:1<<index;
+        return views[index]={obj,c,layer,t:obj.getTransform(),mask:0,maskBit};
     }
     function update(state){
         const doc=state.doc;
@@ -1330,7 +1339,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         function prepare(n,tex,order,capture,pass){
             if(!n||!n.projection&&!pass?.face&&!pass?.info?.panelSettings||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.base&&n===primary&&substitute||pass?.info||(n===primary&&substitute)||n.projection;
-            const output=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
+            const output=capture==='opaque'?
+                {...viewInfo,kernels:null,grade:null,priorGrade:null,priorKernels:null,graphViews:null}:
+                state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
             let info=polyScreenSurface(output,!!pass?.base&&!capture,doc.transparentScreen);
             if(pass?.window)info={...info,drawViewport:pass.window,screenWindow:true,firstWindow:pass.first};
             const w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
@@ -1381,7 +1392,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                     const lower=layer.background;
                     const fields={...info,graphViews:null,graphDraws:layer.graphDraws,graphSubview:true,onlyDraws:true,
                         featureCopy:true,grade:null,kernels:null,priorGrade:null,priorKernels:null,
-                        drawViewport:layer.drawViewport,post:null,
+                        drawViewport:layer.drawViewport,drawCrop:layer.drawCrop,post:null,
                         clearFlags:lower&&clearBackground?info.clearFlags:4,mask:-1,
                         customView:layer.view||info.customView,customProjection:layer.project||info.customProjection};
                     if(lower)clearBackground=false;
@@ -1421,8 +1432,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             entry.t.setLocalRotation(rot(w.q));
             if(info.panelSettings){if(entry.movies)hideMovies(entry,0)}
             else if(state.video||entry.movies)moviePlanes(state,entry,size);
-            c.enabled=!capture||requiresScene||!!state.graphs?.needsBackdrop();
-            drawSky(entry,sky&&state.harmonics?.skyFaces,w,image);
+            c.enabled=!capture||capture==='opaque'||requiresScene||!!state.graphs?.needsBackdrop();
+            drawSky(entry,sky&&state.harmonics?.environment(n),w,image);
             return entry;
         }
         function drive(n,tex,order,capture=false,pass=null){
@@ -1483,7 +1494,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         // Capture the full camera set before choosing the render subset.
         // Cull unselected levels only once the complete set of Lens view
         // slots is known. Backdrop capture adds another view below.
-        const selected=!!(state.levels&&doc.captureLayer==null);
+        const selected=!!(state.levels&&doc.captureLayer==null&&!doc.captureOpaque);
         const driven=aspect&&screens.length&&next?views[0]:null;
         if(selected){
             const primaryView=!board&&state.adapter.viewer?.();
@@ -1497,11 +1508,29 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         // the pass between bursts, including during the initial delay.
         if(aspect&&doc.captureLayer!=null){
             requiresScene=false;
-            if(doc.panelShaders)for(const n of state.visible)if(n.visible&&!n.culled&&(n.paint?.view||n.raw).readsBackdrop){requiresScene=true;break}
+            if(doc.panelShaders)for(const n of state.visible)if(n.visible&&!n.culled&&readsBackdrop(n)){requiresScene=true;break}
             if(!backdrop||backdrop.aspect!==aspect)
                 backdrop={aspect,texture:renderTexture(1024,1024/aspect)};
             resizeGame(backdrop,aspect,state.host?.scale()??1);
             drive(primary,backdrop.texture,first-1,true);
+        }
+        // The opaque texture is a render of virtual geometry with the
+        // game camera. It never uses the Lens camera image. Keep the
+        // sorting-layer capture independent because its contents differ.
+        opaqueBit=0;
+        if(aspect&&doc.captureOpaque&&primary?.components.Camera?.$enabled&&
+            state.active(primary)&&!primary.projection.target&&screens.some(p=>p.base&&p.n===primary)){
+            const enabled=primary.universal?
+                !!state.cameras.extension('get_requiresColorTexture',primary,[]):!!doc.urp?.supportsCameraOpaqueTexture;
+            if(enabled&&doc.panelShaders)for(const n of state.visible){
+                if(!n.visible||n.culled||n.forceRenderingOff||state.toolkit?.views?.owner(n))continue;
+                if(!readsOpaque(n))continue;
+                if(!opaqueScene||opaqueScene.aspect!==aspect)
+                    opaqueScene={aspect,texture:renderTexture(1024,1024/aspect)};
+                resizeGame(opaqueScene,aspect,state.host?.scale()??1);
+                opaqueBit=drive(primary,opaqueScene.texture,first-2,'opaque')?.maskBit||0;
+                break;
+            }
         }
         for(let i=filterCount;i<filterPool.length;i++)if(filterPool[i].out)disableFilter(filterPool[i]);
         for(let i=next;i<views.length;i++)if(views[i].used){
@@ -1528,41 +1557,41 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(n.captured&&!n.captured.main||substitute&&!n.captured&&(!n.onlyCamera||n.submitted)&&runtime.targets.capturable(n))mask|=512;
         if(output)mask|=512;
         else mask|=n.levelMask||0;
-        const renderer=n.visible&&n.kind&&!n.ui&&runtime.hasRenderer(n);
+        const renderer=n.visible&&!n.forceRenderingOff&&n.kind&&!n.ui&&runtime.hasRenderer(n);
         const hud=splitHUD&&!!(n.ui||n.element)&&runtime.cameras.isOverlay(n);
         for(let i=0;i<views.length;i++){
-            const e=views[i];
-            if(!e.used||mask&(1<<i))continue;
+            const e=views[i],bit=e.maskBit??(1<<i);
+            if(!e.used||mask&(bit))continue;
             if(output||e.info.panelSettings){
-                if(output!==e.info.panelSettings)mask|=1<<i;
+                if(output!==e.info.panelSettings)mask|=bit;
                 continue;
             }
-            if(splitHUD&&!!e.info.hud!==hud){mask|=1<<i;continue}
+            if(splitHUD&&!!e.info.hud!==hud){mask|=bit;continue}
             if(n.graphDraw){
-                if(!e.info.graphDraws?.has(n))mask|=1<<i;
+                if(!e.info.graphDraws?.has(n))mask|=bit;
                 continue;
             }
-            if(e.info.graphSubview){mask|=1<<i;continue}
+            if(e.info.graphSubview){mask|=bit;continue}
             if(n.captured?n.captured!==e.info.captured:e.info.captured&&(!n.onlyCamera||n.submitted)&&runtime.targets.capturable(n)){
-                mask|=1<<i;continue;
+                mask|=bit;continue;
             }
             if(!(e.mask&(1<<n.layer)))continue;
-            if(e.info.scene&&!n.onlyCamera&&!runtime.cameras.includesScene(e.info,n)){mask|=1<<i;continue}
-            if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
+            if(e.info.scene&&!n.onlyCamera&&!runtime.cameras.includesScene(e.info,n)){mask|=bit;continue}
+            if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=bit;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){
-                mask|=1<<i;continue;
+                mask|=bit;continue;
             }
             if(!renderer)continue;
             const limit=e.info.layerCullDistances?.[n.layer];
             if(!e.planes&&!limit)continue;
             if(!bounds)bounds=runtime.rendererBounds(n);
             if(e.planes&&!runtime.cameras.geometry('TestPlanesAABB',[e.planes,bounds])){
-                mask|=1<<i;continue;
+                mask|=bit;continue;
             }
             if(limit>0){
                 const delta=M.sub(bounds.center,e.pose.p);
                 const d=e.info.layerCullSpherical?M.len(delta):M.dot(delta,e.depthAxis);
-                if(d-M.len(bounds.extents)>limit){mask|=1<<i;continue}
+                if(d-M.len(bounds.extents)>limit){mask|=bit;continue}
             }
             // Cull broad bounds first. Only build a clipped copy when
             // the oblique plane actually crosses a static mesh.
@@ -1577,17 +1606,17 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             const basis=axis=>M.dot(normal,runtime.project(n,axis,false,true));
             const section=[basis(M.v(1)),basis(M.v(0,1)),basis(M.v(0,0,-1)),M.dot(normal,runtime.world(n).p)+plane.distance];
             (elements.cuts||(elements.cuts=[])).push({layer:e.layer,planes:section});
-            mask|=1<<i;
+            mask|=bit;
         }
         return mask;
     }
     function layer(index,behind,reject,draw){
-        const key=index+(behind?32:0)+(reject<<6)+(draw?65536:0);
+        const key=index+(behind?32:0)+(reject<<6)+(draw?131072:0);
         if(cache.has(key))return cache.get(key);
         let set=board||(reject&512)||!draw&&!(mainMask&(1<<index))?null:main;
         for(let i=0;i<views.length;i++){
             const e=views[i];
-            if(e.used&&!(reject&(1<<i))&&(!e.capture||behind)&&(draw||(e.mask&(1<<index))))set=set?set.union(e.layer):e.layer;
+            if(e.used&&!(reject&(e.maskBit))&&(!e.capture||e.capture==='opaque'||behind)&&(draw||(e.mask&(1<<index))))set=set?set.union(e.layer):e.layer;
         }
         if(!set)set=main.except(main);
         cache.set(key,set);return set;
@@ -1603,21 +1632,44 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         return set||main.except(main);
     }
+    // URP copies the camera after opaque queues and the skybox.
+    // The alpha test queue is opaque. Material.renderQueue may change
+    // while a renderer is alive, including on an individual submesh.
+    function readsBackdrop(n){
+        return (n.paint?.view||n.raw).readsBackdrop||n.line&&n.parts?.some(p=>!p.materialMissing&&!p.passDisabled&&p.view?.readsBackdrop);
+    }
+    function readsOpaque(n){
+        return config.panelShaders?.[(n.paint?.view||n.raw)?.shader]?.opaque||
+            n.line&&n.parts?.some(p=>!p.materialMissing&&!p.passDisabled&&config.panelShaders?.[p.view?.shader]?.opaque);
+    }
+    function opaqueMask(n,part){
+        if(!opaqueBit)return 0;
+        if(!part||n.ui||n.element||n.tilemap||n.label||n.fx||n.line||n.graphDraw||
+            config.panelShaders?.[(n.paint?.view||n.raw)?.shader]?.opaque)return opaqueBit;
+        const queue=part.material?.queue??part.queue;
+        if(queue>=0)return queue<=2500?0:opaqueBit;
+        return part.transparent||part.material?.transparent||part.overlay||n.kind==='SpriteRenderer'?opaqueBit:0;
+    }
     function assign(n,e){
         if(n.light&&(e.maskVersion!==maskVersion||e.cullingMask!==n.light.mask)){
             e.cullingMask=n.light.mask;
             e.lightLayers=lightLayers(n.light.mask??-1);
         }
-        const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!(n.paint?.view||n.raw).readsBackdrop&&
+        const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!readsBackdrop(n)&&
             (n.lightLayer??n.sortLayer??0)<=config.captureLayer);
-        const reject=exclusions(n,e);
-        if(e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;
+        const mask=exclusions(n,e);
+        const reject=mask|opaqueMask(n,n.parts?.[0]);
+        const split=!!opaqueBit&&e.visuals.length>1;
+        if(!split&&e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;
         e.graphDraw=n.graphDraw;
         e.maskVersion=maskVersion;e.layer=n.layer;e.behind=behind;e.reject=reject;
         const set=layer(n.layer,behind,reject,n.graphDraw);
         e.obj.layer=set;
         // Submeshes, text and tile batches live on renderer-only children.
-        for(const item of e.visuals)item.visual.getSceneObject().layer=set;
+        for(let i=0;i<e.visuals.length;i++){
+            const obj=e.visuals[i].visual.getSceneObject();
+            obj.layer=i&&split&&obj!==e.obj?layer(n.layer,behind,mask|opaqueMask(n,n.parts?.[i]),n.graphDraw):set;
+        }
         if(e.text)e.text.getSceneObject().layer=set;
         if(e.batches)for(const item of e.batches.values())item.visual.getSceneObject().layer=set;
     }
@@ -1690,5 +1742,6 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         return !substitute&&!views.some(e=>e.used&&(e.planes||e.info.layerCullDistances||
             e.info.scene||e.info.featureList||e.info.captured||e.info.graphDraws));
     }
-    return {update,assign,spriteRuns,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
+    return {update,assign,spriteRuns,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture,
+        opaque:n=>opaqueBit&&!runtime.toolkit?.views?.owner(n)?opaqueScene.texture:null};
 }

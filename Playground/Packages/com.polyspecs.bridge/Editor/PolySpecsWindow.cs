@@ -13,6 +13,7 @@ namespace PolySpecs.Editor
     {
         [SerializeField] internal BuildOptions options = new BuildOptions();
         [SerializeField] internal bool separatePreviewTemp;
+        [SerializeField] internal bool manualEffects;
         [SerializeField] internal string folder = "Builds/PolySpecs";
         internal void Persist() { options.pairingKey=""; Save(true); }
     }
@@ -223,7 +224,6 @@ namespace PolySpecs.Editor
             GUILayout.Space(6);
             options.mode=EditorGUILayout.Popup("Runtime",options.mode==BuildMode.GeometryOnly?1:0,Modes)==1?BuildMode.GeometryOnly:BuildMode.Standalone;
             if(options.mode==BuildMode.GeometryOnly){
-                options.runUnityBuild=false;
                 EditorGUILayout.HelpBox("Gameplay scripts are excluded. Use this to review art and placement.",MessageType.Info);
             }
             options.packageId=EditorGUILayout.TextField("Package ID",options.packageId);
@@ -252,7 +252,15 @@ namespace PolySpecs.Editor
                 if(Section(ref inputs,"Screen and input",options.bluetoothGamepad?controls+" + gamepad":controls))
                 {
                     options.deviceLanguage=EditorGUILayout.Toggle(new GUIContent("Device language","Standalone only. Snap treats language as user data. Only read when a script requests Application.systemLanguage."),options.deviceLanguage);
-                    options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
+                    options.trackedMotion=EditorGUILayout.Toggle(new GUIContent("Head motion","Derive motion from tracked headset poses. Raw IMU samples are unavailable."),options.trackedMotion);
+                    options.locationServices=EditorGUILayout.Toggle(new GUIContent("Location and compass","Expose precise location and north-aligned heading on SPECS. Requests precise GPS permission."),options.locationServices);
+                    if(options.locationServices)
+                        EditorGUILayout.HelpBox("The Lens requests precise location. Explain its use to players. Check Snap's Transparent Permission rules before combining location with connectivity.",MessageType.Info);
+                    options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for local gamepads and per-device rumble."),options.bluetoothGamepad);
+                    if(options.bluetoothGamepad){
+                        options.bluetoothMotion=EditorGUILayout.Toggle(new GUIContent("Gamepad motion","Register a gyroscope and accelerometer per compatible gamepad in the Input System."),options.bluetoothMotion);
+                        options.bluetoothTouchpad=EditorGUILayout.Toggle(new GUIContent("Gamepad touchpad","Register controller touchpads as independent virtual touchscreens. Includes UI input."),options.bluetoothTouchpad);
+                    }
                     options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
                     options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
                     options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
@@ -366,20 +374,77 @@ namespace PolySpecs.Editor
             if(!paths.Contains(path))options.fallbackFontPaths=paths.Append(path).ToArray();
         }
 
+        internal static BuildOptions WindowOptions(BuildOptions options)
+        {
+            var selected=options.Copy();
+            if(selected.mode!=BuildMode.Standalone){
+                selected.includeBuildScenes=false;
+                selected.additionalScenes=Array.Empty<string>();
+                selected.runUnityBuild=false;
+            }
+            return selected;
+        }
+
+        static void AdditionalScenes(BuildOptions options)
+        {
+            var paths=options.additionalScenes??Array.Empty<string>();
+            EditorGUILayout.LabelField(new GUIContent("Additional scenes",
+                "Add individual scenes without editing the project's build profile. Existing build indices are preserved."),EditorStyles.boldLabel);
+            for(int i=0;i<paths.Length;i++){
+                string path=paths[i];
+                var scene=LensBuild.ProjectScenePath(path)?AssetDatabase.LoadAssetAtPath<SceneAsset>(path):null;
+                using(new EditorGUILayout.HorizontalScope()){
+                    var selected=(SceneAsset)EditorGUILayout.ObjectField(scene,typeof(SceneAsset),false);
+                    if(selected!=scene){
+                        if(!selected){options.additionalScenes=paths.Where((_,j)=>j!=i).ToArray();return;}
+                        path=paths[i]=AssetDatabase.GetAssetPath(selected);
+                    }
+                    using(new EditorGUI.DisabledScope(i==0)){
+                        if(GUILayout.Button(new GUIContent("Up","Bundle this scene earlier"),GUILayout.Width(36))){
+                            (paths[i],paths[i-1])=(paths[i-1],paths[i]);return;
+                        }
+                    }
+                    using(new EditorGUI.DisabledScope(i==paths.Length-1)){
+                        if(GUILayout.Button(new GUIContent("Down","Bundle this scene later"),GUILayout.Width(49))){
+                            (paths[i],paths[i+1])=(paths[i+1],paths[i]);return;
+                        }
+                    }
+                    if(GUILayout.Button(new GUIContent("−","Exclude from this list"),GUILayout.Width(25))){
+                        options.additionalScenes=paths.Where((_,j)=>j!=i).ToArray();return;
+                    }
+                    scene=selected;
+                }
+                if(!LensBuild.ProjectScenePath(path)||!scene)
+                    EditorGUILayout.HelpBox("Choose a saved scene under Assets/ or remove this entry. Check "+path,MessageType.Warning);
+                else if(Array.IndexOf(paths,path)<i)
+                    EditorGUILayout.HelpBox("Already in this list. Each scene is bundled once.",MessageType.Info);
+            }
+            var added=(SceneAsset)EditorGUILayout.ObjectField("Add scene",null,typeof(SceneAsset),false);
+            if(added){
+                string path=AssetDatabase.GetAssetPath(added);
+                if(!paths.Contains(path))options.additionalScenes=paths.Append(path).ToArray();
+            }
+        }
+
         void SourceOptions(BuildOptions options)
         {
-            string scenes=options.includeBuildScenes?"Build scenes":"Active scene";
-            if(Section(ref sources,"Scenes and code",options.runUnityBuild?scenes+" + callbacks":scenes))
+            bool standalone=options.mode==BuildMode.Standalone;
+            string scenes=standalone&&options.includeBuildScenes?"Build scenes":"Active scene";
+            if(standalone&&options.additionalScenes?.Length>0)scenes+=" + selected";
+            if(Section(ref sources,"Scenes and code",standalone&&options.runUnityBuild?scenes+" + callbacks":scenes))
             {
-                options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                if(standalone){
+                    options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                    AdditionalScenes(options);
+                }
                 if(options.mode==BuildMode.Standalone)
                     options.scriptTarget=(ScriptTarget)EditorGUILayout.EnumPopup(new GUIContent("Script target",
                         "Select Unity player defines for C#. Linux64 uses portable Linux code without switching the project's active target. The player profile controls Application.platform."),options.scriptTarget);
                 if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
                     "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
-                options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
+                if(standalone)options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
                     "Rebuild desktop player data and run scene processors before capturing generated assets."),options.runUnityBuild);
-                if(options.mode==BuildMode.Standalone||options.runUnityBuild)
+                if(standalone)
                     options.assetBundleManifestPath=FileField("AssetBundle manifest",options.assetBundleManifestPath??"",
                         extension:"manifest",tooltip:"Optional top-level .manifest file produced by Unity. Keeps scripts and physics used only in bundles.");
                 if(options.mode==BuildMode.Standalone){
@@ -398,9 +463,11 @@ namespace PolySpecs.Editor
                 string before=string.Join("\n",options.launchArguments??Array.Empty<string>());
                 string after=EditorGUILayout.TextArea(before,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
                 if(after!=before)options.launchArguments=string.IsNullOrEmpty(after)?Array.Empty<string>():after.Replace("\r\n","\n").Split('\n');
-                if(!VfxBaker.Busy)
+                Settings.manualEffects=!EditorGUILayout.Toggle(new GUIContent("Bake missing effects",
+                    "Before Export or Build, capture missing and stale Visual Effect Graph frames. Clear to use only existing bakes."),!Settings.manualEffects);
+                if(!VfxBaker.Busy&&preparing==null)
                 {
-                    if(GUILayout.Button("Bake Visual Effect Graphs"))Try(()=>VfxBaker.Begin(options.includeBuildScenes));
+                    if(GUILayout.Button("Bake Visual Effect Graphs"))Try(()=>VfxBaker.Begin(WindowOptions(options)));
                     if(VfxBaker.Status!="Ready")EditorGUILayout.LabelField(VfxBaker.Status,EditorStyles.wordWrappedMiniLabel);
                 }
             }
@@ -410,22 +477,54 @@ namespace PolySpecs.Editor
                 if(GUILayout.Button("Cancel effect bake"))VfxBaker.Cancel();
                 Repaint();
             }
-            if(options.runUnityBuild)EditorGUILayout.HelpBox(
+            if(standalone&&options.runUnityBuild)EditorGUILayout.HelpBox(
                 "Build and Export start with a clean desktop player build. Unity recompiles scripts and rebuilds cached player data. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
                 MessageType.Warning);
             if(options.launchArguments?.Any(value=>!string.IsNullOrEmpty(value))==true)
                 EditorGUILayout.HelpBox("Arguments ship in the Lens. Keep secrets out of this field.",MessageType.Info);
-            if(options.includeBuildScenes)EditorGUILayout.HelpBox("Starts in the active scene. Enabled Build Settings scenes share one package and size budget.",MessageType.Info);
+            if(standalone&&(options.includeBuildScenes||options.additionalScenes?.Length>0))
+                EditorGUILayout.HelpBox("Starts in the active scene. All bundled scenes share one package and size budget.",MessageType.Info);
         }
+        [NonSerialized] System.Threading.CancellationTokenSource preparing;
+        void OnDisable()=>preparing?.Cancel();
+
+        // Keep the scripting entry point synchronous. A window build waits
+        // for an Editor update loop only when the project needs new frames.
+        async void QueueBuild(bool package)
+        {
+            if(preparing!=null||VfxBaker.Busy)return;
+            if(Settings.manualEffects){Build(package);return;}
+            error=null;
+            var scene=SceneManager.GetActiveScene();
+            var folder=Settings.folder;
+            var inputs=JsonUtility.ToJson(Options);
+            var selection=WindowOptions(Options);
+            var levels=LensBuild.ExportPaths(scene.path,selection);
+            using var cancel=new System.Threading.CancellationTokenSource();
+            preparing=cancel;
+            try{
+                await VfxBaker.PrepareAsync(selection,cancellationToken:cancel.Token);
+                cancel.Token.ThrowIfCancellationRequested();
+                if(!this)return;
+                if(!scene.isLoaded||scene!=SceneManager.GetActiveScene()||EditorApplication.isCompiling||
+                    EditorApplication.isPlayingOrWillChangePlaymode||folder!=Settings.folder||inputs!=JsonUtility.ToJson(Options)||
+                    !levels.SequenceEqual(LensBuild.ExportPaths(scene.path,selection)))
+                    throw new InvalidOperationException("The scene or options changed during capture. Build again with the current settings.");
+                Build(package);
+            }catch(OperationCanceledException){error="Effect capture canceled. No build was started.";}
+            catch(Exception e){error=e.Message;}
+            finally{preparing=null;if(this)Repaint();}
+        }
+
         void BuildActions()
         {
             GUILayout.Space(5);
-            using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||preparing!=null||VfxBaker.Busy))
             using(new EditorGUILayout.HorizontalScope())
             {
                 if(ActionButton("Analyze"))Analyze();
-                if(ActionButton("Export project"))Build(false);
-                if(ActionButton("Build SPK",true))Build(true);
+                if(ActionButton("Export project"))QueueBuild(false);
+                if(ActionButton("Build SPK",true))QueueBuild(true);
             }
             if(EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorGUILayout.HelpBox("Exit Play Mode to package a scene. Use Play to Lens for live preview.",MessageType.Info);
@@ -502,6 +601,7 @@ namespace PolySpecs.Editor
             if(typing)EditorGUILayout.HelpBox("Rebuild the host to enable the SPECS keyboard. Use non-sensitive test text only. Other paired previews see scene text. Password fields are excluded.",MessageType.Warning);
             Options.extension=FileField("Lens extension",Options.extension,false,"js");
             EditorGUILayout.HelpBox("Build once per session. Open the project in Lens Studio and start Unity Play Mode. Pairing data is embedded in these files. Keep them private.",MessageType.Info);
+            using(new EditorGUI.DisabledScope(preparing!=null||VfxBaker.Busy))
             using(new EditorGUILayout.HorizontalScope())
             {
                 if(ActionButton("Export host project"))Build(false,true);
@@ -529,7 +629,7 @@ namespace PolySpecs.Editor
             Repaint();
         }
         /// <summary>Analyze the loaded scene using the current window settings.</summary>
-        public void Analyze()=>Run(()=>LensBuild.Analyze(Options),null);
+        public void Analyze()=>Run(()=>LensBuild.Analyze(WindowOptions(Options)),null);
 
         /// <summary>Export with the current settings into a uniquely named build folder.</summary>
         public void Build(bool package,bool live=false)
@@ -538,7 +638,7 @@ namespace PolySpecs.Editor
                 string name=live?"Player":SceneManager.GetActiveScene().name;
                 name=System.Text.RegularExpressions.Regex.Replace(name,@"[^\w-]","_");
                 string dir=Path.GetFullPath(Path.Combine(Settings.folder,name+"-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
-                Run(()=>live?PlayToLens.BuildHost(dir,package,Options.lensStudio,Options.native,Options.extension):LensBuild.Build(dir,Options,package),dir);
+                Run(()=>live?PlayToLens.BuildHost(dir,package,Options.lensStudio,Options.native,Options.extension):LensBuild.Build(dir,WindowOptions(Options),package),dir);
             });
         }
         void Summary()

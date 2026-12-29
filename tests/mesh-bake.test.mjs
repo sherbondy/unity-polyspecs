@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {polyScene,polyMath} from '../tools/runtime.mjs';
 
 const M=polyMath(null,67),{v,ar,euler}=M;
-function sample(){
+function sample(configure=()=>{}){
     const points=[[1,1,0],[0,1,-1],[1,-1,0],[-2,0,2]],indices=[2,0,1,2,3,0];
     const deltas=[[0,1,0],[0,2,1],[3,-1,0],[1,0,3]];
     const channel=points.concat(points.map(()=>[1/3,2/3,2/3]),points.map(()=>[0,Math.SQRT1_2,-Math.SQRT1_2,-1]),
@@ -31,6 +31,7 @@ function sample(){
             skin:{bones:[3,4],root:3},bounds:{center:[4,-1.5,3],size:[6,5,6]},
             morph:{mesh:{name:'Model',vertexCount:4,names:['Twist'],frames:[[100]]},weights:[0]}},
         {id:3,parent:1,p:[-1,2,0]},{id:4,parent:3,p:[0,2,0]}]};
+    configure(doc);
     const s=polyScene(doc,[],{bytes:text=>Buffer.from(text,'base64')});
     const target=s.component(s.map[2],'SkinnedMeshRenderer');
     const render=(method,...args)=>s.call('SkinnedMeshRenderer',method,target,args);
@@ -390,4 +391,36 @@ test('invalid joint declarations leave stream ownership, layout, poses and geome
     assert.equal(src.deformation,old);
     assert.equal(src.vertexCount,4);
     assert.doesNotThrow(()=>s.compute.storage.requireBuffer(buffer));
+});
+
+test('Auto skins recover discarded weights on a quality change and explicit renderer caps stay local',()=>{
+    const {s,bake,render}=sample(doc=>{
+        doc.host={quality:{index:0,levels:[{skinWeights:1},{skinWeights:2}]}};
+        doc.skinLimit=1;
+        delete doc.nodes[1].skinQuality;
+    });
+    const q=(name,...args)=>s.call('QualitySettings',name,null,args);
+    const node=s.map[2],cap=()=>s.meshes.draws(node)[0].skin.cap;
+    rotate(s);
+    const one=ar(bake(false).vertices[2]);
+    assert.equal(render('get_quality'),0);
+    q('SetQualityLevel',1,true);
+    const two=ar(bake(false).vertices[2]);
+    assert.notDeepEqual(two,one);
+    assert.equal(cap(),2);
+    q('set_skinWeights',1);
+    near(ar(bake(false).vertices[2]),one);
+    assert.equal(cap(),1);
+    render('set_quality',2);
+    q('SetQualityLevel',0,false);
+    assert.equal(cap(),2);
+    near(ar(bake(false).vertices[2]),two);
+    render('set_quality',0);
+    assert.equal(cap(),1);
+    const clone=s.call('Object','Instantiate',null,[s.component(s.map[1],'GameObject')]).$node;
+    const peer=s.nodes.find(n=>n.parent===clone.id&&n.kind==='SkinnedMeshRenderer');
+    q('set_skinWeights',255);
+    assert.equal(cap(),4);
+    assert.equal(s.meshes.draws(peer)[0].skin.cap,4);
+    near(ar(bake(false).vertices[2]),two);
 });

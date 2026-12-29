@@ -1,0 +1,8 @@
+{
+  "name": "Octets",
+  "allowUnsafeCode": true,
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

@@ -274,7 +274,6 @@ namespace PolySpecs.Editor
                 case "Rendering.ShaderTagId":case "Rendering.RTHandle":case "Rendering.RTHandles":
                 case "Rendering.RTHandleSystem":case "Rendering.RTHandleAllocInfo":case "Rendering.RTHandleProperties":
                 case "Rendering.CoreUtils":case "Rendering.Blitter":case "Rendering.TextureXR":
-                case "Rendering.ProfilingSampler":case "Rendering.ProfilingScope":
                     return true;
                 default:return false;
             }
@@ -298,6 +297,13 @@ namespace PolySpecs.Editor
         void FeatureCall(Type t,string type,string name,bool ctor)
         {
             if(ctor&&scripts.Contains(t.Assembly)&&PipelineBase(t)!=null)Register(t);
+            if(type==UniversalPrefix+"ScriptableRenderPass"&&name=="get_profilingSampler"&&types["$passSampler"]==null){
+                var sampler=PlayerType(t.GetProperty("profilingSampler",Instance).PropertyType);
+                var initializer=sampler.GetConstructor(new[]{typeof(string)});
+                if(initializer==null)throw new NotSupportedException("ProfilingSampler(string) is unavailable.");
+                Observe(sampler);
+                types["$passSampler"]=Id(initializer);
+            }
             if((type==UniversalPrefix+"UniversalAdditionalCameraData"&&name=="SetRenderer")||
                (type==UniversalPrefix+"UniversalRenderPipelineAsset"&&(name=="GetRenderer"||name=="get_scriptableRenderer")))
             {

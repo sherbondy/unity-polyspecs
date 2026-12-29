@@ -15,7 +15,102 @@ namespace PolySpecs.Editor
                 if(terms.Any(t=>t.width<1))throw Gap("texture or gradient used as a number");
                 return terms.Where(t=>t.width>1).Select(t=>t.width).DefaultIfEmpty(1).Min();
             }
-            Expr Swizzle(Expr a,int slot)=>slot>=a.width?new Expr("0.0"):a.width==1?a:new Expr("("+a+")."+"xyzw"[slot]);
+            static Expr Swizzle(Expr a,int slot)=>slot>=a.width?new Expr("0.0"):a.width==1?a:new Expr("("+a+")."+"xyzw"[slot]);
+            // A subgraph's connection and dropdown options are constants
+            // of the call site. Only the chosen path contributes samplers
+            // and properties to this shader variant.
+            Expr Connected(Context c,JObject node)
+            {
+                if(c.parent==null)throw Gap("connection test outside a subgraph");
+                var pin=c.source.Edge(node,0);
+                if(pin==null)return Input(c,node,2);
+                var input=c.source.Follow(pin["m_Node"]);
+                if(Kind(input)!="Property")throw Gap("connection test needs a subgraph property");
+                var property=c.source.Follow(input["m_Property"]);
+                bool linked=SubgraphEdge(c,property,out _)!=null;
+                return Input(c,node,linked?1:2);
+            }
+            Expr Dropdown(Context c,JObject node)
+            {
+                var menu=c.source.Follow(node["m_Dropdown"]);
+                var names=c.owner?["m_Dropdowns"] as JArray;
+                var selected=c.owner?["m_DropdownSelectedEntries"] as JArray;
+                var key=(string)menu["m_OverrideReferenceName"];
+                if(string.IsNullOrEmpty(key))key=(string)menu["m_DefaultReferenceName"];
+                var entries=menu["m_Entries"] as JArray;
+                if(entries==null)throw Gap("dropdown choices");
+                int choice=(int?)menu["m_Value"]??0;
+                int index=names?.ToList().FindIndex(k=>(string)k==key)??-1;
+                if(index>=0){
+                    if(selected==null||index>=selected.Count)throw Gap("dropdown selection");
+                    choice=entries.ToList().FindIndex(k=>(string)k["displayName"]==(string)selected[index]);
+                }
+                if(choice<0||choice>=entries.Count||entries[choice]["id"]==null)throw Gap("unknown dropdown entry");
+                return Input(c,node,(int)entries[choice]["id"]);
+            }
+            Expr PanelRow()=>Binding("uiRender","uiRender",4);
+            Expr ElementInk()
+            {
+                var value=Binding("uiColor","uiColor",4);
+                if(!graph.linear)return value;
+                library.Add("decode");
+                return new Expr("vec4(psLinear("+value+".rgb),"+value+".a)",4);
+            }
+            Expr ElementTexture(Expr uv,Expr tintColor)
+            {
+                var texel=Sample(new Expr("baseTexture",0),uv,null,0,false);
+                return new Expr("("+texel+" * "+tintColor.As(4)+")",4);
+            }
+            Expr ElementNode(Context c,JObject node,int port,string kind)
+            {
+                if(!graph.toolkit||vert)throw Gap(kind+" requires a UI Toolkit fragment");
+                Expr At(int id,Func<Expr> fallback)=>c.source.Edge(node,id)==null?fallback():Input(c,node,id);
+                Expr UV()=>Uv(0,2);
+                switch(kind){
+                    case "DefaultSolid":return new Expr("("+PanelRow()+".x < 0.5 ? "+ElementInk()+" : vec4(1.0))",4);
+                    case "DefaultTexture":return new Expr("("+PanelRow()+".x > 0.5 ? "+ElementTexture(At(0,UV),At(1,ElementInk))+" : vec4(1.0))",4);
+                    case "SampleElementTexture":{
+                        int index=port>=2004?port-2000:port-10;
+                        if(index<0||index>=32||index>3&&port<2004)throw Gap("element texture port");
+                        int uv=index<4?index:index+1000;
+                        if(c.source.Edge(node,5)!=null||(int?)node["m_MipSamplingMode"]>0&&
+                            (c.source.Edge(node,4)!=null||(double?)c.source.Pin(node,4)?["m_Value"]!=0))
+                            throw Gap("element texture sampling mode");
+                        return Sample(new Expr("baseTexture",0),At(uv,UV),null,0,false);
+                    }
+                    case "RenderType":{
+                        if(port<0||port>4)throw Gap("UI render type");
+                        if(port>=2)throw Gap("custom text or vector gradient branch");
+                        var texture=PanelRow()+".x";
+                        return new Expr(port==1?texture:"(1.0 - "+texture+")");
+                    }
+                    case "RenderTypeBranch":{
+                        if(port!=5&&port!=6)throw Gap("UI render branch output");
+                        if(c.source.Edge(node,2)!=null||c.source.Edge(node,3)!=null||c.source.Edge(node,4)!=null)
+                            graph.customInk=true;
+                        string key=Key(Id(node),-994);
+                        if(!c.registers.TryGetValue(key,out var result)){
+                            var solid=At(0,ElementInk);
+                            var image=At(1,()=>ElementTexture(UV(),ElementInk()));
+                            result=Temp(new Expr("("+PanelRow()+".x > 0.5 ? "+image.As(4)+" : "+solid.As(4)+")",4));
+                            c.registers[key]=result;
+                        }
+                        return port==5?result.Cast(3):Swizzle(result,3);
+                    }
+                    default:throw Gap("UI render mode "+kind);
+                }
+            }
+            static Expr RoundEven(Expr input)
+            {
+                string Component(int i){
+                    string x=input.width==1?input.code:Swizzle(input,i).code;
+                    string f="floor("+x+")",r="fract("+x+")";
+                    // HLSL resolves midpoint ties to the even integer.
+                    return "("+f+" + ("+r+" == 0.5 ? mod("+f+", 2.0) : step(0.5,"+r+")))";
+                }
+                return input.width==1?new Expr(Component(0)):
+                    new Expr(Type(input.width)+"("+string.Join(",",Enumerable.Range(0,input.width).Select(Component))+")",input.width);
+            }
             Expr Operation(Context context,JObject node,int port)
             {
                 string kind=Kind(node);
@@ -34,6 +129,24 @@ namespace PolySpecs.Editor
                 }
                 switch(kind){
                     case "Property":return Property(context,node);
+                    case "BranchOnInputConnection":return Connected(context,node);
+                    case "Dropdown":return Dropdown(context,node);
+                    case "DefaultSolid":case "DefaultTexture":case "SampleElementTexture":
+                    case "RenderType":case "RenderTypeBranch":
+                        return ElementNode(context,node,port,kind);
+                    case "Screen":
+                        if(port!=0&&port!=1)throw Gap("screen dimensions");
+                        return Swizzle(Binding("screenSize","screenSize",2),port);
+                    case "DDX":case "DDY":case "DDXY":
+                        if(vert)throw Gap("derivatives in the vertex stage");
+                        return Unary(kind=="DDX"?"dFdx":kind=="DDY"?"dFdy":"fwidth");
+                    case "Flip":{
+                        var bits=new[]{"m_RedChannel","m_GreenChannel","m_BlueChannel","m_AlphaChannel"};
+                        var value=At(0);
+                        var signs=bits.Select(k=>(bool?)node[k]==true?"-1.0":"1.0");
+                        var factor=new Expr("vec4("+string.Join(",",signs)+")",4);
+                        return new Expr("("+value+" * "+factor.As(value.width)+")",value.width);
+                    }
                     case "Camera":return CameraPort(port);
                     case "Contrast":case "Saturation":case "Hue":case "WhiteBalance":
                     case "ChannelMixer":case "InvertColors":case "ReplaceColor":
@@ -89,7 +202,15 @@ namespace PolySpecs.Editor
                     case "InverseLerp":{
                         var a=At(0);var b=At(1);var value=At(2);
                         int n=Resolve(a,b,value);
-                        return new Expr("("+value.As(n)+" - "+a.As(n)+") / ("+b.As(n)+" - "+a.As(n)+")",n);
+                        // A collapsed range has no finite reciprocal. Use a unit
+                        // span for that channel, as observed in the Metal Player.
+                        // Preserve reversed and very small nonzero ranges.
+                        var delta=Result(new Expr(b.As(n)+" - "+a.As(n),n));
+                        string Safe(string d)=>"("+d+" == 0.0 ? 1.0 : "+d+")";
+                        string denominator=n==1?Safe(delta.code):
+                            Type(n)+"("+string.Join(",",Enumerable.Range(0,n).Select(
+                                i=>Safe(delta.code+"."+"xyzw"[i])))+")";
+                        return new Expr("("+value.As(n)+" - "+a.As(n)+") / "+denominator,n);
                     }
                     case "Texture2DAsset":return ConstantTexture(node["m_Texture"]);
                     case "LightTexture":return Light((int?)node["m_BlendStyle"]??0);
@@ -122,6 +243,17 @@ namespace PolySpecs.Editor
                         if(graph.mesh){graph.colors=true;return new Expr("system.getSurfaceColor()",4);}
                         if(!vert)tint=true;
                         return new Expr(ColorInput,4);
+                    case "SceneColor":{
+                        if(vert||graph.mesh)throw Gap("scene color requires a transparent panel fragment");
+                        var pin=context.source.Pin(node,0);
+                        Expr uv;
+                        if(context.source.Edge(node,0)!=null)uv=At(0);
+                        else if(pin!=null&&Kind(pin)=="ScreenPositionMaterialSlot"&&((int?)pin["m_ScreenSpaceType"]??0)==0)
+                            uv=new Expr("system.getScreenUVCoord()",2);
+                        else throw Gap("scene color UV");
+                        var tex=Binding("_CameraOpaqueTexture","opaque",0);
+                        return Sample(tex,uv,null,0,false).Cast(3);
+                    }
                     case "ScreenPosition":
                         if(vert||(int?)node["m_ScreenSpaceType"]>0)throw Gap("screen position mode");
                         return new Expr("vec4(system.getScreenUVCoord(), 0.0, 1.0)",4);
@@ -141,9 +273,52 @@ namespace PolySpecs.Editor
                     }
                     case "Color":return ColorConstant(node);
                     case "Boolean":return Literal(node["m_Value"],1);
-                    case "Vector1":return At(1).Cast(1);
-                    case "Vector2":case "Vector3":case "Vector4":{
+                    case "PolarCoordinates":{
+                        var point=Temp(new Expr("("+At(0).As(2)+" - "+At(1).As(2)+")",2));
+                        // Shader Graph uses an upward zero and 6.28, including
+                        // for repeated patterns where changing the scale moves seams.
+                        var radius="(length("+point+") * 2.0 * "+At(2).As(1)+")";
+                        var angle="(("+point+".x == 0.0 && "+point+".y == 0.0) ? 0.0 : atan("+point+".x, "+point+".y))";
+                        return new Expr("vec2("+radius+", "+angle+" / 6.28 * "+At(3).As(1)+")",2);
+                    }
+                    case "Constant":{
+                        var number=((int?)node["m_constant"]??0) switch {
+                            0=>3.1415926f,1=>6.28318530f,2=>1.618034f,3=>2.718282f,4=>1.414214f,
+                            _=>throw Gap("math constant")
+                        };
+                        return new Expr(Scalar(number));
+                    }
+                    case "Posterize":{
+                        var a=At(0);var b=At(1);int n=Resolve(a,b);
+                        return new Expr("(floor("+a.As(n)+" * "+b.As(n)+") / "+b.As(n)+")",n);
+                    }
+                    case "Arctangent2":return Binary("atan",true);
+                    case "Round":return RoundEven(At(0));
+                    case "Comparison":{
+                        string op=((int?)node["m_ComparisonType"]??0) switch {
+                            0=>"==",1=>"!=",2=>"<",3=>"<=",4=>">",5=>">=",_=>throw Gap("comparison mode")
+                        };
+                        return new Expr("("+At(0).As(1)+" "+op+" "+At(1).As(1)+" ? 1.0 : 0.0)");
+                    }
+                    case "Or":case "And":{
+                        var a=At(0);var b=At(1);
+                        return new Expr("(("+a.As(1)+" != 0.0) "+(kind=="Or"?"||":"&&")+" ("+b.As(1)+" != 0.0) ? 1.0 : 0.0)");
+                    }
+                    case "Not":return new Expr("("+At(0).As(1)+" == 0.0 ? 1.0 : 0.0)");
+                    case "Reciprocal":{
+                        var a=At(0);
+                        return new Expr("(1.0 / "+a+")",a.width);
+                    }
+                    case "ReciprocalSquareRoot":return Unary("inversesqrt");
+                    case "Slider":return Literal(node["m_Value"]?["x"],1);
+                    case "Vector1":case "Vector2":case "Vector3":case "Vector4":{
                         int n=kind[6]-'0';
+                        // Asset versions predating input slots store their
+                        // constant directly. Connected inputs take priority.
+                        if(context.source.Pin(node,1)==null&&node["m_Value"]!=null&&
+                            !Enumerable.Range(1,n).Any(i=>context.source.Edge(node,i)!=null||context.source.Pin(node,i)!=null))
+                            return Literal(node["m_Value"],n);
+                        if(n==1)return At(1).Cast(1);
                         return new Expr(Type(n)+"("+string.Join(",",Enumerable.Range(1,n).Select(i=>At(i).As(1)))+")",n);
                     }
                     case "Split":
@@ -185,7 +360,7 @@ namespace PolySpecs.Editor
                     case "Clamp":return Ternary("clamp");
                     case "Branch":{
                         var a=At(1);var b=At(2);int n=Resolve(a,b);
-                        return new Expr("("+At(0).As(1)+" > 0.0 ? "+a.As(n)+" : "+b.As(n)+")",n);
+                        return new Expr("("+At(0).As(1)+" != 0.0 ? "+a.As(n)+" : "+b.As(n)+")",n);
                     }
                     case "DotProduct":case "Distance":{
                         var a=At(0);var b=At(1);int n=Resolve(a,b);

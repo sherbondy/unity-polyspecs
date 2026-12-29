@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tactile",
-  "packageSha256": "c08673095316bef5bcda36b029070e8b8e78e61f783699d61b7b09c95079fc45",
-  "scriptSha256": "08528d01578e7202a419f7ae32006cb3c7df9f1539faf292949d0c8bd92132f5",
-  "packageBytes": 3415377,
+  "packageSha256": "2cad5cf67803757d8f2ba1af6497ecf971a566fcf6c41323c846a170825dc81c",
+  "scriptSha256": "3bff06983e4e54d94b4fb0ff6e41274884ae08b16451c5dff554076542ee8a0e",
+  "packageBytes": 3519497,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -17,7 +17,7 @@
   "methods": 1213,
   "diagnostics": [
     "PS405",
-    "PS325"
+    "PS499"
   ],
   "warningCount": 0,
   "errors": 0,
@@ -28,15 +28,15 @@
     "Tactile | 15 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "feed6566120406bed4f27aa7a0d552b0132eac664aaf52a61db9fe888a8ba3d5",
+    "id": "fcde5d7adf7751edf0476b5c0a75997f48ce1687dd1e9192e6dbb68f1d6b1328",
     "slots": 938,
     "methods": 1213,
-    "bits": "////////M+hnQwMLCz8CIQAsJJ77//d/F2YAPNz/8Q9QFDkAA2j52/8peFeAYLEOAEgAEAePI0RAMwCAAAAAAGBwPQAAvQAGAIQHDPg6AyABAGIABnAFAAD4+P//+38QPAAAAMD//wVESQg3DwAiwAAAAAAA/H4RAdD1F8DBfeD/f+f/AAUA/ANQHgDkAQAAAODoc/9vHP6PPw4R8P8ARfC+AQAWYAQAAIAgYe+T5P+WCPSjBgAAgByTJvkAAACAD8D4/wQAAAAAALBzMoABAlAYmgFAAAAAeJm+CHgAAAcCAAD858MfAAAAAAAAB/7/H//g/78AwAAAAAn//xcAAADs/z8AAAAAAAAAAAA=",
+    "bits": "////////M+hnQwMLCz8CIQAsJJ77//d/F2YAPNz/8Q9QFDkAA2j52/8peFeAYLEOAEgAEAePI0RAMwCAAAAAAGBwPQAAvQAGAIQHDPg6AyABAGIABnAFAAD4+P//+38QMAAAAMD//wVESQA3AQAiwAAAAAAA/H4RAdD1F8DBfeD/f+f/AAUA/ANQHgDkAQAAAODoc/9vHP6PPw4R8P8ARfC+AQAWYAQAAIAgYe+T5P+WCPSjBgAAgByTJvkAAACAD8D4/wQAAAAAALBzMoABAlAYmgFAAAAAeJk+CHgAAAcCAAD858MfAAAAAAAAB/7/H/8gALgAwAAAAAn//xcAAADsAwAAAAAAAAAAAAA=",
     "siteDeclarations": 938,
-    "reached": 363,
+    "reached": 357,
     "emittedMethods": 1213,
-    "entered": 418,
-    "enteredPublicDeclarations": 108
+    "entered": 392,
+    "enteredPublicDeclarations": 105
   },
   "comparison": {
     "sources": {

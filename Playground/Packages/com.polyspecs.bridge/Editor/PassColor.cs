@@ -21,8 +21,17 @@ namespace PolySpecs.Editor
         // path first, then test a quadratic and a fixed 3x3 neighborhood.
         void CheckBlit(Material mat,JObject surface,string path)
         {
-            if(!mat||!mat.shader||!checkedBlits.Add(mat)||surface["copyPass"]!=null)return;
+            if(!mat||!mat.shader||drawPrograms.ContainsKey(mat.shader)||!checkedBlits.Add(mat)||surface["copyPass"]!=null)return;
+            // Built-in shaders have no project source to inspect. A solid
+            // fill and an unlit texture sample have exact live responses.
             string source=AssetDatabase.GetAssetPath(mat.shader);
+            if((mat.shader.name=="Unlit/Color"||mat.shader.name=="Unlit/Texture")&&
+                (string.IsNullOrEmpty(source)||source=="Resources/unity_builtin_extra")){
+                data["unlitBlits"]??=new JObject();
+                data["unlitBlits"][surface["materialId"].ToString()]=mat.shader.name;
+                data["linearPasses"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
+                return;
+            }
             if(!source.EndsWith(".shader",StringComparison.OrdinalIgnoreCase))return;
             source=FileUtil.GetPhysicalPath(source);
             if(!File.Exists(source))return;

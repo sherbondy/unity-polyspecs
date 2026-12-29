@@ -26,8 +26,15 @@ export function probeSources(root,title,sections){
         .replaceAll('@label@',title.toLowerCase()).replaceAll('@Hz@',String(profile.hz))
         .replaceAll('@Timed@',String(!!profile.timing))
         .replaceAll('@Sections@',String(profile.sections));
-    const keys=profile.controls?render(title+'/Interop/Controls.js').trim():'const keys=null;';
-    const trace=render('Trace.js.in').replace('@Controls@',()=>keys);
+    const replay=profile.replay;
+    if(replay!==undefined){
+        assert(!profile.controls&&typeof replay==='string');
+        assert.match(replay,/^[A-Z][A-Za-z0-9]+$/);
+    }
+    const input=profile.controls?'Controls':replay;
+    const keys=input?render(title+'/Interop/'+input+'.js').trim():'const keys=null;';
+    const before=replay?'        replay'+replay+'(s,t);\n':'';
+    const trace=render('Trace.js.in').replace('@BeforeFrame@',()=>before).replace('@Controls@',()=>keys);
     const capture=render('Capture.cs.in');
     return {trace,capture};
 }
@@ -143,7 +150,9 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
             return {stage,count,equal,peak,missed,...(first?{first}:{})};
         });
     }
-    function verify(p,root='Validation'){
+    // Inspect requires a complete, source-matched capture even for a known
+    // discrepancy. Only verify and capture can admit a passing comparison.
+    function inspect(p,root='Validation'){
         assert.equal(p.runner,'Lens Studio Simulator');
         assert.equal(p.label,label);
         assert.equal(p.packageId,'dev.polyspecs.tests.'+label);
@@ -169,6 +178,10 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
         }else assert.equal(block.timing,undefined);
         const actual=compare(a,b);
         assert.deepEqual(actual,block.summary);
+        return actual;
+    }
+    function verify(p,root='Validation'){
+        const actual=inspect(p,root);
         for(const r of actual)if(r.missed){
             const {offset,player,lens}=r.first;
             assert.fail(r.stage+' at index '+offset+' expected '+player+', recorded '+lens+
@@ -212,5 +225,5 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
             lens:b.toString('base64'),lensSha256:digest(b),summary:compare(a,b),...(intervalRange?{timing:measured}:{})};
         verify(p,root);
     }
-    return {capture,verify,checkLayout};
+    return {capture,verify,inspect,checkLayout};
 }

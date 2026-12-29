@@ -3,7 +3,7 @@ import {readFileSync as readClock} from 'node:fs';
 import assert from 'node:assert/strict';
 import {polyScene} from '../tools/runtime.mjs';
 const key='InputSystem.Keyboard',low='InputSystem.LowLevel.',sys='InputSystem.InputSystem',inp='InputSystem.InputControl',tt=low+'InputEventTrace';
-function lab(payloads=null,methods=[],inputSettings){
+function lab(payloads=null,methods=[],inputSettings,pointers=false){
     function row(kind,name,bits,type,cls){
         return [kind,name,type,name,null,[],[],cls,4,kind>=0?8:0,'Default','System.Single',bits];
     }
@@ -14,7 +14,7 @@ function lab(payloads=null,methods=[],inputSettings){
         row(0,'b',[0,16,1,'BIT '],'Key',kc),
         row(0,'space',[0,1,1,'BIT '],'Key',kc)
     ],$items:{}};
-    const s=polyScene({v:1,inputLayouts:[['Keyboard',''],['Key','Button'],['Button','Axis']],inputPaths,
+    const s=polyScene({v:1,pointers:pointers?{}:null,inputLayouts:[['Keyboard',''],['Key','Button'],['Button','Axis']],inputPaths,
         input:[{type:'action',name:'run',kind:1,bindings:[{path:'<Keyboard>{Player}/a'}]}],inputSettings,dt:.02,nodes:inputSettings?[{id:1,scripts:[{type:'Clock',enabled:true,fields:{}}]}]:[],
         types:{Clock:{FixedUpdate:3,Update:4},$dispatch:[{Watcher:0},{Watcher:1},{Watcher:2}]},buffers:true,inputEvents:{payloads,platform:11,observer:0,monitors:[1,2]},int64:true,keyNames:{1:'Space',15:'A',16:'B'},valueContracts:true,bindingDetails:true},[
         (s,[w,e])=>w.event(e),(s,[w,...args])=>w.change(...args),(s,[w,...args])=>w.timer(...args),...methods
@@ -656,9 +656,124 @@ test('Aggregate device noise does not preserve unrelated buttons across a soft r
     assert.equal(down(d,'a'),1);
     assert.equal(down(d,'b'),1);
     system('DisableDevice',d);
+    assert.equal(down(d,'a'),0);
+    assert.equal(down(d,'b'),1);
     system('EnableDevice',d);
     assert.equal(down(d,'a'),0);
     assert.equal(down(d,'b'),1);
     system('ResetDevice',d,true);
     assert.equal(down(d,'b'),0);
+});
+
+test('Input event addresses alias native state and expire at disposal',()=>{
+    const {s,call,keys,ctl,step,down,system}=lab(null,[],null,true);
+    const d=keys(),storage={},type=low+'InputEventPtr',P=s.pointers;
+    const array=call(low+'StateEvent','From',null,d,s.ref(storage,'p'),2);
+    const addr=call(type,'get_data',storage.p),other=call(type,'From',null,addr);
+    assert.equal(P.compare('===',P.array(array,'Byte'),addr),true);
+    assert.equal(call(type,'op_Equality',null,storage.p,other),1);
+    assert.equal(call(type,'op_Inequality',null,storage.p,call(type,'.ctor',null,0)),1);
+    const a=ctl(d,'a'),ext=(op,...args)=>call('InputSystem.InputControlExtensions',op,null,a,...args);
+    ext('WriteValueIntoEvent',1,other);
+    assert.equal(s.buffers.get(array,25),128);
+    assert.equal(ext('ReadValueFromEvent',storage.p),1);
+    const state=ext('GetStatePtrFromStateEvent',other);
+    assert.equal(P.compare('===',state,P.add(addr,24)),true);
+    P.transfer(P.add(state,1),new Uint8Array([0]),true);
+    assert.equal(ext('ReadValueFromEvent',other),0);
+    ext('WriteValueIntoEvent',1,storage.p);
+    call(type,'set_id',other,17);
+    call(type,'set_handled',other,true);
+    assert.equal(call(type,'get_id',storage.p),17);
+    assert.equal(call(type,'get_handled',storage.p),1);
+    system('QueueEvent',other);
+    ext('ResetToDefaultStateInEvent',other);
+    assert.equal(ext('ReadValueFromEvent',storage.p),0);
+    s.release(array);
+    assert.throws(()=>P.bytes(addr,1));
+    assert.throws(()=>call(type,'get_deviceId',other));
+    step();assert.equal(down(d,'a'),1);
+});
+
+test('Aligned InputEventPtr iteration copies unpadded final records before a sender reuses the buffer',()=>{
+    const {s,keys,step,call,down}=lab(null,[],null,true);
+    const d=keys(),b=new Array(63).fill(0),P=s.pointers,p=P.array(b,'Byte');
+    const t=low+'InputEventPtr',m='InputSystem.InputManager',f=(name,x,...args)=>call(t,name,x,...args);
+    const target={},c=call(low+'DeltaStateEvent','From',null,call(key,'get_bKey',d),s.ref(target,'p'),2);
+    assert.equal(f('get_sizeInBytes',target.p),31);
+    const part=P.bytes(f('ToPointer',target.p),31);s.release(c);
+    // Peer and destination may have different local IDs.
+    new DataView(part.buffer).setUint16(6,403,true);
+    part[30]=1;
+    P.transfer(p,part,true);P.transfer(P.add(p,32),part,true);
+    let pos=f('.ctor',null,p),n=0;
+    while(P.compare('<',f('get_data',pos),P.add(p,b.length))){
+        assert.equal(f('get_deviceId',pos),403);
+        f('set_deviceId',pos,d.deviceId);
+        assert.equal(f('get_deviceId',pos),d.deviceId);
+        call(m,'QueueEvent',{},pos);
+        pos=f('Next',pos);n++;
+        assert.ok(n<=2);
+    }
+    assert.equal(n,2);assert.equal(P.compare('-',f('get_data',pos),p),64);
+    assert.throws(()=>f('get_deviceId',pos));
+    b.fill(0);step();assert.equal(down(d,'b'),1);
+    for(const n of [0,1,19,64,65535]){
+        b[4]=n&255;b[5]=n>>>8;
+        assert.throws(()=>f('Next',f('From',null,p)));
+    }
+});
+
+test('Input manager observers share the live input queue and event lifetime',()=>{
+    const {s,call,keys,step,queue,down,system}=lab(null,[],null,true);
+    const type=low+'InputEventPtr',manager='InputSystem.InputManager',P=s.pointers;
+    const d=keys(),seen=[],onEvent={$nativeDelegate:(e,device)=>{
+        if(device!==d)return;
+        const p=call(type,'get_data',e);
+        seen.push(p);
+        assert.equal(call(type,'get_deviceId',call(type,'From',null,p)),d.deviceId);
+        P.transfer(P.add(p,25),new Uint8Array([128]),true);
+        call(type,'set_id',e,12);assert.equal(P.bytes(p,20)[16],12);
+    }};
+    assert.equal(system('get_remoting'),null);
+    assert.equal(call(manager,'TryGetDeviceById',{},d.deviceId),d);
+    call(manager,'add_onEvent',{},onEvent);
+    queue(d);step();
+    assert.equal(seen.length,1);assert.equal(down(d,'a'),1);
+    assert.throws(()=>P.bytes(seen[0],20));
+    call(manager,'remove_onEvent',{},onEvent);
+    queue(d);step();
+    assert.equal(seen.length,1);assert.equal(down(d,'a'),0);
+});
+
+test('Packed input headers, overlapping reset flags and composition text round trip through managed addresses',()=>{
+    const {s,call}=lab(null,[],null,true);
+    const P=s.pointers,header=[20,low+'InputEvent',[],false,null,'input'];
+    const reset=[20,low+'DeviceResetEvent',[['baseEvent',0,header],['hardReset',8,'Byte']]];
+    const message={value:call(low+'DeviceResetEvent','Create',null,47,true,123)};
+    const address=P.utility('AddressOf',[s.ref(message,'value')],reset),view=P.receiver(address,reset);
+    assert.equal(view.baseEvent.deviceId,47);
+    assert.equal(view.baseEvent.size,20);
+    assert.equal(view.hardReset,1);
+    view.baseEvent.handled=1;
+    view.baseEvent.id=173;
+    assert.equal(message.value.baseEvent.id,173);
+    assert.equal(message.value.baseEvent.handled,true);
+    const copy=new Array(20).fill(0);
+    P.utility('MemCpy',[P.array(copy,'Byte'),address,20]);
+    const q=call(low+'InputEventPtr','.ctor',null,P.array(copy,'Byte'));
+    assert.equal(call(low+'InputEventPtr','get_deviceId',q),47);
+    assert.equal(call(low+'InputEventPtr','get_id',q),173);
+    assert.equal(copy[8],1);
+    assert.equal(copy[19],128);
+    view.baseEvent.deviceId=9;
+    assert.equal(copy[6],47);
+    const ime=[132,low+'IMECompositionString',[],false,null,'input'];
+    const text=P.stack(132);
+    P.store(text,ime,{text:'🔭 かな'});
+    assert.equal(P.load(text,'Int32'),5);
+    assert.equal(P.load(text,ime).text,'🔭 かな');
+    assert.throws(()=>P.store(text,ime,{text:'a'.repeat(65)}));
+    P.store(text,'Int32',-1);
+    assert.throws(()=>P.load(text,ime));
 });

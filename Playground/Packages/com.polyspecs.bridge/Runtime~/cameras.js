@@ -614,7 +614,7 @@ function polyCameras(M,S){
         if(n.raw?.universal)additional(n);
         if(n.raw?.pixelCamera)attachGrid(n,n.raw.pixelCamera);
         n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
-            near:.3,far:1000,mask:-1,clear:[0,0,0,0]},authored(l||{}));
+            near:.3,far:1000,mask:-1,clear:[0,0,0,0],gateFit:S.host?.graphics?.defaultGateFitMode??S.doc.host?.quality?.graphics?.defaultGateFitMode??2},authored(l||{}));
     }
     // CopyFrom copies the camera pose, even between unrelated GameObjects.
     // Reset is narrower than replacing a component. It leaves the enabled
@@ -626,7 +626,7 @@ function polyCameras(M,S){
             'graphicsSortAxis','rendererSorting','scene','cameraType','clearStencilAfterLightingPass'])if(key in l)saved[key]=l[key];
         for(const key of Object.keys(l))delete l[key];
         Object.assign(l,{fov:60,size:5,ortho:false,near:.3,far:1000,clear:[49/255,77/255,121/255,0],
-            clearFlags:1,mask:-1,depth:0},saved);
+            clearFlags:1,mask:-1,depth:0,gateFit:S.host?.graphics?.defaultGateFitMode??2},saved);
         set(n,l,'target',null);
     }
     function includesScene(l,n){
@@ -783,13 +783,16 @@ function polyCameras(M,S){
         if(!(a>0&&b>0))throw S.exception('Invalid resolution scale','System.ArgumentException');
         scales.width=Math.min(a,1);scales.height=Math.min(b,1);
     }
-    function xr(name){
+    function xr(name,value){
         const profile=S.doc.xrDisplay;
         if(!profile)throw S.exception('No virtual XR display profile','System.NotSupportedException');
         if(name==='get_eyeTextureDesc')return Object.assign(S.targets.describe({}),profile.eyeTextureDesc);
         if(name==='get_supportedDevices')return ['None'];
         if(name==='LoadDeviceByName')throw S.exception('The virtual camera cannot load XR devices','System.NotSupportedException');
-        if(name.startsWith('set_'))throw S.exception('There is no Unity XR display subsystem','System.NotSupportedException');
+        // The Lens compositor owns its swapchain. With no Unity
+        // display provider installed XRSettings setters have no target.
+        if(name.startsWith('set_'))return;
+        if(name==='get_appliedRenderViewportScale')return profile.appliedRenderViewportScale??profile.renderViewportScale;
         if(!Object.prototype.hasOwnProperty.call(profile,name.slice(4)))throw Error('Unknown XR display query '+name);
         return profile[name.slice(4)];
     }

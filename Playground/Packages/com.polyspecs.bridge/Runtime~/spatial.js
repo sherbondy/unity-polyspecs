@@ -204,7 +204,7 @@ function polySpatial(M,S){
             slots[i]=pointer(i);lose(i);
         }
         terrain.until=-1;primary=-1;
-        Object.assign(S.input,{held:false,down:false,up:false,source:null,target:0,point:v2()});
+        Object.assign(S.input,{held:false,down:false,up:false,source:null,sampled:false,target:0,point:v2()});
     }
     function update(data,replacing=false,manualPointer=false){
         const source=data.slot||0,p=slots[source];

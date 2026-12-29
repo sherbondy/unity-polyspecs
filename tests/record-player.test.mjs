@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,mkdirSync,realpathSync,readFileSync,writeFileSync,rmSync,symlinkSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {comparisons} from '../tools/probe-comparisons.mjs';
 import {checkProfile,measurements,playerFolder,playerFlags,recordPlayer} from '../tools/record-player.mjs';
 
 const profiles=JSON.parse(readFileSync(new URL('../Validation/Players/probes.json',import.meta.url)));
@@ -11,8 +12,15 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 test('Desktop preflight checks per-stage limits, including valid files captured with a different layout',async()=>{
     for(const name of Object.keys(profiles)){
         const key=name.toLowerCase();
-        const raw=JSON.parse(readFileSync(new URL('../Validation/simulator/'+key+'.json',import.meta.url)));
+        // Every probe has an independent desktop control, including the
+        // comparisons whose Lens result is still different.
+        const open=comparisons.open.some(entry=>entry.id===key);
+        const dir=open?'observations':'simulator';
+        const raw=JSON.parse(readFileSync(new URL('../Validation/'+dir+'/'+key+'.json',import.meta.url)));
+        assert.equal(raw.label,key);
+        assert.equal(raw.status==='different',open,key);
         const bytes=Buffer.from(raw[key].desktop,'base64');
+        assert.equal(hash(bytes),raw[key].desktopSha256,key);
         await checkProfile(name,bytes);
         const changed=Buffer.from(bytes);
         changed.writeUInt32LE(bytes.readUInt32LE(4)+1,4);

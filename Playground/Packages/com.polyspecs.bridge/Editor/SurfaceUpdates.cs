@@ -25,12 +25,18 @@ namespace PolySpecs.Editor
                 if(block.isEmpty)return null;
                 var values=new JObject();
                 if(materials!=null)SpatialBlock(values,block,materials);
-                foreach(string key in BlockColors)
-                    if(block.HasColor(key))values[key=="_BaseColor"||key=="_Color"||key=="_MainColor"?"color":"@"+key]=V(block.GetColor(key));
+                foreach(string key in BlockColors){
+                    if(!block.HasColor(key))continue;
+                    values["@"+key]=V(block.GetColor(key));
+                    if(key=="_BaseColor"||key=="_Color"||key=="_MainColor")values["color"]=values["@"+key];
+                }
                 foreach(string key in BlockScalars)
                     if(block.HasFloat(key)){
                         float x=block.GetFloat(key);
-                        if(key=="_Smoothness"||key=="_Glossiness"||key=="_GlossMapScale")values["roughness"]=1-x;
+                        if(key=="_Smoothness"||key=="_Glossiness"||key=="_GlossMapScale"){
+                            values["@"+key]=x;
+                            values["roughness"]=1-x;
+                        }
                         else values[key=="_Metallic"?"metallic":"@"+key]=x;
                     }
                 foreach(var key in new[]{"_FadeCenter","_FadeScale"}){
@@ -45,7 +51,8 @@ namespace PolySpecs.Editor
                     bool data=key=="_BumpMap"||key=="_MetallicGlossMap"||key=="_OcclusionMap";
                     var id=TextureId(image,data&&image is Texture2D);
                     if(data)textureInfo[id]["filter"]=(int)image.filterMode;
-                    values[key=="_MainTex"||key=="_BaseMap"?"texture":"@"+key]=id;
+                    values["@"+key]=id;
+                    if(key=="_MainTex"||key=="_BaseMap")values["texture"]=id;
                     if(key=="_BumpMap")normalMapped=true;
                 }
                 return values;
@@ -158,7 +165,8 @@ namespace PolySpecs.Editor
                 (mat.IsKeywordEnabled("_SPECULARHIGHLIGHTS_OFF")?64:0)|(mat.IsKeywordEnabled("_ENVIRONMENTREFLECTIONS_OFF")?128:0)|
                 (mat.renderQueue>=3000?256:0);
             state.metallic=Scalar(Metal,0);
-            state.roughness=1-Scalar(mat.HasProperty(Smooth)?Smooth:state.metal||albedo?GlossScale:Gloss,.3f);
+            bool scale=albedo||mat.IsKeywordEnabled("_METALLICGLOSSMAP")||mat.IsKeywordEnabled("_METALLICSPECGLOSSMAP");
+            state.roughness=1-Scalar(mat.HasProperty(Smooth)?Smooth:scale&&mat.HasProperty(GlossScale)?GlossScale:Gloss,.3f);
             state.bump=Scalar(Bump,1);state.occlusion=Scalar(Occlusion,1);state.cutoff=Scalar(Cutoff,.5f);
             bool animated=glow&&overrides&&block.HasColor(Emission);
             if(glow&&mat.HasProperty(Emission)){

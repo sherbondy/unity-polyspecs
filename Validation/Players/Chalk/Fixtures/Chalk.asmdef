@@ -1,0 +1,7 @@
+{
+  "name": "Chalk",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

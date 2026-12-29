@@ -28,6 +28,11 @@ function polyPointers(S){
     }
     // The backing store belongs to a packet. Two views of the same event
     // compare equal and observe each other's writes until its owner expires.
+    // A structured owner can expose a checked byte view without splitting
+    // ownership between its regular properties and a second backing array.
+    function accessor(key,n,transfer,check){
+        return pointer({key,begin:0,end:size(n),transfer,check});
+    }
     function borrow(bytes,key,validate){
         return pointer({key,begin:0,end:size(bytes.length),bytes,check:validate});
     }
@@ -277,6 +282,17 @@ function polyPointers(S){
         }
         if(shape[4])return load(p,shape);
         const obj={$struct:true,$type:shape[1]};
+        if(shape[5]){
+            // A packed value can have overlapping fields. Reading and writing
+            // through the codec preserves the other bits of a shared word.
+            for(const key of Object.keys(load(p,shape))){
+                if(key[0]==='$')continue;
+                Object.defineProperty(obj,key,{enumerable:true,
+                    get:()=>load(p,shape)[key],
+                    set:value=>{const row=load(p,shape);row[key]=value;store(p,shape,row)}});
+            }
+            return obj;
+        }
         if(shape[3])Object.defineProperty(obj,'$inline',{get:()=>bytes(p,shape[0])});
         Object.defineProperty(obj,'$fields',{value:{}});
         for(const [key,offset,type] of shape[2]){
@@ -510,5 +526,5 @@ function polyPointers(S){
         }
         return result;
     }
-    return {argument,borrow,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    return {argument,accessor,borrow,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

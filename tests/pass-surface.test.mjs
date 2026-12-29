@@ -81,3 +81,113 @@ test('projection globals are restored even when a draw throws and custom matrice
     assert.equal(get('unity_MatrixInvP').m00,5);
     assert.equal(get('_History').m00,5);
 });
+
+test('scissors clip pixel centers without remapping a procedural draw or changing neighboring pixels',()=>{
+    const {call,cmd,execute,id,image,mat,red}=offscreen();
+    const src=image([20,40,60,80,100,120,140,160],4),dst=image(Array(24).fill(5),6);
+    call('Shader','SetGlobalTexture','_BlitTexture',src);
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'SetViewport',{x:1,y:1,width:4,height:2});
+    const clip={$type:'Rect',$struct:true,x:2,y:2,width:2,height:1};
+    call(cmd,'EnableScissorRect',clip);
+    clip.width=0;
+    call(cmd,'DrawProcedural',id(),mat(),0,0,3,1);
+    execute();
+    const e=Array(24).fill(5);
+    e[14]=120;e[15]=140;
+    assert.deepEqual(red(dst),e);
+    call(cmd,'Clear');
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'SetViewport',{x:1,y:1,width:4,height:2});
+    call(cmd,'EnableScissorRect',{x:7,y:0,width:1,height:4});
+    call(cmd,'DrawProcedural',id(),mat(),0,0,3,1);
+    execute();
+    assert.deepEqual(red(dst),e);
+    call(cmd,'DisableScissorRect');
+    call(cmd,'DrawProcedural',id(),mat(),0,0,3,1);
+    execute();
+    e.splice(7,4,20,40,60,80);e.splice(13,4,100,120,140,160);
+    assert.deepEqual(red(dst),e);
+});
+
+test('offscreen scissor geometry preserves viewport projection, partial overlaps and empty intersections',()=>{
+    const {s}=offscreen(),t={width:320,height:160},v={x:80,y:40,width:160,height:80};
+    const region=(x,y,width,height)=>structuredClone(s.commands.region(t,v,{x,y,width,height}));
+    assert.deepEqual(region(0,60,120,45),{
+        drawViewport:[.25,.375,.125,.28125],drawCrop:[0,.25,.25,.5625]});
+    assert.deepEqual(region(80,40,800,400),{
+        drawViewport:[.25,.25,.5,.5],drawCrop:[0,0,1,1]});
+    const empty=region(270,30,1,12);
+    assert.equal(empty.drawViewport[2],0);
+    assert.equal(empty.drawCrop[2],0);
+    assert.throws(()=>{
+        const {call,cmd,execute}=offscreen();
+        call(cmd,'EnableScissorRect',{x:5,y:1,width:-1,height:5});
+        execute();
+    });
+});
+
+test('a command blit resets the viewport, keeps the current scissor and samples the original coordinates',()=>{
+    const {call,cmd,execute,image,red}=offscreen();
+    const src=image([20,40,60,80,100,120,140,160],4),dst=image(Array(8).fill(5),4);
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'SetViewport',{x:0,y:0,width:1,height:1});
+    call(cmd,'EnableScissorRect',{x:1,y:0,width:2,height:2});
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'Blit',src,dst);
+    execute();
+    assert.deepEqual(red(dst),[5,40,60,5,5,120,140,5]);
+    const old=red(dst);
+    call(cmd,'Clear');
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'EnableScissorRect',{x:22,y:3,width:2,height:2});
+    call(cmd,'Blit',src,dst);
+    execute();
+    assert.deepEqual(red(dst),old);
+    const other=image(Array(8).fill(7),4);
+    call(cmd,'Blit',src,other);
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'Blit',other,dst);
+    execute();
+    assert.deepEqual(red(other),red(src));
+    assert.deepEqual(red(dst),red(src));
+});
+
+test('only partial viewport clears observe a scissor, including a disjoint rectangle',()=>{
+    const {call,cmd,execute,image,red}=offscreen();
+    const dst=image([4,8,12,16,20,24,28,32],4);
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'SetViewport',{x:1,y:1,width:2,height:1});
+    call(cmd,'EnableScissorRect',{x:0,y:0,width:1,height:1});
+    call(cmd,'ClearRenderTarget',false,true,{$type:'Color',r:.5,g:0,b:0,a:1});
+    execute();
+    assert.deepEqual(red(dst),[4,8,12,16,20,24,28,32]);
+    call(cmd,'EnableScissorRect',{x:2,y:1,width:2,height:1});
+    call(cmd,'ClearRenderTarget',false,true,{$type:'Color',r:.5,g:0,b:0,a:1});
+    execute();
+    assert.deepEqual(red(dst),[4,8,12,16,20,24,128,32]);
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'ClearRenderTarget',false,true,{$type:'Color',r:1,g:0,b:0,a:1});
+    execute();
+    assert.deepEqual(red(dst),Array(8).fill(255));
+});
+
+test('a built-in fullscreen fill uses the live color, independent of the source and clipped at pixel centres',()=>{
+    const {s,call,cmd,execute,image,red}=offscreen();
+    const src=image([23,45,67,89]),dst=image([11,12,13,14]);
+    s.doc.unlitBlits={7:'Unlit/Color'};
+    const mat=s.visual.asset({materialId:7,color:[1,0,0,1]});
+    call(cmd,'SetRenderTarget',dst);
+    call(cmd,'EnableScissorRect',{x:.501,y:0,width:2,height:1});
+    call(cmd,'Blit',src,dst,mat,0);
+    execute();
+    assert.deepEqual(red(dst),[11,255,255,14]);
+    call(mat,'set_color',{$type:'Color',r:.4,g:0,b:0,a:1});
+    execute();
+    assert.deepEqual(red(dst),[11,102,102,14]);
+    const other=call('Material','.ctor',mat);
+    call('Graphics','Blit',null,dst,other,-1);
+    assert.deepEqual(red(dst),[102,102,102,102]);
+    call('Graphics','Blit',src,dst,{$type:'Material',shader:{name:'Unlit/Texture'}},0);
+    assert.deepEqual(red(dst),red(src));
+});

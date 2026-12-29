@@ -103,7 +103,7 @@ function polySorting(M,S){
         axis=mode===3?vec(custom||[0,0,1]):mode===2?rotate(w.q,v(0,0,1)):null;
         eye=w?.p||v();
         for(const n of S.visible){
-            if(n.ui||!n.kind||n.culled||!n.visible||n.sprite===null)continue;
+            if(n.ui||!n.kind||n.culled||!n.visible||n.forceRenderingOff||n.sprite===null)continue;
             if(!n.kind.endsWith('Renderer')&&n.kind!=='TextMesh')continue;
             const list=container(n);
             if(n.tilemap?.renderer.mode===1){

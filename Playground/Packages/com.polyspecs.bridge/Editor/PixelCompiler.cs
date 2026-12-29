@@ -18,6 +18,22 @@ namespace PolySpecs.Editor
         string StorageLayout(Type type,bool raw=false)
         {
             if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type),raw);
+            if(type.FullName=="UnityEngine.InputSystem.Utilities.FourCC")
+                return "[4,"+Quote(TypeKey(type))+",[[\"code\",0,\"Int32\"]]]";
+            if(type.FullName=="UnityEngine.InputSystem.LowLevel.DeviceResetEvent"){
+                // This flag aliases byte eight of the timestamp. Write it last.
+                var head=StorageLayout(type.GetField("baseEvent").FieldType,raw);
+                return "["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+
+                    ",[[\"baseEvent\",0,"+head+"],[\"hardReset\",8,\"Byte\"]]]";
+            }
+            if(type.FullName is "UnityEngine.InputSystem.LowLevel.InputEvent" or
+                "UnityEngine.InputSystem.LowLevel.IMECompositionString"){
+                // Their runtime form differs from their private CLR fields.
+                // Keep the installed player's stride for raw and nested views.
+                UsesInput=true;
+                RequireEventQueue();
+                return "["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+",[],false,null,\"input\"]";
+            }
             // Raw IL and NativeArray spans use the managed stride. Interop
             // blittability would reject nested System.Boolean and Char fields,
             // or give them the size used by a marshaller.

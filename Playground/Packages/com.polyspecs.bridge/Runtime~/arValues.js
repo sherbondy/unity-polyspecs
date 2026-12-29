@@ -78,6 +78,7 @@ function polyARValues(M,S){
     }
     function zero(type,arg){
         if(S.ar?.records?.handles(type))return S.ar.records.initial(type);
+        if(S.ar?.images?.handles(type))return S.ar.images.zero(type)??null;
         if(type===track)return id();
         if(type===saved)return guid();
         if(type===statusType)return status();

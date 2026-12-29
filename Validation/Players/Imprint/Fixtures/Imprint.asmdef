@@ -1,0 +1,7 @@
+{
+  "name": "Imprint",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

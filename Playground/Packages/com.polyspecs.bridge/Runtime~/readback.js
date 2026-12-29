@@ -14,8 +14,10 @@ function polyReadback(M,S){
     function source(t,m){
         if(!t||t.$dead)error('Missing source texture','ArgumentNullException');
         if(t.panel)bad('Use an explicit, game-owned render target');
-        if(!Number.isInteger(m)||m<0||m>=(t.mipmapCount||1))error('Invalid readback mip level');
-        let bytes,format=t.format,srgb=t.sRGB,width=t.width,height=t.height,depth=1,integer=0;
+        if(!Number.isInteger(m)||m<0)error('Invalid readback mip level');
+        m+=S.host?.mipLimit(t)||0;
+        if(m>=(t.mipmapCount||1))error('Invalid readback mip level');
+        let bytes,format=t.uploaded&&t.$uploadFormat||t.format,srgb=t.sRGB,width=t.width,height=t.height,depth=1,integer=0;
         if(t.dimension===4&&!t.target&&!t.gpuFaces)S.cubes.image(t);
         if(t.gpuLayout&&!t.uploaded){
             const {levels,blockWidth,blockHeight,stride}=t.gpuLayout;
@@ -30,7 +32,11 @@ function polyReadback(M,S){
                 graphicsFormat:t.graphicsFormat,data:bytes,view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
         }
         if(t.readable&&!t.uploaded&&!t.target&&!t.$volume&&t.byteCount>0&&!t.data)S.pixels.prepare(t);
-        if(t.dimension===4&&(t.target||t.gpuFaces)){
+        if(m&&t.target&&S.transfers){
+            const level=S.transfers.download(t,m);
+            ({width,height,format,depth,data:bytes}=level);
+            if(format===9||format===63)srgb=false;
+        }else if(t.dimension===4&&(t.target||t.gpuFaces)){
             width=height=Math.max(1,t.width>>m);depth=6;
             bytes=S.cubes.download(t,m);format=4;
         }else if(t.target){

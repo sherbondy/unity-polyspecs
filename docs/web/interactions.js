@@ -1,4 +1,5 @@
 import {sitePath} from './site-path.js';
+import './touches.js';
 for(const root of document.querySelectorAll('[data-action-record]')){
     const recordings=JSON.parse(root.dataset.actionRecord);
     let unity,lens;

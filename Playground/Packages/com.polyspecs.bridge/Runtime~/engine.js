@@ -87,7 +87,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // Sets retain creation order and tolerate additions during callbacks.
     const phases={OnGUI:new Set(),FixedUpdate:new Set(),Update:new Set(),LateUpdate:new Set()};
     const awaitingStart=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
-    let orderSerial=0,ordered=0,activation=0;
+    let orderSerial=0,ordered=doc.players||doc.playerManager?1:0,activation=0;
     const byOrder=(a,b)=>a.$order-b.$order||a.$sequence-b.$sequence||a.$serial-b.$serial;
     if(doc.gizmos){phases.OnDrawGizmos=new Set();phases.OnDrawGizmosSelected=new Set()}
     function addScript(set,s){set.add(s);set.sorted=null}
@@ -127,6 +127,8 @@ function polyScene(doc,program,adapter={},native=null) {
         }
     }
     const spatialReads=doc.spatialReads?.length?new Set(doc.spatialReads):null;
+    const spatialWork=()=>physics.world3D&&physical.size>=128||
+        S.queries2D&&physical.size>=32;
     function* phase(name,eventOrder){
         const meters=S.host?.meters;
         if(meters)meters.start(name);
@@ -137,7 +139,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // cached UI result and the C# callbacks must see the same frame.
         let managerOrder=name==='Update'&&hooks.$xrUI&&hooks.$xrRegistry?
             doc.xr?.interactionOrder??-105:undefined;
-        const batch=!!(spatialReads&&physics.world3D&&physical.size>=128);
+        const batch=!!(spatialReads&&spatialWork());
         if(batch)S.spatialRead=true;
         try{
             for(const s of sequence(phases[name])){
@@ -182,6 +184,55 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     const visible=new Set(),hidden=new Set(),screens=new Set();
     let tree=0,removed=false,loading=true,stamp=0,reading=false;
+    // URP Forward reserves a directional light. The other slots are
+    // governed by the active asset and the primary camera's renderer.
+    // Forward+ and deferred renderers have no per-object forward cap.
+    const lighting={};
+    S.lightProfile=()=>{
+        const active=S.host?.pipeline;
+        const row=active===undefined?doc.lighting:active;
+        const mode=row?.mainLightRenderingMode;
+        const universal=mode!==undefined;
+        let path=0;
+        if(row?.renderPaths){
+            const camera=S.cameras?.main?.()?.$node||S.map?.[S.doc.camera];
+            const index=camera?.universal?.rendererIndex??camera?.projection?.rendererIndex??-1;
+            const candidate=row.renderPaths[index];
+            path=candidate>=0?candidate:row.renderPaths[row.defaultRenderer]??0;
+        }
+        const clustered=path===2||path===3;
+        const extra=clustered?1:row?.additionalLightsRenderingMode??1;
+        lighting.urp=active===undefined?universal||doc.forward?.pipeline||doc.pipelineShadows:!!active;
+        lighting.main=!universal||clustered||mode===1;
+        lighting.additional=extra===0?0:universal&&path===0?row.maxAdditionalLightsCount??8:Infinity;
+        lighting.vertex=extra===2;
+        lighting.blendProbes=row?.reflectionProbeBlending!==false||!!row?.gpuResidentDrawerMode;
+        lighting.boxProbes=row?.reflectionProbeBoxProjection!==false;
+        lighting.cookies=row?.supportsLightCookies!==false;
+        lighting.layers=active===null?false:row?.useRenderingLayers;
+        lighting.pixels=S.host?.level?.pixelLightCount??row?.pixelLightCount??Infinity;
+        lighting.soft=row?.supportsSoftShadows??(S.host?.level?.shadows!==1);
+        return lighting;
+    };
+    // Lens has one native shadow map. URP's main slot is chosen
+    // before shadow eligibility, even for an unshadowed sun. A spot
+    // can still cast when per-pixel additional lights are enabled.
+    S.shadowLight=profile=>{
+        const explicit=S.harmonics?.explicitSun?.$node;
+        let main=null,spot=null;
+        const eligible=l=>l.mask!==0&&l.shadows&&l.shadowStrength;
+        for(const n of S.lamps||[]){
+            const l=n.light;
+            if(n.dead||n.prefab||!l?.enabled||l.intensity<=0||!S.active(n)||S.ar?.located?.(n)===false)continue;
+            if(l.type==='Directional'){
+                if(!profile.main||(!profile.urp&&!eligible(l)))continue;
+                if(n===explicit||!main||main!==explicit&&l.intensity>main.light.intensity)main=n;
+            }else if(l.type==='Spot'&&l.range>0&&eligible(l)&&(!spot||l.intensity>spot.light.intensity))spot=n;
+        }
+        if(main&&eligible(main.light)&&S.shadowRange(true)!==0)return main;
+        if(spot&&(!profile.urp||profile.additional>0&&!profile.vertex)&&S.shadowRange(false)!==0)return spot;
+        return null;
+    };
     S.shadowRange=directional=>S.host?.shadowRange?.(directional)??
         ((directional?doc.noMainShadows:doc.noExtraShadows)?0:doc.shadowRange);
     function rawActive(n,on){if(n.active!==!!on){n.active=!!on;tree++}}
@@ -358,8 +409,16 @@ function polyScene(doc,program,adapter={},native=null) {
     S.drain=drain;
     S.pixelCall=function* (type,name,x,args,...rest){
         if(S.capture)yield* S.capture.wait(type,name,args,rest[2]);
-        const surface=adapter.deferDraw&&S.targets?.pending(type,name,args);
-        if(surface)yield {draw:surface};
+        if(adapter.deferDraw&&S.targets){
+            // A cube capture can span several camera submissions. Wait
+            // only for passes that the consumer actually needs.
+            for(let count=0;;count++){
+                const surface=S.targets.pending(type,name,args,x);
+                if(!surface)break;
+                if(count>=8)throw S.exception('Render pass could not complete within eight submissions');
+                yield {draw:surface};
+            }
+        }
         return S.call(type,name,x,args,...rest);
     };
     function methodError(error,id){
@@ -787,11 +846,13 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[S.receiver(x)]);
+        if(x?.$type==='TextGenerator')return S.legacyText.dispose(x);
+        if(x?.$type==='VFX.VFXSpawnerState')return S.graphs.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='PhysicsSceneLoadScope')return S.scenePhysics.scope('Dispose',x,[]);
         if(x?.$guiScope)return S.imgui.call('GUI+Scope','Dispose',x,[]);
         if(x?.$type==='XR.ARSubsystems.TrackableChanges`1')return S.ar.records.call(x.$type,'Dispose',target,[]);
         if(x?.$type==='HumanPoseHandler')return S.muscles.call(x.$type,'Dispose',x,[]);
-        if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
+        if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||x?.$type==='Unity.Profiling.ProfilerRecorder')return S.host.profile(x.$type,'Dispose',x,[]);
         if(x?.$type==='System.Threading.SemaphoreSlim')return S.tasks.semaphore('Dispose',x,[]);
         if(S.tasks?.owns(x))return S.tasks.dispose(x);
         if(S.scheduling?.owns(x?.$type))return S.scheduling.dispose(x);
@@ -801,7 +862,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.actions?.disposable(x))return S.actions.release(x);
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
         if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
-        if(x?.$type==='Rendering.RTHandleSystem'||x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
+        if(x?.$type==='Rendering.RTHandleSystem'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
         if(x?.$event&&x.$type?.startsWith('UIElements.'))return S.toolkit.call('UIElements.EventBase','Dispose',x,[]);
         if(x?.$type==='UIElements.Painter2D'||x?.$type?.startsWith('UIElements.VisualElementReference')||
             x?.$type?.startsWith('UIElements.VisualElementAssetReferenceTable'))return S.toolkit.call(x.$type,'Dispose',x,[]);
@@ -825,7 +886,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function matches(obj,type){
         if(obj==null)return false;
         if(type==='System.Object'||S.boxes?.matches(obj,type)||S.ar?.matches(obj,type)||
-            S.spatial?.provider?.matches(obj,type))return true;
+            S.spatial?.provider?.matches(obj,type)||S.xrSystems?.matches(obj,type))return true;
         if(typeof obj==='string')return type==='System.String'||type==='System.IComparable'||type==='System.IEnumerable';
         if(typeof obj==='boolean')return type==='System.Boolean'||type==='System.ValueType';
         if(typeof obj==='number')return type==='System.ValueType'||type===(Number.isInteger(obj)?'System.Int32':'System.Double');
@@ -834,7 +895,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(obj.$type==='CustomRenderTexture'&&(type==='RenderTexture'||type==='Texture'))return true;
         if(type==='System.IDisposable'&&(obj.$type==='HumanPoseHandler'||S.tasks?.owns(obj)||S.scheduling?.owns(obj.$type)))return true;
         return type==='AsyncOperation'&&(obj.$type==='ResourceRequest'||obj.$bundleRequest||obj.$instantiation)||
-            type==='Profiling.Sampler'&&obj.$type==='Profiling.CustomSampler'||type==='AsyncInstantiateOperation'&&obj.$instantiation||S.requests?.matches(obj,type)||S.actions?.matches(obj,type)||obj.$guiScope&&(type==='GUI+Scope'||type==='System.IDisposable')||type==='System.IDisposable'&&(obj.$type==='PhysicsSceneLoadScope'||obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray'||obj.$type==='Mesh+MeshDataArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+            type==='Profiling.Sampler'&&obj.$type==='Profiling.CustomSampler'||type==='AsyncInstantiateOperation'&&obj.$instantiation||S.requests?.matches(obj,type)||S.actions?.matches(obj,type)||obj.$guiScope&&(type==='GUI+Scope'||type==='System.IDisposable')||type==='System.IDisposable'&&(obj.$type==='PhysicsSceneLoadScope'||obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Unity.Profiling.ProfilerRecorder'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray'||obj.$type==='Mesh+MeshDataArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return obj==null?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const raw=get(value),table=hooks.$enums?.[type];
@@ -871,6 +932,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.input||doc.xr?.devices||doc.inputManager?.xrControllers)S.controllers=polyControllerChannels(M,S);
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(S.spatial&&doc.xr.devices&&typeof polyXRDevices==='function')S.xrDevices=polyXRDevices(M,S);
+    if(S.xrDevices&&doc.xr.integratedInput)S.xrSystems=polyXRSystems(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
     if(typeof polyXRRig!=='undefined'&&S.spatial&&doc.xr.rig)S.rig=polyXRRig(M,S);
     if(typeof polyInteraction!=='undefined'&&S.spatial)S.interaction=polyInteraction(M,S);
@@ -903,8 +965,11 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.post)S.post=polyPostProcessing(M,S);
     if(doc.features)S.features=polyRendererFeatures(M,S);
     if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
+    if(doc.immediateGL)S.gl=polyImmediate(M,S);
+    if(doc.transfers)S.transfers=polyTransfers(M,S);
     if(doc.hashes)S.hashes=polyHashes(S);
     if(doc.compute)S.compute=polyCompute(M,S);
+    if(doc.primitives)S.primitives=polyPrimitives(M,S);
     if(doc.pointers)S.pointers=polyPointers(S);
     if(doc.bucketViews)S.bucketViews=polyBucketViews(M,S);
     if(doc.bitStorage)S.bitStorage=polyBitStorage(S);
@@ -934,6 +999,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyProcedural!=='undefined'&&doc.mutableMeshes)S.meshes=polyProcedural(M,S);
     if(doc.meshData)S.meshData=polyMeshData(M,S);
     if(doc.worldText)S.worldText=polyWorldText(M,S);
+    if(doc.textGenerator)S.legacyText=polyTextGenerator(M,S);
     if(doc.cooking)S.cooking=polyMeshCooking(M,S);
     if(doc.terrainData)S.terrain=polyTerrain(M,S);
     if(typeof polyIMGUI!=='undefined'&&doc.imgui)S.imgui=polyIMGUI(M,S);
@@ -955,6 +1021,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
     if(doc.inputManager)S.legacy=polyLegacyInput(M,S);
     if(typeof polyScreenPad==='function'&&doc.panelInput)S.panel=polyScreenPad(M,S);
+    if(doc.sensors)S.sensors=polySensors(M,S);
     if(typeof polyActions!=='undefined'&&doc.input)S.actions=polyActions(M,S);
     if((doc.scenePhysics||doc.queries2D)&&typeof polyScenePhysics==='function')S.scenePhysics=polyScenePhysics(S);
     if(doc.contactEvents)S.contactEvents=polyContactEvents(M,S);
@@ -1011,6 +1078,7 @@ function polyScene(doc,program,adapter={},native=null) {
         afterHost.set(host,refs);
     }
     function afterFields(host){
+        if(host.$track&&S.directors)S.directors.trackFields(host);
         const refs=afterHost.get(host);
         if(refs)afterHost.delete(host);
         // Measured on 6000.2.6f2 for scene reload and Instantiate.
@@ -1120,10 +1188,10 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!capturing)afterHost.set(destination,graph.map(row=>row[1]));
         }
     }
-    function createAsset(type,original){
+    function createAsset(type,original,volume=false){
         if(original?.$dead)throw exception('Cannot clone destroyed asset');
-        if(!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
-        if(original&&S.post?.assetType(type))return S.post.create(type,original);
+        if(!volume&&!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
+        if(!volume&&original&&S.post?.assetType(type))return S.post.create(type,original);
         if(original&&type==='TextAsset')return S.files.clone(original);
         if(original&&type==='TerrainData')return S.terrain.clone(original);
         if(original)invoke(original,'$before');
@@ -1206,6 +1274,8 @@ function polyScene(doc,program,adapter={},native=null) {
         // Live clip references survive Instantiate. Only serialized asset
         // indices should resolve through the build's asset table.
         if((value.$downloaded||value.$runtime)&&value.$type==='AudioClip')return value;
+        if(value.$graphAsset!==undefined)return S.graphs.asset(value.$graphAsset);
+        if(value.$imageLibrary!==undefined)return S.ar.images.library(value.$imageLibrary);
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
         if(value.$particle||value.$burst||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
@@ -1539,6 +1609,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!inventory&&(!hooks.$queries||!own(hooks.$queries,type)))return null;
         const list=[];
         const add=c=>{
+            // A derived Selectable and its adapter represent the same
+            // component. ExecuteEvents must visit the managed receiver
+            // once and let an override decide when to call the base.
+            if(c&&c===n.control&&c.derived)c=c.derived;
             if(c&&!c.$dead&&(inventory||matches(c,type))&&!list.includes(c))list.push(c);
         };
         for(const key of Object.keys(n.components))if(key!=='GameObject')add(n.components[key]);
@@ -1664,17 +1738,32 @@ function polyScene(doc,program,adapter={},native=null) {
             if(t.x||t.y||t.z)S.call('Rigidbody','AddTorque',rb,[t,0]);
         }
     }
+    // Serialized arrays are immutable snapshots. Setters replace whole values,
+    // so instantiated components can safely share the source until written.
+    function lightSettings(a={}){
+        return {type:'Point',range:10,enabled:true,intensity:1,angle:30,inner:21.802082061767578,
+            mask:-1,temperature:6570,useTemperature:false,bounce:1,shadows:0,shadowStrength:1,
+            shadowNearPlane:.2,shadowBias:.05,shadowNormalBias:.4,shadowResolution:-1,shadowCustomResolution:-1,
+            lightUnit:1,luxAtDistance:1,enableSpotReflector:true,renderMode:0,renderingLayerMask:1,
+            lightShadowCasterMode:0,forceVisible:false,useViewFrustumForShadowCasterCull:true,shapeRadius:.025,cookieSize2D:[.5,.5],
+            useBoundingSphereOverride:false,useShadowMatrixOverride:false,
+            ...a,color:a.color?color(...a.color):color()};
+    }
     function addLight(n,a={}){
         if(n.light)return n.components.Light;
         const component=attach(n,'Light');
-        n.light={type:'Point',range:10,enabled:true,intensity:1,angle:30,inner:21.80208,
-            mask:-1,temperature:6570,useTemperature:false,bounce:1,shadows:0,shadowStrength:1,
-            shadowNearPlane:.2,shadowBias:.05,shadowNormalBias:.4,shadowResolution:-1,shadowCustomResolution:-1,
-            ...a,color:a.color?color(...a.color):color()};
+        n.light=lightSettings(a);
         component.$enabled=n.light.enabled;
         (S.lamps||(S.lamps=new Set())).add(n);
         return component;
     }
+    S.resetLight=function(x){
+        const n=x.$node;
+        // Baking output describes the scene bake. Reset restores
+        // authoring properties without erasing that assignment.
+        n.light=lightSettings({bakingOutput:n.light.bakingOutput,enabled:x.$enabled});
+        x.$enabled=n.light.enabled;
+    };
     S.addLight=addLight;
     function attach(n,type) {
         const c=Object.create(null);c.$node=n;c.$type=type;c.$enabled=true;n.components[type]=c;return c;
@@ -1811,6 +1900,15 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(raw.screenCanvas)screens.add(n);
         if(raw.skin)n.skin=raw.skin;
+        if(raw.kind){
+            if(raw.forceRenderingOff!==undefined)n.forceRenderingOff=raw.forceRenderingOff;
+            if(raw.rendererPriority!==undefined)n.rendererPriority=raw.rendererPriority;
+            if(raw.forceMeshLod!==undefined)n.forceMeshLod=raw.forceMeshLod;
+            if(raw.meshLodSelectionBias!==undefined)n.meshLodSelectionBias=raw.meshLodSelectionBias;
+            if(raw.motionVectorGenerationMode!==undefined)n.motionVectorGenerationMode=raw.motionVectorGenerationMode;
+            if(raw.staticShadowCaster!==undefined)n.staticShadowCaster=raw.staticShadowCaster;
+            if(raw.probeOverride!==undefined)n.probeOverride=raw.probeOverride;
+        }
         if(raw.reflection)S.probes.attach(n,raw.reflection);
         if(raw.postVolumes&&S.post)for(const row of raw.postVolumes)S.post.attach(n,row);
         if(raw.cloth&&S.fabric)S.fabric.attach(n,raw.cloth);
@@ -1823,6 +1921,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.label)n.label=Object.assign({},raw.label,{color:color(...raw.label.color)});
         if(raw.kind)attach(n,raw.kind);
         if(raw.runtimeSkin!==undefined&&S.meshes?.skins)S.meshes.skins.dynamic(n,raw.runtimeSkin,raw.runtimeWeights);
+        else if(raw.skin&&raw.skinSource!=null)S.meshes?.skins?.applyBudget(n);
         if(raw.worldText)S.worldText.attach(n,raw.worldText);
         if(raw.terrain&&S.terrain)S.terrain.attach(n,raw.terrain);
         if(raw.filter){
@@ -1847,6 +1946,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return c;
         });
         if(raw.button!==undefined){attach(n,'UI.Button');n.button=raw.button}
+        if(raw.skybox)S.harmonics.attach(n,raw.skybox);
         if(raw.light)addLight(n,raw.light);
         if(raw.field)S.particles.fields.attach(n,S.decode(raw.field));
         if(raw.listener&&S.sounds?.space)S.sounds.space.listener(n,raw.listener);
@@ -1995,6 +2095,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const raw=Object.assign({},n.raw,{prefab:false,name:n.name,tag:n.tag,layer:n.layer,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
         for(const key of ['lightmapST','realLightmapST','lightmapIndex','realtimeLightmapIndex'])
             if(n[key]!==undefined)raw[key]=Array.isArray(n[key])?n[key].slice():n[key];
+        if(n.fx?.graph)raw.graph=S.graphs.snapshot(n.fx);
         if(n.componentSlots)raw.componentOrder=(candidates(n,'Component')||[]).map(c=>c.$type);
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
@@ -2030,14 +2131,24 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.kind==='SkinnedMeshRenderer'){
             if(n.drawMesh){raw.runtimeSkin=n.drawMesh.mesh;raw.runtimeWeights=n.morph?.weights.slice()}
             if(n.updateOffscreen!==undefined)raw.updateOffscreen=n.updateOffscreen;
-            for(const key of ["skinForce","skinMotion","skinTarget","shaderUser"])if(n[key]!==undefined)raw[key]=n[key];
+            for(const key of ["skinForce","skinMotion","skinTarget"])if(n[key]!==undefined)raw[key]=n[key];
             if(n.quality!==undefined)raw.skinQuality=n.quality;
         }
         if(n.cloth)raw.cloth=S.fabric.snapshot(n);
         if(n.ui)S.ui.snapshot(n,raw);
         if(n.worldText)S.worldText.snapshot(n,raw);
         else if(raw.worldText){delete raw.worldText;delete raw.label;raw.kind=n.kind}
+        // Per-renderer shader user data belongs to a live renderer.
+        // Object.Instantiate constructs new renderer state.
+        if(n.kind==='MeshRenderer'||n.kind==='SkinnedMeshRenderer')delete raw.shaderUser;
         if(n.renderFlags)raw.renderFlags=n.renderFlags.slice();
+        if(n.forceRenderingOff!==undefined)raw.forceRenderingOff=n.forceRenderingOff;
+        if(n.rendererPriority!==undefined)raw.rendererPriority=n.rendererPriority;
+        if(n.forceMeshLod!==undefined)raw.forceMeshLod=n.forceMeshLod;
+        if(n.meshLodSelectionBias!==undefined)raw.meshLodSelectionBias=n.meshLodSelectionBias;
+        if(n.motionVectorGenerationMode!==undefined)raw.motionVectorGenerationMode=n.motionVectorGenerationMode;
+        if(n.staticShadowCaster!==undefined)raw.staticShadowCaster=n.staticShadowCaster;
+        if(n.probeOverride!==undefined)raw.probeOverride=n.probeOverride;
         if(n.renderingLayerMask!==undefined)raw.renderingLayerMask=n.renderingLayerMask;
         if(n.casters)raw.casters=S.ui.raycasters.snapshot(n);
         if(n.raycaster){
@@ -2057,7 +2168,14 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.imageLayer)raw.imageLayer={enabled:n.imageLayer.$enabled,mask:n.imageLayer.mask,trigger:n.imageLayer.trigger};
         if(n.projection)S.cameras.snapshot(n,raw);
         if(n.reflection)raw.reflection=S.probes.snapshot(n);
-        if(n.light)raw.light={...n.light,color:ar(n.light.color)};
+        const skybox=n.components.Skybox;
+        if(skybox)raw.skybox={enabled:skybox.$enabled,material:S.harmonics.material(skybox)};
+        else delete raw.skybox;
+        if(n.light){
+            raw.light={...n.light,color:ar(n.light.color)};
+            // Per-layer cull distances are runtime-only for Instantiate.
+            delete raw.light.layerShadowCullDistances;
+        }
         else delete raw.light;
         if(n.field||n.fx)S.particles?.fields?.snapshot(n,raw);
         const push=n.components.ConstantForce;
@@ -2280,11 +2398,14 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function invoke(script,name,args=[],manualStart=false) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
-        if(!Number.isInteger(method))return;
+        if(!Number.isInteger(method)){
+            if(script.$asset&&S.post?.custom)S.post.custom.on(script,name);
+            return;
+        }
         // Animation, collision and other callbacks can run outside Update.
         // Give a proven callback a private query window. A nested unknown
         // call still clears the snapshot through run()'s mutation barrier.
-        const ownBatch=!S.spatialRead&&spatialReads?.has(method)&&physics.world3D&&physical.size>=128;
+        const ownBatch=!S.spatialRead&&spatialReads?.has(method)&&spatialWork();
         if(ownBatch)S.spatialRead=true;
         // Preserve the actual polling component across nested callbacks.
         // A keyboard layout can be shared by one player or split across two.
@@ -2330,6 +2451,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // UI action references take effect in the module's own OnEnable
         // slot, including scene loads split over multiple frames.
         if(s.$module){S.ui.navigation.modules.active(s.$node);return -1}
+        if(s.$playerRole){S.actions.participant(s.$node,s.$playerRole);return -1}
         if(on&&!s.$awake){s.$awake=true;return 1}
         return 0;
     }
@@ -2415,6 +2537,16 @@ function polyScene(doc,program,adapter={},native=null) {
             if(n.uiModule&&defer&&S.ui?.navigation?.modules){
                 const spec=n.raw.moduleInput;
                 defer.push({$module:true,$node:n,$order:spec?.order||0,$sequence:spec?.sequence||0x7fffffff,$serial:orderSerial++});
+            }
+            // PlayerInput runs at its own script execution order. Earlier
+            // Awake methods may add a device, and a later UI module may
+            // acquire the very same actions after OnControlsChanged.
+            if(defer&&(n.player||n.playerManager)){
+                for(const key of ['player','playerManager'])if(n[key]){
+                    const spec=n.raw[key];
+                    defer.push({$playerRole:key,$node:n,$order:spec?.order??(key==='player'?-100:0),
+                        $sequence:spec?.sequence||0x7fffffff,$serial:orderSerial++});
+                }
             }
             S.actions.activate(n,!!defer);
         }
@@ -2563,12 +2695,13 @@ function polyScene(doc,program,adapter={},native=null) {
         const constant=item===n?.components.ConstantForce;
         const field=!!n?.field&&item===n.components.ParticleSystemForceField;
         const lamp=!!n?.light&&item===n.components.Light;
+        const backdrop=item.$type==='Skybox'&&item===n?.components.Skybox;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
         const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
         const sprite=n&&item.$type==='SpriteRenderer'&&n.components.SpriteRenderer===item;
         const layout=item.$type==='Grid'&&item===n?.grid;
-        if(!layout&&!sprite&&!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!field&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        if(!backdrop&&!layout&&!sprite&&!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!field&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
@@ -2576,7 +2709,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(interaction){item.$retiring=true;S.interaction.deactivate(n,item)}
             else if(script){item.$retiring=true;disableScript(item)}
             else if(physicalPart&&item.shape?.d2)physics.disableShape(item.shape);
-            else if((physicalPart&&(item.$effector||item.$joint))||speaker||audioControl||lamp||field||constant)quiet(item);
+            else if((physicalPart&&(item.$effector||item.$joint))||speaker||audioControl||lamp||backdrop||field||constant)quiet(item);
             else if(n&&item.$type==='GameObject')disableTree(n);
             return;
         }
@@ -2606,6 +2739,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(player){S.video.dispose(item);return}
         if(arComponent){S.ar.dispose(n,item);return}
         if(fabric){S.fabric.detach(n);return}
+        if(backdrop){
+            item.$dead=true;delete n.components.Skybox;return;
+        }
         if(worldLabel){S.worldText.detach(n);return}
         if(volume){S.post.detach(item);return}
         if(constant){
@@ -2916,6 +3052,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function pointer(x,y,pressed,target=0,source=0){
         if(!Number.isFinite(x)||!Number.isFinite(y))return;
         input.point=v2(M.clamp(x),M.clamp(y));input.source=source;
+        if(source!=null)input.sampled=true;
         if(pressed&&!input.held){input.down=true;input.target=target}
         if(!pressed&&input.held)input.up=true;
         input.held=!!pressed;
@@ -2948,6 +3085,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(paused===value)return;
         S.paused=paused=value;
         if(S.ar)S.ar.pause(value);
+        S.sensors?.pause(value);
+        S.xrSystems?.suspend();
         if(!keepBudget)budget=workLimit;
         if(S.host)S.host.focus(!value);
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
@@ -3075,16 +3214,23 @@ function polyScene(doc,program,adapter={},native=null) {
         finishTick(task.dt,task.realDelta+task.elapsed);
     }
     function deliverInteractions(){
+        if(!S.interaction&&!S.affordances&&!S.locomotion)return;
+        S.host?.meters?.start('Hands');
         if(S.interaction)S.interaction.tick();
         if(S.affordances)S.affordances.tick();
         if(S.locomotion)S.locomotion.tick();
+        S.host?.meters?.end('Hands');
     }
     function deliverInput(deferManager=false){
         if(S.interaction)S.interaction.buttons();
         if(S.rig)S.rig.assist();
-        if(S.toolkit)S.toolkit.tick();
-        if(S.panelSpace)S.panelSpace.begin();
-        if(S.ui)S.ui.tick();
+        if(S.toolkit||S.panelSpace||S.ui){
+            S.host?.meters?.start('UI');
+            if(S.toolkit)S.toolkit.tick();
+            if(S.panelSpace)S.panelSpace.begin();
+            if(S.ui)S.ui.tick();
+            S.host?.meters?.end('UI');
+        }
         if(!deferManager)deliverInteractions();
         if(input.down) {
             for(const n of nodes)hook(n,'OnLensTap',[input.point]);
@@ -3177,14 +3323,23 @@ function polyScene(doc,program,adapter={},native=null) {
             frameSteps=null;held=null;S.waitingForRender=false;throw e;
         }
     }
+    function updateActions(){
+        const meter=S.host?.meters;
+        meter?.start('Input');
+        S.actions.tick();
+        meter?.end('Input');
+    }
     function* frameLoop(dt,realDelta){
+        const meter=S.host?.meters;
         S.capture?.begin();
         if(S.spawn)S.spawn.tick();
         S.readbacks?.tick();
+        S.harmonics?.tick();
         if(S.scheduling){
             S.scheduling.phase('TimeUpdate');
             S.scheduling.phase('Initialization');
         }
+        S.sensors?.tick();
         if(S.screen.mouse)S.screen.beginFrame();
         if(S.contacts&&!S.actions)S.contacts.tick();
         if(S.legacy){
@@ -3255,15 +3410,23 @@ function polyScene(doc,program,adapter={},native=null) {
             time.unscaledDeltaTime=time.fixedUnscaledDeltaTime;
             const fixed=function* (){
                 if(S.core2D)S.core2D.$beforeFixed();
-                if(S.actions?.settings.updateMode===2)S.actions.tick();
+                if(S.actions?.settings.updateMode===2)updateActions();
                 if(S.constants3D?.size)fixedForces();
                 if(physics.planar?.fields)physics.planar.fields.fixed();
                 yield* phase('FixedUpdate');
-                if(S.animation)S.animation.tick(true);
-                if(S.playables)S.playables.tick(true);
+                if(S.animation||S.playables){
+                    meter?.start('Motion');
+                    if(S.animation)S.animation.tick(true);
+                    if(S.playables)S.playables.tick(true);
+                    meter?.end('Motion');
+                }
                 if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
                 physics.step(time.fixedDeltaTime);
-                S.core2D?.$fixed(time.fixedDeltaTime);
+                if(S.core2D){
+                    meter?.start('Core2D');
+                    S.core2D.$fixed(time.fixedDeltaTime);
+                    meter?.end('Core2D');
+                }
                 if(routines.size||tasks.length)yield* resume('fixed');
                 S.awaits?.phase('fixed');
             };
@@ -3275,7 +3438,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
         // Dynamic input arrives after the catch-up steps. Run the UI and
         // interaction consumers once, even if the game clock is paused.
-        if(S.actions?.settings.updateMode===1)S.actions.tick();
+        if(S.actions?.settings.updateMode===1)updateActions();
         const eventModule=ordered&&S.actions&&S.ui?.navigation?.input();
         // UI dispatch is an Update participant. A click can enable a
         // behaviour, but that behaviour must not run Update in the wave
@@ -3284,7 +3447,11 @@ function polyScene(doc,program,adapter={},native=null) {
             eventModule?(eventModule.$node.raw.events?.order??-1000):S.actions&&S.ui?-Infinity:undefined;
         if((S.actions||xrUpdate)&&order===undefined)deliverInput();
         if(S.core2D)S.core2D.$tween(Math.max(0,accumulator),time.fixedDeltaTime);
-        if(S.nav)S.nav.tick(frame);
+        if(S.nav){
+            meter?.start('Navigation');
+            S.nav.tick(frame);
+            meter?.end('Navigation');
+        }
         const update=function* (){
             if(physics.smooth.size){
                 interpolating=true;
@@ -3305,13 +3472,21 @@ function polyScene(doc,program,adapter={},native=null) {
         }else yield* update();
         S.core2D?.$update(time.deltaTime);
         flushDestroyed();
-        if(S.animation)S.animation.tick(false);
-        if(S.directors)S.directors.tick();
-        if(S.playables)S.playables.tick();
+        if(S.animation||S.directors||S.playables){
+            meter?.start('Motion');
+            if(S.animation)S.animation.tick(false);
+            if(S.directors)S.directors.tick();
+            if(S.playables)S.playables.tick();
+            meter?.end('Motion');
+        }
         if(S.tiles)S.tiles.tick();
         if(S.composites)S.composites.tick();
-        if(S.particles)S.particles.tick();
-        if(S.graphs)S.graphs.tick();
+        if(S.particles||S.graphs){
+            meter?.start('Effects');
+            if(S.particles)S.particles.tick();
+            if(S.graphs)S.graphs.tick();
+            meter?.end('Effects');
+        }
         for(const n of clips)if(active(n))animate(n);
         if(S.constraints)S.constraints.tick();
         if(S.ik)S.ik.tick();
@@ -3339,6 +3514,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.lightProbes)S.lightProbes.tick();
         S.terrain?.paint?.finish();
         S.terrain?.foliage?.present();
+        if(S.host&&!S.doc.pipelineHooks)S.host.pipelineLights();
         if(S.doc.renderHooks)S.targets.finishFrame();
         else if(S.doc.aoSamples||S.post)S.cameras.prepareViews();
         if(S.doc.animationCull&&S.animation)S.animation.visibility();
@@ -3376,6 +3552,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function remapVisuals(n,remap){
         if(n.raw.probeAnchor&&remap[n.raw.probeAnchor])n.raw={...n.raw,probeAnchor:remap[n.raw.probeAnchor]};
+        if(n.probeOverride&&remap[n.probeOverride])n.probeOverride=remap[n.probeOverride];
         if(n.raw.clip)n.raw.clip=Object.assign({},n.raw.clip,{tracks:n.raw.clip.tracks.map(t=>Object.assign({},t,{id:remap[t.id]||t.id}))});
         if(n.terrain)n.terrain.neighbors=n.terrain.neighbors.map(id=>remap[id]||id);
         if(n.spriteRig){
@@ -3440,6 +3617,12 @@ function polyScene(doc,program,adapter={},native=null) {
     requireCapacity((S.scenes?S.scenes.initial:doc.nodes).length);
     for(const raw of S.scenes?S.scenes.initial:doc.nodes)makeNode(raw);
     loading=false;
+    // A native pad already connected at boot must be visible to static
+    // initializers, PlayerInput.OnEnable and the first gameplay Awake.
+    if(!adapter.layoutOnly){
+        S.sensors?.start();
+        adapter.controllers?.tick(S.actions||S.legacy);
+    }
     if(!hooks.$lazyStatics)for(const type of Object.keys(doc.init||{}))initialize(type);
     const startup=phase=>{for(const id of hooks.$startup?.[phase]||[])run(id,[])};
     // Runtime initializers may instantiate a Resources prefab. Each resulting

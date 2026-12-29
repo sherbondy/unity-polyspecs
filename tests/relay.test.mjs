@@ -236,3 +236,21 @@ for(const [name,implementation] of [['source',relay],['packaged',bundled]]){
         assert.equal((await editor.next()).t,'waiting');
     });
 }
+
+for(const [name,server] of [['source',relay],['bundle',bundled]]){
+    test(name+' relay negotiates Lens pulses without changing legacy, waiting or Unity messages',{timeout:3500},async t=>{
+        const connect=await start(t,server);
+        const device=await connect('lens',lensKey,{},{pulse:true,report:true,client:'specs'});
+        assert.deepEqual(await device.next(),{v:1,t:'pulse'});
+        assert.deepEqual(await device.next(),{v:1,t:'waiting'});
+        const old=await connect('lens');
+        assert.deepEqual(await old.next(),{v:1,t:'waiting'});
+        const unity=await connect('unity');
+        assert.deepEqual(await old.next(),{v:1,t:'ready'});
+        assert.deepEqual(await device.next(),{v:1,t:'ready',report:true});
+        assert.deepEqual(await unity.next(),{v:1,t:'ready'});
+        unity.ws.close();
+        assert.equal((await old.next()).t,'waiting');
+        assert.equal((await device.next()).t,'waiting');
+    });
+}

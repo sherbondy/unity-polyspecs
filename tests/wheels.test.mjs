@@ -144,3 +144,22 @@ test('a private PhysicsScene simulates a cloned car independently and releases i
         assert(copy.dead&&hit(wheels[0]));
     }finally{s.physics.close()}
 });
+
+test('GetWorldPose follows an interpolated parent without feeding visible positions into the next vehicle step',withDriver,()=>{
+    const {s,wheels,pose,body,call}=fixture();
+    const root=s.map[2],near=(a,b)=>assert.ok(Math.abs(a-b)<.0001,a+' vs '+b);
+    try{
+        s.call('Physics','set_simulationMode',null,[0]);
+        call(body,'set_interpolation',1);
+        call(body,'set_useGravity',0);
+        call(body,'set_position',v(0,4,0));
+        call(body,'set_linearVelocity',v(0,0,10));
+        for(const [delta,physical,visible] of [[.005,.2,.05],[.01,.2,.15],[.01,.4,.25]]){
+            s.tick(delta);
+            near(call(body,'get_position').z,physical);
+            near(s.world(root).p.z,physical);
+            near(pose(wheels[0]).p.z,visible+1.25);
+            near(pose(wheels[3]).p.z,visible-1.25);
+        }
+    }finally{s.physics.world3D.close()}
+});

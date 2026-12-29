@@ -77,7 +77,7 @@ function polyByteText(S){
     }
     function decode(bytes,enc='utf-8',bom=false){
         if(bytes==null)fail('Expected a byte array');
-        let type=charset(enc),out='',i=0;
+        let type=charset(enc),i=0;
         if(bom){
             if(bytes[0]===0xef&&bytes[1]===0xbb&&bytes[2]===0xbf){type='utf-8';i=3}
             else if(bytes[0]===255&&bytes[1]===254){
@@ -86,19 +86,24 @@ function polyByteText(S){
             }else if(bytes[0]===254&&bytes[1]===255){type='utf-16BE';i=2}
             else if(bytes[0]===0&&bytes[1]===0&&bytes[2]===254&&bytes[3]===255){type='utf-32BE';i=4}
         }
+        return decodeRange(bytes,type,i,false,false);
+    }
+    function decodeRange(bytes,type,i,strict,managed){
+        let out='';
         if(type==='us-ascii'||type==='iso-8859-1'){
             while(i<bytes.length){const c=bytes[i++];out+=unit(c>=128&&type==='us-ascii'?63:c)}
         }else if(type!=='utf-8'){
             const be=type.endsWith('BE'),wide=type.startsWith('utf-32');
             const word=k=>be?bytes[k]<<8|bytes[k+1]:bytes[k+1]<<8|bytes[k];
             while(i<bytes.length){
-                if(i+(wide?4:2)>bytes.length){out+='\ufffd';break}
+                if(i+(wide?4:2)>bytes.length){if(strict)return null;out+='\ufffd';break}
                 let c=word(i);i+=2;
                 if(wide){const x=word(i);i+=2;c=be?c*65536+x:c+x*65536}
                 else if(c>=0xd800&&c<0xdc00&&i+2<=bytes.length&&word(i)>=0xdc00&&word(i)<0xe000){
                     c=65536+(c-0xd800)*1024+word(i)-0xdc00;i+=2;
                 }
-                out+=String.fromCodePoint(c>0x10ffff||c>=0xd800&&c<0xe000?65533:c);
+                if(c>0x10ffff||c>=0xd800&&c<0xe000){if(strict)return null;c=65533}
+                out+=String.fromCodePoint(c);
             }
         }else while(i<bytes.length){
             const b=bytes[i++];
@@ -108,13 +113,29 @@ function polyByteText(S){
             for(let j=0;j<count;j++){
                 const t=bytes[i];
                 if((t&192)!==128||!j&&(b===224&&t<160||b===237&&t>=160||b===240&&t<144||b===244&&t>=144)){
+                    if(managed&&(t&192)===128)i++;
                     valid=false;break;
                 }
                 i++;n=n*64+(t&63);
             }
+            if(strict&&!valid)return null;
             out+=String.fromCodePoint(valid?n:0xfffd);
         }
         return out;
     }
-    return {base64,binary,tryBinary,charset,encode,decode};
+    // TextAsset.DecodeString tries its strict BOM encodings in descending
+    // order, then applies the player's replacement fallback to the *whole*
+    // input. A malformed UTF-32 LE payload can still be valid UTF-16 LE.
+    function assetText(b){
+        const attempt=(type,start)=>decodeRange(b,type,start,true,true);
+        let result=null;
+        if(b[0]===0&&b[1]===0&&b[2]===254&&b[3]===255)result=attempt('utf-32BE',4);
+        else if(b[0]===255&&b[1]===254){
+            if(b[2]===0&&b[3]===0)result=attempt('utf-32',4);
+            if(result===null)result=attempt('utf-16',2);
+        }else if(b[0]===254&&b[1]===255)result=attempt('utf-16BE',2);
+        else if(b[0]===239&&b[1]===187&&b[2]===191)result=attempt('utf-8',3);
+        return result===null?decodeRange(b,'utf-8',0,false,true):result;
+    }
+    return {base64,binary,tryBinary,charset,encode,decode,assetText};
 }

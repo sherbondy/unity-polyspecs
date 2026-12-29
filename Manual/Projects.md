@@ -26,9 +26,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.13 | 36.69 ms | 997.00 ms | 58 / 646 |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.48 | 31.22 ms | 1019.05 ms | 28 / 694 |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 42.84 | 30.33 ms | 501.78 ms | 20 / 925 |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.93 | 36.34 ms | 1008.05 ms | 52 / 646 |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 28.44 | 28.90 ms | 1000.99 ms | 29 / 694 |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 44.67 | 29.10 ms | 507.48 ms | 19 / 925 |
 
 Start with **Glass with hands** to test aiming and dragging. The last column counts frames that took longer than the 30 fps budget. Watch the slowest frame as well as the average. A pause during a swap can disrupt play even when the average exceeds 30 fps.
 
@@ -69,11 +69,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.41 MB | 28.97 | 39.98 ms | 111 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.54 MB | 28.99 | 37.86 ms | 117 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.36 MB | 27.97 | 41.64 ms | 97 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 1.03 MB | 29.11 | 37.31 ms | 100 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.38 MB | 29.54 | 38.48 ms | 845 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.45 MB | 28.98 | 42.16 ms | 92 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.58 MB | 29.08 | 37.81 ms | 109 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.40 MB | 27.43 | 41.54 ms | 114 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 1.07 MB | 29.18 | 37.45 ms | 92 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.47 MB | 29.47 | 38.38 ms | 797 / 2,124 |
 
 ### Check the preview limit
 
@@ -83,25 +83,32 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.65 fps | 22.00 ms | 3 / 216 | 127.73 ms |
-| Palette Swap | 57.34 fps | 18.17 ms | 3 / 216 | 106.13 ms |
-| Destructible | 50.45 fps | 22.72 ms | 6 / 216 | 228.04 ms |
-| Animated Tile | 57.32 fps | 19.72 ms | 2 / 180 | 75.28 ms |
-| Design patterns | 53.49 fps | 23.31 ms | 30 / 2,124 | 594.06 ms |
+| Brick | 56.56 fps | 22.50 ms | 3 / 216 | 129.36 ms |
+| Palette Swap | 57.23 fps | 18.48 ms | 3 / 216 | 109.44 ms |
+| Destructible | 50.17 fps | 22.96 ms | 6 / 216 | 227.60 ms |
+| Animated Tile | 57.40 fps | 18.39 ms | 2 / 180 | 78.41 ms |
+| Design patterns | 53.08 fps | 23.09 ms | 29 / 2,124 | 607.15 ms |
 
-The same check covers [six XR Interaction Toolkit stations](Stations.md) and [three Gem Hunter Match runs](#gem-hunter-match). The two limits describe the Preview settings. Compare the measured rates as well as the longest stall. A high average can hide a delay when a scene opens or an effect starts.
+The next table adds [Warriors](Animation.md#test-an-optimized-character), [Prefab Workflows](#try-a-card-carousel), [six XR stations](Stations.md), [three Gem Hunter Match runs](#gem-hunter-match) and [three Input System scenes](Input.md#follow-two-touches). Look at both the average and the slowest frame. A long pause during a grab or a scene change can disrupt play even at a high average.
+
+**Reading the columns** — The first two rates show measured frames per second under each preview limit. The remaining columns describe the 60 fps run. The Gem Hunter rows use the 60 fps recordings from the [gameplay table](#gem-hunter-match) and a second run at 30 fps. The other scenes ran at 30 fps first. For the 30 fps target, look for an average of at least 30 and at most 5% late intervals.
 
 | Interaction | 30 fps limit | 60 fps limit | p95 at 60 | Late at 60 | Slowest at 60 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [01 · Controls](../Validation/simulator/station01.json) | 23.81 fps | 25.69 fps | 45.13 ms | 35 / 154 | 1038.96 ms |
-| [02 · Grabs](../Validation/simulator/station02.json) | 27.54 fps | 28.38 fps | 37.63 ms | 95 / 204 | 275.51 ms |
-| [03 · Two hands](../Validation/simulator/station03.json) | 23.50 fps | 24.42 fps | 65.01 ms | 39 / 67 | 207.22 ms |
-| [04 · Pegboard](../Validation/simulator/station04.json) | 20.55 fps | 20.61 fps | 72.53 ms | 80 / 80 | 256.56 ms |
-| [08 · Claw](../Validation/simulator/station08.json) | 24.62 fps | 24.62 fps | 45.77 ms | 318 / 354 | 207.00 ms |
-| [09 · Door](../Validation/simulator/station09.json) | 28.14 fps | 32.30 fps | 37.51 ms | 12 / 159 | 189.44 ms |
-| [Score](../Validation/simulator/matchmoves.json) | 31.13 fps | 30.97 fps | 36.04 ms | 60 / 646 | 1016.22 ms |
-| [Glass](../Validation/simulator/matchglass.json) | 27.48 fps | 27.68 fps | 30.20 ms | 27 / 694 | 1041.40 ms |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 42.84 fps | 43.68 fps | 30.16 ms | 19 / 925 | 517.30 ms |
+| [Warriors](../Validation/simulator/warriors.json) | 24.78 fps | 45.75 fps | 19.18 ms | 3 / 144 | 480.25 ms |
+| [Prefab Workflows](../Validation/simulator/carousel.json) | 20.86 fps | 27.58 fps | 51.95 ms | 15 / 192 | 1461.57 ms |
+| [01 · Controls](../Validation/simulator/station01.json) | 22.36 fps | 27.41 fps | 41.58 ms | 36 / 154 | 993.44 ms |
+| [02 · Grabs](../Validation/simulator/station02.json) | 27.65 fps | 30.73 fps | 35.80 ms | 19 / 204 | 257.44 ms |
+| [03 · Two hands](../Validation/simulator/station03.json) | 23.65 fps | 26.73 fps | 47.97 ms | 27 / 67 | 213.81 ms |
+| [04 · Pegboard](../Validation/simulator/station04.json) | 23.07 fps | 22.70 fps | 64.78 ms | 79 / 80 | 266.33 ms |
+| [08 · Claw](../Validation/simulator/station08.json) | 26.27 fps | 25.77 fps | 43.65 ms | 300 / 354 | 244.87 ms |
+| [09 · Door](../Validation/simulator/station09.json) | 28.14 fps | 34.72 fps | 35.69 ms | 10 / 159 | 187.36 ms |
+| [Score](../Validation/simulator/matchmoves.json) | 24.72 fps | 31.93 fps | 36.34 ms | 52 / 646 | 1008.05 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 21.32 fps | 28.44 fps | 28.90 ms | 29 / 694 | 1000.99 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 29.35 fps | 44.67 fps | 29.10 ms | 19 / 925 | 507.48 ms |
+| [Local multiplayer](../Validation/simulator/tandem.json) | 28.01 fps | 54.18 fps | 23.34 ms | 3 / 96 | 106.36 ms |
+| [Two touches](../Validation/simulator/touchpad.json) | 27.98 fps | 54.28 fps | 23.81 ms | 3 / 96 | 115.02 ms |
+| [UI and game input](../Validation/simulator/turnstile.json) | 27.58 fps | 53.00 fps | 25.26 ms | 2 / 96 | 138.24 ms |
 
 ## Prepare a baseline
 
@@ -125,6 +132,34 @@ The baker looks ahead for delayed emissions, discards empty lead-in frames from 
 
 PS154 means the exported effect lacks usable frames. Bake before packaging and check that the effect emits visible particles in the preview. PS155 marks planar playback. View-dependent effects, graph feedback and output events can differ. Keep essential game state independent of emitted particles. PS156 flags output event handlers that still need Unity or an adapter.
 
+### Reuse an effect with different values
+
+When you return a `VisualEffect` to a pool, decide which properties should survive reuse. Disabling a pooled object can leave an override in place. Set or reset it each time you take the object from the pool. This example uses a float exposed as `EffectSizeMultiplier`.
+
+```csharp
+using UnityEngine;
+using UnityEngine.VFX;
+
+public static class RewardEffect
+{
+    static readonly int Size = Shader.PropertyToID("EffectSizeMultiplier");
+
+    public static void Show(VisualEffect effect, bool bonus)
+    {
+        if (bonus)
+            effect.SetFloat(Size, 2f);
+        else
+            effect.ResetOverride(Size);
+
+        effect.Reinit();
+    }
+}
+```
+
+Set the graph’s default size and use `OnPlay` for its initial event. [VisualEffect.Reinit](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/VFX.VisualEffect.Reinit.html) sends that event as part of the reset. Run **Bake Visual Effect Graphs**, then trigger a bonus and an ordinary reward on the same instance. Check that the ordinary reward returns to its default size and that other active instances remain unchanged. The [Gem Hunter Match recording](../Validation/simulator/bubbles.json) exercises three instances of the game’s pool, reuses the first, switches graphs and checks exposed values and spawner state. It compares script observations. Review the appearance in motion separately.
+
+The baker looks for literal writes to float, integer, boolean and vector properties. It recognizes names, direct `Shader.PropertyToID` calls and simple static read-only IDs. For each starting state it tries up to 12 variations, starting with single changes. For values computed from game state, author representative settings on a scene object or prefab included in the export. Bake again after changing the script or the graph. [PS520](https://polyspecs.dev/diagnostics/#PS520) flags missing combinations or a search that reached its limit. A property read can succeed even when a new visual state has no recorded frames. Use a [Particle System](Effects.md) for continuously changing emission.
+
 ### Build from a script
 
 Save this file under an **Editor** folder. Open the entry scene and use **Tools / Trial / Build silent game**. This example preserves the original materials and assets and allows the package budget to lower texture resolution if needed.
@@ -140,7 +175,7 @@ using BuildOptions = PolySpecs.Editor.BuildOptions;
 public static class TrialBuild
 {
     [MenuItem("Tools/Trial/Build silent game")]
-    public static void Run()
+    public static async void Run()
     {
         var options = new BuildOptions
         {
@@ -151,18 +186,29 @@ public static class TrialBuild
             textureLimit = 2048,
             fitTextures = true
         };
-        var preflight = LensBuild.Analyze(options);
-        if (preflight.Failed) throw new Exception(preflight.ToJson());
+        try
+        {
+            await VfxBaker.PrepareAsync(options);
+            if (VfxBaker.Empty > 0)
+                Debug.LogWarning($"Review {VfxBaker.Empty} empty effect captures.");
 
-        var path = Path.GetFullPath("Builds/Trial/" + Guid.NewGuid().ToString("N"));
-        var result = LensBuild.Build(path, options);
-        if (!result.accepted || !result.signatureVerified)
-            throw new Exception(result.ToJson());
+            var preflight = LensBuild.Analyze(options);
+            if (preflight.Failed) throw new Exception(preflight.ToJson());
 
-        Debug.Log($"Signed {result.packageBytes} bytes in {path}");
+            var path = Path.GetFullPath("Builds/Trial/" + Guid.NewGuid().ToString("N"));
+            var result = LensBuild.Build(path, options);
+            if (!result.accepted || !result.signatureVerified)
+                throw new Exception(result.ToJson());
+
+            Debug.Log($"Signed {result.packageBytes} bytes in {path}");
+        }
+        catch (OperationCanceledException) { Debug.Log("Effect bake canceled."); }
+        catch (Exception error) { Debug.LogException(error); }
     }
 }
 ```
+
+Keep Unity in Edit Mode until the build finishes. Passing the same options to [VfxBaker](https://polyspecs.dev/api/vfxbaker/) and `LensBuild` keeps the scene selection consistent. Capture needs a graphics device with compute shader support. Await the task so the Editor can advance the effects. Use `force: true` to replace cached frames.
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
@@ -279,7 +325,7 @@ Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/Prefab
 
 | [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| 5.02 MB | 702 / 702 | 20.64 | 68.59 ms | 98 / 192 |
+| 5.11 MB | 702 / 702 | 20.86 | 73.89 ms | 69 / 192 |
 
 The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
 

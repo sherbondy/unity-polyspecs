@@ -297,7 +297,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -345,19 +345,26 @@ public static class Sight
     public static int CountBlocked(Vector3[] eyes, Vector3 target, int mask)
     {
         if (eyes.Length == 0) return 0;
-        using var rays = new NativeArray<RaycastCommand>(eyes.Length, Allocator.TempJob);
-        using var hits = new NativeArray<RaycastHit>(eyes.Length, Allocator.TempJob);
-        var options = new QueryParameters(mask, false, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < eyes.Length; ++i)
+        var rays = new NativeArray<RaycastCommand>(eyes.Length, Allocator.TempJob);
+        try
         {
-            Vector3 delta = target - eyes[i];
-            rays[i] = new RaycastCommand(eyes[i], delta.normalized, options, delta.magnitude);
+            using var hits = new NativeArray<RaycastHit>(eyes.Length, Allocator.TempJob);
+            var options = new QueryParameters(mask, false, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < eyes.Length; ++i)
+            {
+                Vector3 delta = target - eyes[i];
+                rays[i] = new RaycastCommand(eyes[i], delta.normalized, options, delta.magnitude);
+            }
+            RaycastCommand.ScheduleBatch(rays, hits, 1, 1).Complete();
+            int count = 0;
+            for (int i = 0; i < hits.Length; ++i)
+                if (hits[i].collider != null) ++count;
+            return count;
         }
-        RaycastCommand.ScheduleBatch(rays, hits, 1, 1).Complete();
-        int count = 0;
-        for (int i = 0; i < hits.Length; ++i)
-            if (hits[i].collider != null) ++count;
-        return count;
+        finally
+        {
+            rays.Dispose();
+        }
     }
 }
 ```

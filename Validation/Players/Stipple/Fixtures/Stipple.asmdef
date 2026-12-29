@@ -1,0 +1,7 @@
+{
+  "name": "Stipple",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

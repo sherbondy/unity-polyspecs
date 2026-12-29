@@ -2,17 +2,25 @@ import test from 'node:test';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {comparisons} from '../tools/probe-comparisons.mjs';
 
 test('the Unity 6.7 method inventory uses signed replays from every contributing project, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,460);
+    assert.equal(Object.keys(latest.programs).length,500);
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
-    const clients=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(clients.length,95);
-    assert.equal(new Set(clients).size,clients.length,'Every player label must be unique');
+    const labels=catalog.groups.flatMap(g=>Object.keys(g.clients));
+    assert.equal(labels.length,138);
+    assert.equal(new Set(labels).size,labels.length,'Every player label must be unique');
+    const open=new Set(comparisons.open.map(e=>e.id));
+    const clients=labels.filter(k=>!open.has(k));
+    assert.equal(clients.length,135);
+    for(const id of open){
+        assert(labels.includes(id));
+        assert(!Object.hasOwn(latest.programs,id),'A divergent run contributed to the call inventory');
+    }
     const profiles=JSON.parse(readFileSync('Validation/Players/probes.json'));
     for(const lab of Object.keys(profiles)){
         const key=lab.toLowerCase(),group=catalog.groups.find(g=>g.lab===lab);

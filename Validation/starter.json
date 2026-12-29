@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.70.0.zip",
-  "sha256": "70a2c2ca60c9c5522cc1127b13395a0fb0412f8054bfcfd4c05be48303494541",
-  "bytes": 17062364,
+  "file": "polyspecs-arcade-0.71.0.zip",
+  "sha256": "4c6541ee00b91876769014ad3e6e8706af383fcda9c1410ab76d8813f7c81de0",
+  "bytes": 17243551,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.70.0",
+      "version": "0.71.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.70.0",
+      "version": "0.71.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.70.0",
+      "version": "0.71.0",
       "source": "Embedded"
     }
   ],
@@ -28,8 +28,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -41,8 +42,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -56,7 +58,7 @@
       "brokenComponentReferences": 0,
       "diagnostics": 3,
       "codes": [
-        "PS325",
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -68,8 +70,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -93,8 +96,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -108,7 +112,7 @@
       "brokenComponentReferences": 0,
       "diagnostics": 3,
       "codes": [
-        "PS325",
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -122,8 +126,8 @@
       "brokenComponentReferences": 0,
       "diagnostics": 4,
       "codes": [
-        "PS325",
         "PS334",
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -135,8 +139,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -184,9 +189,8 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 1,
       "codes": [
-        "PS325",
         "PS329"
       ]
     },
@@ -197,9 +201,8 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 1,
       "codes": [
-        "PS325",
         "PS329"
       ]
     },
@@ -210,9 +213,8 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 1,
       "codes": [
-        "PS325",
         "PS329"
       ]
     },
@@ -223,8 +225,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -236,8 +239,10 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 4,
       "codes": [
+        "PS500",
+        "PS107",
         "PS329",
         "PS452"
       ]
@@ -262,8 +267,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS500",
         "PS329",
         "PS452"
       ]
@@ -308,6 +314,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 2939027,
-  "packageSha256": "f3c5bd14e66f8a2413561f388dcb7aafd702b4d03661fd57e9f7be6c6f973d39"
+  "packageBytes": 2981965,
+  "packageSha256": "3f71dda818f1d859f9bcc266dd467f7dfb460a3ff0a095a0108b97fad6bb421b"
 }

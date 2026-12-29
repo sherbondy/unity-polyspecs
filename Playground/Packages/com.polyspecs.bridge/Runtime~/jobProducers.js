@@ -51,11 +51,11 @@ function polyJobProducers(M,S){
         const data=M.copy(S.get(target));
         if(data==null)invalid('Missing job data');
         const cursor={$type:ns+'JobRanges',$struct:true,TotalIterationCount:length,batch,next:0,active:true};
-        const frame={data,cursor};
+        const frame={data,cursor},releases=S.jobs.enter(data);
         const job=S.ref(frame,'data'),ranges=S.ref(frame,'cursor');
         try{
             if(length)S.jobs.scope(()=>S.broadcast(entry.fn,[job,0,0,ranges,0]));
-        }finally{cursor.active=false}
+        }finally{cursor.active=false;S.jobs.finish(releases)}
         return S.jobs.done(params.ScheduleMode===0?0:undefined);
     }
     function call(name,self,args,first){

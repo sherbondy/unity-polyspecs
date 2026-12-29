@@ -81,6 +81,10 @@ namespace PolySpecs.Editor
             data["humanoid"]=new JObject{{"rigs",rigs},{"clips",clips}};
             if(humanRigs.Count==0&&humanMotions.Count>0)
                 report.Warn("PS134",humanMotions[0].clip.name,"Humanoid clip references need a destination Avatar in the exported hierarchy.");
+            if(scripts.UsesMotionTargets){
+                data["motionTargets"]=true;
+                report.Warn("PS516",report.scene,"Target matching uses base-layer root motion. Prediction follows the current blend weights. Check moving blends, transition cuts and constrained feet against the player.");
+            }
             if(scripts.UsesHumanoidIK){
                 data["humanoidIK"]=true;
                 if(scripts.UsesGaze)data["gaze"]=true;
@@ -125,8 +129,8 @@ namespace PolySpecs.Editor
                         if(modes.Any(flags=>(flags&1)!=0))data["groundFeet"]=true;
                         foreach(int flags in modes)
                             tracks[flags.ToString()]=copy.Bake(job.clip,flags,scripts.UsesFootPivot,scripts.SetsLimbTargets,
-                                scripts.UsesDirectors||scripts.UsesAnimationJobs||scripts.UsesFootPivot,
-                                mixing&&(direct!=null||scripts.UsesOverrides));
+                                scripts.UsesDirectors||scripts.UsesAnimationJobs||scripts.UsesFootPivot||scripts.SeeksMotion||scripts.UsesMotionTargets,
+                                mixing&&(direct!=null||scripts.UsesOverrides),scripts.UsesMotionTargets);
                         clips[j][i.ToString()]=tracks;
                     }
                 }catch(Exception ex){
@@ -322,13 +326,15 @@ namespace PolySpecs.Editor
                 public JArray Export()=>hinge.Position(.0004f);
             }
 
-            public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion,bool contacts,bool mixing=false)
+            public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion,bool contacts,bool mixing=false,bool predict=false)
             {
                 if(!float.IsFinite(clip.length)||clip.length<0)throw new InvalidOperationException("Invalid duration of "+clip.name);
                 // Preserve the 60 Hz timeline, resolving the faster changes
-                // of foot placement half way between ticks. A fractional
-                // last frame only changes the tail, never the earlier keys.
-                float interval=Mathf.Max((flags&1)!=0?1f/120:1f/60,clip.length/7200f);
+                // of feet and target landmarks halfway between ticks. This
+                // also keeps a prediction at an earlier loop's deadline
+                // independent of the frame cadence of the current stride.
+                // A fractional last frame only changes the tail.
+                float interval=Mathf.Max((flags&1)!=0||predict?1f/120:1f/60,clip.length/7200f);
                 float frames=clip.length/interval;
                 if(Mathf.Approximately(frames,Mathf.Round(frames)))frames=Mathf.Round(frames);
                 int steps=Mathf.Clamp(Mathf.CeilToInt(frames),1,7200);
@@ -343,6 +349,7 @@ namespace PolySpecs.Editor
                 var pivotWeight=readPivot?new PoseTrack(times):null;
                 var goals=target.readGoals?Ends.Select(id=>(bone:player.GetBoneTransform(id),offset:new PoseTrack(times),
                     hint:new PoseTrack(times),weights:new PoseTrack(times))).ToArray():null;
+                var landmarks=predict?Ends.Select(_=>new PoseTrack(times)).ToArray():null;
                 var soles=contacts||mixing?new[]{new PoseTrack(times),new PoseTrack(times)}:null;
                 bool restoreGoals=target.readGoals;
                 var flex=flexion?Ends.Select(id=>new Flexion(player,id,times)).ToArray():null;
@@ -380,7 +387,7 @@ namespace PolySpecs.Editor
                         player.Rebind();
                         player.fireEvents=false;
                     }
-                    target.readGoals|=contacts||mixing;
+                    target.readGoals|=contacts||mixing||predict;
                     for(int frame=0;frame<=steps;frame++){
                         target.sampled=false;
                         player.Update(frame==0?0:frame==steps?tail:interval);
@@ -389,6 +396,9 @@ namespace PolySpecs.Editor
                         var rootTransform=root.transform;
                         motion.Add(rootTransform.position,rootTransform.rotation);
                         if(!target.sampled)throw new InvalidOperationException("No body sample for "+clip.name);
+                        if(landmarks!=null)for(int i=0;i<landmarks.Length;i++)
+                            landmarks[i].Add(rootTransform.InverseTransformPoint(target.goals[i]),
+                                Quaternion.Inverse(rootTransform.rotation)*target.axes[i]);
                         // Goal space can differ from a hand or foot bone's
                         // frame. Sample the relation on the avatar itself.
                         if(goals!=null)for(int i=0;i<goals.Length;i++){
@@ -436,6 +446,8 @@ namespace PolySpecs.Editor
                         {"gravity",player.gravityWeight},
                         {"bodyP",body.Position()},{"bodyQ",body.Rotation()}};
                     target.readGoals=restoreGoals;
+                    if(landmarks!=null)result["landmarks"]=new JArray(landmarks.Select(s=>new JObject{
+                        {"p",s.Position()},{"q",s.Rotation()}}));
                     if(soles!=null)result["soles"]=new JArray(soles.Select(s=>new JObject{
                         {"p",s.Position(.000001f)},{"q",s.Rotation()}}));
                     if((flags&1)!=0)result["feet"]=GroundResponse(times,interval,tail);

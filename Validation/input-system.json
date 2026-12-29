@@ -1,0 +1,40 @@
+{
+  "SimpleMultiplayer": {
+    "files": 16,
+    "sha256": "55f8ea130b61bad9f541bd92a59df6c31963a27c47e8391d72f7ce96eeb01f6c",
+    "labs": [
+      "Tandem"
+    ]
+  },
+  "OnScreenControls": {
+    "files": 6,
+    "sha256": "6d825429e93e109dcf042e563319c2a124fcb219e2235ef406ce4aec44ba8873",
+    "labs": [
+      "Touchpad"
+    ]
+  },
+  "UIvsGameInput": {
+    "files": 18,
+    "sha256": "3ddadacc9cd3a258ef9713d2dbcd9592ae53498c32e0c14018be2443b4771f1c",
+    "labs": [
+      "Turnstile"
+    ]
+  },
+  "Visualizers": {
+    "files": 28,
+    "sha256": "f1277e5dd4143ad4dc5d2e6cf0118e841258b547a779efc8dc3160fffd186b68",
+    "labs": [
+      "Gauges",
+      "Needle",
+      "Stylus",
+      "Keylight"
+    ]
+  },
+  "UnityRemote": {
+    "files": 12,
+    "sha256": "ee82e4c3a1d6c787b213762555eea76e08461eba0df3d906e7f36ba387106709",
+    "labs": [
+      "Quiver"
+    ]
+  }
+}

@@ -9,6 +9,36 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        // The metadata belongs to the field, including private fields in
+        // nested value types. Preserve it for ordinary and user-defined
+        // producers without instantiating attributes from a game.
+        void JobFields(Type type,string key)
+        {
+            if(type.IsByRefLike||type.IsPrimitive||type.IsEnum||!Compiles(type))return;
+            Newtonsoft.Json.Linq.JObject entry=null;
+            foreach(var field in type.GetFields(Instance|BindingFlags.DeclaredOnly)){
+                foreach(var attribute in field.GetCustomAttributesData()){
+                    string operation;
+                    switch(attribute.AttributeType.FullName){
+                        case "Unity.Collections.DeallocateOnJobCompletionAttribute":
+                            operation=field.FieldType.IsGenericType&&
+                                TypeKey(field.FieldType)=="Unity.Collections.NativeArray`1"?"release":"invalid";
+                            if(operation=="release")UsesBuffers=true;
+                            break;
+                        case "Unity.Collections.LowLevel.Unsafe.NativeSetThreadIndexAttribute":
+                            operation=field.FieldType==typeof(int)?"index":"invalid";
+                            break;
+                        default:continue;
+                    }
+                    entry??=new Newtonsoft.Json.Linq.JObject();
+                    entry[ValueMember(field)]=operation;
+                }
+            }
+            if(entry==null)return;
+            types["$jobFields"]??=new Newtonsoft.Json.Linq.JObject();
+            types["$jobFields"][key]=entry;
+        }
+
         internal bool UsesJobProducers {get;private set;}
         string JobUtilityCall(MethodBase method,string self,string args)
         {

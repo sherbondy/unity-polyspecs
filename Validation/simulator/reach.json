@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.reach",
-  "packageSha256": "210aaa5bd27d21657aa12f366ca1ce53b2898df144455f4a72071b261c5dc2c2",
-  "scriptSha256": "049e7cb704ea2cb90ea9605a9ca4a6d4d895223158ed80ec3efc681d138c06ba",
-  "packageBytes": 2719571,
+  "packageSha256": "5cbdeac121ebfe8f6af441985872b9983c0876ecd241f62f7c4e99503fd119e5",
+  "scriptSha256": "a6403dc20b4568ebcaac57891611080393e8012f2c95b2cf9935bfa23bf4a973",
+  "packageBytes": 2834049,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 212,
@@ -18,7 +18,9 @@
   "diagnostics": [
     "PS108",
     "PS110",
+    "PS499",
     "PS340",
+    "PS500",
     "PS452"
   ],
   "warningCount": 0,
@@ -30,7 +32,7 @@
     "Reach | 21 checks, 893 measurements PASS"
   ],
   "usage": {
-    "id": "f4efec2aea5fb4c1e7ea0fbc97e431d645ededf601fdd96563695efb81c27e60",
+    "id": "2d33cd49c30de482433e9e3a39a86260cb958c61a7c030fc91a9f705de7eddb8",
     "slots": 110,
     "methods": 24,
     "bits": "//////////////8L5///vz8=",

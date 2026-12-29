@@ -85,7 +85,7 @@ void PolyUpdate(uint3 pixel : SV_DispatchThreadID) {
         // particular, "blend" is a perfectly ordinary HLSL variable name.
         static readonly Regex StateTokens=new Regex(@"""(?:\\.|[^""\\])*""|\[[^\]]*\]|[A-Za-z_]\w*|\d+|[{},]");
         static readonly Regex StateProperty=new Regex(@"^\[\s*([A-Za-z_]\w*)\s*\]$");
-        internal static JArray[] TextureStates(string source)
+        internal static JArray[] TextureStates(string source,bool raster=false)
         {
             var outer=TextureBlock.Replace(Comments.Replace(source,""),block=>
                 block.Groups[2].Value=="PROGRAM"?" __POLY_PROGRAM__ ":" ");
@@ -95,7 +95,7 @@ void PolyUpdate(uint3 pixel : SV_DispatchThreadID) {
             bool Is(string text)=>pos<tokens.Length&&tokens[pos].Equals(text,StringComparison.OrdinalIgnoreCase);
             bool Take(string text){if(!Is(text))return false;pos++;return true;}
             string Next()=>pos<tokens.Length?tokens[pos++]:throw new NotSupportedException("Incomplete ShaderLab command.");
-            NotSupportedException Invalid(string token)=>new NotSupportedException("Unsupported custom texture pass state "+token+".");
+            NotSupportedException Invalid(string token)=>new NotSupportedException("Unsupported "+(raster?"procedural":"custom texture")+" pass state "+token+".");
             object Value(int kind)
             {
                 var token=Next();
@@ -107,6 +107,20 @@ void PolyUpdate(uint3 pixel : SV_DispatchThreadID) {
                     if(token.Equals("Sub",StringComparison.OrdinalIgnoreCase))return 1;
                     if(token.Equals("RevSub",StringComparison.OrdinalIgnoreCase))return 2;
                     if(Enum.TryParse(token,true,out UnityEngine.Rendering.BlendOp op)&&(int)op>=0&&(int)op<=4)return (int)op;
+                }
+                if(kind==3&&Enum.TryParse(token,true,out UnityEngine.Rendering.CullMode culling)&&
+                    (int)culling>=0&&(int)culling<=2)return (int)culling;
+                if(kind==4){
+                    // ShaderLab abbreviates these two names. Numeric render states
+                    // and material references use Unity's CompareFunction values.
+                    if(token.Equals("LEqual",StringComparison.OrdinalIgnoreCase))return (int)UnityEngine.Rendering.CompareFunction.LessEqual;
+                    if(token.Equals("GEqual",StringComparison.OrdinalIgnoreCase))return (int)UnityEngine.Rendering.CompareFunction.GreaterEqual;
+                    if(Enum.TryParse(token,true,out UnityEngine.Rendering.CompareFunction depth)&&
+                        (int)depth>=0&&(int)depth<=8)return (int)depth;
+                }
+                if(kind==5){
+                    if(string.Equals(token,"On",StringComparison.OrdinalIgnoreCase))return 1;
+                    if(string.Equals(token,"Off",StringComparison.OrdinalIgnoreCase))return 0;
                 }
                 if(kind==2){
                     if(token=="0")return 0;
@@ -163,7 +177,14 @@ void PolyUpdate(uint3 pixel : SV_DispatchThreadID) {
                         Target();
                         state[4]=state[5]=Value(1);
                         if(Take(","))state[5]=Value(1);
-                    }else if(Take("ColorMask")){
+                    }else if(raster&&Take("Cull")){
+                        state[7]=Value(3);
+                    }else if(raster&&Take("ZTest")){
+                        state[8]=Value(4);
+                    }else if(raster&&Take("ZWrite")){
+                        state[9]=Value(5);
+                    }else if(raster&&(Is("Offset")||Is("AlphaToMask")||Is("ZClip")||Is("Conservative")))throw Invalid(Next());
+                    else if(Take("ColorMask")){
                         state[6]=Value(2);
                         Target();
                     }else pos++;
@@ -176,7 +197,7 @@ void PolyUpdate(uint3 pixel : SV_DispatchThreadID) {
                 pos=end;
             }
             while(pos<tokens.Length&&!Take("{"))pos++;
-            Read(new object[]{1,0,1,0,0,0,15},0);
+            Read(raster?new object[]{1,0,1,0,0,0,15,2,4,1}:new object[]{1,0,1,0,0,0,15},0);
             return result.ToArray();
         }
 

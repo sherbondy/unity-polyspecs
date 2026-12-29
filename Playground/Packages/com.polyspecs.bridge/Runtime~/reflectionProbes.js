@@ -7,7 +7,7 @@ function polyReflectionProbes(M,S){
     const live=t=>t&&!t.$dead?t:null;
     const texture=id=>id?live(S.visual.texture(id)):null;
     const complete=job=>job.last!=null&&S.time.frameCount>job.last&&!S.cubes.pending(job.target);
-    const defaults=()=>({type:0,size:v(10,10,10),center:v(),nearClipPlane:.3,farClipPlane:1000,intensity:1,hdr:true,
+    const defaults=()=>({type:0,size:v(10,10,10),center:v(),nearClipPlane:.3,farClipPlane:1000,intensity:1,exposureValue:0,hdr:true,
         renderDynamicObjects:false,shadowDistance:100,resolution:128,cullingMask:-1,clearFlags:1,
         backgroundColor:color(.19215686,.30196078,.4745098,0),blendDistance:1,boxProjection:false,
         mode:0,importance:1,refreshMode:0,timeSlicingMode:0,bakedTexture:null,customBakedTexture:null,realtimeTexture:null});
@@ -15,8 +15,14 @@ function polyReflectionProbes(M,S){
     // overlap query when a volume changes, and keep image uploads independent
     // so a realtime probe can refresh without repeating all those queries.
     const poses=new WeakMap(),cache=new WeakMap();
-    let version=0,activeCount=0;
+    let version=0,activeCount=0,blend=true,project=true;
     function prepare(){
+        const policy=S.lightProfile();
+        if(blend!==policy.blendProbes||project!==policy.boxProbes){
+            blend=policy.blendProbes;
+            project=policy.boxProbes;
+            version++;
+        }
         activeCount=0;
         for(const n of all)if(n.probeActive){
             const pose=S.world(n);
@@ -30,12 +36,15 @@ function polyReflectionProbes(M,S){
             let entry=cache.get(n);
             if(!entry||entry.version!==version||entry.usage!==usage||entry.box!==box){
                 const list=[];
-                if(usage)closest(n,box,list);
+                // The shader reads only the first probe when URP blending
+                // is off. GetClosestReflectionProbes still reports the
+                // renderer selection, independent of the shader variant.
+                if(usage)closest(n,box,list,blend?usage:3);
                 const picks=[];
                 for(const hit of list){
                     if(!(hit.weight>0))continue;
                     const subject=hit.probe.$node,h=subject.reflection,b=bounds(subject);
-                    picks.push({subject,weight:hit.weight,position:S.world(subject).p,lo:b.min,hi:b.max,box:h.boxProjection});
+                    picks.push({subject,weight:hit.weight,position:S.world(subject).p,lo:b.min,hi:b.max,box:project&&h.boxProjection});
                 }
                 cache.set(n,entry={usage,box,picks,version});
             }
@@ -81,10 +90,10 @@ function polyReflectionProbes(M,S){
         const h=n.reflection,center=add(S.world(n).p,h.center),size=copy(h.size),extents=scale(size,.5);
         return {center,size,extents,min:sub(center,extents),max:add(center,extents)};
     }
-    function closest(n,box,list){
+    function closest(n,box,list,override){
         if(!list)throw S.exception('Missing ReflectionProbeBlendInfo list','System.ArgumentNullException');
         list.length=0;
-        const usage=(n.renderFlags||n.raw.renderFlags)?.[4]??1;
+        const usage=override??(n.renderFlags||n.raw.renderFlags)?.[4]??1;
         if(!usage)return;
         const hits=[];
         for(const node of all){
@@ -158,6 +167,8 @@ function polyReflectionProbes(M,S){
         }
         for(const [id,job] of jobs){
             if(complete(job)||job.target.$dead||job.n.dead){
+                if(!job.n.dead&&!job.target.$dead&&job.n.reflection?.mode===1)
+                    job.n.reflection.exposureValue=S.post?.probeExposure?.(job.n)??0;
                 jobs.delete(id);continue;
             }
             if(job.last!=null)continue;

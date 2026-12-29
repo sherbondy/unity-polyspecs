@@ -22,7 +22,7 @@ namespace PolySpecs.Editor
         // Each preview scene holds a Unity editor resource until compilation
         // finishes. The node budget and final signed package size apply
         // independently to the entire catalog.
-        const int MaxAdditionalScenes=256;
+        internal const int MaxAdditionalScenes=256;
         bool Bundled=>options.includeBuildScenes||options.additionalScenes?.Length>0||addressScenes.Count>0;
 
         internal void Capture()
@@ -52,12 +52,12 @@ namespace PolySpecs.Editor
                 report.Error("PS227",active.name,"Compile additional scenes in Edit Mode with a standalone build.");return;
             }
             var requested=(options.includeBuildScenes?paths.ToArray():Array.Empty<string>())
-                .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+                .Concat(options.additionalScenes??Array.Empty<string>()).Where(path=>path!=active.path||string.IsNullOrEmpty(path))
+                .Distinct(StringComparer.Ordinal).ToArray();
             if(requested.Length>MaxAdditionalScenes){report.Error("PS227",active.name,$"Split the build into at most {MaxAdditionalScenes} additional scenes.");return;}
             int next=Math.Max(paths.Count,first+1);
             foreach(var path in requested)
             {
-                if(path==active.path&&!string.IsNullOrEmpty(path))continue;
                 int index=paths.IndexOf(path);
                 try{OpenLevel(path,index<0?next++:index,false);}
                 catch(NotSupportedException e){report.Error("PS227",path??"Scene",e.Message);}
@@ -97,15 +97,9 @@ namespace PolySpecs.Editor
 
         void OpenLevel(string path,int index,bool addressOnly)
         {
-            if(string.IsNullOrWhiteSpace(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||
-               path.Contains("\\")||path.Split('/').Any(k=>k==""||k=="."||k=="..")||
-               !path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path))
-                throw new NotSupportedException("Provide a Unity scene under Assets/ that exists in this project.");
+            LensBuild.RequireLevel(path);
             if(previewScenes.Count>=MaxAdditionalScenes)
                 throw new NotSupportedException($"Split the build into at most {MaxAdditionalScenes} additional scenes, including Addressables.");
-            var open=SceneManager.GetSceneByPath(path);
-            if(open.IsValid()&&open.isDirty)
-                throw new NotSupportedException("Save the other open scene before including its on-disk copy.");
             var scene=ReadCatalogScene(path);
             previewScenes.Add(scene);
             if(!scene.IsValid()||!scene.isLoaded)

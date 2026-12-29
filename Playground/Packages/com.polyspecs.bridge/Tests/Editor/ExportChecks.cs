@@ -404,6 +404,81 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void SceneSelectionIsStableDeduplicatedAndScopedToTheStandaloneWindow()
+        {
+            var a=new BuildOptions{additionalScenes=new[]{"Assets/B.unity","Assets/A.unity","Assets/B.unity","Assets/C.unity"},runUnityBuild=true};
+            var p=PolySpecsWindow.WindowOptions(a);
+            var expected=new[]{"Assets/A.unity","Assets/B.unity","Assets/C.unity"};
+            CollectionAssert.AreEqual(expected,LensBuild.ExportPaths("Assets/A.unity",p));
+            a.mode=BuildMode.GeometryOnly;
+            a.includeBuildScenes=true;
+            var preview=PolySpecsWindow.WindowOptions(a);
+            Assert.IsFalse(preview.includeBuildScenes||preview.runUnityBuild);
+            CollectionAssert.AreEqual(expected.Take(1),LensBuild.ExportPaths("Assets/A.unity",preview));
+            Assert.IsTrue(a.includeBuildScenes&&a.runUnityBuild);
+            Assert.AreEqual(4,a.additionalScenes.Length);
+            a.mode=BuildMode.Standalone;
+            a.includeBuildScenes=false;
+            CollectionAssert.AreEqual(expected,LensBuild.ExportPaths("Assets/A.unity",PolySpecsWindow.WindowOptions(a)));
+            Assert.IsTrue(LensBuild.ProjectScenePath("Assets/Game Levels/Title.unity"));
+            foreach(string path in new[]{null,"","Assets/../Bad.unity","Assets/./Bad.unity","Assets//Bad.unity","Packages/Bad.unity",
+                "Assets/bad\\nested.unity","Assets/bad\0file.unity","Assets/Bad.unity.meta","/Assets/A.unity"}){
+                Assert.IsFalse(LensBuild.ProjectScenePath(path),path);
+                Assert.Throws<NotSupportedException>(()=>LensBuild.RequireLevel(path));
+            }
+            Assert.Throws<ArgumentNullException>(()=>VfxBaker.Begin(null));
+            Assert.IsTrue(VfxBaker.PrepareAsync(a,cancellationToken:new System.Threading.CancellationToken(true)).IsCanceled);
+        }
+
+        [Test]
+        public void EffectCacheValidatesBothImagesAndTheFrameLayout()
+        {
+            byte[] a={11,2,33},b={4,57,6};
+            var layout=new Newtonsoft.Json.Linq.JObject{
+                {"flow",true},{"seconds",4f/60},{"frames",new Newtonsoft.Json.Linq.JArray(0f,.375f,1f)}};
+            var record=VfxBaker.SealFrames(layout,a,b);
+            var read=Newtonsoft.Json.Linq.JObject.Parse(record.ToString(Newtonsoft.Json.Formatting.None));
+            Assert.IsTrue(VfxBaker.ValidFrames(read,a,b));
+            Assert.IsFalse(VfxBaker.ValidFrames(read,b,b));
+            Assert.IsFalse(VfxBaker.ValidFrames(read,a,null));
+            Assert.IsFalse(VfxBaker.ValidFrames(read,a,a));
+            Assert.IsFalse(VfxBaker.ValidFrames(layout,a,b));
+            read["frames"][0]=.25;
+            Assert.IsFalse(VfxBaker.ValidFrames(read,a,b));
+            layout.Remove("flow");
+            var simple=VfxBaker.SealFrames(layout,a,null);
+            Assert.IsTrue(VfxBaker.ValidFrames(simple,a,null));
+            Assert.IsFalse(VfxBaker.ValidFrames(simple,a,b));
+        }
+
+        [Test]
+        public void CanceledPreparationMakesNoScenesAndDoesNotInterruptAnotherBake()
+        {
+            var count=SceneManager.sceneCount;
+            bool waiting=VfxBaker.Busy;
+            var work=VfxBaker.PrepareAsync(false,cancellationToken:new System.Threading.CancellationToken(true));
+            Assert.IsTrue(work.IsCanceled);
+            Assert.AreEqual(count,SceneManager.sceneCount);
+            Assert.AreEqual(waiting,VfxBaker.Busy);
+        }
+
+        [Test]
+        public void EmptyProjectNeedsNoGraphicsOrFrames()
+        {
+            var prev=SceneManager.GetActiveScene();
+            var other=EditorSceneManager.NewPreviewScene();
+            try{
+                var work=VfxBaker.PrepareSceneAsync(other,new BuildOptions{includeBuildScenes=false});
+                Assert.That(work.IsCompletedSuccessfully);
+                Assert.IsFalse(VfxBaker.Busy);
+                Assert.AreEqual(0,VfxBaker.Baked+VfxBaker.Cached+VfxBaker.Errors+VfxBaker.Empty);
+                Assert.AreEqual(prev,SceneManager.GetActiveScene());
+            }finally{
+                EditorSceneManager.ClosePreviewScene(other);
+            }
+        }
+
+        [Test]
         public void BakesDelayedEmissionsWithoutAllocatingTheirBlankFrames()
         {
             var w=new VfxBaker.CaptureWindow();

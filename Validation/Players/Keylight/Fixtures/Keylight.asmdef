@@ -1,0 +1,8 @@
+{
+  "name": "Keylight",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "InputSystem.Samples.Visualizers"
+  ]
+}

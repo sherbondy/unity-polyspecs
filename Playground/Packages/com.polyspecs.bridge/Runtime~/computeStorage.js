@@ -11,11 +11,18 @@ function polyComputeStorage(S){
         const graphics=type==='GraphicsBuffer',n=args.length;
         const count=graphics?args[n-2]:args[0],stride=graphics?args[n-1]:args[1];
         const flags=graphics?args[0]:args[2]??0,mode=graphics?(n===4?args[1]:flags<=3?1:0):args[3]??0;
-        const index=graphics&&(flags&2);
-        if(!Number.isInteger(count)||count<1||!Number.isInteger(stride)||stride<1||
-            (index?stride!==2&&stride!==4:stride%4!==0||stride>2048))
-            fail('Invalid buffer count or byte stride','System.ArgumentOutOfRangeException');
         const bytes=count*stride;
+        const valid=Number.isInteger(count)&&count>0&&Number.isInteger(stride)&&stride>0;
+        if(graphics){
+            const mesh=flags&3,compute=flags&496,copyOnly=(flags&12)===flags;
+            if(!valid)fail('Invalid graphics buffer count or byte stride');
+            if((flags&2)&&stride!==2&&stride!==4)fail('Index elements must be two or four bytes');
+            if(!mesh&&!copyOnly&&stride%4)fail('Graphics buffer stride must be a multiple of four');
+            if(mesh&&compute&&bytes%4)fail('Compute mesh buffers must have a multiple of four bytes');
+            if((mode&1)&&(flags&8))fail('LockBufferForWrite is incompatible with CopyDestination');
+        }else if(!valid||stride%4!==0||stride>2048){
+            fail('Invalid buffer count or byte stride','System.ArgumentOutOfRangeException');
+        }
         if(bytes>max-used)fail('GPU buffers exceed the 16 MiB working set','System.OutOfMemoryException');
         const data=new Uint8Array(bytes),counter=new Uint8Array(4);
         used+=bytes;
@@ -123,11 +130,25 @@ function polyComputeStorage(S){
         if(count<0||count>lock.count||views.codec(layout).size!==lock.size)fail('Invalid end of a mapped write');
         x.data.set(lock.data.subarray(0,count*lock.size),lock.pos);
         views.release(lock);x.lock=null;
+        if(count)x.owner?.commit(lock.pos,count*lock.size);
     }
     function counter(x){
         requireBuffer(x);
         if(!(x.flags&(x.$type==='ComputeBuffer'?6:192)))fail('A counter requires an Append or Counter buffer');
         return x.counter;
+    }
+    // CopyBuffer transfers bytes between different element layouts. The
+    // arguments are validated at command recording, the bytes are read at
+    // execution. Mapped, disposed and replaced mesh buffers are not usable.
+    function copyBuffer(source,dest,validate=false){
+        if(source==null||dest==null)fail(source==null?'source':'dest','System.ArgumentNullException');
+        const src=requireBuffer(source),dst=requireBuffer(dest),bytes=src.data.length;
+        if(bytes!==dst.data.length)fail('CopyBuffer requires equal byte lengths');
+        if(src.$type!=='GraphicsBuffer'||!(src.flags&4))fail('Source requires CopySource');
+        if(dst.$type!=='GraphicsBuffer'||!(dst.flags&8))fail('Destination requires CopyDestination');
+        if(validate)return;
+        dst.data.set(src.data);
+        dst.owner?.commit(0,bytes);
     }
     function copyCounter(src,dest,offset){
         requireBuffer(dest);
@@ -165,5 +186,5 @@ function polyComputeStorage(S){
         }
         fail('Unknown buffer operation '+name,'System.NotSupportedException');
     }
-    return {call,release,transfer,blendBuffer,meshBuffer,requireBuffer,copyCounter,raw,counter,get allocated(){return used}};
+    return {call,release,transfer,blendBuffer,meshBuffer,requireBuffer,copyCounter,copyBuffer,raw,counter,get allocated(){return used}};
 }

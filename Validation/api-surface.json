@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "c2fafbd1c323b55efff6560dc2f4b8bd6f5839a3c34921a39cbd017fda35d1b2",
+  "sourcesSha256": "505dcface9683a18480c9b678680fac3f7c82f2cd5f7f6d1220b823a12690008",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 14151,
-      "matchingNameUnused": 12190
+      "matchingName": 14607,
+      "matchingNameUnused": 12646
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15902,
-      "matchingNameUnused": 15515
+      "matchingName": 16064,
+      "matchingNameUnused": 15677
     },
     ".NET": {
       "methods": 24194,
@@ -4873,6 +4873,20 @@
         ]
       }
     },
+    "Animations.AnimationPlayableExtensions": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "SetAnimatedProperties": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Animations.AnimationPlayableOutput": {
       "totals": [
         7,
@@ -6555,6 +6569,11 @@
           0,
           0
         ],
+        "InterruptMatchTarget": [
+          2,
+          0,
+          0
+        ],
         "IsInTransition": [
           1,
           0,
@@ -6562,6 +6581,11 @@
         ],
         "IsParameterControlledByCurve": [
           2,
+          0,
+          0
+        ],
+        "MatchTarget": [
+          3,
           0,
           0
         ],
@@ -6650,8 +6674,33 @@
           1,
           1
         ],
+        "SetTarget": [
+          1,
+          0,
+          0
+        ],
         "SetTrigger": [
           2,
+          0,
+          0
+        ],
+        "StartPlayback": [
+          1,
+          0,
+          0
+        ],
+        "StartRecording": [
+          1,
+          0,
+          0
+        ],
+        "StopPlayback": [
+          1,
+          0,
+          0
+        ],
+        "StopRecording": [
+          1,
           0,
           0
         ],
@@ -6760,6 +6809,11 @@
           0,
           0
         ],
+        "get_isMatchingTarget": [
+          1,
+          0,
+          0
+        ],
         "get_keepAnimatorControllerStateOnDisable": [
           1,
           0,
@@ -6805,6 +6859,26 @@
           0,
           0
         ],
+        "get_playbackTime": [
+          1,
+          0,
+          0
+        ],
+        "get_recorderMode": [
+          1,
+          0,
+          0
+        ],
+        "get_recorderStartTime": [
+          1,
+          0,
+          0
+        ],
+        "get_recorderStopTime": [
+          1,
+          0,
+          0
+        ],
         "get_rightFeetBottomHeight": [
           1,
           0,
@@ -6826,6 +6900,16 @@
           0
         ],
         "get_speed": [
+          1,
+          0,
+          0
+        ],
+        "get_targetPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_targetRotation": [
           1,
           0,
           0
@@ -6886,6 +6970,31 @@
           0
         ],
         "set_keepAnimatorStateOnDisable": [
+          1,
+          0,
+          0
+        ],
+        "set_playbackTime": [
+          1,
+          0,
+          0
+        ],
+        "set_recorderStartTime": [
+          1,
+          0,
+          0
+        ],
+        "set_recorderStopTime": [
+          1,
+          0,
+          0
+        ],
+        "set_rootPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_rootRotation": [
           1,
           0,
           0
@@ -11706,6 +11815,11 @@
         "AddCommandBuffer": [
           1,
           1,
+          0
+        ],
+        "AddCommandBufferAsync": [
+          1,
+          0,
           0
         ],
         "CalculateFrustumCorners": [
@@ -18853,6 +18967,20 @@
         ]
       }
     },
+    "DynamicGI": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        "UpdateEnvironment": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "EdgeCollider2D": {
       "totals": [
         18,
@@ -21230,17 +21358,122 @@
         1
       ],
       "members": {
+        "Begin": [
+          1,
+          0,
+          0
+        ],
         "Clear": [
           2,
           1,
           1
+        ],
+        "Color": [
+          1,
+          0,
+          0
+        ],
+        "End": [
+          1,
+          0,
+          0
         ],
         "GetGPUProjectionMatrix": [
           1,
           1,
           0
         ],
+        "LoadIdentity": [
+          1,
+          0,
+          0
+        ],
+        "LoadOrtho": [
+          1,
+          0,
+          0
+        ],
+        "LoadPixelMatrix": [
+          2,
+          0,
+          0
+        ],
+        "LoadProjectionMatrix": [
+          1,
+          0,
+          0
+        ],
+        "MultMatrix": [
+          1,
+          0,
+          0
+        ],
+        "MultiTexCoord": [
+          1,
+          0,
+          0
+        ],
+        "MultiTexCoord2": [
+          1,
+          0,
+          0
+        ],
+        "MultiTexCoord3": [
+          1,
+          0,
+          0
+        ],
+        "PopMatrix": [
+          1,
+          0,
+          0
+        ],
+        "PushMatrix": [
+          1,
+          0,
+          0
+        ],
+        "SetRevertBackfacing": [
+          1,
+          0,
+          0
+        ],
+        "TexCoord": [
+          1,
+          0,
+          0
+        ],
+        "TexCoord2": [
+          1,
+          0,
+          0
+        ],
+        "TexCoord3": [
+          1,
+          0,
+          0
+        ],
+        "Vertex": [
+          1,
+          0,
+          0
+        ],
+        "Vertex3": [
+          1,
+          0,
+          0
+        ],
+        "Viewport": [
+          1,
+          0,
+          0
+        ],
         "get_invertCulling": [
+          1,
+          0,
+          0
+        ],
+        "get_modelview": [
           1,
           0,
           0
@@ -21251,6 +21484,11 @@
           0
         ],
         "set_invertCulling": [
+          1,
+          0,
+          0
+        ],
+        "set_modelview": [
           1,
           0,
           0
@@ -23191,6 +23429,16 @@
           1,
           1
         ],
+        "ConvertTexture": [
+          4,
+          0,
+          0
+        ],
+        "CopyBuffer": [
+          1,
+          0,
+          0
+        ],
         "CopyTexture": [
           8,
           4,
@@ -23206,8 +23454,43 @@
           0,
           0
         ],
+        "DrawMeshInstancedIndirect": [
+          4,
+          0,
+          0
+        ],
+        "DrawMeshInstancedProcedural": [
+          1,
+          0,
+          0
+        ],
         "DrawMeshNow": [
           4,
+          0,
+          0
+        ],
+        "DrawProcedural": [
+          2,
+          0,
+          0
+        ],
+        "DrawProceduralIndirect": [
+          4,
+          0,
+          0
+        ],
+        "DrawProceduralIndirectNow": [
+          4,
+          0,
+          0
+        ],
+        "DrawProceduralNow": [
+          2,
+          0,
+          0
+        ],
+        "DrawTexture": [
+          12,
           0,
           0
         ],
@@ -23216,13 +23499,48 @@
           1,
           1
         ],
+        "ExecuteCommandBufferAsync": [
+          1,
+          0,
+          0
+        ],
         "RenderMesh": [
+          1,
+          0,
+          0
+        ],
+        "RenderMeshIndirect": [
           1,
           0,
           0
         ],
         "RenderMeshInstanced": [
           3,
+          0,
+          0
+        ],
+        "RenderMeshPrimitives": [
+          1,
+          0,
+          0
+        ],
+        "RenderPrimitives": [
+          1,
+          0,
+          0
+        ],
+        "RenderPrimitivesIndexed": [
+          1,
+          0,
+          0
+        ],
+        "RenderPrimitivesIndexedIndirect": [
+          1,
+          0,
+          0
+        ],
+        "RenderPrimitivesIndirect": [
+          1,
           0,
           0
         ],
@@ -23513,6 +23831,14 @@
           0
         ]
       }
+    },
+    "Gyroscope": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {}
     },
     "Hash128": {
       "totals": [
@@ -24258,6 +24584,16 @@
         9
       ],
       "members": {
+        "ClearLastPenContactEvent": [
+          1,
+          0,
+          0
+        ],
+        "GetAccelerationEvent": [
+          1,
+          0,
+          0
+        ],
         "GetAxis": [
           1,
           1,
@@ -24303,6 +24639,11 @@
           0,
           0
         ],
+        "GetLastPenContactEvent": [
+          1,
+          0,
+          0
+        ],
         "GetMouseButton": [
           1,
           1,
@@ -24318,12 +24659,32 @@
           0,
           0
         ],
+        "GetPenEvent": [
+          1,
+          0,
+          0
+        ],
         "GetTouch": [
           1,
           1,
           0
         ],
         "ResetInputAxes": [
+          1,
+          0,
+          0
+        ],
+        "ResetPenEvents": [
+          1,
+          0,
+          0
+        ],
+        "get_acceleration": [
+          1,
+          0,
+          0
+        ],
+        "get_accelerationEventCount": [
           1,
           0,
           0
@@ -24338,6 +24699,11 @@
           0,
           0
         ],
+        "get_compensateSensors": [
+          1,
+          0,
+          0
+        ],
         "get_compositionCursorPos": [
           1,
           0,
@@ -24348,7 +24714,22 @@
           1,
           1
         ],
+        "get_deviceOrientation": [
+          1,
+          0,
+          0
+        ],
+        "get_eatKeyPressOnTextFieldFocus": [
+          1,
+          0,
+          0
+        ],
         "get_imeCompositionMode": [
+          1,
+          0,
+          0
+        ],
+        "get_imeIsSelected": [
           1,
           0,
           0
@@ -24358,10 +24739,20 @@
           0,
           0
         ],
+        "get_isGyroAvailable": [
+          1,
+          0,
+          0
+        ],
         "get_mousePosition": [
           1,
           1,
           1
+        ],
+        "get_mousePositionDelta": [
+          1,
+          0,
+          0
         ],
         "get_mousePresent": [
           1,
@@ -24374,6 +24765,11 @@
           0
         ],
         "get_multiTouchEnabled": [
+          1,
+          0,
+          0
+        ],
+        "get_penEventCount": [
           1,
           0,
           0
@@ -24408,7 +24804,17 @@
           0,
           0
         ],
+        "set_compensateSensors": [
+          1,
+          0,
+          0
+        ],
         "set_compositionCursorPos": [
+          1,
+          0,
+          0
+        ],
+        "set_eatKeyPressOnTextFieldFocus": [
           1,
           0,
           0
@@ -27815,6 +28221,11 @@
           0,
           0
         ],
+        "get_compensateForScreenOrientation": [
+          1,
+          0,
+          0
+        ],
         "get_defaultButtonPressPoint": [
           1,
           0,
@@ -27886,6 +28297,11 @@
           0
         ],
         "set_buttonReleaseThreshold": [
+          1,
+          0,
+          0
+        ],
+        "set_compensateForScreenOrientation": [
           1,
           0,
           0
@@ -27996,6 +28412,11 @@
         ],
         "FindControls": [
           3,
+          0,
+          0
+        ],
+        "FlushDisconnectedDevices": [
+          1,
           0,
           0
         ],
@@ -28204,12 +28625,22 @@
           1,
           1
         ],
+        "get_disconnectedDevices": [
+          1,
+          0,
+          0
+        ],
         "get_onAnyButtonPress": [
           1,
           0,
           0
         ],
         "get_onEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_remoting": [
           1,
           0,
           0
@@ -30117,8 +30548,18 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Equals": [
           2,
+          0,
+          0
+        ],
+        "From": [
+          1,
           0,
           0
         ],
@@ -30137,7 +30578,17 @@
           0,
           0
         ],
+        "ToPointer": [
+          1,
+          0,
+          0
+        ],
         "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_data": [
           1,
           0,
           0
@@ -30179,6 +30630,11 @@
         ],
         "op_Equality": [
           1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
           0,
           0
         ],
@@ -32862,6 +33318,63 @@
         ]
       }
     },
+    "IntegratedSubsystem": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Destroy": [
+          1,
+          0,
+          0
+        ],
+        "Start": [
+          1,
+          0,
+          0
+        ],
+        "Stop": [
+          1,
+          0,
+          0
+        ],
+        "get_running": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "IntegratedSubsystemDescriptor": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_id": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "IntegratedSubsystemDescriptor`1": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "IntegrationInfo": {
       "totals": [
         4,
@@ -33876,7 +34389,62 @@
         6
       ],
       "members": {
+        "AddCommandBuffer": [
+          2,
+          0,
+          0
+        ],
+        "AddCommandBufferAsync": [
+          2,
+          0,
+          0
+        ],
+        "GetCommandBuffers": [
+          1,
+          0,
+          0
+        ],
+        "GetLights": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAllCommandBuffers": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCommandBuffer": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCommandBuffers": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_areaSize": [
+          1,
+          0,
+          0
+        ],
+        "get_bakingOutput": [
+          1,
+          0,
+          0
+        ],
         "get_bounceIntensity": [
+          1,
+          0,
+          0
+        ],
+        "get_boundingSphereOverride": [
           1,
           0,
           0
@@ -33891,7 +34459,32 @@
           0,
           0
         ],
+        "get_commandBufferCount": [
+          1,
+          0,
+          0
+        ],
+        "get_cookie": [
+          1,
+          0,
+          0
+        ],
         "get_cullingMask": [
+          1,
+          0,
+          0
+        ],
+        "get_dilatedRange": [
+          1,
+          0,
+          0
+        ],
+        "get_enableSpotReflector": [
+          1,
+          0,
+          0
+        ],
+        "get_forceVisible": [
           1,
           0,
           0
@@ -33906,7 +34499,37 @@
           1,
           1
         ],
+        "get_layerShadowCullDistances": [
+          1,
+          0,
+          0
+        ],
+        "get_lightShadowCasterMode": [
+          1,
+          0,
+          0
+        ],
+        "get_lightUnit": [
+          1,
+          0,
+          0
+        ],
+        "get_luxAtDistance": [
+          1,
+          0,
+          0
+        ],
         "get_range": [
+          1,
+          0,
+          0
+        ],
+        "get_renderMode": [
+          1,
+          0,
+          0
+        ],
+        "get_renderingLayerMask": [
           1,
           0,
           0
@@ -33917,6 +34540,11 @@
           0
         ],
         "get_shadowCustomResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_shadowMatrixOverride": [
           1,
           0,
           0
@@ -33956,12 +34584,42 @@
           0,
           0
         ],
+        "get_useBoundingSphereOverride": [
+          1,
+          0,
+          0
+        ],
         "get_useColorTemperature": [
           1,
           0,
           0
         ],
+        "get_useShadowMatrixOverride": [
+          1,
+          0,
+          0
+        ],
+        "get_useViewFrustumForShadowCasterCull": [
+          1,
+          0,
+          0
+        ],
+        "set_areaSize": [
+          1,
+          0,
+          0
+        ],
+        "set_bakingOutput": [
+          1,
+          0,
+          0
+        ],
         "set_bounceIntensity": [
+          1,
+          0,
+          0
+        ],
+        "set_boundingSphereOverride": [
           1,
           0,
           0
@@ -33976,7 +34634,22 @@
           0,
           0
         ],
+        "set_cookie": [
+          1,
+          0,
+          0
+        ],
         "set_cullingMask": [
+          1,
+          0,
+          0
+        ],
+        "set_enableSpotReflector": [
+          1,
+          0,
+          0
+        ],
+        "set_forceVisible": [
           1,
           0,
           0
@@ -33991,7 +34664,37 @@
           1,
           1
         ],
+        "set_layerShadowCullDistances": [
+          1,
+          0,
+          0
+        ],
+        "set_lightShadowCasterMode": [
+          1,
+          0,
+          0
+        ],
+        "set_lightUnit": [
+          1,
+          0,
+          0
+        ],
+        "set_luxAtDistance": [
+          1,
+          0,
+          0
+        ],
         "set_range": [
+          1,
+          0,
+          0
+        ],
+        "set_renderMode": [
+          1,
+          0,
+          0
+        ],
+        "set_renderingLayerMask": [
           1,
           0,
           0
@@ -34002,6 +34705,11 @@
           0
         ],
         "set_shadowCustomResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_shadowMatrixOverride": [
           1,
           0,
           0
@@ -34041,7 +34749,22 @@
           0,
           0
         ],
+        "set_useBoundingSphereOverride": [
+          1,
+          0,
+          0
+        ],
         "set_useColorTemperature": [
+          1,
+          0,
+          0
+        ],
+        "set_useShadowMatrixOverride": [
+          1,
+          0,
+          0
+        ],
+        "set_useViewFrustumForShadowCasterCull": [
           1,
           0,
           0
@@ -34474,6 +35197,14 @@
         ]
       }
     },
+    "LocationService": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {}
+    },
     "LowLevel.PlayerLoop": {
       "totals": [
         4,
@@ -34876,6 +35607,11 @@
           1,
           0
         ],
+        "CopyMatchingPropertiesFromMaterial": [
+          1,
+          0,
+          0
+        ],
         "CopyPropertiesFromMaterial": [
           1,
           1,
@@ -34951,6 +35687,11 @@
           0,
           0
         ],
+        "GetPropertyNames": [
+          1,
+          0,
+          0
+        ],
         "GetShaderPassEnabled": [
           1,
           0,
@@ -35022,6 +35763,11 @@
           0
         ],
         "HasInteger": [
+          2,
+          0,
+          0
+        ],
+        "HasMatrix": [
           2,
           0,
           0
@@ -35191,6 +35937,11 @@
           0,
           0
         ],
+        "get_rawRenderQueue": [
+          1,
+          0,
+          0
+        ],
         "get_renderQueue": [
           1,
           0,
@@ -35278,6 +36029,16 @@
         "Clear": [
           1,
           1,
+          0
+        ],
+        "CopyProbeOcclusionArrayFrom": [
+          4,
+          0,
+          0
+        ],
+        "CopySHCoefficientArraysFrom": [
+          4,
+          0,
           0
         ],
         "GetColor": [
@@ -36885,6 +37646,11 @@
           0,
           0
         ],
+        "get_subMeshStartIndex": [
+          1,
+          0,
+          0
+        ],
         "set_additionalVertexStreams": [
           1,
           0,
@@ -37996,6 +38762,11 @@
           1,
           1
         ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
         "FindAnyObjectByType": [
           4,
           1,
@@ -38022,6 +38793,11 @@
           0
         ],
         "GetEntityId": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -45572,6 +46348,11 @@
           0,
           0
         ],
+        "GetLeadTime": [
+          1,
+          0,
+          0
+        ],
         "GetOutput": [
           1,
           0,
@@ -45654,6 +46435,11 @@
         ],
         "SetInputWeight": [
           2,
+          0,
+          0
+        ],
+        "SetLeadTime": [
+          1,
           0,
           0
         ],
@@ -46588,7 +47374,17 @@
           0,
           0
         ],
+        "GetAllCategories": [
+          2,
+          0,
+          0
+        ],
         "GetAllocatedMemoryForGraphicsDriver": [
+          1,
+          0,
+          0
+        ],
+        "GetCategoriesCount": [
           1,
           0,
           0
@@ -46654,6 +47450,16 @@
           0
         ],
         "GetTotalUnusedReservedMemoryLong": [
+          1,
+          0,
+          0
+        ],
+        "IsCategoryEnabled": [
+          1,
+          0,
+          0
+        ],
+        "SetCategoryEnabled": [
           1,
           0,
           0
@@ -46834,7 +47640,17 @@
           0,
           0
         ],
+        "GetQualitySettings": [
+          1,
+          0,
+          0
+        ],
         "GetRenderPipelineAssetAt": [
+          1,
+          0,
+          0
+        ],
+        "GetTextureMipmapLimitSettings": [
           1,
           0,
           0
@@ -46844,8 +47660,18 @@
           0,
           0
         ],
+        "SetLODSettings": [
+          1,
+          0,
+          0
+        ],
         "SetQualityLevel": [
           2,
+          0,
+          0
+        ],
+        "SetTextureMipmapLimitSettings": [
+          1,
           0,
           0
         ],
@@ -46869,7 +47695,32 @@
           0,
           0
         ],
+        "get_asyncUploadBufferSize": [
+          1,
+          0,
+          0
+        ],
+        "get_asyncUploadPersistentBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_asyncUploadTimeSlice": [
+          1,
+          0,
+          0
+        ],
         "get_billboardsFaceCameraPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_blendWeights": [
+          1,
+          0,
+          0
+        ],
+        "get_count": [
           1,
           0,
           0
@@ -46894,12 +47745,22 @@
           0,
           0
         ],
+        "get_masterTextureLimit": [
+          1,
+          0,
+          0
+        ],
         "get_maxQueuedFrames": [
           1,
           0,
           0
         ],
         "get_maximumLODLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_meshLodThreshold": [
           1,
           0,
           0
@@ -46919,6 +47780,11 @@
           0,
           0
         ],
+        "get_realtimeGICPUUsage": [
+          1,
+          0,
+          0
+        ],
         "get_realtimeReflectionProbes": [
           1,
           0,
@@ -46929,7 +47795,17 @@
           0,
           0
         ],
+        "get_resolutionScalingFixedDPIFactor": [
+          1,
+          0,
+          0
+        ],
         "get_shadowCascade2Split": [
+          1,
+          0,
+          0
+        ],
+        "get_shadowCascade4Split": [
           1,
           0,
           0
@@ -46959,6 +47835,11 @@
           0,
           0
         ],
+        "get_shadowmaskMode": [
+          1,
+          0,
+          0
+        ],
         "get_shadows": [
           1,
           0,
@@ -46984,7 +47865,77 @@
           0,
           0
         ],
+        "get_streamingMipmapsAddAllCameras": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingMipmapsMaxFileIORequests": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingMipmapsMaxLevelReduction": [
+          1,
+          0,
+          0
+        ],
         "get_streamingMipmapsMemoryBudget": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingMipmapsRenderersPerFrame": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainBasemapDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainBillboardStart": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainDetailDensityScale": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainDetailDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainFadeLength": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainMaxTrees": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainPixelError": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainQualityOverrides": [
+          1,
+          0,
+          0
+        ],
+        "get_terrainTreeDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_useLegacyDetailDistribution": [
           1,
           0,
           0
@@ -47009,7 +47960,27 @@
           0,
           0
         ],
+        "set_asyncUploadBufferSize": [
+          1,
+          0,
+          0
+        ],
+        "set_asyncUploadPersistentBuffer": [
+          1,
+          0,
+          0
+        ],
+        "set_asyncUploadTimeSlice": [
+          1,
+          0,
+          0
+        ],
         "set_billboardsFaceCameraPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_blendWeights": [
           1,
           0,
           0
@@ -47029,12 +48000,22 @@
           0,
           0
         ],
+        "set_masterTextureLimit": [
+          1,
+          0,
+          0
+        ],
         "set_maxQueuedFrames": [
           1,
           0,
           0
         ],
         "set_maximumLODLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_meshLodThreshold": [
           1,
           0,
           0
@@ -47049,6 +48030,11 @@
           0,
           0
         ],
+        "set_realtimeGICPUUsage": [
+          1,
+          0,
+          0
+        ],
         "set_realtimeReflectionProbes": [
           1,
           0,
@@ -47059,7 +48045,17 @@
           0,
           0
         ],
+        "set_resolutionScalingFixedDPIFactor": [
+          1,
+          0,
+          0
+        ],
         "set_shadowCascade2Split": [
+          1,
+          0,
+          0
+        ],
+        "set_shadowCascade4Split": [
           1,
           0,
           0
@@ -47089,6 +48085,11 @@
           0,
           0
         ],
+        "set_shadowmaskMode": [
+          1,
+          0,
+          0
+        ],
         "set_shadows": [
           1,
           0,
@@ -47114,7 +48115,77 @@
           0,
           0
         ],
+        "set_streamingMipmapsAddAllCameras": [
+          1,
+          0,
+          0
+        ],
+        "set_streamingMipmapsMaxFileIORequests": [
+          1,
+          0,
+          0
+        ],
+        "set_streamingMipmapsMaxLevelReduction": [
+          1,
+          0,
+          0
+        ],
         "set_streamingMipmapsMemoryBudget": [
+          1,
+          0,
+          0
+        ],
+        "set_streamingMipmapsRenderersPerFrame": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainBasemapDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainBillboardStart": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainDetailDensityScale": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainDetailDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainFadeLength": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainMaxTrees": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainPixelError": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainQualityOverrides": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainTreeDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_useLegacyDetailDistribution": [
           1,
           0,
           0
@@ -49129,6 +50200,16 @@
           0,
           0
         ],
+        "get_flareFadeSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_flareStrength": [
+          1,
+          0,
+          0
+        ],
         "get_fog": [
           1,
           1,
@@ -49158,6 +50239,11 @@
           1,
           1,
           1
+        ],
+        "get_haloStrength": [
+          1,
+          0,
+          0
         ],
         "get_reflectionBounces": [
           1,
@@ -49239,6 +50325,16 @@
           0,
           0
         ],
+        "set_flareFadeSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_flareStrength": [
+          1,
+          0,
+          0
+        ],
         "set_fog": [
           1,
           1,
@@ -49268,6 +50364,11 @@
           1,
           1,
           1
+        ],
+        "set_haloStrength": [
+          1,
+          0,
+          0
         ],
         "set_reflectionBounces": [
           1,
@@ -49322,6 +50423,11 @@
           2,
           2
         ],
+        "ConvertToEquirect": [
+          1,
+          0,
+          0
+        ],
         "Create": [
           1,
           1,
@@ -49329,6 +50435,11 @@
         ],
         "DiscardContents": [
           2,
+          0,
+          0
+        ],
+        "GenerateMips": [
+          1,
           0,
           0
         ],
@@ -49895,6 +51006,11 @@
           0,
           0
         ],
+        "get_LODGroup": [
+          1,
+          0,
+          0
+        ],
         "get_allowOcclusionWhenDynamic": [
           1,
           0,
@@ -49910,6 +51026,21 @@
           1,
           1
         ],
+        "get_forceMeshLod": [
+          1,
+          0,
+          0
+        ],
+        "get_forceRenderingOff": [
+          1,
+          0,
+          0
+        ],
+        "get_isLOD0": [
+          1,
+          0,
+          0
+        ],
         "get_isPartOfStaticBatch": [
           1,
           0,
@@ -49919,6 +51050,11 @@
           1,
           1,
           1
+        ],
+        "get_lightProbeProxyVolumeOverride": [
+          1,
+          0,
+          0
         ],
         "get_lightProbeUsage": [
           1,
@@ -49955,6 +51091,16 @@
           1,
           1
         ],
+        "get_meshLodSelectionBias": [
+          1,
+          0,
+          0
+        ],
+        "get_motionVectorGenerationMode": [
+          1,
+          0,
+          0
+        ],
         "get_probeAnchor": [
           1,
           0,
@@ -49976,6 +51122,11 @@
           0
         ],
         "get_reflectionProbeUsage": [
+          1,
+          0,
+          0
+        ],
+        "get_rendererPriority": [
           1,
           0,
           0
@@ -50015,6 +51166,11 @@
           1,
           1
         ],
+        "get_staticShadowCaster": [
+          1,
+          0,
+          0
+        ],
         "get_worldToLocalMatrix": [
           1,
           0,
@@ -50034,6 +51190,21 @@
           1,
           1,
           1
+        ],
+        "set_forceMeshLod": [
+          1,
+          0,
+          0
+        ],
+        "set_forceRenderingOff": [
+          1,
+          0,
+          0
+        ],
+        "set_lightProbeProxyVolumeOverride": [
+          1,
+          0,
+          0
         ],
         "set_lightProbeUsage": [
           1,
@@ -50065,6 +51236,16 @@
           0,
           0
         ],
+        "set_meshLodSelectionBias": [
+          1,
+          0,
+          0
+        ],
+        "set_motionVectorGenerationMode": [
+          1,
+          0,
+          0
+        ],
         "set_probeAnchor": [
           1,
           0,
@@ -50088,6 +51269,11 @@
         "set_reflectionProbeUsage": [
           1,
           1,
+          0
+        ],
+        "set_rendererPriority": [
+          1,
+          0,
           0
         ],
         "set_renderingLayerMask": [
@@ -50124,6 +51310,11 @@
           1,
           1,
           1
+        ],
+        "set_staticShadowCaster": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -50516,6 +51707,16 @@
           3,
           3
         ],
+        "ConvertTexture": [
+          2,
+          0,
+          0
+        ],
+        "CopyBuffer": [
+          1,
+          0,
+          0
+        ],
         "CopyCounterValue": [
           4,
           1,
@@ -50528,6 +51729,11 @@
         ],
         "DisableKeyword": [
           3,
+          0,
+          0
+        ],
+        "DisableScissorRect": [
+          1,
           0,
           0
         ],
@@ -50556,8 +51762,23 @@
           0,
           0
         ],
+        "DrawMeshInstancedIndirect": [
+          6,
+          0,
+          0
+        ],
+        "DrawMeshInstancedProcedural": [
+          1,
+          0,
+          0
+        ],
         "DrawProcedural": [
           6,
+          0,
+          0
+        ],
+        "DrawProceduralIndirect": [
+          12,
           0,
           0
         ],
@@ -50576,6 +51797,11 @@
           0,
           0
         ],
+        "EnableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "EnableShaderKeyword": [
           1,
           1,
@@ -50586,10 +51812,25 @@
           1,
           0
         ],
+        "GenerateMips": [
+          2,
+          0,
+          0
+        ],
         "GetTemporaryRT": [
           16,
           5,
           1
+        ],
+        "IncrementUpdateCount": [
+          1,
+          0,
+          0
+        ],
+        "InvokeOnRenderObjectCallbacks": [
+          1,
+          0,
+          0
         ],
         "Release": [
           1,
@@ -50686,6 +51927,11 @@
           2,
           2
         ],
+        "SetExecutionFlags": [
+          1,
+          0,
+          0
+        ],
         "SetGlobalBuffer": [
           4,
           0,
@@ -50693,6 +51939,16 @@
         ],
         "SetGlobalColor": [
           2,
+          0,
+          0
+        ],
+        "SetGlobalConstantBuffer": [
+          4,
+          0,
+          0
+        ],
+        "SetGlobalDepthBias": [
+          1,
           0,
           0
         ],
@@ -50738,6 +51994,11 @@
         ],
         "SetGlobalVectorArray": [
           4,
+          0,
+          0
+        ],
+        "SetInstanceMultiplier": [
+          1,
           0,
           0
         ],
@@ -50830,6 +52091,30 @@
           0
         ],
         "Release": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.ComputeCommandBuffer": {
+      "totals": [
+        160,
+        0,
+        0
+      ],
+      "members": {
+        "IncrementUpdateCount": [
+          1,
+          0,
+          0
+        ],
+        "InvokeOnRenderObjectCallbacks": [
+          1,
+          0,
+          0
+        ],
+        "SetGlobalDepthBias": [
           1,
           0,
           0
@@ -51221,6 +52506,14 @@
         ]
       }
     },
+    "Rendering.GraphicsFence": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {}
+    },
     "Rendering.GraphicsSettings": {
       "totals": [
         52,
@@ -51228,12 +52521,82 @@
         1
       ],
       "members": {
+        "GetGraphicsSettings": [
+          1,
+          0,
+          0
+        ],
+        "get_allConfiguredRenderPipelines": [
+          1,
+          0,
+          0
+        ],
+        "get_cameraRelativeLightCulling": [
+          1,
+          0,
+          0
+        ],
+        "get_cameraRelativeShadowCulling": [
+          1,
+          0,
+          0
+        ],
         "get_currentRenderPipeline": [
           1,
           1,
           1
         ],
+        "get_currentRenderPipelineAssetType": [
+          1,
+          0,
+          0
+        ],
+        "get_defaultGateFitMode": [
+          1,
+          0,
+          0
+        ],
         "get_defaultRenderPipeline": [
+          1,
+          0,
+          0
+        ],
+        "get_defaultRenderingLayerMask": [
+          1,
+          0,
+          0
+        ],
+        "get_disableBuiltinCustomRenderTextureUpdate": [
+          1,
+          0,
+          0
+        ],
+        "get_isScriptableRenderPipelineEnabled": [
+          1,
+          0,
+          0
+        ],
+        "get_lightProbeOutsideHullStrategy": [
+          1,
+          0,
+          0
+        ],
+        "get_lightsUseColorTemperature": [
+          1,
+          0,
+          0
+        ],
+        "get_lightsUseLinearIntensity": [
+          1,
+          0,
+          0
+        ],
+        "get_logWhenShaderIsCompiled": [
+          1,
+          0,
+          0
+        ],
+        "get_realtimeDirectRectangularAreaLights": [
           1,
           0,
           0
@@ -51258,7 +52621,62 @@
           0,
           0
         ],
+        "get_videoShadersIncludeMode": [
+          1,
+          0,
+          0
+        ],
+        "set_cameraRelativeLightCulling": [
+          1,
+          0,
+          0
+        ],
+        "set_cameraRelativeShadowCulling": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultGateFitMode": [
+          1,
+          0,
+          0
+        ],
         "set_defaultRenderPipeline": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultRenderingLayerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_disableBuiltinCustomRenderTextureUpdate": [
+          1,
+          0,
+          0
+        ],
+        "set_lightProbeOutsideHullStrategy": [
+          1,
+          0,
+          0
+        ],
+        "set_lightsUseColorTemperature": [
+          1,
+          0,
+          0
+        ],
+        "set_lightsUseLinearIntensity": [
+          1,
+          0,
+          0
+        ],
+        "set_logWhenShaderIsCompiled": [
+          1,
+          0,
+          0
+        ],
+        "set_realtimeDirectRectangularAreaLights": [
           1,
           0,
           0
@@ -51302,6 +52720,11 @@
           0,
           0
         ],
+        "DisableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           0,
@@ -51309,6 +52732,11 @@
         ],
         "EnableKeyword": [
           3,
+          0,
+          0
+        ],
+        "EnableScissorRect": [
+          1,
           0,
           0
         ],
@@ -51322,8 +52750,23 @@
           0,
           0
         ],
+        "IncrementUpdateCount": [
+          1,
+          0,
+          0
+        ],
+        "InvokeOnRenderObjectCallbacks": [
+          1,
+          0,
+          0
+        ],
         "SetGlobalColor": [
           2,
+          0,
+          0
+        ],
+        "SetGlobalDepthBias": [
+          1,
           0,
           0
         ],
@@ -51416,8 +52859,28 @@
           0,
           0
         ],
+        "DrawMeshInstancedIndirect": [
+          6,
+          0,
+          0
+        ],
+        "DrawMeshInstancedProcedural": [
+          1,
+          0,
+          0
+        ],
+        "DrawMultipleMeshes": [
+          1,
+          0,
+          0
+        ],
         "DrawProcedural": [
           6,
+          0,
+          0
+        ],
+        "DrawProceduralIndirect": [
+          12,
           0,
           0
         ],
@@ -51427,6 +52890,11 @@
           0
         ],
         "DrawRendererList": [
+          1,
+          0,
+          0
+        ],
+        "SetInstanceMultiplier": [
           1,
           0,
           0
@@ -51993,44 +53461,6 @@
         ]
       }
     },
-    "Rendering.ProfilingSampler": {
-      "totals": [
-        12,
-        0,
-        0
-      ],
-      "members": {
-        ".ctor": [
-          1,
-          0,
-          0
-        ],
-        "get_name": [
-          1,
-          0,
-          0
-        ]
-      }
-    },
-    "Rendering.ProfilingScope": {
-      "totals": [
-        4,
-        0,
-        0
-      ],
-      "members": {
-        ".ctor": [
-          3,
-          0,
-          0
-        ],
-        "Dispose": [
-          1,
-          0,
-          0
-        ]
-      }
-    },
     "Rendering.RTHandle": {
       "totals": [
         21,
@@ -52479,6 +53909,11 @@
           0,
           0
         ],
+        "DisableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           0,
@@ -52494,8 +53929,28 @@
           0,
           0
         ],
+        "DrawMeshInstancedIndirect": [
+          6,
+          0,
+          0
+        ],
+        "DrawMeshInstancedProcedural": [
+          1,
+          0,
+          0
+        ],
+        "DrawMultipleMeshes": [
+          1,
+          0,
+          0
+        ],
         "DrawProcedural": [
           6,
+          0,
+          0
+        ],
+        "DrawProceduralIndirect": [
+          12,
           0,
           0
         ],
@@ -52514,6 +53969,11 @@
           0,
           0
         ],
+        "EnableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "EnableShaderKeyword": [
           1,
           0,
@@ -52524,8 +53984,23 @@
           0,
           0
         ],
+        "IncrementUpdateCount": [
+          1,
+          0,
+          0
+        ],
+        "InvokeOnRenderObjectCallbacks": [
+          1,
+          0,
+          0
+        ],
         "SetGlobalColor": [
           2,
+          0,
+          0
+        ],
+        "SetGlobalDepthBias": [
+          1,
           0,
           0
         ],
@@ -52571,6 +54046,11 @@
         ],
         "SetGlobalVectorArray": [
           4,
+          0,
+          0
+        ],
+        "SetInstanceMultiplier": [
+          1,
           0,
           0
         ],
@@ -53591,6 +55071,11 @@
           0
         ],
         "ExecuteCommandBuffer": [
+          1,
+          0,
+          0
+        ],
+        "ExecuteCommandBufferAsync": [
           1,
           0,
           0
@@ -55590,12 +57075,157 @@
           0,
           0
         ],
+        "get_additionalLightsRenderingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_additionalLightsShadowResolutionTierHigh": [
+          1,
+          0,
+          0
+        ],
+        "get_additionalLightsShadowResolutionTierLow": [
+          1,
+          0,
+          0
+        ],
+        "get_additionalLightsShadowResolutionTierMedium": [
+          1,
+          0,
+          0
+        ],
+        "get_additionalLightsShadowmapResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_allowPostProcessAlphaOutput": [
+          1,
+          0,
+          0
+        ],
+        "get_cascade2Split": [
+          1,
+          0,
+          0
+        ],
+        "get_cascade3Split": [
+          1,
+          0,
+          0
+        ],
+        "get_cascade4Split": [
+          1,
+          0,
+          0
+        ],
         "get_cascadeBorder": [
           1,
           0,
           0
         ],
+        "get_colorGradingLutSize": [
+          1,
+          0,
+          0
+        ],
+        "get_colorGradingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_conservativeEnclosingSphere": [
+          1,
+          0,
+          0
+        ],
+        "get_enableLODCrossFade": [
+          1,
+          0,
+          0
+        ],
+        "get_fsrOverrideSharpness": [
+          1,
+          0,
+          0
+        ],
+        "get_fsrSharpness": [
+          1,
+          0,
+          0
+        ],
+        "get_hdrColorBufferPrecision": [
+          1,
+          0,
+          0
+        ],
+        "get_lightProbeSystem": [
+          1,
+          0,
+          0
+        ],
+        "get_lodCrossFadeDitheringType": [
+          1,
+          0,
+          0
+        ],
+        "get_mainLightRenderingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_mainLightShadowmapResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_maxAdditionalLightsCount": [
+          1,
+          0,
+          0
+        ],
         "get_msaaSampleCount": [
+          1,
+          0,
+          0
+        ],
+        "get_numIterationsEnclosingSphere": [
+          1,
+          0,
+          0
+        ],
+        "get_opaqueDownsampling": [
+          1,
+          0,
+          0
+        ],
+        "get_probeVolumeBlendingMemoryBudget": [
+          1,
+          0,
+          0
+        ],
+        "get_probeVolumeMemoryBudget": [
+          1,
+          0,
+          0
+        ],
+        "get_probeVolumeSHBands": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionProbeAtlas": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionProbeBlending": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionProbeBoxProjection": [
           1,
           0,
           0
@@ -55610,12 +57240,62 @@
           0,
           0
         ],
+        "get_shEvalMode": [
+          1,
+          0,
+          0
+        ],
         "get_shadowCascadeCount": [
           1,
           0,
           0
         ],
+        "get_shadowDepthBias": [
+          1,
+          0,
+          0
+        ],
         "get_shadowDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_shadowNormalBias": [
+          1,
+          0,
+          0
+        ],
+        "get_supportDataDrivenLensFlare": [
+          1,
+          0,
+          0
+        ],
+        "get_supportProbeVolumeDiskStreaming": [
+          1,
+          0,
+          0
+        ],
+        "get_supportProbeVolumeGPUStreaming": [
+          1,
+          0,
+          0
+        ],
+        "get_supportProbeVolumeScenarioBlending": [
+          1,
+          0,
+          0
+        ],
+        "get_supportProbeVolumeScenarios": [
+          1,
+          0,
+          0
+        ],
+        "get_supportScreenSpaceLensFlare": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAdditionalLightShadows": [
           1,
           0,
           0
@@ -55635,7 +57315,47 @@
           0,
           0
         ],
+        "get_supportsLightCookies": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMainLightShadows": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMixedLighting": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsSoftShadows": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsTerrainHoles": [
+          1,
+          0,
+          0
+        ],
         "get_upscalingFilter": [
+          1,
+          0,
+          0
+        ],
+        "get_useAdaptivePerformance": [
+          1,
+          0,
+          0
+        ],
+        "get_useFastSRGBLinearConversion": [
+          1,
+          0,
+          0
+        ],
+        "get_useRenderingLayers": [
           1,
           0,
           0
@@ -55645,12 +57365,82 @@
           0,
           0
         ],
+        "get_volumeFrameworkUpdateMode": [
+          1,
+          0,
+          0
+        ],
+        "set_additionalLightsShadowmapResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_cascade2Split": [
+          1,
+          0,
+          0
+        ],
+        "set_cascade3Split": [
+          1,
+          0,
+          0
+        ],
+        "set_cascade4Split": [
+          1,
+          0,
+          0
+        ],
         "set_cascadeBorder": [
           1,
           0,
           0
         ],
+        "set_colorGradingLutSize": [
+          1,
+          0,
+          0
+        ],
+        "set_colorGradingMode": [
+          1,
+          0,
+          0
+        ],
+        "set_conservativeEnclosingSphere": [
+          1,
+          0,
+          0
+        ],
+        "set_fsrOverrideSharpness": [
+          1,
+          0,
+          0
+        ],
+        "set_fsrSharpness": [
+          1,
+          0,
+          0
+        ],
+        "set_hdrColorBufferPrecision": [
+          1,
+          0,
+          0
+        ],
+        "set_mainLightShadowmapResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_maxAdditionalLightsCount": [
+          1,
+          0,
+          0
+        ],
         "set_msaaSampleCount": [
+          1,
+          0,
+          0
+        ],
+        "set_numIterationsEnclosingSphere": [
           1,
           0,
           0
@@ -55665,7 +57455,17 @@
           0,
           0
         ],
+        "set_shadowDepthBias": [
+          1,
+          0,
+          0
+        ],
         "set_shadowDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_shadowNormalBias": [
           1,
           0,
           0
@@ -55686,6 +57486,11 @@
           0
         ],
         "set_upscalingFilter": [
+          1,
+          0,
+          0
+        ],
+        "set_useAdaptivePerformance": [
           1,
           0,
           0
@@ -55875,6 +57680,11 @@
           0,
           0
         ],
+        "DisableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           0,
@@ -55890,8 +57700,28 @@
           0,
           0
         ],
+        "DrawMeshInstancedIndirect": [
+          6,
+          0,
+          0
+        ],
+        "DrawMeshInstancedProcedural": [
+          1,
+          0,
+          0
+        ],
+        "DrawMultipleMeshes": [
+          1,
+          0,
+          0
+        ],
         "DrawProcedural": [
           6,
+          0,
+          0
+        ],
+        "DrawProceduralIndirect": [
+          12,
           0,
           0
         ],
@@ -55910,6 +57740,11 @@
           0,
           0
         ],
+        "EnableScissorRect": [
+          1,
+          0,
+          0
+        ],
         "EnableShaderKeyword": [
           1,
           0,
@@ -55920,8 +57755,23 @@
           0,
           0
         ],
+        "IncrementUpdateCount": [
+          1,
+          0,
+          0
+        ],
+        "InvokeOnRenderObjectCallbacks": [
+          1,
+          0,
+          0
+        ],
         "SetGlobalColor": [
           2,
+          0,
+          0
+        ],
+        "SetGlobalDepthBias": [
+          1,
           0,
           0
         ],
@@ -55967,6 +57817,11 @@
         ],
         "SetGlobalVectorArray": [
           4,
+          0,
+          0
+        ],
+        "SetInstanceMultiplier": [
+          1,
           0,
           0
         ],
@@ -56174,12 +58029,22 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "AnyPropertiesIsOverridden": [
           1,
           0,
           0
         ],
         "Override": [
+          1,
+          0,
+          0
+        ],
+        "Release": [
           1,
           0,
           0
@@ -56338,6 +58203,11 @@
           0
         ],
         "GetValue": [
+          1,
+          0,
+          0
+        ],
+        "Release": [
           1,
           0,
           0
@@ -58789,7 +60659,17 @@
           1,
           1
         ],
+        "FindPassTagValue": [
+          2,
+          0,
+          0
+        ],
         "FindPropertyIndex": [
+          1,
+          0,
+          0
+        ],
+        "FindSubshaderTagValue": [
           1,
           0,
           0
@@ -58844,12 +60724,27 @@
           0,
           0
         ],
+        "GetPassCountInSubshader": [
+          1,
+          0,
+          0
+        ],
+        "GetPropertyAttributes": [
+          1,
+          0,
+          0
+        ],
         "GetPropertyCount": [
           1,
           0,
           0
         ],
         "GetPropertyDefaultFloatValue": [
+          1,
+          0,
+          0
+        ],
+        "GetPropertyDefaultIntValue": [
           1,
           0,
           0
@@ -59003,6 +60898,11 @@
           1,
           0,
           0
+        ],
+        "get_subshaderCount": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -59114,6 +61014,25 @@
           0
         ],
         "set_vertexBufferTarget": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Skybox": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_material": [
+          1,
+          0,
+          0
+        ],
+        "set_material": [
           1,
           0,
           0
@@ -76824,6 +78743,60 @@
         ]
       }
     },
+    "TextGenerator": {
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "GetCharactersArray": [
+          1,
+          0,
+          0
+        ],
+        "GetLinesArray": [
+          1,
+          0,
+          0
+        ],
+        "GetVerticesArray": [
+          1,
+          0,
+          0
+        ],
+        "get_characterCount": [
+          1,
+          0,
+          0
+        ],
+        "get_fontSizeUsedForBestFit": [
+          1,
+          0,
+          0
+        ],
+        "get_lineCount": [
+          1,
+          0,
+          0
+        ],
+        "get_rectExtents": [
+          1,
+          0,
+          0
+        ],
+        "get_vertexCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "TextMesh": {
       "totals": [
         25,
@@ -76970,6 +78943,11 @@
           1,
           1
         ],
+        "get_anisotropicFiltering": [
+          1,
+          0,
+          0
+        ],
         "get_dimension": [
           1,
           1,
@@ -76979,6 +78957,11 @@
           1,
           1,
           1
+        ],
+        "get_globalMipmapLimit": [
+          1,
+          0,
+          0
         ],
         "get_graphicsFormat": [
           1,
@@ -76999,6 +78982,11 @@
           1,
           1,
           1
+        ],
+        "get_masterTextureLimit": [
+          1,
+          0,
+          0
         ],
         "get_mipMapBias": [
           1,
@@ -77050,6 +79038,11 @@
           1,
           1
         ],
+        "set_anisotropicFiltering": [
+          1,
+          0,
+          0
+        ],
         "set_dimension": [
           1,
           1,
@@ -77060,9 +79053,19 @@
           1,
           1
         ],
+        "set_globalMipmapLimit": [
+          1,
+          0,
+          0
+        ],
         "set_height": [
           1,
           1,
+          0
+        ],
+        "set_masterTextureLimit": [
+          1,
+          0,
           0
         ],
         "set_mipMapBias": [
@@ -77508,6 +79511,25 @@
           0
         ],
         "get_isReadable": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "TextureMipmapLimitGroups": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetGroups": [
+          1,
+          0,
+          0
+        ],
+        "HasGroup": [
           1,
           0,
           0
@@ -78988,7 +81010,22 @@
           0,
           0
         ],
+        "get_clipAssetDuration": [
+          1,
+          0,
+          0
+        ],
+        "get_clipCaps": [
+          1,
+          0,
+          0
+        ],
         "get_clipIn": [
+          1,
+          0,
+          0
+        ],
+        "get_curves": [
           1,
           0,
           0
@@ -79004,6 +81041,11 @@
           0
         ],
         "get_end": [
+          1,
+          0,
+          0
+        ],
+        "get_hasCurves": [
           1,
           0,
           0
@@ -79062,6 +81104,11 @@
           0,
           0
         ],
+        "get_curves": [
+          1,
+          0,
+          0
+        ],
         "get_duration": [
           1,
           0,
@@ -79073,6 +81120,11 @@
           0
         ],
         "get_hasClips": [
+          1,
+          0,
+          0
+        ],
+        "get_hasCurves": [
           1,
           0,
           0
@@ -83658,12 +85710,27 @@
           0,
           0
         ],
+        "GetGenerationSettings": [
+          1,
+          0,
+          0
+        ],
         "get_alignByGeometry": [
           1,
           0,
           0
         ],
         "get_alignment": [
+          1,
+          0,
+          0
+        ],
+        "get_cachedTextGenerator": [
+          1,
+          0,
+          0
+        ],
+        "get_cachedTextGeneratorForLayout": [
           1,
           0,
           0
@@ -126417,6 +128484,11 @@
           1,
           0,
           0
+        ],
+        "get_Handle": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -127686,6 +129758,164 @@
         ]
       }
     },
+    "VFX.VFXManager": {
+      "totals": [
+        19,
+        0,
+        0
+      ],
+      "members": {
+        "GetComponents": [
+          1,
+          0,
+          0
+        ],
+        "get_fixedTimeStep": [
+          1,
+          0,
+          0
+        ],
+        "get_maxDeltaTime": [
+          1,
+          0,
+          0
+        ],
+        "set_fixedTimeStep": [
+          1,
+          0,
+          0
+        ],
+        "set_maxDeltaTime": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "VFX.VFXSpawnerState": {
+      "totals": [
+        24,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "get_delayAfterLoop": [
+          1,
+          0,
+          0
+        ],
+        "get_delayBeforeLoop": [
+          1,
+          0,
+          0
+        ],
+        "get_deltaTime": [
+          1,
+          0,
+          0
+        ],
+        "get_loopCount": [
+          1,
+          0,
+          0
+        ],
+        "get_loopDuration": [
+          1,
+          0,
+          0
+        ],
+        "get_loopIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_loopState": [
+          1,
+          0,
+          0
+        ],
+        "get_newLoop": [
+          1,
+          0,
+          0
+        ],
+        "get_playing": [
+          1,
+          0,
+          0
+        ],
+        "get_spawnCount": [
+          1,
+          0,
+          0
+        ],
+        "get_totalTime": [
+          1,
+          0,
+          0
+        ],
+        "set_delayAfterLoop": [
+          1,
+          0,
+          0
+        ],
+        "set_delayBeforeLoop": [
+          1,
+          0,
+          0
+        ],
+        "set_deltaTime": [
+          1,
+          0,
+          0
+        ],
+        "set_loopCount": [
+          1,
+          0,
+          0
+        ],
+        "set_loopDuration": [
+          1,
+          0,
+          0
+        ],
+        "set_loopIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_loopState": [
+          1,
+          0,
+          0
+        ],
+        "set_playing": [
+          1,
+          0,
+          0
+        ],
+        "set_spawnCount": [
+          1,
+          0,
+          0
+        ],
+        "set_totalTime": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "VFX.VisualEffect": {
       "totals": [
         127,
@@ -127693,6 +129923,16 @@
         0
       ],
       "members": {
+        "AdvanceOneFrame": [
+          1,
+          0,
+          0
+        ],
+        "GetAnimationCurve": [
+          2,
+          0,
+          0
+        ],
         "GetBool": [
           2,
           0,
@@ -127703,12 +129943,67 @@
           0,
           0
         ],
+        "GetGradient": [
+          2,
+          0,
+          0
+        ],
         "GetInt": [
           2,
           0,
           0
         ],
+        "GetMatrix4x4": [
+          2,
+          0,
+          0
+        ],
+        "GetMesh": [
+          2,
+          0,
+          0
+        ],
+        "GetOutputEventNames": [
+          1,
+          0,
+          0
+        ],
+        "GetParticleSystemInfo": [
+          2,
+          0,
+          0
+        ],
+        "GetParticleSystemNames": [
+          1,
+          0,
+          0
+        ],
+        "GetSkinnedMeshRenderer": [
+          2,
+          0,
+          0
+        ],
+        "GetSpawnSystemInfo": [
+          3,
+          0,
+          0
+        ],
+        "GetSpawnSystemNames": [
+          1,
+          0,
+          0
+        ],
+        "GetSystemNames": [
+          1,
+          0,
+          0
+        ],
         "GetTexture": [
+          2,
+          0,
+          0
+        ],
+        "GetTextureDimension": [
           2,
           0,
           0
@@ -127733,6 +130028,16 @@
           0,
           0
         ],
+        "HasAnimationCurve": [
+          2,
+          0,
+          0
+        ],
+        "HasAnySystemAwake": [
+          1,
+          0,
+          0
+        ],
         "HasBool": [
           2,
           0,
@@ -127743,7 +130048,37 @@
           0,
           0
         ],
+        "HasGradient": [
+          2,
+          0,
+          0
+        ],
+        "HasGraphicsBuffer": [
+          2,
+          0,
+          0
+        ],
         "HasInt": [
+          2,
+          0,
+          0
+        ],
+        "HasMatrix4x4": [
+          2,
+          0,
+          0
+        ],
+        "HasMesh": [
+          2,
+          0,
+          0
+        ],
+        "HasSkinnedMeshRenderer": [
+          2,
+          0,
+          0
+        ],
+        "HasSystem": [
           2,
           0,
           0
@@ -127783,8 +130118,18 @@
           0,
           0
         ],
+        "ResetOverride": [
+          2,
+          0,
+          0
+        ],
         "SendEvent": [
           4,
+          0,
+          0
+        ],
+        "SetAnimationCurve": [
+          2,
           0,
           0
         ],
@@ -127798,7 +130143,32 @@
           0,
           0
         ],
+        "SetGradient": [
+          2,
+          0,
+          0
+        ],
+        "SetGraphicsBuffer": [
+          2,
+          0,
+          0
+        ],
         "SetInt": [
+          2,
+          0,
+          0
+        ],
+        "SetMatrix4x4": [
+          2,
+          0,
+          0
+        ],
+        "SetMesh": [
+          2,
+          0,
+          0
+        ],
+        "SetSkinnedMeshRenderer": [
           2,
           0,
           0
@@ -127828,6 +130198,11 @@
           0,
           0
         ],
+        "Simulate": [
+          1,
+          0,
+          0
+        ],
         "Stop": [
           2,
           0,
@@ -127843,6 +130218,16 @@
           0,
           0
         ],
+        "get_initialEventID": [
+          1,
+          0,
+          0
+        ],
+        "get_initialEventName": [
+          1,
+          0,
+          0
+        ],
         "get_pause": [
           1,
           0,
@@ -127853,7 +130238,27 @@
           0,
           0
         ],
+        "get_resetSeedOnPlay": [
+          1,
+          0,
+          0
+        ],
         "get_startSeed": [
+          1,
+          0,
+          0
+        ],
+        "get_visualEffectAsset": [
+          1,
+          0,
+          0
+        ],
+        "set_initialEventID": [
+          1,
+          0,
+          0
+        ],
+        "set_initialEventName": [
           1,
           0,
           0
@@ -127868,8 +130273,47 @@
           0,
           0
         ],
+        "set_resetSeedOnPlay": [
+          1,
+          0,
+          0
+        ],
         "set_startSeed": [
           1,
+          0,
+          0
+        ],
+        "set_visualEffectAsset": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "VFX.VisualEffectAsset": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "GetEvents": [
+          1,
+          0,
+          0
+        ],
+        "GetExposedProperties": [
+          1,
+          0,
+          0
+        ],
+        "GetExposedSpace": [
+          2,
+          0,
+          0
+        ],
+        "GetTextureDimension": [
+          2,
           0,
           0
         ]
@@ -130197,6 +132641,14 @@
         ]
       }
     },
+    "XR.Eyes": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {}
+    },
     "XR.Hand": {
       "totals": [
         7,
@@ -131403,6 +133855,11 @@
           0,
           0
         ],
+        "get_subsystem": [
+          1,
+          0,
+          0
+        ],
         "op_Equality": [
           1,
           0,
@@ -131594,6 +134051,11 @@
           0,
           0
         ],
+        "Recenter": [
+          1,
+          0,
+          0
+        ],
         "add_nodeAdded": [
           1,
           0,
@@ -131614,6 +134076,11 @@
           0,
           0
         ],
+        "get_disablePositionalTracking": [
+          1,
+          0,
+          0
+        ],
         "remove_nodeAdded": [
           1,
           0,
@@ -131630,6 +134097,11 @@
           0
         ],
         "remove_trackingLost": [
+          1,
+          0,
+          0
+        ],
+        "set_disablePositionalTracking": [
           1,
           0,
           0
@@ -140067,6 +142539,73 @@
         ]
       }
     },
+    "XR.XRDisplaySubsystem": {
+      "totals": [
+        58,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetCompositorGPUTimeLastFrame": [
+          1,
+          0,
+          0
+        ],
+        "TryGetDisplayRefreshRate": [
+          1,
+          0,
+          0
+        ],
+        "TryGetMotionToPhoton": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.XRInputSubsystem": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "GetSupportedTrackingOriginModes": [
+          1,
+          0,
+          0
+        ],
+        "GetTrackingOriginMode": [
+          1,
+          0,
+          0
+        ],
+        "TryRecenter": [
+          1,
+          0,
+          0
+        ],
+        "TrySetTrackingOriginMode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.XRInputSubsystemDescriptor": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_disablesLegacyInput": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.XRNodeState": {
       "totals": [
         18,
@@ -140247,6 +142786,36 @@
           1,
           1,
           1
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_eyeTextureResolutionScale": [
+          1,
+          0,
+          0
+        ],
+        "set_gameViewRenderMode": [
+          1,
+          0,
+          0
+        ],
+        "set_occlusionMaskScale": [
+          1,
+          0,
+          0
+        ],
+        "set_showDeviceView": [
+          1,
+          0,
+          0
+        ],
+        "set_useOcclusionMesh": [
+          1,
+          0,
+          0
         ]
       }
     }

@@ -107,6 +107,13 @@ export function recordPlayer(root,name,run=false){
 
 export async function checkProfile(name,bytes){
     assert(Object.hasOwn(profiles,name),'Unknown player profile');
+    const {playerTrial}=await import('./player-trials.mjs');
+    const trial=playerTrial(name.toLowerCase());
+    if(trial?.module==='paired-probes'){
+        const {comparisons}=await import('./probe-comparisons.mjs');
+        comparisons.reader(name).checkLayout(bytes);
+        return;
+    }
     const {checkLayout}=await import('./'+name.toLowerCase()+'-measures.mjs');
     checkLayout(bytes);
 }

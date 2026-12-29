@@ -1,0 +1,8 @@
+{
+  "name": "Turnstile",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UnityEngine.InputSystem.Samples.UIvsGameInput"
+  ]
+}

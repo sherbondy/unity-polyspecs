@@ -1,0 +1,158 @@
+{
+  "label": "coronet",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.coronet",
+  "packageSha256": "582eb9a8acdcc588fa9cec732e931f1c1c6c08da5e5bfa5573d8776e5155d6b9",
+  "scriptSha256": "699baac6902a8455497099fddc8e060e337d09c0f1d6f5ccd3b40519c268a200",
+  "packageBytes": 3894335,
+  "signatureVerified": true,
+  "meshCount": 12,
+  "triangles": 1432,
+  "textures": 36,
+  "nativeBytes": 2357232,
+  "objects": 5,
+  "scripts": 2,
+  "methods": 133,
+  "diagnostics": [
+    "PS146",
+    "PS146",
+    "PS333",
+    "PS340"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CoronetClient ready | 5 objects | 2 meshes | 133 methods | NDK | PhysX 4.1.2 | 12 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 65 objects",
+    "Coronet | 19 checks, 225 measurements PASS"
+  ],
+  "usage": {
+    "id": "42ea5d30df3b1513ef2994c7a7ca12967137348c54d4af625f7656539abcd7dc",
+    "slots": 138,
+    "methods": 133,
+    "bits": "//v/////////D3T4AQAAAAB8///6Xz8MQwQAAAAAAAAAAA==",
+    "siteDeclarations": 138,
+    "reached": 85,
+    "emittedMethods": 133,
+    "entered": 45,
+    "enteredPublicDeclarations": 7
+  },
+  "coronet": {
+    "source": [
+      "98a97d362d485e249c73175cc898f52e7f0bc4e490821a100249824d3954f925",
+      "32239cfad1f16574b9cf18940084d5c5238311575f314590b11dd41df37d97a5",
+      "04154047fa4d5c579c166403d8d9c23d336ad1846c1cb6e7a033c8fcd3c8d306",
+      "36096b19d9198c604099ea08983d88f9b1c19ba1010bed47f0a55b5382f36753",
+      "5d93d9c57208cf28fc0d92e8d4c0fdee186b5818660c3ece9c627dc3f7a9d899",
+      "418b624e69a2d3660a0f9afd0c9709f842baebb4adeacb64ed0436d406fc46fc",
+      "ee456070aadaac0cff7be1c44e388998888b70af795d16e785fba294eae82d7a"
+    ],
+    "desktop": "DgAAABMAAAANAAAAIwAAADkAAABPAAAAZQAAAHsAAACRAAAAngAAAK4AAAC7AAAAwQAAAMkAAADTAAAA4QAAAAAAMEEAAIA/AACAPwAAgD8AAFBBAAAAAAAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AABQQQAAgD8AAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAwQQAAAAAAAIA/AACAPwAAUEEAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAgD8AAABAAACAPwAAgD8AAIA/AABAQAAAMEEAAAAAAACAPwAAgD8AAFBBAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAEBAAACAPwAAQEAAAIA/AABAQAAAAAAAAAAAAAAAAAAAoEAAADBBAAAAAAAAgD8AAIA/AABQQQAAgD8AAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAIA/AACAPwAAgD8AAOBAAAAwQQAAAAAAAIA/AACAPwAAUEEAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAAAAAAIA/AAAAAAAAgD8AAIA/AADgQAAAMEEAAAAAAACAPwAAgD8AAFBBAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAEEEAADBBAACAPwAAgD8AAIA/AABQQQAAAAAAAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAUEEAAAAAAACAPwAAgD8AADBBAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAMEEAAIA/AACAPwAAgD8AAFBBAAAAAAAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPw==",
+    "desktopSha256": "5d8e4b6b880401f54685e056f47fb086c5707ece5d28fb6279c3c2b532a0a5ec",
+    "lens": "DgAAABMAAAANAAAAIwAAADkAAABPAAAAZQAAAHsAAACRAAAAngAAAK4AAAC7AAAAwQAAAMkAAADTAAAA4QAAAAAAMEEAAIA/AACAPwAAgD8AAFBBAAAAAAAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AABQQQAAgD8AAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAwQQAAAAAAAIA/AACAPwAAUEEAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAgD8AAABAAACAPwAAgD8AAIA/AABAQAAAMEEAAAAAAACAPwAAgD8AAFBBAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAEBAAACAPwAAQEAAAIA/AABAQAAAAAAAAAAAAAAAAAAAoEAAADBBAAAAAAAAgD8AAIA/AABQQQAAgD8AAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAIA/AACAPwAAgD8AAOBAAAAwQQAAAAAAAIA/AACAPwAAUEEAAIA/AACAPwAAgD8AADBBAAAAAAAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAAAAAAIA/AAAAAAAAgD8AAIA/AADgQAAAMEEAAAAAAACAPwAAgD8AAFBBAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAEEEAADBBAACAPwAAgD8AAIA/AABQQQAAAAAAAIA/AACAPwAAMEEAAAAAAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAUEEAAAAAAACAPwAAgD8AADBBAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAMEEAAIA/AACAPwAAgD8AAFBBAAAAAAAAgD8AAIA/AAAwQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPw==",
+    "lensSha256": "5d8e4b6b880401f54685e056f47fb086c5707ece5d28fb6279c3c2b532a0a5ec",
+    "summary": [
+      {
+        "stage": "Title",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Options",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Double",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Upper limit",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Lower limit",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Silent write",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Restore",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Options back",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "About",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Title back",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Match over",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Winner prefix",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Team",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu button",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

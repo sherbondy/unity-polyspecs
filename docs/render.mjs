@@ -63,6 +63,8 @@ export function route(href){
         const game=samples.find(s=>s.type===sample[1]);
         if(game)return '/samples/'+game.slug+'/#game-script';
     }
+    const difference=/^\.\.\/Validation\/observations\/([\w-]+\.json)$/.exec(href);
+    if(difference)return '/reports/observations/'+difference[1];
     const receipt=/^\.\.\/Validation\/simulator\/([\w-]+\.json)$/.exec(href);
     if(receipt)return '/reports/'+receipt[1];
     const report=/^\.\.\/Validation\/([\w-]+\.json)$/.exec(href);

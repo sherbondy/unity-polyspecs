@@ -302,7 +302,7 @@ function polyBundleAssets(M,S,codec,require){
             case 49:{
                 const bytes=value.m_Script.slice();
                 return S.files.asset({name:value.m_Name,size:bytes.length,bytes,
-                    get text(){return codec.decode(bytes,'utf-8',true)}},false);
+                    get text(){return codec.assetText(bytes)}},false);
             }
             case 62:return S.physics.material({name:value.m_Name,friction:value.friction,bounciness:value.bounciness,
                 frictionCombine:value.m_FrictionCombine??1,bounceCombine:value.m_BounceCombine??4});

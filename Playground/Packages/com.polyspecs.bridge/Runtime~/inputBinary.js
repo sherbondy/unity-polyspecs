@@ -85,7 +85,7 @@ function polyInputEventData(S,P,state,sys){
         return {
             valid:true,payload,
             get time(){return h.time},set time(value){h.time=value},
-            get type(){return h.type},get deviceId(){return h.deviceId},set deviceId(value){h.deviceId=value},
+            get type(){return h.type},set type(value){h.type=value},get deviceId(){return h.deviceId},set deviceId(value){h.deviceId=value},
             get id(){return h.id},set id(value){h.id=value},
             get handled(){return h.handled},set handled(value){h.handled=value}
         };
@@ -221,6 +221,10 @@ function polyInputEventData(S,P,state,sys){
             set handled(v){view.setInt32(16,this.id|(v?0x80000000:0),true)},
             get payload(){return raw.subarray(20,view.getUint16(4,true))}
         };
+        // InputEventPtr.data and the NativeArray returned by From() alias
+        // exactly the same bytes and become unusable at the same time.
+        if(S.pointers)Object.defineProperty(e,'storage',{value:S.pointers.borrow(raw,owner,
+            write=>S.buffers.check(buffer,write))});
         S.write(out,pointer(e));
         return buffer;
     }

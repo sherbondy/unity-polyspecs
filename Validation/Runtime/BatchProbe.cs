@@ -38,7 +38,14 @@ namespace PolySpecs.Measurements
             shifted=new List<Matrix4x4>{At(-1,-1),instances[0],instances[1]};
             block.Clear();
             panel.AddCommandBuffer(CameraEvent.AfterForwardOpaque,buffer);
-            if(panel.commandBufferCount==count+1&&panel.GetCommandBuffers(CameraEvent.AfterForwardOpaque)[0]==buffer)hits++;
+            // GetCommandBuffers returns a fresh wrapper around the
+            // registered native recording. Verify identity and sharing.
+            var entries=panel.GetCommandBuffers(CameraEvent.AfterForwardOpaque);
+            if(panel.commandBufferCount==count+1&&entries.Length==1&&
+                entries[0]!=buffer&&entries[0].name=="Lower row"){
+                entries[0].name="Registered row";
+                if(buffer.name=="Registered row")hits++;
+            }
             phase=1;
         }
         int steps;

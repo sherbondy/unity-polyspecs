@@ -183,10 +183,16 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
         const u=Buffer.from(a),v=Buffer.from(b);
         return u.length===v.length&&timingSafeEqual(u,v);
     }
+    // Native pongs tell this endpoint whether its peer is alive. The Lens
+    // scripting API cannot observe ping/pong, so opt-in clients also get
+    // a small, one-way application message when the Editor is paused.
+    const pulse='{"v":1,"t":"pulse"}';
     const beat=setInterval(()=>{
         for(const group of [sockets,devices])if(group)for(const ws of group.clients){
             if(!ws.alive){ws.terminate();continue}
+            if(ws.readyState!==WebSocket.OPEN)continue;
             ws.alive=false;ws.ping();
+            if(ws.pulse)send(ws,pulse);
         }
     },15000);
     beat.unref();
@@ -232,6 +238,8 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                     ws.report=obj.report===true;
                     ws.peer=++nextPeer;ws.textInput=ws.report&&obj.textInput===true;
                     lenses.add(ws);report("paired");
+                    ws.pulse=obj.pulse===true;
+                    if(ws.pulse)send(ws,pulse);
                     if(unity){lensReady(ws);peers('ready')}else send(ws,waiting);
                 }
                 return;

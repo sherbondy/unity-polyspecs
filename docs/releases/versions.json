@@ -341,9 +341,14 @@
   },
   "0.69.0": {
     "title": "Character motion, local assets and camera rendering",
-    "source": "af347b5266cb6fb10ab421adf4ed4c85110a404c"
+    "source": "af347b5266cb6fb10ab421adf4ed4c85110a404c",
+    "archive": "6e05dec7041e107af3703867f9c497da101ce05a"
   },
   "0.70.0": {
-    "title": "XR hands, world-space UI and physics contacts"
+    "title": "XR hands, world-space UI and physics contacts",
+    "source": "6e05dec7041e107af3703867f9c497da101ce05a"
+  },
+  "0.71.0": {
+    "title": "Input System devices, UI shaders and animation"
   }
 }

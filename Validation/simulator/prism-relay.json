@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.prism",
-  "packageSha256": "3d430f22b2a1a84b0752dc329a1871ad177b6a9d4b90f457381e1b73cb0d5975",
-  "scriptSha256": "b5e42433545c52e620a408bfaa9a4452f8f49bd9d90e2880bf980c0e77d5c4a0",
-  "packageBytes": 2325708,
+  "packageSha256": "bde3f95082c6132eb651157a0799e26c3e05bcdce8486551957e03b014e353df",
+  "scriptSha256": "8e3f1be8f37b5f841104b08f5813f6d9d8a71685c721592831ed31cdb86e3e9d",
+  "packageBytes": 2360797,
   "signatureVerified": true,
   "meshCount": 10,
   "triangles": 1408,
@@ -16,6 +16,7 @@
   "scripts": 1,
   "methods": 7,
   "diagnostics": [
+    "PS500",
     "PS329",
     "PS452"
   ],

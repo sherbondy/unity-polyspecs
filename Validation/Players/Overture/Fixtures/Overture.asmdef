@@ -1,0 +1,7 @@
+{
+  "name": "Overture",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

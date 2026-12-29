@@ -68,14 +68,26 @@ for profile, _, _ in PHYSICS_GAMES.values():
 def additional_players():
     catalog = read(ROOT / 'Validation/players67.json')
     check(catalog['schema'] == 1, 'Unknown player list')
+    # A completed run with unexpected output is useful for debugging. It
+    # cannot contribute API coverage, even if some of its stages matched.
+    table = read(ROOT / 'Validation/Players/comparisons.json')
+    differences = {name.lower() for t in table['topics']
+                   for name, row in t['labs'].items() if 'difference' in row}
     exports = {}
+    seen = set()
     for group in catalog['groups']:
         lab = group['lab']
         check(re.fullmatch(r'[A-Z][a-zA-Z0-9]+', lab), 'Invalid lab')
         for name, folder in group['clients'].items():
-            check(name not in exports and re.fullmatch(r'[a-z][a-z0-9]+', name) and
+            check(name not in seen and re.fullmatch(r'[a-z][a-z0-9]+', name) and
                   re.fullmatch(r'[A-Za-z][a-zA-Z0-9]+', folder), 'Invalid player folder')
-            exports[name] = (lab, folder)
+            seen.add(name)
+            if name in differences:
+                check(group['module'] == 'paired-probes' and lab.lower() == name,
+                      'Unexpected difference entry')
+            else:
+                exports[name] = (lab, folder)
+    check(differences <= seen, 'Unknown comparison')
     return exports
 
 
@@ -119,6 +131,7 @@ def provenance():
     return digest([sha256(Path(__file__).read_bytes()).hexdigest(),
                    audit['source_digest'](), libraries['provenance'](),
                    libraries['hash_file'](ROOT / 'Validation/players67.json'),
+                   libraries['hash_file'](ROOT / 'Validation/Players/comparisons.json'),
                    libraries['hash_file'](ROOT / 'Validation/unity67-library/declarations.json')])
 
 

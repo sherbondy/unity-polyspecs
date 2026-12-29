@@ -93,6 +93,12 @@ To let a locked chest highlight while blocking a grab, leave the hover path open
 
 For tactile feedback, assign **XR Poke Follow Affordance** to a movable surface. Keep the collider on the fixed parent so that a press does not move the hit plane. Check the surface in local space after LateUpdate. Compare the [poke recording](../Validation/simulator/tactile.json), including release under non-uniform scale. The [teleport recording](../Validation/simulator/beacon.json) follows Unity's **Multi Anchor Teleport Reticle** as the selected destination changes. Both comparisons run the original XRI Starter Assets scripts with programmatic inputs.
 
+## Track the hands on an object
+
+To show which hands hold a two-hand tool, read `interactorsSelecting` on its **XR Grab Interactable**. Check each entry’s identity. If the first hand lets go, the other hand can move to index zero. Use `interactorsHovering` to highlight the tool for hands that are in range.
+
+From a hand, read `interactablesSelected` and `interactablesHovered` instead. These lists update in place. Treat them as read-only and let the interaction manager handle entries, exits and cancellations. If you need to cancel several hovers, copy the targets before you iterate. Cancelling during a `foreach` over the live list invalidates its enumerator.
+
 ## Start with an object in a socket
 
 1. Assign **Starting Selected Interactable** on an [XR Socket Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-socket-interactor.html). For a spawned object, assign it in `Awake`. Changing the field after the first selection does not request a new grab.

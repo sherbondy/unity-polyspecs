@@ -270,6 +270,13 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             return {unityFontDefinition:a?.$type==='TextCore.Text.FontAsset'?
                 S.toolkit.surfaces.font(null,a):S.toolkit.surfaces.font(a)};
         }
+        if(key==='unityMaterial'&&list.length===1){
+            const row=list[0];
+            if(row[0]!==6&&!['none','initial','unset'].includes(row[1]))return;
+            const source=row[0]===6?imageValue(row,panel):null;
+            if(source&&source.$type!=='Material')return;
+            return {unityMaterial:S.toolkit.surfaces.material(source)};
+        }
         if(key==='backgroundImage'&&list.length===1){
             if(list[0][0]===10)return S.toolkit.surfaces.parse(list[0],scalar);
             const image={$type:'UIElements.Background',$struct:true};

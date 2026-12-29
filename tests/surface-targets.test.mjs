@@ -38,7 +38,7 @@ test('a completed texture upload wins a decode race, retires a warm-up slot exac
     const code=src.slice(src.indexOf('    function upload(t,bytes)'),src.indexOf('    function texture(doc,id,item'));
     const textures={},waiting=[];
     const {upload,decodeAtlas,releaseTarget}=runInNewContext(code+';({upload,decodeAtlas,releaseTarget})',{
-        textures,display:null,disposed:false,TextureFormat:{RGBA8Unorm:0},isNull:()=>false,
+        textures,entries:{},display:null,disposed:false,TextureFormat:{RGBA8Unorm:0},isNull:()=>false,
         ProceduralTextureProvider:{createWithFormat:(w,h)=>({getWidth:()=>w,getHeight:()=>h,control:{setPixels(){}}})},
         Base64:{decodeTextureAsync:(data,onload,onerror)=>waiting.push({onload,onerror})}
     });
@@ -60,4 +60,53 @@ test('a completed texture upload wins a decode race, retires a warm-up slot exac
     waiting[1].onload('stale');
     assert.equal(textures.other,undefined);
     assert.equal(done,2);
+});
+
+test('Mip changes rebind all active Lens material slots, including an in-flight atlas and an intervening upload',()=>{
+    const src=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/lens.js','utf8');
+    const code=src.slice(src.indexOf('    function upload(t,bytes)'),src.indexOf('    function texture(doc,id,item'));
+    const textures={},waiting=[],item={tex:'a',shaderMaps:{_Extra:'a'},mat:{mainPass:{}}};
+    const t={id:'a',mipmapCount:3,width:4,height:4,sRGB:false};
+    const doc={textures:{a:'encoded'},textureInfo:{a:t}};
+    let level=1;
+    const provider=(w,h)=>{
+        let pixels=new Uint8Array(w*h*4);
+        return {getWidth:()=>w,getHeight:()=>h,control:{
+            setPixels(x,y,w,h,bytes){assert.equal(bytes.length,w*h*4);pixels=bytes.slice()},
+            getPixels(x,y,w,h,bytes){bytes.set(pixels)},red:()=>pixels[0]
+        }};
+    };
+    const world={doc,host:{mipLimit:()=>level},visual:{texture:()=>t}};
+    const {upload,decodeAtlas,mipChanges}=runInNewContext(code+';({upload,decodeAtlas,mipChanges})',{
+        textures,world,entries:{one:{visuals:[item]}},display:null,disposed:false,TextureFormat:{RGBA8Unorm:0},isNull:()=>false,
+        ProceduralTextureProvider:{createWithFormat:provider,createFromTexture:asset=>asset},
+        Base64:{decodeTextureAsync:(data,onload,onerror)=>waiting.push({onload,onerror})}
+    });
+    const asset=provider(4,4);
+    asset.control.setPixels(0,0,4,4,Uint8Array.from({length:64},(_,i)=>i));
+    decodeAtlas(doc,'a').waiting.add(item);
+    waiting.shift().onload(asset);
+    const pass=item.mat.mainPass;
+    assert.equal(pass.baseTex.getWidth(),2);
+    assert.equal(pass._Extra,pass.baseTex);
+    assert.equal(pass.baseTex.control.red(),10);
+    level=0;
+    mipChanges();
+    assert.equal(pass.baseTex.getWidth(),2);
+    waiting.shift().onload(asset);
+    assert.equal(pass.baseTex,asset);
+    level=2;
+    mipChanges();
+    level=1;
+    mipChanges();
+    assert.equal(waiting.length,1);
+    waiting.shift().onload(asset);
+    assert.equal(pass.baseTex.getWidth(),2);
+    level=2;mipChanges();
+    t.$displayMip=2;t.levels=[{width:4,height:4},{width:2,height:2},{width:1,height:1}];
+    upload(t,new Uint8Array([33,0,0,255]));
+    waiting.shift().onload(asset);
+    assert.equal(pass.baseTex.getWidth(),1);
+    assert.equal(pass._Extra.control.red(),33);
+    assert.equal(textures.a.procedural,true);
 });

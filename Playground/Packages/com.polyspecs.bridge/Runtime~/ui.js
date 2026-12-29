@@ -1070,6 +1070,10 @@ function polyUI(M,S){
         p.owner=a;
         if(a&&S.rig&&(a.rayOrigin||a.assisted))ray=S.rig.slotFor(a)?.Ray||ray;
         const cfg=a?a.config:{},mask=cfg.mask??-5;
+        // Event-camera rays extend from near to far, even for an
+        // orthographic canvas at a large planeDistance. Preserve the
+        // reach of tracked rays with an explicit interactor.
+        const reach=r=>cfg.distance||(a?12:r.maxDistance??12);
         let candidate=near||null;
         if(ray&&input.Viewport&&S.toolkit?.views)ray={...ray,panelViewport:input.Viewport};
         if(!near&&cfg.mode!==1&&cfg.mode!==3&&input.Viewport&&S.cameras.separateOverlay()){
@@ -1078,7 +1082,7 @@ function polyUI(M,S){
             const hud=S.cameras.screenRay(input.Viewport.x,input.Viewport.y,true);
             if(hud){
                 hud.overlayOnly=true;
-                candidate=hit(hud,null,cfg.distance||12,mask);
+                candidate=hit(hud,null,reach(hud),mask);
                 if(candidate||p.capture&&S.cameras.isOverlay(p.capture.$node))ray=hud;
                 else if(!ray.overlayOnly)ray={...ray,overlayOnly:false};
             }
@@ -1086,7 +1090,7 @@ function polyUI(M,S){
         if(!candidate&&!ray?.overlayOnly&&cfg.mode!==1&&cfg.mode!==3){
             const curve=cfg.lineType&&S.rig?S.rig.paths.path(a,ray):null;
             const boxes=curve?S.physics.all():null;
-            const chords=curve?curve.segments:[{...ray,length:cfg.distance||12,index:1,start:0}];
+            const chords=curve?curve.segments:[{...ray,length:reach(ray),index:1,start:0}];
             for(const chord of chords){
                 if(chord.length<1e-7)continue;
                 candidate=hit(chord,null,chord.length,mask);
@@ -1170,10 +1174,10 @@ function polyUI(M,S){
     // Project each contact from its own viewport point, never the most
     // recent primary ray. Handle a release and slot reuse in the same tick.
     const touchQueue=[],touchPositions=new Map();
-    function contact(slot,x,y,held,canceled,id,index,primary,pressure){
-        if(!Number.isInteger(slot)||slot!==0&&slot<3||slot>12||!Number.isFinite(x)||!Number.isFinite(y))return;
+    function contact(slot,x,y,held,canceled,id,index,primary,pressure,device){
+        if(!Number.isInteger(slot)||slot!==0&&slot<3||slot>12&&!device||!Number.isFinite(x)||!Number.isFinite(y))return;
         if(touchQueue.length>=256&&held)return;
-        touchQueue.push({slot,x,y,held,canceled,id,index,primary,pressure});
+        touchQueue.push({slot,x,y,held,canceled,id,index,primary,pressure,device});
     }
     function touches(){
         const module=navigation?.modules&&navigation.input();

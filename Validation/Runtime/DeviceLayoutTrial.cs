@@ -35,6 +35,31 @@ public sealed class DeviceLayoutTrial : MonoBehaviour
     void Check(bool ok){if(!ok)throw new Exception("Layout check "+checks+" at "+phase);checks++;}
     void Point(Vector2 p){Read(p.x);Read(p.y);}
     void Motion(Vector3 p){Read(p.x);Read(p.y);Read(p.z);}
+
+    // Compare the unprocessed samples in device space. A desktop window
+    // and a Lens panel can have different orientations. Check each processed
+    // reading against the expected screen-space value on that platform.
+    void Direction(Vector3Control control,Vector3 queued,Quaternion turn)
+    {
+        var raw=control.ReadUnprocessedValue();
+        Check(raw.Equals(queued));
+        Check((control.ReadValue()-turn*queued).sqrMagnitude<1e-10f);
+        Motion(raw);
+    }
+
+    void Attitude(QuaternionControl control,Quaternion queued,float angle)
+    {
+        var raw=control.ReadUnprocessedValue();
+        Check(raw.Equals(queued));
+        // The rotation processor post-multiplies by the inverse screen
+        // turn. Preserve the quaternion sign chosen by the Input System.
+        float inverse=angle>0?360-angle:angle<0?-360-angle:0;
+        var expected=queued*Quaternion.AngleAxis(inverse,Vector3.forward);
+        var actual=control.ReadValue();
+        Check(Mathf.Abs(actual.x-expected.x)<1e-6f&&Mathf.Abs(actual.y-expected.y)<1e-6f&&
+            Mathf.Abs(actual.z-expected.z)<1e-6f&&Mathf.Abs(actual.w-expected.w)<1e-6f);
+        Read(raw.x);Read(raw.y);Read(raw.z);Read(raw.w);
+    }
     void Item(InputControlLayout.ControlItem c){
         Read(c.arraySize);Read(c.bit);Read(c.offset);Read(c.sizeInBits);
         Read(c.aliases.Count);Read(c.usages.Count);
@@ -253,18 +278,26 @@ public sealed class DeviceLayoutTrial : MonoBehaviour
                 Check(linear==LinearAccelerationSensor.current&&GravitySensor.current==gravity&&AttitudeSensor.current==attitude);
                 InputSystem.EnableDevice(accelerometer);InputSystem.EnableDevice(gyro);InputSystem.EnableDevice(gravity);
                 InputSystem.EnableDevice(linear);InputSystem.EnableDevice(attitude);
+                Check(InputSystem.settings.compensateForScreenOrientation);
+                var screen=Screen.orientation;
+                float angle=screen==ScreenOrientation.LandscapeLeft?90:
+                    screen==ScreenOrientation.LandscapeRight?-90:
+                    screen==ScreenOrientation.PortraitUpsideDown?180:0;
+                var turn=Quaternion.AngleAxis(angle,Vector3.forward);
                 for(int i=0;i<4;i++){
                     var v=new Vector3(i,-i,i*.25f);
                     InputSystem.QueueDeltaStateEvent(accelerometer.acceleration,v);
                     InputSystem.QueueDeltaStateEvent(gyro.angularVelocity,v*2);
                     InputSystem.QueueDeltaStateEvent(gravity.gravity,v*3);
                     InputSystem.QueueDeltaStateEvent(linear.acceleration,v*4);
-                    InputSystem.QueueDeltaStateEvent(attitude.attitude,new Quaternion(i*.25f,0,.125f,1));
+                    var rotation=new Quaternion(i*.25f,0,.125f,1);
+                    InputSystem.QueueDeltaStateEvent(attitude.attitude,rotation);
                     InputSystem.Update();
-                    Motion(accelerometer.acceleration.ReadValue());Motion(gyro.angularVelocity.ReadValue());
-                    Motion(gravity.gravity.ReadValue());Motion(linear.acceleration.ReadValue());
-                    var r=attitude.attitude.ReadValue();
-                    Read(r.x);Read(r.y);Read(r.z);Read(r.w);
+                    Direction(accelerometer.acceleration,v,turn);
+                    Direction(gyro.angularVelocity,v*2,turn);
+                    Direction(gravity.gravity,v*3,turn);
+                    Direction(linear.acceleration,v*4,turn);
+                    Attitude(attitude.attitude,rotation,angle);
                 }
                 InputSystem.RemoveDevice(accelerometer);InputSystem.RemoveDevice(gravity);InputSystem.RemoveDevice(linear);
                 InputSystem.RemoveDevice(gyro);InputSystem.RemoveDevice(attitude);

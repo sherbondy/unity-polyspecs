@@ -1,0 +1,8 @@
+{
+  "project": "Unity-Technologies/arfoundation-demos",
+  "revision": "e2abd2e3f5f947b8ea202e8a3a8580d38105a26d",
+  "files": {
+    "Assets/ImageTracking/Scripts/NumberManager.cs": "695166b395e58535c38f638b40e733ebae00a5671717a0a620873175174488cf",
+    "Assets/ImageTracking/Scripts/ImageTrackingObjectManager.cs": "d6f703c3c496686cbb001f794413e6ee05f4afb5611cd56a7c0300b234d91e14"
+  }
+}

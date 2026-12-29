@@ -6,6 +6,7 @@ function polyHumanMotion(M,S){
     const {rigs,clips}=S.doc.humanoid||{};
     const feet=S.doc.groundFeet?polyGroundFeet(M,S,key):null;
     const ik=S.doc.humanoidIK?polyHumanoidIK(M,S):null;
+    const targets=S.doc.motionTargets?polyMotionTargets(M,S,step,key,blend):null;
     const identity=()=>({p:v(),q:q()});
     const concat=(a,b)=>({p:add(a.p,rotate(a.q,b.p)),q:qnorm(product(a.q,b.q))});
     const inverse=a=>{const r=inv(a.q);return {p:rotate(r,scale(a.p,-1)),q:r}};
@@ -50,7 +51,8 @@ function polyHumanMotion(M,S){
     function prepare(c){
         const h=c.motion;
         if(c.human)h.nodes=h.rig.paths.map(path=>c.$node.poseRig?.paths[path]||S.find(path,c.$node));
-        h.previous=h.pending=h.mixer=null;
+        h.previous=h.pending=h.mixer=h.rootP=h.rootQ=null;
+        if(targets)targets.reset(c);
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();
     }
     function mask(h,root,parts,exclude){
@@ -222,11 +224,14 @@ function polyHumanMotion(M,S){
         return result;
     }
     function layer(c,l,a,b,fraction){
+        if(targets&&(c.motion.match||c.motion.query))targets.observe(c,l,a);
         l.retargeted=null;
         if(l.excluded[c.$node.id]||!l.weight)return;
-        const next=b?blend(a.delta,b.delta,fraction):a.delta;
+        let next=b?blend(a.delta,b.delta,fraction):a.delta;
         if(!next)return;
         const h=c.motion;
+        if(c.human&&!l.index&&(a.seek||b||h.previous?.contact))
+            next=anchor(c,a,b,next,fraction);
         if(next.recipe?.left&&c.human&&!l.layer.additive&&a.data?.influence===1&&(!b||b.data?.influence===1)){
             if(!h.mixer)h.mixer=S.muscles.mixer(c,unpack,key);
             l.retargeted=h.mixer(next);
@@ -260,20 +265,45 @@ function polyHumanMotion(M,S){
         correction.y=0;
         return {...delta,p:add(p,scale(correction,contact))};
     }
+    // The animation stream stores avatar-scaled sole coordinates for
+    // jobs and IK. The Animator controller plants the actual foot bottom.
+    // Rebase both ends of a step in the same frame before mixing.
+    function contact(c,delta){
+        const scale=c.human.rig.scale??1;
+        if(scale===1)return delta;
+        const soles=delta.soles.map((f,i)=>{
+            const height=(i?c.rightFeetBottomHeight:c.leftFeetBottomHeight)||0;
+            const offset=v(height*(1-scale),0,0);
+            return {...f,p:add(f.p,rotate(f.q,offset)),shift:add(f.shift,sub(rotate(f.turn,offset),offset))};
+        });
+        return setPivot({p:delta.p,q:delta.q,soles});
+    }
+    function anchor(c,a,b,next,fraction){
+        const h=c.motion,prior=h.previous;
+        if(!prior?.soles||!next.soles||!c.feetPivotActive)return next;
+        const before=prior.contact||contact(c,prior);
+        const now=b&&a.delta?.soles&&b.delta?.soles?
+            blend(contact(c,a.delta),contact(c,b.delta),fraction):contact(c,next);
+        const placed=support(c,now,before,1);
+        // Animator.Play re-anchors the feet even on Update(0).
+        return {...next,p:placed.p,jump:!!a.seek&&!b,contact:b&&fraction<1?now:null};
+    }
     function commit(c,dt,culled=false){
         const h=c.motion,n=c.$node;
         let delta=h.pending;
+        h.rootP=h.rootQ=null;
         if(dt&&c.human&&delta?.soles){
             const weight=delta.placed?delta.support:(h.previous?.placed?1:0);
             if(weight)delta=support(c,delta,h.previous,weight);
         }
+        if(targets){delta=targets.adjust(c,delta);h.base=null}
         h.pending=null;h.previous=delta;
         c.gravityWeight=delta?.gravity||0;c.animationDelta=dt;
         const callback=n.scripts.some(s=>s.$running&&!s.$dead&&!s.$retiring&&
             Number.isInteger(S.doc.types?.[s.$type]?.OnAnimatorMove));
         c.trackRoot=callback||c.rootMotion;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();c.applied=false;
-        if(delta&&(callback||c.rootMotion)&&(dt!==0||delta.placed)){
+        if(delta&&(callback||c.rootMotion)&&(dt!==0||delta.placed||delta.jump)){
             const world=S.world(n);
             c.deltaPosition=rotate(world.q,mul(world.s,delta.p));
             let r=qnorm(delta.q);
@@ -284,7 +314,14 @@ function polyHumanMotion(M,S){
             if(length>1e-9&&dt!==0)c.angularVelocity=scale(v(r.x,r.y,r.z),2*Math.atan2(length,r.w)/(length*dt));
         }
         if(callback)S.hook(n,'OnAnimatorMove');
-        else if(delta&&c.rootMotion&&(dt!==0||delta.placed))apply(c);
+        else if(delta&&c.rootMotion&&(dt!==0||delta.placed||delta.jump))apply(c);
+        // The root stream is a snapshot. A Transform write after
+        // Animator.Update becomes visible to these getters on the next
+        // evaluation, while explicit root setters update the stream.
+        if(!n.dead&&!c.$dead){
+            const pose=S.world(n);
+            h.rootP??=copy(pose.p);h.rootQ??=copy(pose.q);
+        }
         if(c.listeners)S.animation.listeners.flush(c,'OnStateMove');
         if(c.human&&!culled)solve(c);
     }
@@ -301,13 +338,14 @@ function polyHumanMotion(M,S){
             case 'get_humanScale':return h?.rig.scale??1;
             case 'get_applyRootMotion':return +!!c.rootMotion;
             case 'set_applyRootMotion':
-                if(!!args[0]!==c.rootMotion){
-                    c.rootMotion=!!args[0];
-                    S.animation.prepare(c,c.remap);
-                }
+                // The latest sampled stream, controller time and delta
+                // remain visible until the next animator evaluation.
+                c.rootMotion=!!args[0];
                 return;
-            case 'get_rootPosition':return copy(S.world(n).p);
-            case 'get_rootRotation':return copy(S.world(n).q);
+            case 'set_rootPosition':c.motion.rootP=copy(args[0]);return;
+            case 'set_rootRotation':c.motion.rootQ=qnorm(args[0]);return;
+            case 'get_rootPosition':return copy(c.motion.rootP||S.world(n).p);
+            case 'get_rootRotation':return copy(c.motion.rootQ||S.world(n).q);
             case 'get_deltaPosition':case 'get_velocity':case 'get_angularVelocity':return copy(c[name.slice(4)]||v());
             case 'get_deltaRotation':return copy(c.deltaRotation||q());
             case 'ApplyBuiltinRootMotion':if(c.motion&&c.deltaPosition)apply(c);return;
@@ -334,6 +372,8 @@ function polyHumanMotion(M,S){
                 return pose?qnorm(product(w.q,pose.bodyQ)):copy(w.q);
             }
             default:
+                if(targets&&['SetTarget','get_targetPosition','get_targetRotation','MatchTarget','InterruptMatchTarget','get_isMatchingTarget'].includes(name))
+                    return targets.call(c,name,args);
                 if(ik)return ik.call(c,name,args);
                 throw Error('Animator.'+name);
         }

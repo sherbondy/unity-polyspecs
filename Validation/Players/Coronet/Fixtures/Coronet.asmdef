@@ -1,0 +1,7 @@
+{
+  "name": "Coronet",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

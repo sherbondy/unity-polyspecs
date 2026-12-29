@@ -124,3 +124,25 @@ test('Flat action lists merge case-insensitive map names and preserve unknown bi
     assert.equal(result[1].name,'');
     assert.equal(result[1].actions[0].name,'Free');
 });
+
+test('The stick radial scale rounds at the same steps as the Unity 6.7 player',()=>{
+    // Binary32 values read from the stock Gamepad Visualizer in the
+    // standalone player, plus the two thresholds and the zero case.
+    const samples=[
+        [0,0,0,0],[.125,0,0,0],[0,.925,0,.9999999403953552],
+        [.125,-.75,.1305626481771469,-.7833758592605591],
+        [.375,-.75,.39887285232543945,-.7977457046508789],
+        [.625,-.75,.6401843428611755,-.7682212591171265],
+        [.75,-.75,.7071068286895752,-.7071068286895752],
+        [.875,-.75,.7592566013336182,-.6507914066314697]
+    ];
+    const s=polyScene({v:1,nodes:[],input:[]},[]);
+    for(const [x,y,a,b] of samples){
+        s.actions.setGamepad({leftStick:[x,y],rawSticks:true});s.tick(.016);
+        const pad=call(s,'Gamepad','get_current',null);
+        const stick=call(s,'Gamepad','get_leftStick',pad);
+        const processed=control(s,stick);
+        assert.equal(processed.x,a);
+        assert.equal(processed.y,b);
+    }
+});

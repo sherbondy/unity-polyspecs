@@ -81,6 +81,18 @@ Try **Ray · release outside**. The ray leaves the button while held. The origin
 
 The [Keystone test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Keystone/Runtime/KeystoneTrial.cs) drives both interactors with scripted poses and records the result at the start of each `Update`. Counts start at zero for each excerpt. Measurements describe this Canvas in the [recorded run](../Validation/simulator/keystone.json). Actual hover distance and time between events depend on your rig, tracking and frame rate. Try the same sequence in **Hand Lab** with your own hands.
 
+## Switch from controllers to hands
+
+Use Unity’s [XR Interaction Simulator](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-interaction-simulator-overview.html) to check device changes before putting on the glasses. It supplies simulated devices to the Input System. The SPECS Simulator in Lens Studio runs the exported Lens.
+
+1. In Unity 6.7, install **XR Interaction Toolkit 3.7** and **XR Hands 1.10**. Import **Starter Assets** and **XR Interaction Simulator** from the toolkit’s Samples tab.
+2. Start with one action-based XR Origin. Add the **XR Interaction Simulator** prefab to a separate test scene, or use automatic instantiation. Keep only one simulator active. The paired test includes **AR Foundation 6.7.1** and **XR Plug-in Management 6.0.0** so Unity also compiles the XR Simulation origin adjustments. When exporting the test, include the prefab in the scene.
+3. Enter Play Mode and focus the Game view. Use the left and right bracket keys to target the corresponding controller. Press the same bracket twice to switch modes. Watch for the controller to leave and the hand to appear.
+4. With the right hand active, hold **M** for pinch, **N** for poke and **K** for grab. Release each key before the next gesture. Switch back to controllers. Confirm that the hand stops driving the interactor and that a squeeze only selects once.
+5. For a live build, remove the simulation prefab and run [Hand Lab](#acceptance-test-in-hand-lab) with real tracking. Test losing sight of a hand during a pinch and returning with the fingers apart.
+
+The [paired recording](../Validation/simulator/trident.json) runs the original simulator prefab and a [keyboard driver](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Trident/Runtime/TridentTrial.cs). It compares controller values, HMD state, switches between devices, joint poses and the three expressions. It does not measure optical tracking accuracy or the time between your real hand moving and the display updating.
+
 ## References
 
 [Unity XR Hands 1.10](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/index.html) · [XR Poke Interactor 3.7](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-poke-interactor.html) · [Poke and uGUI](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/poke-interactions-with-ugui-objects.html) · [Snap hand tracking](https://docs.lensstudio.com/develop/frameworks/interaction-kit/handtracking) · [Gesture Module](https://docs.lensstudio.com/develop/capabilities/interaction/gesture-module)

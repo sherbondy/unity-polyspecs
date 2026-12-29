@@ -1,0 +1,8 @@
+{
+  "name": "Needle",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "InputSystem.Samples.Visualizers"
+  ]
+}

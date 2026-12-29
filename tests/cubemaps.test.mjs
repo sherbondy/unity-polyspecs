@@ -87,3 +87,17 @@ test('A pending capture is split across passes and a released target cannot cons
     s.cubes.append(empty,8);
     assert.deepEqual(empty,[]);
 });
+
+test('Point light cookie coverage is independent of RGBM probe intensity and face order',()=>{
+    const {s,cube}=fixture();
+    const src=cube('.ctor',null,4,4,false);
+    for(let i=0;i<6;i++)cube('SetPixels',src,Array(16).fill(color(.2,.3,.7,i/5)),i);
+    cube('Apply',src,false,true);
+    const alpha=s.cubes.atlas(src,true),probe=s.cubes.atlas(src);
+    const offset=i=>4*((i%3)*4+Math.floor(i/3)*4*16);
+    for(let i=0;i<6;i++){
+        assert.equal(alpha[offset(i)+3],i*51);
+        assert.equal(probe[offset(i)+3],probe[3]);
+        assert.ok(probe[offset(i)+2]>0);
+    }
+});

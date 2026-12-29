@@ -661,6 +661,7 @@ function polyToolkit(M,S){
         }
         if(kind==='DropdownField')e.value=raw.value??e.choices[e.index]??'';
         if(styles)styles.init(e,raw);
+        if(S.doc.panelMaterials)surfaces.setupMaterial(e,raw);
         if(clips)clips.install(e);
         e.style.$owner=e;
         e.resolved={$owner:e};
@@ -1465,6 +1466,7 @@ function polyToolkit(M,S){
         if(!shade)shade=['Button','DropdownField','EnumField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
         if(!Array.isArray(shade))shade=ar(shade);
         part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
+        if(S.doc.panelMaterials)surfaces.paintMaterial(e,n,!!bg,shade,alpha,w,h);
         roundedEdge(e,part,w,h,alpha,bg,shade);
         if(e.edge)e.slice=null;
         else if(e.slice||bg)slicedBackground(e,part,w,h,bg);
@@ -2559,6 +2561,11 @@ function polyToolkit(M,S){
             const owner=x.$owner;
             if(clips&&(k.startsWith('animation')||k==='unityAnimationClip'))
                 return clips.style(owner,k,get,kind==='IResolvedStyle',a);
+            if(k==='unityMaterial'){
+                if(get)return surfaces.readMaterial(owner,kind==='IResolvedStyle');
+                const value=a?.m_Keyword?{keyword:a.m_Keyword}:copy(a?.m_Value??surfaces.material());
+                return write(owner,k,value);
+            }
             if(k==='translate'||k==='scale'||k==='rotate')return motionStyle(owner,k,get,kind==='IResolvedStyle',a);
             if(grid?.properties.has(k))return grid.style(owner,k,kind==='IResolvedStyle',get,a);
             if(get&&isLength(k))return dimensionStyle(owner,k,kind==='IResolvedStyle');

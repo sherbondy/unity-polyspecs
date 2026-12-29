@@ -69,9 +69,13 @@ function polyClipEdits(M,S,tools){
                 if(keys.length)last=Math.max(last,keys[keys.length-1].time);
             }else last=Math.max(last,track.stop??track.times?.[track.times.length-1]??raw.originalTime??raw.time);
         }
+        if(raw.parameters)for(const [,channel] of raw.parameters){
+            const keys=channel.$curve||channel.keys;
+            if(keys.length){const end=keys[keys.length-1];last=Math.max(last,end.time??end[0])}
+        }
         const events=cues.read(cues.timeline(raw));
         if(events.length)last=Math.max(last,events[events.length-1].time);
-        clip.empty=!raw.tracks.length&&!events.length&&raw.human==null;
+        clip.empty=!raw.tracks.length&&!raw.parameters?.length&&!events.length&&raw.human==null;
         raw.time=clip.length=last===-Infinity?1:last;
         raw.revision=(raw.revision||0)+1;
     }
@@ -124,6 +128,7 @@ function polyClipEdits(M,S,tools){
     function clear(clip){
         const raw=clip.$clipData;
         raw.tracks=[];
+        delete raw.parameters;
         delete raw.human;
         delete raw.motionRoot;
         for(const flag of ['hasMotionCurves','hasGenericRootTransform','hasMotionFloatCurves','hasRootCurves'])clip[flag]=false;

@@ -11,7 +11,7 @@ function rotation(r,other){
     const sign=r.x*other.x+r.y*other.y+r.z*other.z+r.w*other.w<0?-1:1;
     for(const key of ['x','y','z','w'])near(r[key],sign*other[key]);
 }
-function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,timeline=false,playable=false,packed=null}={}){
+function human({targets=false,loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,timeline=false,playable=false,packed=null}={}){
     const end=turn?axisAngle(90,v(0,1,0)):q();
     const base={
         p:[0,0,0,0,1,0,0,1],q:[0,0,0,0,1,1,end.x,end.y,end.z,end.w],
@@ -31,7 +31,7 @@ function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,
     const config={name:'Gait',clips:[clip],parameters:[],layers:[{name:'Base',states,initial:0,any:[],
         weight:1,excluded:mask?[3]:[]}]};
     const machine=shared?{controller:{$controller:0}}:playable?{unbound:true,parameters:[],clips:[],layers:[]}:config;
-    const scene={v:1,animation:true,playables:playable||timeline,directors:timeline,clipPlayables:shared||playable||timeline,
+    const scene={v:1,animation:true,motionTargets:targets,playables:playable||timeline,directors:timeline,clipPlayables:shared||playable||timeline,
         humanoid:{rigs:[{scale:1.17,paths:['Waist','Waist/Heel'],links:[0,-1,1]}],clips:[{0:baked}]},
         clipLibrary:[clip],controllerLibrary:[{name:'Gait',config:{...config,clips:[{$clip:0,name:'Travel',humanMotion:true,length:1}]}}],
         nodes:[
@@ -370,4 +370,142 @@ test('Packed Humanoid channels preserve sparse keys, signs, the last tick and la
     for(const bad of [p.slice(1),p.slice(0,-1),p+'A','///////','DßAAAA',p[0]+'B'+p.slice(2)]){
         assert.throws(()=>clip(bad),/Invalid humanoid keyframe channel/);
     }
+});
+
+const matchMask=(p=v(1,1,1),r=1)=>({m_PositionXYZWeight:p,m_RotationWeight:r});
+test('Target prediction follows the authored clip and body frames without advancing or moving twice',()=>{
+    const landmarks=[0,1,2,3].map(i=>({p:[i,1,0],q:[0,0,0,1]}));
+    const {call,update,n}=human({targets:true,packed:{landmarks}});
+    const yaw=axisAngle(90,v(0,1,0));
+    call('set_rootPosition',v(2,0,1));call('set_rootRotation',yaw);
+    vector(call('get_rootPosition'),v(2,0,1));
+    rotation(call('get_rootRotation'),yaw);
+    vector(n.p,v());
+    rotation(n.q,q());
+    n.p=v(2,0,1);n.q=yaw;
+    call('SetTarget',5,1.5);
+    update(.25);
+    vector(call('get_targetPosition'),v(3.5,1,-2));
+    rotation(call('get_targetRotation'),yaw);
+    vector(n.p,v(2.25,0,1));
+    near(call('GetCurrentAnimatorStateInfo',0).normalizedTime,.25);
+    call('SetTarget',1,.75);
+    update(.125);
+    vector(call('get_targetPosition'),v(2.75,1,1));
+    vector(n.p,v(2.375,0,1));
+});
+test('An active root request owns only its axes and respects the interval and a large overshoot',()=>{
+    const {n,call,update}=human({targets:true});
+    const turn=axisAngle(90,v(0,1,0));
+    call('MatchTarget',v(3,5,8),turn,0,matchMask(v(1,0,.5),0),.25,.75);
+    call('MatchTarget',v(7,7,7),turn,0,matchMask(),0,.5);
+    assert.equal(call('get_isMatchingTarget'),1);
+    // The start tick contributes one third of the local axis error.
+    update(.25);vector(n.p,v(1,0,.25+7.25/6));
+    update(.25);vector(n.p,v(2,0,.5+7.25*3/8));
+    update(.625);vector(n.p,v(3,0,1.125+7.25*11/16));
+    rotation(n.q,q());
+    assert.equal(call('get_isMatchingTarget'),0);
+});
+test('Each hand correction uses the predicted hand frame before turning the root',()=>{
+    const landmarks=[0,1,2,3].map(i=>({p:[i,.3,0],q:[0,0,0,1]}));
+    const {n,call,update}=human({targets:true,packed:{landmarks}});
+    const yaw=axisAngle(90,v(0,1,0)),end=v(1,2,3);
+    call('MatchTarget',end,yaw,4,matchMask(),.25);
+    update(.5);update(.5);
+    vector(add(n.p,rotate(axisAngle(45,v(0,1,0)),v(2,.3,0))),end);
+    const reached=add(n.p,rotate(n.q,v(2,.3,0)));
+    rotation(n.q,yaw);
+    update(.25);
+    vector(add(n.p,rotate(n.q,v(2,.3,0))),add(reached,v(.25,0,0)));
+});
+test('An in-progress match uses the remaining interval, with explicit cancellation and completion',()=>{
+    const {n,call,update}=human({targets:true});
+    update(.5);
+    call('MatchTarget',v(1,2,3),q(),0,matchMask(),.25,.75);
+    update(.125);vector(n.p,v(.5,1,1.75));
+    call('InterruptMatchTarget',0);
+    update(.25);vector(n.p,v(.5,1,2));
+    call('MatchTarget',v(1,2,3),q(),0,matchMask(),.75);
+    call('InterruptMatchTarget');update(0);
+    vector(n.p,v(1,2,3));
+    assert.equal(call('get_isMatchingTarget'),0);
+});
+test('Root motion gates queued matches and crossfades respect the completion flag',()=>{
+    for(const apply of [true,false])for(const finish of [0,1]){
+        const {n,call,update}=human({targets:true,apply});
+        const point=v(6,0,4);
+        call('MatchTarget',point,q(),0,matchMask(),.125,.75,finish);
+        update(.25);
+        assert.equal(call('get_isMatchingTarget'),1);
+        if(!apply){
+            update(1);
+            assert.equal(call('get_isMatchingTarget'),1);
+            vector(n.p,v());
+            call('InterruptMatchTarget',0);
+            assert.equal(call('get_isMatchingTarget'),0);
+            continue;
+        }
+        call('CrossFade','Slide',.5,0,0);
+        update(.125);
+        assert.equal(call('get_isMatchingTarget'),0);
+        if(finish)vector(n.p,point);
+        else assert.ok(n.p.x<3);
+    }
+});
+
+test('Target clocks are absolute across loops and a transform edit waits for the next evaluation',()=>{
+    const {call,n,update}=human({targets:true});
+    update(1.125);
+    call('SetTarget',0,.75);update(.125);
+    vector(call('get_targetPosition'),v(0,0,.75));
+    const prior=call('get_rootPosition'),before=call('get_rootRotation');
+    n.p=v(2,1,-1);n.q=axisAngle(65,v(0,1,0));
+    vector(call('get_rootPosition'),prior);rotation(call('get_rootRotation'),before);
+    update(0);
+    vector(call('get_rootPosition'),n.p);rotation(call('get_rootRotation'),n.q);
+});
+
+test('Passing a deadline keeps the excess stride in the original frame during a turn',()=>{
+    const {call,n,update}=human({targets:true});
+    const turn=axisAngle(90,v(0,1,0)),point=v(1,2,3);
+    call('MatchTarget',point,turn,0,matchMask(),0,.5);
+    update(.75);
+    vector(n.p,v(1,2,3.25));
+    rotation(n.q,turn);
+    assert.equal(call('get_isMatchingTarget'),0);
+});
+
+test('The pending target selects the Avatar axes before the next animation sample',()=>{
+    const landmarks=[0,1,2,3].map(i=>({p:[i,1,0],q:[0,0,0,1]}));
+    const {call,update,n}=human({targets:true,packed:{landmarks}});
+    update(.25);
+    vector(call('get_targetPosition'),n.p);
+    const d=Math.SQRT1_2;
+    for(const [part,basis] of [[2,q(.5,-.5,.5,.5)],[3,q(.5,-.5,.5,.5)],[4,q(d,0,d,0)],[5,q(0,d,0,d)]]){
+        call('SetTarget',part,.75);
+        rotation(call('get_targetRotation'),basis);
+        vector(call('get_targetPosition'),n.p);
+    }
+    update(.125);
+    vector(call('get_targetPosition'),v(3,1,.75));
+    rotation(call('get_targetRotation'),q());
+    call('SetTarget',0,.75);
+    rotation(call('get_targetRotation'),q(0,-d,0,d));
+    call('Play','Slide',0,0);
+    update(0);
+    update(.25);
+    vector(call('get_targetPosition'),n.p);
+    rotation(call('get_targetRotation'),n.q);
+});
+
+test('A matching target predicts the remaining placement after each correction',()=>{
+    const {call,update}=human({targets:true});
+    const goal=v(2,1,4);
+    call('MatchTarget',goal,q(),0,matchMask(),0,.5);
+    update(.25);
+    vector(call('get_targetPosition'),v(1,.5,2.25));
+    update(.25);
+    vector(call('get_targetPosition'),goal);
+    assert.equal(call('get_isMatchingTarget'),0);
 });

@@ -1,0 +1,8 @@
+{
+  "name": "Montage",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Timeline"
+  ]
+}

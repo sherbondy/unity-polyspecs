@@ -52,6 +52,28 @@ assert (parent/'Menus/Assets/Menus.uxml').read_bytes() == Path('Validation/Runti
 `);
 });
 
+test('Input System scenes that ship SimpleLit.shader compile against the same URP as Playground',()=>{
+    run(`
+samples = runpy.run_path('tools/stage-input-system.py')['SAMPLES']
+urp = 'com.unity.render-pipelines.universal'
+target = json.loads(Path('Playground/Packages/manifest.json').read_bytes())['dependencies'][urp]
+users = {lab for lab, (folder, *_) in samples.items()
+         if folder in {'SimpleMultiplayer', 'UIvsGameInput', 'UnityRemote'}}
+assert users == {'Tandem', 'Turnstile', 'Quiver'}
+for lab in users:
+    assert tools['manifest'](lab, None)['dependencies'][urp] == target, lab
+`);
+});
+
+test('The XR Interaction Simulator player compiles the XR Simulation offset and loader checks',()=>{
+    run(`
+deps = tools['manifest']('Trident', None)['dependencies']
+# XRI gates these methods on both AR_FOUNDATION_5_2_OR_NEWER and XR_MANAGEMENT_4_0_OR_NEWER.
+for package,version in [('arfoundation','6.7.1'),('management','6.0.0'),('interaction.toolkit','3.7.0'),('hands','1.10.0')]:
+    assert deps['com.unity.xr.'+package] == version
+`);
+});
+
 test('Lab staging preserves existing projects and refuses missing or modified upstream inputs',()=>{
     run(`
 dest = parent/'Scribe'

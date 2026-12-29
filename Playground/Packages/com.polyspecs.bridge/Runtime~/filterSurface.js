@@ -1,10 +1,10 @@
 // A measured pass can run over an offscreen texture with no active camera.
 // Use the same coefficients as a camera resolve. Work on one RGBA8 color
 // surface at a time. Never read the display, camera feed or viewer layers.
-function polyFilterSurface(M,S,src,dst,grade,sequence,viewport,scaleBias){
+function polyFilterSurface(M,S,src,dst,grade,sequence,viewport,scaleBias,scissor){
     const fail=msg=>{throw S.exception('Full-screen pass: '+msg)};
     if(!src||!dst?.target||src===dst||src.$dead||dst.$dead)fail('Use a live source and a different game RenderTexture');
-    const w=dst.width,h=dst.height,sw=src.width,sh=src.height;
+    const w=dst.width,h=dst.height,{width:sw,height:sh}=S.targets.extent(src);
     if(w>1024||h>1024||sw>1024||sh>1024||!sw||!sh||src.$volume||src.dimension===4||dst.dimension===4||
         src.volumeDepth>1||dst.volumeDepth>1)fail('Use single color surfaces up to 1024 pixels per side');
     const left=viewport?.x??0,bottom=viewport?.y??0,width=viewport?.width??w,height=viewport?.height??h;
@@ -17,7 +17,14 @@ function polyFilterSurface(M,S,src,dst,grade,sequence,viewport,scaleBias){
     const writeLinear=linear&&dst.sRGB;
     const input=S.targets.data(src);
     if(input.length!==sw*sh*4)fail('Expected one RGBA8 mip level');
-    const bytes=width===w&&height===h||!dst.created?new Uint8Array(w*h*4):S.targets.data(dst).slice();
+    // Test pixel centers in destination space. Use the original
+    // viewport for UVs so clipping never stretches the source.
+    const x0=scissor?Math.max(0,Math.ceil(scissor.x-left-.5)):0;
+    const y0=scissor?Math.max(0,Math.ceil(scissor.y-bottom-.5)):0;
+    const x1=scissor?Math.min(width,Math.ceil(scissor.x+scissor.width-left-.5)):width;
+    const y1=scissor?Math.min(height,Math.ceil(scissor.y+scissor.height-bottom-.5)):height;
+    if(x1<=x0||y1<=y0)return;
+    const bytes=x1-x0===w&&y1-y0===h||!dst.created?new Uint8Array(w*h*4):S.targets.data(dst).slice();
     const decode=new Float32Array(256);
     for(let i=0;i<256;i++){
         const a=i/255;
@@ -37,7 +44,7 @@ function polyFilterSurface(M,S,src,dst,grade,sequence,viewport,scaleBias){
     // With pass -1 every pass reads the same input and writes the same
     // destination. The measured shaders overwrite (no blending).
     const filter=sequence?.[sequence.length-1];
-    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
         const x=((i+.5)/width*sx+bx)*sw-.5,y=((j+.5)/height*sy+by)*sh-.5;
         const target=((j+bottom)*w+left+i)*4;
         if(filter){

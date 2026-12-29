@@ -184,7 +184,7 @@ namespace PolySpecs.Editor
             if(element==typeof(Pose))return;
             if(element==typeof(Guid)){UsesGuid=true;return;}
             if(element.Namespace=="UnityEngine.XR.ARSubsystems"&&element.Name is
-                "BoundedPlane" or "TrackableId" or "XRAnchor" or "XRRaycast" or "XRRaycastHit" or
+                "BoundedPlane" or "TrackableId" or "XRAnchor" or "XRRaycast" or "XRTrackedImage" or "XRRaycastHit" or
                 "XRResultStatus" or "SerializableGuid" or "XRSaveAnchorResult" or "XRLoadAnchorResult" or "XREraseAnchorResult"){
                 ARType(element);
                 return;
@@ -222,6 +222,7 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t==typeof(Unity.Profiling.ProfilerCategory)||t==typeof(Unity.Profiling.ProfilerRecorderSample))return true;
             if(t.Namespace=="UnityEngine.Animations"&&t.Name is "TransformStreamHandle" or "PropertyStreamHandle" or
                 "TransformSceneHandle" or "PropertySceneHandle" or "MuscleHandle")return true;
             if(TypeKey(t) is "Unity.AI.Navigation.LowLevel.NavNode" or "Unity.AI.Navigation.LowLevel.NavLocation" or
@@ -308,6 +309,7 @@ namespace PolySpecs.Editor
             if(owner.IsGenericType&&owner.GetGenericTypeDefinition()==typeof(Nullable<>)||
                owner==typeof(UnityEngine.Rendering.ScriptableRenderContext)&&name=="DrawRenderers"&&
                     (element==typeof(UnityEngine.Rendering.ShaderTagId)||element==typeof(UnityEngine.Rendering.RenderStateBlock))||
+               owner==typeof(UnityEngine.Profiling.Profiler)&&name=="GetAllCategories"&&element==typeof(Unity.Profiling.ProfilerCategory)||
                owner==typeof(UnityEngine.U2D.SpriteDataAccessExtensions)||
                owner==typeof(Sprite)&&(name=="GetBlendShapeFrame"||name=="UpdateBlendShapeFrame"||name=="AddBlendShapeFrame")||
                TypeKey(owner)=="ImageConversion"&&name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal)||

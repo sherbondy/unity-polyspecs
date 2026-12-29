@@ -78,11 +78,15 @@ namespace PolySpecs.Editor
                 float high = max(max(source.r,source.g),source.b);
                 float low = min(min(source.r,source.g),source.b);
                 float span = high - low;
-                if (span < 1.0e-10) return source;
-                float phase = high == source.r ? (source.g-source.b)/span :
-                    (high == source.g ? (source.b-source.r)/span+2.0 : (source.r-source.g)/span+4.0);
-                vec3 axis = fract(vec3(phase/6.0+turns) + vec3(0.0,0.666666667,0.333333333));
-                return low + span * clamp(abs(6.0*axis-3.0)-1.0,0.0,1.0);
+                if (span == 0.0) return source;
+                // Shader Graph offsets the HSV peak and adds epsilon to
+                // the six-sector divisor. It leaves neutrals untouched.
+                float breadth = 6.0 * span + 0.0001;
+                float phase = high == source.r ? (source.g-source.b)/breadth :
+                    (high == source.g ? (source.b-source.r)/breadth+0.333333333 :
+                    (source.r-source.g)/breadth+0.666666667);
+                vec3 axis = fract(vec3(phase+turns) + vec3(0.0,0.666666667,0.333333333));
+                return (low + 0.0001) + span * clamp(abs(6.0*axis-3.0)-1.0,0.0,1.0);
             }
 ":"")+(library.Contains("whiteBalance")?@"
             vec3 psBalance(vec3 rgb, float temperature, float tint) {

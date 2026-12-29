@@ -11,6 +11,20 @@ namespace PolySpecs.Editor
     {
         static bool preparing;
 
+        internal static bool ProjectScenePath(string path)=>
+            !string.IsNullOrWhiteSpace(path)&&path.StartsWith("Assets/",StringComparison.Ordinal)&&
+            !path.Contains("\\")&&!path.Contains("\0")&&!path.Split('/').Any(k=>k==""||k=="."||k=="..")&&
+            path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase);
+
+        internal static void RequireLevel(string path)
+        {
+            if(!ProjectScenePath(path)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path))
+                throw new NotSupportedException($"Provide a Unity scene under Assets/ that exists in this project. Check '{path}'.");
+            var open=SceneManager.GetSceneByPath(path);
+            if(open.IsValid()&&open.isDirty)
+                throw new NotSupportedException($"Save the other open scene '{path}' before including its on-disk copy.");
+        }
+
         internal static string[] ExportPaths(string source,BuildOptions options)=>
             new[]{source}.Concat(options.includeBuildScenes?
                 EditorBuildSettings.scenes.Where(row=>row.enabled).Select(row=>row.path):Array.Empty<string>())

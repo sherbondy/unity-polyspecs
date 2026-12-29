@@ -110,6 +110,7 @@ function polyVisual(M,S){
             legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,basicForward:!!x.basicForward,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             instanced:!!x.instanced,users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
+        if(x.$skyKey!==undefined||id!==undefined)m.$skyKey=x.$skyKey??id;
         if(x.distanceField||S.doc.materialDefaults?.[id]?.distanceField)m.distanceField=true;
         if(x.meshShader){
             m.meshShader=x.meshShader;m.preserve=x.preserve;m.cull=x.cull;m.zwrite=x.zwrite;m.ztest=x.ztest;
@@ -126,6 +127,7 @@ function polyVisual(M,S){
             // CopyPropertiesFromMaterial path includes runtime-only uniforms.
             if(clone&&x.$type==='Material'){
                 if(key.startsWith('$array:')||key.startsWith('$matrix:')||
+                    key.startsWith('$i@')&&x.shader?.schema&&x.shader.schema[key.slice(3)]!=='i'||
                     key.startsWith('@')&&x.shader?.schema&&!x.shader.schema[key.slice(1)])
                     delete m.values[key];
                 else m.values[key]=copy(a);
@@ -160,6 +162,7 @@ function polyVisual(M,S){
         if(n.paintParts&&raw.particles?.trails&&n.parts[1])n.paintParts.push(n.parts[1]);
         for(let i=0;i<n.parts.length;i++){
             const p=n.parts[i],id=p.materialId;
+            if(raw.line&&raw.paint===undefined&&S.doc.spriteShaders)p.layout='batch';
             if(p.slot!==undefined){
                 if(!n.slots)n.slots=n.parts.slice(0,i);
                 if(!n.slots[p.slot])n.slots[p.slot]=p;
@@ -169,7 +172,7 @@ function polyVisual(M,S){
             if(!users[id])users[id]=new Set();
             users[id].add(p);
             if(shared[id])set(p,shared[id],false);
-            else if(S.doc.paints?.[id]?.meshShader)set(p,asset(p.source),false);
+            else if(p.layout&&S.doc.paints?.[id]||S.doc.paints?.[id]?.meshShader)set(p,asset(p.source),false);
         }
         if(raw.materialCount!==undefined)n.materialCount=raw.materialCount;
         if(raw.nullMaterials?.length){
@@ -230,11 +233,12 @@ function polyVisual(M,S){
     }
     function apply(p){
         const m=p.material,o=p.overrides||{};
-        p.color=o.color||m.color;
+        const info=m.shader?.slots;
+        p.color=channel(m,o,info?.color,'color');
         if(S.doc.shaderInfo&&ops)p.passDisabled=ops.disabled(m);
-        p.metallic=o.metallic===undefined?m.metallic:o.metallic;
-        p.roughness=o.roughness===undefined?m.roughness:o.roughness;
-        p.texture=o.texture===undefined?m.texture:o.texture;
+        p.metallic=channel(m,o,'_Metallic','metallic');
+        p.roughness=channel(m,o,ops?.smoothness(m),'roughness');
+        p.texture=channel(m,o,info?.image,'texture');
         if(p.highlight||m.highlight||p.depthOnly||m.depthOnly){
             p.highlight=m.highlight;p.depthOnly=m.depthOnly;
             p.falloff=m.falloff;p.hdr=m.hdr;p.linear=m.linear;
@@ -253,7 +257,7 @@ function polyVisual(M,S){
         p.meshShader=m.meshShader;p.preserve=m.preserve;
         p.distanceField=m.distanceField;
         p.legacyLine=m.legacyLine;p.customQueue=m.customQueue;p.channels=m.channels;
-        const primary=p.meshShader&&S.doc.panelShaders[p.meshShader].mainTexture;
+        const primary=p.meshShader?S.doc.panelShaders[p.meshShader].mainTexture:info?.image;
         const slot=primary&&'@'+primary+'_ST';
         const st=slot?o[slot]??m.values[slot]:
             o['@_BaseMap_ST']??o['@_MainTex_ST']??m.values?.['@_BaseMap_ST']??m.values?.['@_MainTex_ST'];
@@ -319,8 +323,33 @@ function polyVisual(M,S){
         }
         for(const p of m.users)apply(p);
     }
-    function uniform(key){
+    function hasNames(o,key){
+        if(key==='roughness')return '@_Glossiness' in o||'@_GlossMapScale' in o||'@_Smoothness' in o;
+        if(key==='color')return '@_Color' in o||'@_BaseColor' in o||'@_MainColor' in o;
+        if(key==='texture')return '@_BaseMap' in o||'@_MainTex' in o||'@_CombinedFingerIndexHighlightMask' in o;
+        if(key==='metallic')return '@_Metallic' in o;
+        return false;
+    }
+    function channel(m,o,name,key){
+        if(name&&hasNames(o,key)){
+            const typed=key==='color'?'$v@':key==='texture'?'$t@':'$f@';
+            const value=(typed+name) in o?o[typed+name]:o['@'+name];
+            if(value===undefined)return m[key];
+            if((key==='roughness'||key==='metallic')&&typeof value!=='number'||key==='color'&&(typeof value!=='object'||!value))return m[key];
+            if(key==='color'&&value?.x!==undefined)return color(value.x,value.y,value.z,value.w);
+            return key==='roughness'?1-value:value;
+        }
+        return o[key]===undefined?m[key]:o[key];
+    }
+    function uniform(key,m){
         if(typeof key==='number')key=names[key]||String(key);
+        const info=m?.shader?.slots;
+        if(info){
+            if(key===info.color)return 'color';
+            if(key===info.image)return 'texture';
+            if(key==='_Metallic')return 'metallic';
+            return '@'+key;
+        }
         switch(key){
             case '_Color':case '_BaseColor':case '_MainColor':return 'color';
             case '_BaseMap':case '_MainTex':case '_CombinedFingerIndexHighlightMask':return 'texture';
@@ -487,7 +516,7 @@ function polyVisual(M,S){
         }
         const lit=name==='Standard'||name==='Universal Render Pipeline/Lit'||name==='Universal Render Pipeline/Simple Lit'||
             S.doc.forwardShaders?.[name]===true;
-        const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(name);
+        const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default','Hidden/Internal-Colored'].includes(name);
         const supported=!!S.doc.spriteShaders?.[name]||!!S.doc.spatialShaders?.[name]||!!S.doc.compositors?.[name]||!!S.doc.blitKernels?.[name]?.passes||lit||transparent||
             ['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(name);
         if(!supported&&fromFind&&!retained)return null;
@@ -540,6 +569,10 @@ function polyVisual(M,S){
         }
         if(type==='Shader'){
             if(name==='Find')return referenceShader(a,true);
+            if(name==='PropertyIDToName')return names[a]??null;
+            if(name==='TryConvertPropertyIDToName'){
+                S.write(b,names[a]??null);return +(names[a]!==undefined);
+            }
             if(name==='get_isSupported')return +(x.supported!==false);
             if(name==='EnableKeyword')return globalKeyword(a,true);
             if(name==='DisableKeyword')return globalKeyword(a,false);
@@ -619,6 +652,8 @@ function polyVisual(M,S){
         }
         const block=type==='MaterialPropertyBlock';
         if(name==='.ctor')return block?{$type:type,values:Object.create(null)}:asset(a,true);
+        if(block&&(name==='CopySHCoefficientArraysFrom'||name==='CopyProbeOcclusionArrayFrom'))
+            return S.harmonics.copyProbeArrays(x,name==='CopySHCoefficientArraysFrom',args);
         if(!block){
             if(name==='get_enableInstancing')return +!!x.instanced;
             if(name==='set_enableInstancing'){x.instanced=!!a;return}
@@ -628,15 +663,19 @@ function polyVisual(M,S){
         if(ops&&!block){
             if(name==='get_shader')return x.shader;
             if(name==='get_renderQueue')return x.queue;
-            if(name==='IsKeywordEnabled')return +x.keywords.has(a);
+            if(name==='get_rawRenderQueue')return x.rawQueue??-1;
+            if(name==='IsKeywordEnabled'){
+                const keys=S.doc.shaderInfo?.[x.shader.name]?.keywords;
+                return +(x.keywords.has(a)&&(!keys||keys.some(row=>row[0]===a)));
+            }
             if(name==='get_shaderKeywords')return Array.from(x.keywords);
-            if(ops.edit(x,name,a,b,args[2]))return refresh(x);
+            if(ops.edit(x,name,a,b,args[2],uniform))return refresh(x);
         }
         if(name==='Clear'){x.values=Object.create(null);return}
         if(name==='get_isEmpty')return +!Object.keys(x.values).length;
         if(name.endsWith('TextureScale')||name.endsWith('TextureOffset')){
             const index=name.endsWith('Scale')?0:2;
-            const image=x.meshShader&&S.doc.panelShaders[x.meshShader].mainTexture;
+            const image=x.meshShader?S.doc.panelShaders[x.meshShader].mainTexture:x.shader?.slots?.image;
             const map=name[0]==='G'||name[0]==='S'?propertyName(a):image||'_MainTex',key='@'+map+'_ST';
             const main=image?image===map:map==='_MainTex'||map==='_BaseMap';
             const uv=x.values?.[key]?ar(x.values[key]):main?x.uv.slice():[1,1,0,0];
@@ -647,41 +686,49 @@ function polyVisual(M,S){
             return refresh(x);
         }
         if(name.endsWith('Array')){
-            const key='$array:'+uniform(a),old=x.values[key];
+            const key='$array:@'+propertyName(a),old=x.values[key];
             if(name.startsWith('Get'))return arrayResult(old,b);
             if(!b?.length)throw S.exception('A material array cannot be empty');
             const values=old?old.map(copy):Array(b.length);
             for(let i=0;i<Math.min(values.length,b.length);i++)values[i]=copy(b[i]);
-            x.values[key]=values;return;
+            x.values[key]=values;
+            if(!block)ops?.remember(x,propertyName(a),name==='SetMatrixArray'?'m':name==='SetFloatArray'?'f':'v',key);
+            return;
         }
         if(name.endsWith('Matrix')){
-            const key='$matrix:'+uniform(a);
+            const key='$matrix:@'+propertyName(a);
             if(name==='HasMatrix')return +(key in x.values);
-            if(name==='SetMatrix'){x.values[key]=copy(b);return}
+            if(name==='SetMatrix'){
+                x.values[key]=copy(b);
+                if(!block)ops?.remember(x,propertyName(a),'m',key);
+                return;
+            }
             return copy(x.values[key])||S.values.call('Matrix4x4','get_identity',null,[]);
         }
         const graph=x.meshShader&&S.doc.panelShaders[x.meshShader];
         const property=graph?.mainColor?
             '@'+(name.endsWith('_color')?graph.mainColor:name.endsWith('_mainTexture')?graph.mainTexture:propertyName(a)):
-            name.endsWith('_color')?'color':name.endsWith('_mainTexture')?'texture':uniform(a);
+            name.endsWith('_color')?'color':name.endsWith('_mainTexture')?'texture':uniform(a,x);
         // Preserve both spellings while a block is unbound. A renderer may
         // share it between a built-in shader and a graph with independent
         // _BaseMap and _MainTex properties.
-        const exact=block&&S.doc.spatialShaders&&!property.startsWith('@')?'@'+propertyName(a):null;
+        const exact=block&&!property.startsWith('@')?'@'+propertyName(a):null;
         let record=block||property.startsWith('@')?x.values:x,key=property;
         // Unity stores true integers separately from the legacy SetInt
         // (a float slot). A block can carry several types at the same ID.
         const desired=name.endsWith('Integer')?'i':name.endsWith('Texture')?'t':
             name.endsWith('Vector')||name.endsWith('Color')||name.endsWith('_color')?'v':'f';
-        if(exact&&name.startsWith('Get')&&exact in record)key=exact;
+        if(exact&&(name.startsWith('Set')||exact in record||hasNames(record,property)))key=exact;
         const raw=record[key];
         const primary=raw===undefined?undefined:raw===null||typeof raw==='string'?'t':typeof raw==='number'?'f':'v';
+        if(!block&&ops&&x.shader.schema&&name.startsWith('Has'))
+            return +ops.has(x,propertyName(a),name==='HasProperty'?null:desired);
         if(name==='HasProperty'){
-            if(property in record||!block&&ops?.field(x,propertyName(a)))return 1;
-            return +(['i','f','v','t'].some(k=>('$'+k+property) in x.values));
+            if(key in record||!block&&ops?.field(x,propertyName(a)))return 1;
+            return +(['i','f','v','t'].some(k=>('$'+k+(exact||property)) in x.values));
         }
         if(desired==='i'||primary&&desired!==primary){
-            record=x.values;key='$'+desired+property;
+            record=x.values;key='$'+desired+(exact||property);
         }
         if(name.startsWith('Has')){
             const field=!block&&ops?.field(x,propertyName(a));
@@ -706,22 +753,41 @@ function polyVisual(M,S){
         const value=name.startsWith('set_')?a:b;
         record[key]=desired==='t'?value&&value.id:key==='roughness'?1-value:
             block&&name==='SetVector'&&record[key]?.r!==undefined?color(...ar(value)):copy(value);
-        if(exact&&key===property)x.values[exact]=property==='roughness'?1-record[key]:record[key];
-        if(!block)refresh(x);
+        if(exact&&key===exact){
+            // Preserve a fallback for simple, unreflected surfaces. Named slots
+            // above remain independent, including typed writes at the same ID.
+            const channelType=property==='color'?'v':property==='texture'?'t':'f';
+            if(desired===channelType)x.values[property]=property==='roughness'?1-value:record[key];
+        }
+        if(!block){
+            if(name.startsWith('Set'))ops?.remember(x,propertyName(a),desired,key,record===x.values);
+            if(desired==='f')ops?.surface(x);
+            refresh(x);
+        }
     }
     function propertyName(k){return typeof k==='number'?names[k]||String(k):k}
     function property(p,key,value){
+        const m=p.material||(ops&&p.materialId!==undefined?asset(p.source||p):null);
         const graph=p.meshShader&&S.doc.panelShaders[p.meshShader];
-        const k=graph?.mainColor?'@'+propertyName(key):uniform(key);
+        const name=propertyName(key),exact='@'+name;
+        const k=graph?.mainColor?exact:uniform(name,m);
         if(value!==undefined){
             const values=p.overrides||(p.overrides=Object.create(null));
             values[k]=k==='roughness'?1-value:copy(value);
+            if(exact!==k)values[exact]=copy(value);
             get(p,false);apply(p);
         }
-        let result=p.overrides&&k in p.overrides?p.overrides[k]:
-            graph?.mainColor?p.material?.values[k]:p[k]??p.material?.values?.[k]??p.values?.[k];
+        const o=p.overrides;
+        let result;
+        if(o&&exact in o)result=o[exact];
+        else{
+            result=o&&k in o&&!hasNames(o,k)?o[k]:
+                graph?.mainColor?m?.values[k]:p[k]??m?.[k]??m?.values?.[k]??p.values?.[k];
+            if(result!==undefined&&k==='roughness')result=1-result;
+            if(result===undefined&&m&&ops?.smoothness(m)===name)result=1-m.roughness;
+        }
         if(Array.isArray(result))result=color(...result);
-        return result!==undefined&&k==='roughness'?1-result:result;
+        return result;
     }
     function globalParameter(key){
         for(const kind of ['Float','Integer','Vector','Matrix','FloatArray','VectorArray','MatrixArray']){
@@ -746,5 +812,5 @@ function polyVisual(M,S){
         }else return false;
         return true;
     }
-    return {captured,globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,addSprite,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
+    return {captured,globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,addSprite,asset,texture,call,textures,shared,unload,unbind,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
 }

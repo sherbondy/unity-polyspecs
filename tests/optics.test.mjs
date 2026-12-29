@@ -321,3 +321,117 @@ test('DrawRenderer reuses only matching world poses and snapshots each command i
     host.s.y=0;
     emit();
 });
+
+test('Light passes respect point faces, cascades, spot masks, disabled lights and cameras on the same transform',()=>{
+    const s=polyScene({v:1,camera:1,types:{},targets:{linear:true},hasDisplay:true,commands:true,
+        shadowCascades:4,nodes:[{id:1,camera:true,light:{type:'Point',shadows:2}}]},[]);
+    const n=s.map[1],lamp=n.components.Light,c=n.components.Camera;
+    const cmd=(x,k,...args)=>s.call('Rendering.CommandBuffer',k,x,args);
+    const light=(k,...args)=>s.call('Light',k,lamp,args);
+    const camera=(k,...args)=>s.call('Camera',k,c,args);
+    const log=[],set=s.visual.shaderValue;
+    s.visual.shaderValue=(op,name,v)=>{if(name==='_Step')log.push(v);return set(op,name,v)};
+    const make=number=>{
+        const b=cmd(null,'.ctor');
+        cmd(b,'SetGlobalFloat','_Step',number);
+        return b;
+    };
+    const stamp=make(9);
+    camera('AddCommandBuffer',6,stamp);
+    for(const k of [0,1,2,3])light('AddCommandBuffer',k,make(k));
+    light('AddCommandBuffer',4,make(4),1|16|64|512);
+    light('AddCommandBufferAsync',5,make(5),32|64|128|1024,1);
+    assert.equal(light('get_commandBufferCount'),6);
+    assert.equal(camera('get_commandBufferCount'),1);
+    const render=()=>{
+        s.commands.runEvent(n,false);
+        s.commands.runEvent(n,true);
+        return log.splice(0);
+    };
+    assert.deepEqual(render(),[0,4,4,5,1,9]);
+    light('set_type',1);
+    assert.deepEqual(render(),[0,4,5,5,4,1,2,3,9]);
+    light('set_type',0);
+    assert.deepEqual(render(),[0,5,1,9]);
+    light('set_cullingMask',0);
+    assert.deepEqual(render(),[9]);
+    light('set_cullingMask',-1);
+    s.call('Behaviour','set_enabled',lamp,[0]);
+    assert.deepEqual(render(),[9]);
+    s.call('Behaviour','set_enabled',lamp,[1]);
+    s.doc.pipelineShadows=true;
+    assert.deepEqual(render(),[9]);
+    s.doc.pipelineShadows=false;
+    for(const [owner,event] of [[camera,6],[light,5]]){
+        const alias=owner('GetCommandBuffers',event)[0];
+        const again=owner('GetCommandBuffers',event)[0];
+        assert.notEqual(alias,again);
+        assert.notEqual(alias,stamp);
+        cmd(alias,'set_name','Event '+event);
+        assert.equal(cmd(again,'get_name'),'Event '+event);
+        if(owner===camera)assert.equal(cmd(stamp,'get_name'),'Event 6');
+    }
+    const post=light('GetCommandBuffers',5)[0];
+    light('RemoveCommandBuffer',5,post);
+    assert.deepEqual(render(),[0,1,9]);
+    light('RemoveAllCommandBuffers');
+    assert.deepEqual(render(),[9]);
+    cmd(stamp,'Release');
+    assert.equal(camera('get_commandBufferCount'),0);
+});
+test('Async compute dispatch serializes producer and consumer, validates buffer contents, and clears pooled flags',()=>{
+    const {s,call,cam,c}=setup(),pool=call('Rendering.CommandBufferPool',null);
+    const buffer=pool('Get','Queued'),draw=call('Rendering.CommandBuffer',buffer);
+    const graphics=call('Graphics',null);
+    const score=()=>call('Shader',null)('GetGlobalFloat','_Score');
+    draw('SetExecutionFlags',2);
+    draw('SetGlobalFloat','_Score',23);
+    assert.throws(()=>draw('SetExecutionFlags',0),/empty/);
+    assert.throws(()=>draw('SetViewport',{}),/Async compute/);
+    graphics('ExecuteCommandBufferAsync',buffer,2);
+    assert.equal(score(),23);
+    draw('Clear');
+    draw('SetGlobalFloat','_Score',41);
+    cam('AddCommandBufferAsync',20,buffer,0);
+    assert.throws(()=>pool('Release',buffer),/Remove/);
+    s.commands.runEvent(c.$node,false);
+    assert.equal(score(),23);
+    s.commands.runEvent(c.$node,true);
+    assert.equal(score(),41);
+    cam('RemoveCommandBuffers',20);
+    draw('Clear');
+    draw('SetGlobalFloat','_Score',77);
+    s.commands.frame([c.$node],()=>call('Rendering.ScriptableRenderContext',s.commands.context)('ExecuteCommandBufferAsync',buffer,0));
+    assert.equal(score(),77);
+    draw('SetViewport',{});
+    assert.throws(()=>graphics('ExecuteCommandBufferAsync',buffer,1),/Async compute/);
+    draw('Clear');
+    draw('SetExecutionFlags',2);
+    pool('Release',buffer);
+    assert.ok(pool('Get')===buffer);
+    draw('SetViewport',{});
+    pool('Release',buffer);
+});
+
+test('light validation commits related scalar fields only at a validating write',()=>{
+    const s=polyScene({v:1,types:{},nodes:[{id:1,light:{type:'Spot',range:2}}]},[]);
+    const lamp=s.map[1].components.Light;
+    const set=(name,v)=>s.call('Light','set_'+name,lamp,[v]);
+    const get=name=>s.call('Light','get_'+name,lamp,[]);
+    const fields=['luxAtDistance','bounceIntensity','shadowNormalBias','shadowBias','shadowNearPlane'];
+    set('range',2);
+    for(const k of fields)set(k,-2);
+    set('type',1);
+    assert.deepEqual(fields.map(get),[-2,-2,-2,-2,-2]);
+    set('spotAngle',8);
+    assert.deepEqual(fields.map(get),[0,0,0,0,Math.fround(.02)]);
+    set('shadowNearPlane',123);
+    assert.equal(get('shadowNearPlane'),123);
+    set('innerSpotAngle',45);
+    assert.equal(get('shadowNearPlane'),10);
+    assert.equal(get('innerSpotAngle'),8);
+    set('range',300);set('shadowNearPlane',-1);
+    set('spotAngle',240);
+    assert.equal(get('spotAngle'),179);
+    assert.equal(get('shadowNearPlane'),Math.fround(.1));
+});

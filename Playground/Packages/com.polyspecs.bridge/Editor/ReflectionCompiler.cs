@@ -12,6 +12,26 @@ namespace PolySpecs.Editor
 {
     public static partial class LensBuild
     {
+        // Point light cookies and reflection probes share one atlas
+        // convention. These directions match CubemapFace in the Player.
+        static void CubeFace(Action<string> emit)
+        {
+            emit("    vec3 ad = abs(dir);");
+            emit("    vec2 faceUV = vec2(0.0);");
+            emit("    float faceNo = 0.0;");
+            emit("    if (ad.x >= ad.y && ad.x >= ad.z) {");
+            emit("        faceNo = dir.x >= 0.0 ? 0.0 : 1.0;");
+            emit("        faceUV = vec2(dir.x >= 0.0 ? -dir.z : dir.z,-dir.y);");
+            emit("    } else if (ad.y >= ad.z) {");
+            emit("        faceNo = dir.y >= 0.0 ? 2.0 : 3.0;");
+            emit("        faceUV = vec2(dir.x,dir.y >= 0.0 ? dir.z : -dir.z);");
+            emit("    } else {");
+            emit("        faceNo = dir.z >= 0.0 ? 4.0 : 5.0;");
+            emit("        faceUV = vec2(dir.z >= 0.0 ? dir.x : -dir.x,-dir.y);");
+            emit("    }");
+            emit("    faceUV = faceUV*(0.5/max(0.0001,max(ad.x,max(ad.y,ad.z))))+0.5;");
+        }
+
         // A probe is one texture, including all its authored levels. The
         // direction convention matches the six CubemapFace values in Unity.
         // Keep the face coordinate inside texel centers at every level.
@@ -28,20 +48,7 @@ namespace PolySpecs.Editor
             emit("        vec3 dist = (mix("+lo+".xyz,"+hi+".xyz,side)-P)*(2.0*side-1.0)/max(abs(dir),vec3(0.0001));");
             emit("        dir = P - "+origin+".xyz + dir * min(dist.x,min(dist.y,dist.z));");
             emit("    }");
-            emit("    vec3 ad = abs(dir);");
-            emit("    vec2 faceUV = vec2(0.0);");
-            emit("    float faceNo = 0.0;");
-            emit("    if (ad.x >= ad.y && ad.x >= ad.z) {");
-            emit("        faceNo = dir.x >= 0.0 ? 0.0 : 1.0;");
-            emit("        faceUV = vec2(dir.x >= 0.0 ? -dir.z : dir.z,-dir.y);");
-            emit("    } else if (ad.y >= ad.z) {");
-            emit("        faceNo = dir.y >= 0.0 ? 2.0 : 3.0;");
-            emit("        faceUV = vec2(dir.x,dir.y >= 0.0 ? dir.z : -dir.z);");
-            emit("    } else {");
-            emit("        faceNo = dir.z >= 0.0 ? 4.0 : 5.0;");
-            emit("        faceUV = vec2(dir.z >= 0.0 ? dir.x : -dir.x,-dir.y);");
-            emit("    }");
-            emit("    faceUV = faceUV*(0.5/max(0.0001,max(ad.x,max(ad.y,ad.z))))+0.5;");
+            CubeFace(emit);
             emit("    float blur = clamp(rough,0.0,1.0);");
             emit("    float lod = min(6.0,"+data+".w)*blur*(1.7-0.7*blur);");
             emit("    vec3 radiance = vec3(0.0);");
@@ -86,7 +93,7 @@ namespace PolySpecs.Editor
         }
         void CubeOperation(string type,string name)
         {
-            if(name=="CopyTexture"||name=="BlendCubemap"||name=="CopyPixels"||type=="Rendering.AsyncGPUReadback")
+            if(name=="CopyTexture"||name=="ConvertTexture"||name=="ConvertToEquirect"||name=="BlendCubemap"||name=="CopyPixels"||type=="Rendering.AsyncGPUReadback")
                 NeedsCubeData=true;
             if(type=="ReflectionProbe"||type=="Renderer"&&name=="GetClosestReflectionProbes"||
                type=="RenderSettings"&&(name.Contains("customReflection")||name=="get_defaultReflectionMode"||
@@ -103,6 +110,12 @@ namespace PolySpecs.Editor
     internal sealed partial class AssetCompiler
     {
         internal bool CubeAssets {get;private set;}
+        internal string CookieId(Texture image)
+        {
+            var id=TextureId(image);
+            if(!GraphicsSettings.currentRenderPipeline&&image is Cubemap)textureInfo[id]["maskSource"]=true;
+            return id;
+        }
         string CubeId(Cubemap cube)
         {
             string id="cube"+textureCache.Count;
@@ -276,7 +289,7 @@ namespace PolySpecs.Editor
                 }
             }
             var pixels=data.ToArray();
-            if(!raw&&(environment||!exactCubes)){
+            if(!raw&&(environment||!exactCubes&&info["maskSource"]==null)){
                 Vector4? decode=cube==ReflectionProbe.defaultTexture?ReflectionProbe.defaultTextureHDRDecodeValues:null;
                 return PackReflection(cube,pixels,hdr,info,decode,environment?64:256);
             }
@@ -328,7 +341,7 @@ namespace PolySpecs.Editor
         {
             var row=new JObject{
                 {"enabled",probe.enabled},{"size",V(probe.size)},{"center",V(probe.center)},
-                {"nearClipPlane",probe.nearClipPlane},{"farClipPlane",probe.farClipPlane},{"intensity",probe.intensity},
+                {"nearClipPlane",probe.nearClipPlane},{"farClipPlane",probe.farClipPlane},{"intensity",probe.intensity},{"exposureValue",probe.exposureValue},
                 {"hdr",probe.hdr},{"renderDynamicObjects",probe.renderDynamicObjects},{"shadowDistance",probe.shadowDistance},
                 {"resolution",probe.resolution},{"cullingMask",probe.cullingMask},{"clearFlags",(int)probe.clearFlags},
                 {"backgroundColor",V(probe.backgroundColor)},{"blendDistance",probe.blendDistance},{"boxProjection",probe.boxProjection},
@@ -344,7 +357,10 @@ namespace PolySpecs.Editor
         void ExportReflections()
         {
             if(!(scripts.UsesCubes||assets.CubeAssets))return;
-            assets.exactCubes=scripts.NeedsCubeData||scripts.UsesTextureReadback;
+            // A reflection atlas stores radiance in RGBM. Preserve the
+            // original alpha if the built-in pipeline assigns cookies.
+            assets.exactCubes=scripts.NeedsCubeData||scripts.UsesTextureReadback||
+                !GraphicsSettings.currentRenderPipeline&&scripts.UsesLightCookies;
             data["cubemaps"]=true;
             data["pixels"]=true;
             data["hasDisplay"]=true;

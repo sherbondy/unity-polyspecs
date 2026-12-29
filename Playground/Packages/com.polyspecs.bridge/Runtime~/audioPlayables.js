@@ -196,6 +196,8 @@ function polyAudioPlayables(M,S,G){
             const duration=a.length??length(a);
             const clip={$type:'Timeline.TimelineClip',asset:data,name:a.name,start,duration,end:start+duration,
                 pre:'None',post:'None',timeScale:1,clipIn:0};
+            clip.caps=28;
+            S.directors?.wire(x,clip);
             if(!x.clips.length)x.start=start;
             x.clips.push(clip);x.end=clip.end;x.duration=x.end-x.start;
             let owner=x.parent;

@@ -612,7 +612,7 @@ namespace PolySpecs.Editor
                 KernelSurface(assets,presets,(int)scene.data["kernelWidth"]);
                 js.AppendLine("// @input Asset.Material filterPass");
             }
-            if(scene?.data["colorPasses"]!=null||ao>0||post){
+            if(scene?.data["colorPasses"]!=null||scene?.data["unlitBlits"]!=null||ao>0||post){
                 PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao,post,wide);
                 js.AppendLine("// @input Asset.Material resolveColor");
             }
@@ -660,17 +660,19 @@ namespace PolySpecs.Editor
             }
             if(live||scene?.data["forward"]!=null){
                 int count=live?4:(int)scene.data["forward"]["limit"];
+                bool fixedExposure=scene?.data["forward"]?["fixedExposure"]!=null;
+                int cookies=live?count:(int?)scene.data["forward"]["cookies"]??0;
                 js.AppendLine(Source("forward.js"));
                 bool fog=live||scene?.data["fog"]!=null;
                 bool reflections=scene?.data["probes"]!=null||scene?.data["forward"]?["reflectionAtlas"]!=null;
                 bool baked=scene?.data["forward"]?["baked"]!=null;
-                ForwardSurface(assets,presets,js,count,0,false,fog,reflections,baked);
-                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections,baked);
-                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections,baked);
+                ForwardSurface(assets,presets,js,count,0,false,fog,reflections,baked,cookies,fixedExposure);
+                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections,baked,cookies,fixedExposure);
+                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections,baked,cookies,fixedExposure);
                 if(layers&&scene.assets.transparentLit){
-                    ForwardSurface(assets,presets,js,count,0,true,fog,reflections,baked);
-                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog,reflections,baked);
-                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog,reflections,baked);
+                    ForwardSurface(assets,presets,js,count,0,true,fog,reflections,baked,cookies,fixedExposure);
+                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog,reflections,baked,cookies,fixedExposure);
+                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog,reflections,baked,cookies,fixedExposure);
                 }
             }
             if(live||scene?.assets.legacyLines==true){
@@ -825,7 +827,7 @@ namespace PolySpecs.Editor
             if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
             if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null||scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["hashes"]!=null||scene?.data["host"]?["recorders"]!=null||scene?.data["inputEvents"]!=null)js.AppendLine(Source("utf8.js"));
-            if(scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["inputEvents"]!=null)js.AppendLine(Source("byteText.js"));
+            if(scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["inputEvents"]!=null||scene?.data["ar"]?["images"]!=null||scene?.data["fileBytes"]!=null)js.AppendLine(Source("byteText.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
             if(scene?.data["textAssets"]!=null)js.AppendLine(Source("resourceFiles.js"));
             if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
@@ -872,6 +874,7 @@ namespace PolySpecs.Editor
             if(scene?.data["ribbonMesh"]!=null)js.AppendLine(Source("ribbonMesh.js"));
             if(scene?.data["trails"]!=null)js.AppendLine(Source("trails.js"));
             if(scene?.data["worldText"]!=null)js.AppendLine(Source("worldText.js"));
+            if(scene?.data["textGenerator"]!=null)js.AppendLine(Source("textGenerator.js"));
             if(scene?.data["regex"]!=null)js.AppendLine(Source("regularExpressions.js"));
             if(scene?.data["numbers"]!=null)js.AppendLine(Source("numbers.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("softInput.js"));
@@ -970,8 +973,12 @@ namespace PolySpecs.Editor
             if(scene?.data["hierarchy"]!=null)js.AppendLine(Source("hierarchy.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
+            if(scene?.data["immediateGL"]!=null)js.AppendLine(Source("gl.js"));
+            if(scene?.data["primitives"]!=null)js.AppendLine(Source("primitives.js"));
+            if(scene?.data["transfers"]!=null)js.AppendLine(Source("transfers.js"));
             if(scene?.data["spriteInstances"]!=null)js.AppendLine(Source("spriteInstances.js"));
             if(scene?.data["post"]?["classic"]!=null)js.AppendLine(Source("imageEffects.js"));
+            if(scene?.data["post"]?["parameters"]!=null)js.AppendLine(Source("volumePrograms.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["fullScreenPasses"]!=null)js.AppendLine(Source("filterSurface.js"));
@@ -1023,6 +1030,8 @@ namespace PolySpecs.Editor
             if(scene?.data["humanoid"]!=null||scene?.data["genericMotion"]!=null)js.AppendLine(Source("humanMotion.js"));
             if(scene?.data["blendSpaces"]!=null)js.AppendLine(Source("blendSpace.js"));
             if(scene?.data["animationEvents"]!=null)js.AppendLine(Source("animationEvents.js"));
+            if(scene?.data["motionTargets"]!=null)js.AppendLine(Source("motionTargets.js"));
+            if(scene?.data["animationHistory"]!=null)js.AppendLine(Source("animationHistory.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(scene?.data["stateBehaviours"]!=null)js.AppendLine(Source("stateBehaviours.js"));
             if(scene?.data["fabric"]!=null)js.AppendLine(Source("cloth.js"));
@@ -1055,7 +1064,11 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("arValues.js"));
                 js.AppendLine(Source("arTracking.js"));
                 if(ar["records"]!=null)js.AppendLine(Source("arRecords.js"));
-                if((bool)ar["planes"]||(bool)ar["anchors"])js.AppendLine(Source("spaceCoords.js"));
+                if((bool)ar["planes"]||(bool)ar["anchors"]||ar["images"]!=null)js.AppendLine(Source("spaceCoords.js"));
+                if(ar["images"]!=null){
+                    js.AppendLine(Source("arImages.js"));
+                    js.AppendLine(Source("lensImages.js"));
+                }
                 if((bool)ar["planes"]){
                     js.AppendLine(Source("arPlanes.js"));
                     js.AppendLine(Source("lensPlanes.js"));
@@ -1090,12 +1103,18 @@ namespace PolySpecs.Editor
             if(scene?.data["onScreen"]!=null)js.AppendLine(Source("onScreen.js"));
             if(scene?.data["actionJson"]!=null)js.AppendLine(Source("actionJson.js"));
             if(scene?.data["input"]!=null)js.AppendLine(Source("touches.js")).AppendLine(Source("touchActions.js")).AppendLine(Source("actionPipeline.js")).AppendLine(Source("actionDevices.js")).AppendLine(Source("actionPhases.js")).AppendLine(Source("input.js"));
+            if(scene?.data["sensors"] is JObject sensors){
+                js.AppendLine(Source("sensors.js"));
+                if((bool)sensors["location"])js.AppendLine(Source("lensLocation.js"));
+                if((bool)sensors["motion"])js.AppendLine(Source("headMotion.js"));
+            }
             if(options.mode==BuildMode.Standalone&&options.bluetoothGamepad)js.AppendLine(Source("bluetooth.js"));
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
                 Copy(Path.Combine(source,"XR~","Tracking"),Path.Combine(assets,"Tracking"));
                 if(!live&&scene?.data["types"]?["$handProvider"]!=null)js.AppendLine(Source("handProvider.js"));
                 if(!live&&scene?.data["xr"]?["devices"]!=null)js.AppendLine(Source("trackedDevices.js"));
+                if(!live&&scene?.data["xr"]?["integratedInput"]!=null)js.AppendLine(Source("xrSystems.js"));
                 if(!live&&scene?.data["xr"]?["haptics"]!=null)js.AppendLine(Source("haptics.js"));
                 if(!live&&scene?.data["xr"]?["grabs"]!=null)js.AppendLine(Source("xrGrabs.js"));
                 if(!live&&scene?.data["xr"]?["follow"]!=null)js.AppendLine(Source("xrFollow.js"));
@@ -1431,6 +1450,10 @@ namespace PolySpecs.Editor
             opts.addressableKeys=Option("-polyAddressableKeys","");
             opts.deviceLanguage=bool.Parse(Option("-polyDeviceLanguage","false"));
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
+            opts.trackedMotion=bool.Parse(Option("-polyTrackedMotion","false"));
+            opts.locationServices=bool.Parse(Option("-polyLocationServices","false"));
+            opts.bluetoothMotion=bool.Parse(Option("-polyBluetoothMotion","false"));
+            opts.bluetoothTouchpad=bool.Parse(Option("-polyBluetoothTouchpad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.scriptTarget=(ScriptTarget)Enum.Parse(typeof(ScriptTarget),Option("-polyScriptTarget","Active"),true);
             opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);

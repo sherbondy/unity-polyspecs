@@ -807,5 +807,17 @@ function polyMath(native=null,version=0) {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
+    // Unity's direction processor pre-rotates a vector. Its attitude
+    // processor post-multiplies by the inverse screen orientation.
+    function orientSensor(orientation,a,reverse=false){
+        if(!a||orientation<2||orientation>4)return a;
+        const h=Math.fround(Math.SQRT1_2);
+        if(a.w!==undefined){
+            const r=orientation===2?q(0,0,1,0):q(0,0,orientation===3?h:-h,-h);
+            return product(a,reverse?inv(r):r);
+        }
+        if(orientation===2)return v(0-a.x,0-a.y,a.z);
+        return (orientation===3)!==reverse?v(0-a.y,a.x,a.z):v(a.y,0-a.x,a.z);
+    }
+    return {orientSensor,gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
 }

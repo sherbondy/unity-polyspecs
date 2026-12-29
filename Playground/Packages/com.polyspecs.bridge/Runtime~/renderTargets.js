@@ -55,12 +55,16 @@ function polyRenderTargets(M,S){
         else if(isTexture&&f!==undefined)t.mipCount=f;
         return t;
     }
+    function levels(t){
+        return t.useMipMap?Math.max(1,Math.min(t.mipCount>0?t.mipCount:32,1+Math.floor(Math.log2(Math.max(1,t.width,t.height))))):1;
+    }
     function configure(t,d){
         t.width=d.width;t.height=d.height;t.depth=d.depthBufferBits;t.format=d.colorFormat;
         t.antiAliasing=d.msaaSamples;t.bindTextureMS=d.bindMS;
         for(const key of ['sRGB','graphicsFormat','dimension','volumeDepth','depthStencilFormat','useMipMap',
             'mipCount','autoGenerateMips','enableRandomWrite','useDynamicScale','useDynamicScaleExplicit',
             'vrUsage','memoryless','stencilFormat','shadowSamplingMode','enableShadingRate'])t[key]=d[key];
+        t.mipmapCount=levels(t);
         if(t.sourceWidth!==undefined){t.sourceWidth=t.width;t.sourceHeight=t.height}
     }
     function field(d,key,a){
@@ -116,8 +120,8 @@ function polyRenderTargets(M,S){
         const sz=shape(t.width,t.height);
         const cost=sz.width*sz.height*(cube?6:t.volumeDepth||1);
         if(allocated+cost>maximum)fail('Render targets exceed the 4 megapixel shared budget. Release unused textures.');
-        allocated+=cost;t.sizeInPixels=cost;t.created=true;
-        if(cube)t.mipmapCount=t.useMipMap?Math.min(t.mipCount>0?t.mipCount:32,1+Math.floor(Math.log2(t.width))):1;
+        allocated+=cost;t.sizeInPixels=cost;t.created=true;t.fresh=true;
+        t.mipmapCount=levels(t);
         return 1;
     }
     function resizeAll(changes){
@@ -142,6 +146,7 @@ function polyRenderTargets(M,S){
     function release(t,destroy=false){
         if(!t||t.$dead)return;
         if(S.customTextures)S.customTextures.released(t,destroy);
+        S.transfers?.invalidate(t,true);
         if(t.created)allocated-=t.sizeInPixels;
         if(t.dimension===4)S.cubes?.release(t);
         t.created=false;t.sizeInPixels=0;
@@ -167,6 +172,7 @@ function polyRenderTargets(M,S){
         return h&&(h.OnBecameVisible!=null||h.OnBecameInvisible!=null||h.OnWillRenderObject!=null);
     }));
     const observes=script=>listeners.has(script.$type);
+    const afterRender=new Set(Object.keys(S.doc.types||{}).filter(t=>S.doc.types[t]?.OnRenderObject!=null));
     let imageSource=null,finalImage=null;
     // Cache absolute plane coefficients only for one list construction.
     // Do not share them across a user callback or another camera.
@@ -193,7 +199,7 @@ function polyRenderTargets(M,S){
         return n=>canSee(n,camera,planes,cull,query);
     }
     function canSee(n,camera,planes,cull,query){
-        if(!n.visible||!n.kind||n.dead||n.prefab||n.ui||
+        if(!n.visible||n.forceRenderingOff||!n.kind||n.dead||n.prefab||n.ui||
             !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer))||!S.active(n))return false;
         if(camera.projection.scene&&!S.cameras.includesScene(camera.projection,n))return false;
         if(!S.hasRenderer(n)||n.levelOwner&&!(query?.lod?query.lod(n):S.levels.accepts(n,camera)))return false;
@@ -224,11 +230,26 @@ function polyRenderTargets(M,S){
         for(const c of S.cameras.enabled())if(canSee(n,c,planesFor(c)))return true;
         return false;
     }
+    const invoking=new Set();
+    function invokeRenderObjects(){
+        const camera=S.cameras.call('get_current',null,[]);
+        if(invoking.has(camera))fail('Recursive OnRenderObject callbacks are not supported');
+        if(!afterRender.size)return;
+        // A callback can create or destroy a behaviour. Only this invocation
+        // keeps the original set. The next one must observe the changes.
+        invoking.add(camera);
+        try{
+            for(const n of S.nodes.slice())
+                if(!n.prefab&&!n.dead&&n.scripts.some(s=>afterRender.has(s.$type)))S.hook(n,'OnRenderObject');
+        }finally{invoking.delete(camera)}
+    }
     function callbacks(camera,draw,last=true,base=camera,events=true){
         const cam=camera.components.Camera;
         if(visiting.has(cam))fail('Camera.Render cannot recursively render the current camera');
         if(visiting.size>=8)fail('Maximum nested camera draws exceeded');
         const prior=S.cameras.call('get_current',null,[]),outer=active,source=imageSource;
+        const finish=S.gl?.enter(camera);
+        let submitted;
         visiting.add(cam);
         S.cameras.call('SetupCurrent',null,[cam]);
         try{
@@ -259,14 +280,14 @@ function polyRenderTargets(M,S){
             camera.pixelSnapSpacing=S.pixelSnapSpacing||0;
             if(S.features)S.features.before();
             if(S.doc.aoSamples)S.cameras.obscurance(camera);
-            if(S.commands)S.commands.runEvent(camera,false);
+            if(S.commands)S.commands.runEvent(camera,false,planes);
             // GL state is global and can be restored by OnPostRender or
             // a nested render. Lens consumes the view later in the frame.
             if(!draw){
                 camera.cullingFrame=S.time.frameCount;
                 camera.invertFaces=invert;
             }
-            const submitted=draw?.();
+            submitted=draw?.();
             if(S.features){
                 S.features.after();
                 // Manual cameras capture ordinary objects at draw time.
@@ -282,6 +303,9 @@ function polyRenderTargets(M,S){
             }
             if(S.commands)S.commands.runEvent(camera,true);
             if(S.doc.viewHistory)S.cameras.commit(camera,!draw);
+            // OnRenderObject also reaches behaviours without renderers
+            // and is independent of the current camera's culling mask.
+            invokeRenderObjects();
             S.hook(camera,'OnPostRender');
             if(camera.id===S.doc.camera&&S.doc.display&&!target){
                 const size=shape(S.screen.width,Math.round(S.screen.width/S.doc.aspect));
@@ -293,6 +317,7 @@ function polyRenderTargets(M,S){
         }finally{
             try{if(S.features)S.features.close(camera)}
             finally{
+                finish?.(submitted);
                 visiting.delete(cam);
                 try{if(S.commands&&!visiting.size)S.commands.clearTemps()}
                 finally{
@@ -341,6 +366,7 @@ function polyRenderTargets(M,S){
         S.terrain?.paint?.finish();
         if(n.pixel)S.cameras.grid(n);
         if(S.doc.pipelineHooks)return S.commands.frame([n],()=>cameraDraw(n,true),true);
+        S.host?.pipelineLights();
         if(S.doc.renderHooks)return cameraDraw(n,true);
         if(S.post)S.post.camera(n);
         if(S.doc.aoSamples)S.cameras.obscurance(n);
@@ -409,7 +435,7 @@ function polyRenderTargets(M,S){
         function capture(n){
             if(!capturable(n)||n.onlyCamera&&n.onlyCamera!==camera)return;
             if(!n.submitted&&(info.scene&&!S.cameras.includesScene(info,n)||info.featureList&&!info.featureList.has(n)))return;
-            if(!n.visible||n.sprite===null||n.sprite?.incomplete||!((info.mask??-1)&(1<<n.layer)))return;
+            if(!n.visible||n.forceRenderingOff||n.sprite===null||n.sprite?.incomplete||!((info.mask??-1)&(1<<n.layer)))return;
             const pose=n.submitted?n:S.world(n);
             const item={name:n.name,kind:n.kind,parent:0,tag:n.tag,components:n.components,raw:n.raw,active:true,
                 visible:true,layer:n.layer,sortLayer:n.sortLayer,order:n.order,drawOrder:n.drawOrder,
@@ -428,6 +454,7 @@ function polyRenderTargets(M,S){
             }
             if(n.drawMesh){
                 item.drawMesh={mesh:n.drawMesh.mesh};
+                item.forceMeshLod=S.meshes.meshLevel(n,camera,view);
                 if(n.slots)item.slots=n.slots.map(p=>S.visual.captured(p,replacement));
             }
             if(n.line){
@@ -510,15 +537,20 @@ function polyRenderTargets(M,S){
         }
         return list;
     }
+    // Allocating a target does not submit a draw. A partial write into
+    // fresh storage must not read an uninitialized Lens render texture.
+    function populated(t){return t.created&&(!t.fresh||t.cpu||t.computePixels)}
     function draw(t){
-        create(t);
+        create(t);t.fresh=false;
+        S.transfers?.invalidate(t);
         if(t.cpu||t.computePixels){t.channel=t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
     }
     // Keep R8 and R16 control values at their logical precision. The Lens
     // display samples a derived RGBA8 preview. A CPU readback or another
     // single-channel transfer must not round-trip through that preview.
-    function uploaded(t,rgba,channel=null){
-        create(t);manual.delete(t.id);
+    function uploaded(t,rgba,channel=null,copy=false){
+        if(!copy)S.transfers?.invalidate(t);
+        create(t);t.fresh=false;manual.delete(t.id);
         if(t.owner)S.cubes.mark(t);
         const g=t.graphicsFormat;
         if(g===21||g===5){
@@ -543,15 +575,43 @@ function polyRenderTargets(M,S){
     // A synchronous CPU consumer may need to wait for that particular
     // submission. Ordinary sampling, cached pixels and unrelated surfaces
     // must never wait. Inspect both surfaces for partial texture copies.
-    function pending(type,name,args){
-        if(!manual.size)return null;
-        const queued=t=>t?.target&&manual.has(t.id)?t:null;
+    function pending(type,name,args,x){
+        const queued=t=>{
+            if(t?.dimension===4){
+                const part=S.cubes?.waiting(t)||t.faces?.find(item=>item&&manual.has(item.id));
+                if(part)return part;
+            }
+            return t?.target&&manual.has(t.id)?t:null;
+        };
         if(type==='Texture2D')return queued(active);
-        if(type==='Graphics'){
-            if(name==='Blit')return args[2]?.$type==='Material'?null:queued(args[0]);
-            if(name==='CopyTexture')return queued(args[0])||queued(args[args.length===12?7:args.length/2]);
+        if(type==='RenderTexture')return queued(S.get(x))||queued(args[0]);
+        if(type==='Rendering.AsyncGPUReadback')return queued(args[name.includes('IntoNative')?1:0]);
+        if(type!=='Graphics')return null;
+        if(name==='Blit')return args[2]?.$type==='Material'?null:queued(args[0]);
+        if(name==='CopyTexture')return queued(args[0])||queued(args[args.length===12?7:args.length/2]);
+        if(name==='ExecuteCommandBuffer'){
+            for(const [op,a,param,mode] of args[0]?.records||[]){
+                const id=t=>queued(t?.$type==='Rendering.RenderTargetIdentifier'?
+                    t.texture||(t.builtin===1?active:null):t);
+                let wait;
+                if(op==='RequestReadback'&&mode?.texture)wait=queued(a[mode.into?1:0]);
+                else if(op==='GenerateMips'||op==='Blit'&&a[2]?.$type!=='Material')wait=id(a[0]);
+                else if(op==='CopyTexture')wait=id(a[0])||id(a[a.length===12?7:a.length/2]);
+                if(wait)return wait;
+            }
         }
         return null;
+    }
+    // The exported preview image, CPU data and actual GPU chain
+    // can all have different resolutions for the same texture.
+    function extent(t){
+        const mip=S.host?.mipLimit(t)||0;
+        const level=t.uploadLevels?.[mip]||t.gpuLayout?.levels[mip];
+        if(level)return {width:level.width,height:level.height,mip};
+        const original=S.readbacks&&!t.target&&t.readable&&t.byteCount>0;
+        const w=t.sourceWidth??t.width,h=t.sourceHeight??t.height;
+        return {width:Math.max(1,Math.min(original?w:t.width,w>>mip)),
+            height:Math.max(1,Math.min(original?h:t.height,h>>mip)),mip};
     }
     function data(src){
         if(!src||src.$dead)fail('Missing source texture');
@@ -566,7 +626,8 @@ function polyRenderTargets(M,S){
         if(src.snapshot)return src.snapshot;
         if(S.readbacks&&!src.target&&(src.gpuLayout||src.readable&&src.byteCount>0))return S.readbacks.rgba(src);
         const bytes=S.adapter.readTexture?.(src);
-        if(!bytes||bytes.length!==src.width*src.height*4)fail('Texture has no completed render or upload. Try again after the next frame.');
+        const size=extent(src);
+        if(!bytes||bytes.length!==size.width*size.height*4)fail('Texture has no completed render or upload. Try again after the next frame.');
         return bytes;
     }
     function read(t,r,x,y){
@@ -590,6 +651,7 @@ function polyRenderTargets(M,S){
         const src=resolve(args[0]),dest=resolve(args[second]);
         if(!src||!dest||src.$dead||dest.$dead)fail('CopyTexture requires live textures');
         if(S.pixels?.copyUploaded(src,dest,args,second))return;
+        if(S.transfers?.copy(src,dest,args,second))return;
         if(src.dimension===4||dest.dimension===4)return S.cubes.copy(src,dest,args,second);
         if(src.$volume||dest.$volume)fail('Copying texture volumes requires matching texture storage');
         if(n!==2&&(args[1]!==0||args[second+1]!==0))fail('CopyTexture requires element zero of 2D textures');
@@ -597,15 +659,16 @@ function polyRenderTargets(M,S){
         const box=n===12?[...args.slice(3,7),args[10],args[11]]:null;
         if(from||to)fail('Only readable Texture2D assets can copy mip levels above zero');
         if(!box)return blit(src,dest,undefined,undefined,true);
-        const [x,y,w,h,u,v]=box;
+        const {width:sw,height:sh,mip:a}=extent(src),{width:dw,height:dh,mip:b}=extent(dest);
+        const [x,y,w,h,u,v]=S.pixels?S.pixels.region(box,a,b):box;
         if(dest.target)cpuSize(dest);
         else if(!S.pixels)fail('Expected a writable destination');
-        if(Math.min(...box)<0||x+w>src.width||y+h>src.height||u+w>dest.width||v+h>dest.height)
+        if(Math.min(x,y,w,h,u,v)<0||x+w>sw||y+h>sh||u+w>dw||v+h>dh)
             fail('CopyTexture region exceeds a texture');
         const source=data(src);
-        const bytes=!dest.target?new Uint8Array(w*h*4):dest.created?data(dest).slice():new Uint8Array(dest.width*dest.height*4);
+        const bytes=!dest.target?new Uint8Array(w*h*4):populated(dest)?data(dest).slice():new Uint8Array(dw*dh*4);
         for(let j=0;j<h;j++){
-            const i=((y+j)*src.width+x)*4,k=(v+j)*dest.width+u;
+            const i=((y+j)*sw+x)*4,k=(v+j)*dw+u;
             const row=source.subarray(i,i+w*4);
             bytes.set(row,(dest.target?k:j*w)*4);
         }
@@ -613,38 +676,49 @@ function polyRenderTargets(M,S){
             let values;
             if(dest.channel||src.channel&&(dest.graphicsFormat===21||dest.graphicsFormat===5)){
                 const unit=dest.graphicsFormat===21?257:1;
-                values=dest.channel?.slice()||(unit===1?new Uint8Array(dest.width*dest.height):new Uint16Array(dest.width*dest.height));
+                values=dest.channel?.slice()||(unit===1?new Uint8Array(dw*dh):new Uint16Array(dw*dh));
                 for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-                    const p=(y+j)*src.width+x+i;
+                    const p=(y+j)*sw+x+i;
                     const k=src.channel?src.channel[p]/(src.channel.BYTES_PER_ELEMENT===2?257:1):source[p*4];
-                    values[(v+j)*dest.width+u+i]=Math.round(k*unit);
+                    values[(v+j)*dw+u+i]=Math.round(k*unit);
                 }
             }
             uploaded(dest,bytes,values);
         }else S.pixels.writeUploaded(dest,bytes,u,v,w);
     }
-    function blit(src,dest,scale=v2(1,1),offset=v2(),exact=false){
+    // Resolve a coverage window in bottom-left pixel coordinates. It
+    // limits writes only. A blit still samples against the entire target.
+    function windowPixels(t,r){
+        if(!r)return null;
+        const x=Math.max(0,Math.ceil(r.x-.5)),y=Math.max(0,Math.ceil(r.y-.5));
+        const right=Math.min(t.width,Math.ceil(r.x+r.width-.5)),top=Math.min(t.height,Math.ceil(r.y+r.height-.5));
+        return x||y||right<t.width||top<t.height?{x,y,right,top}:null;
+    }
+    function blit(src,dest,scale=v2(1,1),offset=v2(),exact=false,scissor=null){
         if(!dest||src===dest)fail('Specify a separate destination texture');
         if(dest.target)cpuSize(dest);
         else if(!exact||!S.pixels)fail('Expected a writable texture');
-        const w=dest.levels?.[0].width??dest.width,h=dest.levels?.[0].height??dest.height;
-        const original=S.readbacks&&!src.target&&(src.gpuLayout||src.readable&&src.byteCount>0);
-        const sw=original?src.sourceWidth??src.width:src.width,sh=original?src.sourceHeight??src.height:src.height;
+        const {width:w,height:h}=extent(dest);
+        const {width:sw,height:sh,mip}=extent(src);
         if(exact&&(sw!==w||sh!==h))fail('CopyTexture requires equal dimensions');
         if(w*h>1048576)fail('Limit pixel copies to one megapixel');
+        const crop=windowPixels(dest,scissor);
+        if(crop&&(crop.x>=crop.right||crop.y>=crop.top))return select(dest);
         const input=data(src);
         let bytes,channel=null;
-        if(sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y){
+        if(!crop&&sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y){
             bytes=input.slice();channel=src.channel;
             if(!channel&&src.format===9&&src.uploaded&&!src.target){
-                const base=src.uploadLevels?.[0]?.offset||0;
+                const base=src.uploadLevels?.[mip]?.offset||0;
                 channel=new Uint16Array(src.uploaded.buffer,src.uploaded.byteOffset+base,w*h);
             }
         }
         else{
-            bytes=new Uint8Array(w*h*4);
+            bytes=crop&&populated(dest)?data(dest).slice():new Uint8Array(w*h*4);
+            if(crop&&dest.channel)channel=dest.channel.slice();
+            const start=crop?.x??0,end=crop?.right??w,bottom=crop?.y??0,top=crop?.top??h;
             const at=(i,size)=>src.wrap===0?(i%size+size)%size:clamp(i,0,size-1);
-            for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+            for(let j=bottom;j<top;j++)for(let i=start;i<end;i++){
                 const x=((i+.5)/w*scale.x+offset.x)*sw-.5,y=((j+.5)/h*scale.y+offset.y)*sh-.5;
                 const k=(j*w+i)*4;
                 if(src.filter===0){
@@ -656,6 +730,7 @@ function polyRenderTargets(M,S){
                     for(let c=0;c<4;c++)bytes[k+c]=Math.round(
                         (input[b+left+c]*(1-u)+input[b+right+c]*u)*(1-v)+(input[t+left+c]*(1-u)+input[t+right+c]*u)*v);
                 }
+                if(channel)channel[k>>2]=bytes[k]*(channel.BYTES_PER_ELEMENT===2?257:1);
             }
         }
         if(dest.target){
@@ -670,14 +745,32 @@ function polyRenderTargets(M,S){
     function encodeClear(dest,value){
         return dest.sRGB?M.tint('get_gamma',[],value):value;
     }
-    function clear(depth,color,value){
+    function intersection(r,s){
+        if(!r||!s)return r||s;
+        const x=Math.max(r.x,s.x),y=Math.max(r.y,s.y);
+        return {x,y,width:Math.min(r.x+r.width,s.x+s.width)-x,
+            height:Math.min(r.y+r.height,s.y+s.height)-y};
+    }
+    function clear(depth,color,value,viewport=null,scissor=null){
         if(!color)return;
         const dest=requireTarget(active);cpuSize(dest);
-        const bytes=new Uint8Array(dest.width*dest.height*4);
-        dest.background=M.ar(encodeClear(dest,value));
-        const rgba=dest.background.map(x=>Math.round(255*clamp(x)));
-        for(let j=0;j<bytes.length;j+=4)bytes.set(rgba,j);
-        const channel=dest.graphicsFormat===21?new Uint16Array(dest.width*dest.height).fill(Math.round(clamp(value.r)*65535)):null;
+        // Clearing a whole surface is a load action. A partial
+        // viewport uses a rectangle draw and obeys the scissor.
+        const crop=windowPixels(dest,viewport);
+        const area=crop&&scissor?windowPixels(dest,intersection(viewport,scissor)):crop;
+        if(area&&(area.right<=area.x||area.top<=area.y))return;
+        const {width:w,height:h}=dest,ink=M.ar(encodeClear(dest,value));
+        const rgba=ink.map(x=>Math.round(255*clamp(x)));
+        const bytes=area&&populated(dest)?data(dest).slice():new Uint8Array(w*h*4);
+        const channel=dest.graphicsFormat===21?(area&&dest.channel?dest.channel.slice():new Uint16Array(w*h)):null;
+        const red=Math.round(clamp(value.r)*65535);
+        const {x,y,right,top}=area||{x:0,y:0,right:w,top:h};
+        for(let j=y;j<top;j++){
+            const start=j*w+x,end=j*w+right;
+            for(let i=start;i<end;i++)bytes.set(rgba,i*4);
+            if(channel)channel.fill(red,start,end);
+        }
+        dest.background=area?null:ink;
         uploaded(dest,bytes,channel);
     }
     function gpu(a,into){
@@ -704,6 +797,7 @@ function polyRenderTargets(M,S){
                 return blit(a,b,c??undefined,d);
             }
             if(name==='CopyTexture')return transfer(args);
+            if(name==='ConvertTexture')return S.transfers.convert(args);
             if(name==='SetRenderTarget')return attachments.bind(args,sig);
             if(name==='get_activeColorBuffer'||name==='get_activeDepthBuffer')
                 return attachments.buffer(active,name==='get_activeDepthBuffer');
@@ -713,10 +807,11 @@ function polyRenderTargets(M,S){
         if(type==='GL'){
             if(name==='GetGPUProjectionMatrix')return gpu(a,b);
             if(name==='Clear')return clear(a,b,c);
-            if(name==='set_invertCulling'){invert=!!a;return}
+            if(name==='set_invertCulling'||name==='SetRevertBackfacing'){invert=!!a;return}
             if(name==='get_invertCulling')return +invert;
             if(name==='set_sRGBWrite'){writeSRGB=!!a;return}
             if(name==='get_sRGBWrite')return +writeSRGB;
+            if(S.gl)return S.gl.call(name,args);
         }
         if(type==='RenderTextureDescriptor'){
             if(name==='.ctor'){
@@ -743,10 +838,12 @@ function polyRenderTargets(M,S){
             case 'SetGlobalShaderProperty':return S.visual.shaderValue('SetGlobalTexture',a,x);
             case 'get_memorylessMode':return x.memoryless||0;
             case 'set_active':return select(a);
-            case 'Create':return create(x);
+            case 'GenerateMips':return S.transfers.generate(x);
+        case 'ConvertToEquirect':return S.transfers.equirect(x,a,b);
+        case 'Create':return create(x);
             case 'Release':return release(x);
             case 'IsCreated':return +!!x.created;
-            case 'DiscardContents':if(a!==false&&a!==0){x.channel=x.cpu=null;x.revision++}return;
+            case 'DiscardContents':if(a!==false&&a!==0){S.transfers?.invalidate(x,true);x.channel=x.cpu=x.computePixels=null;x.fresh=true;x.revision++}return;
             case 'get_descriptor':return describe(x);
             case 'set_descriptor':if(x.created)fail('Release before changing the texture descriptor');configure(x,a);return;
             case 'get_isPowerOfTwo':return +(power(x.width)&&power(x.height));
@@ -761,6 +858,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {gpu,draws,pending,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {gpu,draws,pending,invokeRenderObjects,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,extent,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,intersection,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

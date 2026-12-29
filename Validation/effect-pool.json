@@ -1,0 +1,23 @@
+{
+  "project": "Gem Hunter Match",
+  "store": 278941,
+  "graphs": {
+    "VFX_Bubbles.vfx": "3019faea6fd6a3a4d853afc2c3284a70",
+    "VFX_BlueGoal.vfx": "0beb290da601474458ad7d05ebb4212d",
+    "VFX_GoalReached.vfx": "76d742cfc59c9b7498d63ac7401d2280"
+  },
+  "files": {
+    "Assets/GemHunterMatch/Images/UI/Gems/SP_Gem_Blue.png": "366ebe5c202d75de9f57a320fb21b11bc7af7b6182211096a9926636ec779aee",
+    "Assets/GemHunterMatch/Images/UI/Gems/SP_Gem_Blue.png.meta": "2886d05a7ba2983610573a1554d102b36c175ddc5feadd3ca6a24bf03ba3c734",
+    "Assets/GemHunterMatch/Scripts/VFXPoolSystem.cs": "1fb3f73c362827ba25629131e615c5391da251bd2b0c4f16bc3dc7fb8a040e7b",
+    "Assets/GemHunterMatch/Scripts/VFXPoolSystem.cs.meta": "f8d2a7f2cce5311ea526b3e8b00bd3191d6526558b4b046c94dd98133c828238",
+    "Assets/GemHunterMatch/VFX/GoalsEffects/VFX_BlueGoal.vfx": "2eb0d95c737a4d1bc8e7961d438c42df1999661fe855896aa6614083a0193a6e",
+    "Assets/GemHunterMatch/VFX/GoalsEffects/VFX_BlueGoal.vfx.meta": "718e59c3b2e99f6a8003586923b8c38f58a29674c5042f84197747d21d8a279a",
+    "Assets/GemHunterMatch/VFX/GoalsEffects/VFX_GoalReached.vfx": "8eaa5e5256b19c3d5a80fb990cd29aafd95d059633219dc3c9f1036f38d7b1a7",
+    "Assets/GemHunterMatch/VFX/GoalsEffects/VFX_GoalReached.vfx.meta": "6be93d2118867b27f86e3b247cfb3bd6a1e837b9b0bb3cfa80123353305305db",
+    "Assets/GemHunterMatch/VFX/Textures/Sprite_Bubble_Small.png": "61cf5a14061381b5ff37c41b0abe5539d8d96eb00b135770c8da3f126b32c561",
+    "Assets/GemHunterMatch/VFX/Textures/Sprite_Bubble_Small.png.meta": "98798684f09b1cda59c1453b1e880af9e9c135f0298ca93bc063605c5e4bc3e1",
+    "Assets/GemHunterMatch/VFX/VFX_Bubbles.vfx": "64a04549bc0d6d32e3e1afb382c41b47e2945c5da74d93d52210b68c0d0f55e1",
+    "Assets/GemHunterMatch/VFX/VFX_Bubbles.vfx.meta": "d8ce998cce5b170b0c8d2a6fa1393506ae126ceeabd0c511ba4dac1ca424e626"
+  }
+}

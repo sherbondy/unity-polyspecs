@@ -29,6 +29,88 @@ namespace PolySpecs.Editor
         }
         internal static bool PipelineAsset(Type t)=>PipelineType(t,"VolumeProfile")||PipelineType(t,"VolumeComponent");
 
+        // Keep only reachable application classes. Unity's built-in defaults
+        // still come from the installed render pipeline. Run user constructors
+        // in the translated player, never while scanning project assemblies.
+        internal readonly JObject VolumePrograms=new JObject();
+        internal readonly JObject ParameterPrograms=new JObject();
+        static bool PipelinePackage(Type t)=>ModuleName(t.Assembly) is
+            "Unity.RenderPipelines.Universal.Runtime" or "Unity.RenderPipelines.Core.Runtime" or
+            "Unity.RenderPipelines.HighDefinition.Runtime";
+        static bool VolumeCandidate(Type t)=>t!=null&&!t.IsAbstract&&!t.ContainsGenericParameters&&
+            !t.IsArray&&!t.IsPointer&&!t.IsByRef&&!t.IsValueType&&!t.IsInterface;
+        internal bool RequireVolumeProgram(Type t)
+        {
+            if(!VolumeCandidate(t)||PipelinePackage(t)||!PipelineType(t,"VolumeComponent"))return false;
+            t=PlayerType(t);
+            var key=TypeKey(t);
+            if(VolumePrograms[key]!=null)return true;
+            RequireVolumeStack();
+            // The profile getter and manager create independent working copies
+            // even in applications which never call Object.Instantiate directly.
+            copies=true;
+            var schema=new JObject{{"$keys",new JArray()},{"$paths",new JArray()}};
+            VolumePrograms[key]=schema;
+            Register(t);
+            var path=new List<string>();
+            VolumePaths(t,path,(JArray)schema["$paths"],new HashSet<Type>());
+            foreach(var m in t.GetMethods(Instance)){
+                if(m.Name!="Override"||!m.IsVirtual||m.IsAbstract||!ScriptBody(m.DeclaringType)||
+                    m.GetBaseDefinition().DeclaringType.FullName!="UnityEngine.Rendering.VolumeComponent")continue;
+                schema["$override"]=Id(m);
+            }
+            return true;
+        }
+        void VolumePaths(Type t,List<string> path,JArray result,HashSet<Type> parents)
+        {
+            if(path.Count>24||result.Count>2048||!parents.Add(t))
+                throw new NotSupportedException("Recursive or excessive volume parameter layout on "+TypeKey(t)+".");
+            foreach(var f in t.GetFields(Instance).OrderBy(f=>f.MetadataToken)){
+                var field=f.FieldType;
+                if(field.IsArray||!field.IsClass)continue;
+                path.Add(f.Name);
+                if(PipelineType(field,"VolumeParameter")){
+                    if(PipelineType(field,"ObjectParameter`1")||field.IsGenericType&&
+                       field.GetGenericTypeDefinition().FullName=="UnityEngine.Rendering.ObjectParameter`1")
+                        throw new NotSupportedException("ObjectParameter nested overrides require a parameter object layout.");
+                    result.Add(new JArray(path));
+                    if(!field.IsAbstract)RegisterParameter(field);
+                }
+                else if(!typeof(UnityEngine.Object).IsAssignableFrom(field)&&!typeof(Delegate).IsAssignableFrom(field)&&
+                    field!=typeof(string)&&ScriptBody(field)){
+                    if(field.IsSerializable)Serialized(field);
+                    VolumePaths(field,path,result,parents);
+                }
+                path.RemoveAt(path.Count-1);
+            }
+            parents.Remove(t);
+        }
+        void RegisterParameter(Type t)
+        {
+            t=PlayerType(t);
+            var key=TypeKey(t);
+            if(ParameterPrograms[key]!=null)return;
+            var meta=new JObject();
+            ParameterPrograms[key]=meta;
+            var boundary=t;
+            while(boundary!=null&&!PipelinePackage(boundary))boundary=boundary.BaseType;
+            if(boundary==null)throw new NotSupportedException("No VolumeParameter base for "+key+".");
+            meta["base"]=TypeKey(boundary);
+            if(t!=boundary){
+                if(!ScriptBody(t))IncludeImplementation(t);
+                Observe(t);
+                foreach(var m in t.GetMethods(Instance)){
+                    if(!m.IsVirtual||m.IsAbstract||!ScriptBody(m.DeclaringType)||
+                       !PipelineType(m.GetBaseDefinition().DeclaringType,"VolumeParameter"))continue;
+                    if(m.Name is "Interp" or "OnEnable" or "OnDisable" or "Release" or "SetValue" or
+                        "get_value" or "set_value" or "get_overrideState" or "set_overrideState")
+                        meta[m.Name]=Id(m);
+                }
+            }
+            if(types["$data"]==null)types["$data"]=new JObject();
+            if(types["$data"][key]==null)types["$data"][key]=new JObject();
+            CopyShape(t,(JObject)types["$data"][key]);
+        }
         void VolumeCall(Type t,string type,string name)
         {
             if(type=="Rendering.TextureCurve"){
@@ -89,6 +171,10 @@ namespace PolySpecs.Editor
             }
             else
             {
+                if(scripts.RequireVolumeProgram(type)){
+                    fields.Merge(CaptureFields(asset,typeof(ScriptableObject),path));
+                    return true;
+                }
                 requestedOverrides.Add(type);
                 CheckVolumeOutput(asset,path);
                 CaptureParameters(asset,fields,path,false);
@@ -186,36 +272,64 @@ namespace PolySpecs.Editor
 #endif
             typeof(Texture2D).IsAssignableFrom(t)||typeof(RenderTexture).IsAssignableFrom(t);
 
-        ScriptableObject GlobalProfile(RenderPipelineAsset pipeline)
+        static object PipelineSettings(RenderPipelineAsset pipeline,string name)
         {
             if(!pipeline)return null;
-            var type=pipeline.GetType().Assembly.GetType("UnityEngine.Rendering.Universal.URPDefaultVolumeProfileSettings");
+            var type=pipeline.GetType().Assembly.GetType("UnityEngine.Rendering.Universal."+name);
             if(type==null)return null;
             var read=typeof(GraphicsSettings).GetMethods(BindingFlags.Public|BindingFlags.Static)
                 .FirstOrDefault(m=>m.Name=="GetRenderPipelineSettings"&&m.IsGenericMethodDefinition&&m.GetParameters().Length==0);
-            var settings=read?.MakeGenericMethod(type).Invoke(null,null);
+            return read?.MakeGenericMethod(type).Invoke(null,null);
+        }
+        ScriptableObject GlobalProfile(RenderPipelineAsset pipeline)
+        {
+            var settings=PipelineSettings(pipeline,"URPDefaultVolumeProfileSettings");
             return PropertyOrField(settings,"volumeProfile") as ScriptableObject;
         }
 
+        bool preparedVolumeProfiles,fixedVolumeExposure;
+        JToken defaultVolume,qualityVolume;
+        // Discover user code and fields reached only through a renderer's
+        // profile while the IL work list is open.
+        bool DiscoverVolumeProfiles()
+        {
+            if(preparedVolumeProfiles)return false;
+            var pipeline=GraphicsSettings.currentRenderPipeline;
+            var exposure=PipelineSettings(pipeline,"URPExposureSettings");
+            fixedVolumeExposure=exposure!=null&&PropertyOrField(exposure,"UseExposure") is true;
+            if(fixedVolumeExposure)scripts.RequireVolumeStack();
+            if(!scripts.UsesVolumeStack)return false;
+            preparedVolumeProfiles=true;
+            if(!pipeline)return false;
+            var standard=GlobalProfile(pipeline);
+            var quality=PropertyOrField(pipeline,"volumeProfile") as ScriptableObject;
+            if(standard)defaultVolume=ScriptableReference(standard,"Default volume");
+            if(quality)qualityVolume=ScriptableReference(quality,"Quality volume");
+            return standard||quality;
+        }
         void CompleteVolumes()
         {
+            var pipeline=GraphicsSettings.currentRenderPipeline;
+            bool fixedExposure=fixedVolumeExposure;
             if(scripts.UsesCameraData)UniversalDefaults();
             if(!scripts.UsesVolumeStack)return;
-            var pipeline=GraphicsSettings.currentRenderPipeline;
             var components=new JObject();
             var info=new JObject{{"components",components}};
+            if(scripts.VolumePrograms.Count!=0||scripts.ParameterPrograms.Count!=0){
+                components.Merge(scripts.VolumePrograms);
+                info["parameters"]=scripts.ParameterPrograms;
+            }
             data["post"]=info;
+            if(fixedExposure){
+                info["fixedExposure"]=true;
+                report.Warn("PS499","URP Exposure","Forward-lit surfaces use the primary camera exposure. Check secondary views, particles, camera stacks and HDR clipping in Preview.");
+            }
             if(imageStack){
                 info["classic"]=new JObject{{"profiles",effectProfiles},{"defaults",effectDefaults}};
                 info["lutSize"]=32;
             }
-            if(pipeline)
-            {
-                var standard=GlobalProfile(pipeline);
-                var quality=PropertyOrField(pipeline,"volumeProfile") as ScriptableObject;
-                if(standard)info["global"]=ScriptableReference(standard,"Default volume");
-                if(quality)info["quality"]=ScriptableReference(quality,"Quality volume");
-            }
+            if(defaultVolume!=null)info["global"]=defaultVolume;
+            if(qualityVolume!=null)info["quality"]=qualityVolume;
             // The installed player package defines component defaults. Do
             // not run arbitrary project constructors while discovering types.
             foreach(var type in TypeCache.GetTypesDerivedFrom<ScriptableObject>())

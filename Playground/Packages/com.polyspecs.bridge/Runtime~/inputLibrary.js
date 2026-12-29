@@ -773,11 +773,13 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
     function call(type,name,x,args,generic,target,param){
         if(type==='InputSystem.InputSystem')return system(name,args,generic,param);
         if(type==='InputSystem.InputDevice'&&x){
-            if(name==='get_description')return {...x.description||blank()};
-            if(name==='get_remote'||name==='get_native')return 0;
+            if(name==='get_description')return {...x.m_Description||x.description||blank()};
+            if(name==='get_remote')return +!!(x.m_DeviceFlags&8);
+            if(name==='get_native')return +!!(x.m_DeviceFlags&16);
             if(name==='get_updateBeforeRender')return +!!(load(x.layout)?.flags&16);
             if(name==='get_canRunInBackground')return load(x.layout)?.canRunInBackground||0;
         }
+        if(type===layout+'+Collection'&&name==='IsGeneratedLayout')return +factories.has(lower(label(args[0])));
         if(type===descriptor)return simple(name,x,args);
         if(type===matcher)return pattern(name,x,args,generic);
         if(type===layout||type===item)return property(type,name,x,args);
@@ -785,5 +787,11 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
         if(type===named||type===expression)return utilsCall(type,name,x,args,generic);
         return pass;
     }
-    return {call,pass,zero,match,device,source,init,sample,encode,hook,background:d=>!!load(d.layout)?.canRunInBackground};
+    // Each enumeration sees the current registry, including replacements
+    // and removals. Do not materialize unrelated built-in layouts here.
+    function generated(){
+        const entries=Array.from(factories.values(),f=>({Key:token(f.name),Value:f.build}));
+        return S.collections.create('Dictionary',entries);
+    }
+    return {call,pass,zero,match,device,source,init,sample,encode,hook,generated,background:d=>!!load(d.layout)?.canRunInBackground};
 }

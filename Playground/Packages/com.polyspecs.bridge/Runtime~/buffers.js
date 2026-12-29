@@ -30,7 +30,7 @@ function polyBuffers(M,S){
     }
     function current(handle){
         const h=handle?.state,block=h?.block;
-        return !!h?.alive&&(h.epoch===undefined||h.epoch===epoch)&&
+        return !!h?.alive&&!h.owner?.$dead&&(h.epoch===undefined||h.epoch===epoch)&&
             (!block||block.live&&block.generation===h.generation)&&
             (handle.version===undefined||handle.version===block?.version)&&
             (handle.secondary===undefined||handle.secondary===h.secondary);

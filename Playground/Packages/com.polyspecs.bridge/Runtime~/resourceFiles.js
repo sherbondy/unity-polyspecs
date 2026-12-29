@@ -2,9 +2,41 @@
 // the next game frame and preserve object identity across all loading paths.
 function polyResourceFiles(S){
     const pending=[],files=S.doc.textAssets.map(r=>asset(r,false));
+    let codec;
+    function decode(data){
+        codec=codec||polyByteText(S);
+        return codec.assetText(data);
+    }
     function asset(record,runtime){
         return {$type:'TextAsset',$asset:true,$clone:runtime,name:record.name,record,
-            toString(){return record.text}};
+            toString(){return call('get_text',this)}};
+    }
+    function imported(r){
+        return r.bytes|| (r.raw?raw(r.raw):polyUtf8(r.source??r.text));
+    }
+    function fromSpan(span){
+        // Internal_CreateInstanceFromBytes copies the supplied range, including
+        // embedded NULs. There is no dependency on the caller's span lifetime.
+        const data=new Uint8Array(span.length);
+        for(let i=0;i<data.length;i++){
+            S.step();
+            data[i]=span.values[span.first+i];
+        }
+        const obj=asset({name:'',size:data.length},true);
+        obj.storage=data;
+        return obj;
+    }
+    function borrow(x){
+        if(!x.storage)x.storage=new Uint8Array(imported(x.record));
+        if(!x.address){
+            const bytes=x.storage;
+            x.address=S.pointers.borrow(bytes,x,write=>{
+                if(!x.record||x.$dead||x.storage!==bytes)
+                    throw S.exception('The TextAsset was released.','System.ObjectDisposedException');
+                if(write)x.decoded=undefined;
+            });
+        }
+        return x.address;
     }
     function raw(text){
         if(typeof Base64!=='undefined')return Array.from(Base64.decode(text));
@@ -19,19 +51,43 @@ function polyResourceFiles(S){
     }
     function call(name,x,text){
         if(name==='.ctor'){
-            // Unity 6000.2 consumes one UTF-16 pair after a high surrogate,
+            if(text?.$type==='System.ReadOnlySpan`1'||text?.$type==='System.Span`1')return fromSpan(text);
+            // The player consumes one UTF-16 pair after a high surrogate,
             // even if that pair is malformed. A leading BOM stays in bytes.
             const source=(text??'').replace(/[\ud800-\udbff][\s\S]?|[\udc00-\udfff]/g,
                 p=>p.length===2&&p.charCodeAt(1)>=0xdc00&&p.charCodeAt(1)<=0xdfff?p:'\ufffd');
             const body=source.charCodeAt(0)===0xfeff?source.slice(1):source;
             return asset({name:'',text:body,source,size:polyUtf8(source).length},true);
         }
+        // Editor assemblies keep the AtomicSafetyHandle for GetData<T>.
+        // All typed views borrow one asset lifetime. Player builds can
+        // still update the bytes, but a view cannot release its owner.
+        if(name==='GetSafetyHandle'){
+            const owner=text;
+            if(!owner?.record||owner.$dead)
+                throw S.exception('The TextAsset was released.','System.ObjectDisposedException');
+            if(!owner.access){
+                owner.access=S.buffers.safety('Create',[]);
+                owner.access.state.owner=owner;
+                S.buffers.safety('PrepareUndisposable',[owner.access]);
+            }
+            return {...owner.access};
+        }
         if(!x||x.$dead)throw S.exception('TextAsset is missing or destroyed');
         if(name==='get_asset')return x.asset;
         const r=x.record;
-        if(name==='get_text'||name==='ToString')return r.text;
-        if(name==='get_bytes')return r.bytes?Array.from(r.bytes):r.raw?raw(r.raw):polyUtf8(r.source??r.text);
-        if(name==='get_dataSize')return r.size;
+        if(name==='get_text'||name==='ToString'){
+            if(!x.storage){
+                if(r.text!=null)return r.text;
+                if(x.decoded===undefined)x.decoded=decode(imported(r));
+                return x.decoded;
+            }
+            if(x.decoded===undefined)x.decoded=decode(x.storage);
+            return x.decoded;
+        }
+        if(name==='get_bytes')return Array.from(x.storage||imported(r));
+        if(name==='GetDataPtr')return borrow(x);
+        if(name==='get_dataSize'||name==='GetDataSize')return r.size;
         throw S.exception('Unsupported file operation '+name);
     }
     function request(value,run=null){
@@ -54,12 +110,17 @@ function polyResourceFiles(S){
     }
     const clone=original=>{
         const result=asset(original.record,true);
+        if(original.storage)result.storage=original.storage.slice();
         result.name=original.name+'(Clone)';
         return result;
     };
     function unload(x){
         const i=files.indexOf(x);
-        if(i>=0){files[i]=asset(S.doc.textAssets[i],false);x.record=null}
+        if(i>=0){
+            files[i]=asset(S.doc.textAssets[i],false);
+            if(x.access)x.access.state.alive=false;
+            x.address=x.storage=x.decoded=x.record=x.access=null;
+        }
     }
     return {call,asset,files,clone,request,tick,unload};
 }

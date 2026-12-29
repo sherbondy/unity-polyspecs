@@ -21,7 +21,16 @@ com.unity.splines
 
 ## Join a local game
 
-Use Unity’s [PlayerInputManager](https://docs.unity.com/en-us/com.unity.inputsystem/7.1.0/manual/player-input-manager-component) when a button, an action or a call from your lobby should create a player. For a ready-made example, open **Split Screen Multiplayer** in the Cinemachine samples.
+Use Unity’s [PlayerInputManager](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/player-input-manager-component.html) when a button, an action or a call from your lobby should create a player. For a small working example, import **Input System → Samples → Simple Multiplayer** and open `SimpleMultiplayerDemo`.
+
+1. Join with two gamepads. Trigger the first player’s teleport and make sure the second stays put.
+2. Call `DisableJoining()`. A third gamepad should leave the player count unchanged. Call `EnableJoining()` and try again.
+3. Remove the middle player, then rejoin. Resolve the returning player by device or `playerIndex`. A position in `PlayerInput.all` can change when someone leaves.
+4. Call `DeactivateInput()` on one player. Check that the other players still respond, then call `ActivateInput()` and check again.
+
+The [three-player recording](../Validation/simulator/tandem.json) uses three virtual gamepads. See the [C# driver](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Tandem/Runtime/TandemTrial.cs) for the join, leave and trigger sequence. Pairing several physical controllers with one pair of glasses needs a separate hardware check.
+
+### Configure a lobby
 
 - Give the player prefab a **Player Input**, a default action map and a **Camera**. Set the camera reference on **Player Input**. Resolve actions on the joined player's own action asset.
 - Assign the prefab on **Player Input Manager**. Choose the join behavior, enable **Split Screen** and set the player limit. To keep a score strip free, set the split screen area. Use a fixed number of screens if players should keep their slots when someone leaves.
@@ -46,7 +55,7 @@ public sealed class Lobby : MonoBehaviour
 }
 ```
 
-The [join replay](../Validation/simulator/crew.json) uses two virtual gamepads and a keyboard with a mouse. It checks player slots, per-device input, HUD visibility, camera layout and leaving the game against Unity Play Mode. A hand ray is a pointer. It does not create a physical gamepad. The experimental [Bluetooth input](Input.md#test-haptics-and-a-bluetooth-gamepad) supplies one connected pad. Use one active UI EventSystem or test independent per-player EventSystems through [Play to Lens](Player.md).
+The [join replay](../Validation/simulator/crew.json) uses two virtual gamepads and a keyboard with a mouse. It checks player slots, per-device input, HUD visibility, camera layout and leaving the game against Unity Play Mode. A hand ray is a pointer. It does not create a physical gamepad. The experimental [Bluetooth input](Input.md#test-haptics-and-a-bluetooth-gamepad) registers the gamepads reported by SPECS as separate devices. Test the number of controllers you need on the glasses. Use one active UI EventSystem or test independent per-player EventSystems through [Play to Lens](Player.md).
 
 ## Compare camera views
 

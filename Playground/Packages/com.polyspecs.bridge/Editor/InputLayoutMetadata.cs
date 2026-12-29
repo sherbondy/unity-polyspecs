@@ -193,6 +193,23 @@ namespace PolySpecs.Editor
                 }
             }
         }
+        void RequireInputRemoting(MethodInfo property)
+        {
+            // Unity creates InputSystem.remoting only for development players.
+            // There is no implicit transport or automatic connection to an Editor.
+            if(!DevelopmentPlayer||types["$inputRemote"]!=null)return;
+            var remote=PlayerType(property.ReturnType);
+            var ctor=remote.GetConstructors(Instance).Single(c=>{
+                var p=c.GetParameters();
+                return p.Length==2&&p[0].ParameterType.FullName=="UnityEngine.InputSystem.InputManager"&&
+                    p[1].ParameterType==typeof(bool);
+            });
+            UsesInput=UsesSensors=UsesLayoutLibrary=UsesInputValues=UsesInputProcessors=true;
+            RequireEventQueue();
+            Observe(remote);
+            types["$inputRemote"]=Id(ctor);
+        }
+
         internal event Action<Type> DeviceRegistered;
         void DeviceLayoutType(Type type)
         {
@@ -238,6 +255,8 @@ namespace PolySpecs.Editor
             }
             bool input=type=="InputSystem.InputSystem";
             if(typeof(Sensor).IsAssignableFrom(method.DeclaringType)||type=="InputSystem.Joystick"){
+                if(type is "InputSystem.LocationSensor" or "InputSystem.CompassSensor")ReadsLocation=true;
+                else if(type!="InputSystem.Joystick")ReadsMotion=true;
                 UsesSensors=true;
                 RequireEventQueue();
             }

@@ -53,6 +53,11 @@ namespace PolySpecs.Editor
                 {"defaultButtonPressPoint",s.defaultButtonPressPoint},{"buttonReleaseThreshold",s.buttonReleaseThreshold},
                 {"defaultHoldTime",s.defaultHoldTime},{"defaultTapTime",s.defaultTapTime},{"defaultSlowTapTime",s.defaultSlowTapTime},
                 {"multiTapDelayTime",s.multiTapDelayTime},{"tapRadius",s.tapRadius},{"shortcutKeysConsumeInput",s.shortcutKeysConsumeInput}};
+            if(typeof(InputSettings).GetProperty("locationAccuracy")?.GetValue(s) is float accuracy&&accuracy!=10f)
+                settings["locationAccuracy"]=accuracy;
+            if(typeof(InputSettings).GetProperty("locationDistanceThreshold")?.GetValue(s) is float distance&&distance!=10f)
+                settings["locationDistanceThreshold"]=distance;
+            if(!s.compensateForScreenOrientation)settings["compensateForScreenOrientation"]=false;
             if(PriorityMode?.GetValue(s) is true)settings["shortcutKeysUseActionPriority"]=true;
             return settings;
         }

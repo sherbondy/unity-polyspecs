@@ -262,5 +262,5 @@ function polySoftInput(M,S){
         if(owner)finish(owner,lost);
         input=queued=composition='';field=null;events.length=0;
     }
-    return {requestField,tick,call,reset,receive,imeSelected:()=>ime!==2&&composition.length>0};
+    return {requestField,tick,call,reset,receive,get editing(){return !!field},imeSelected:()=>ime!==2&&composition.length>0};
 }

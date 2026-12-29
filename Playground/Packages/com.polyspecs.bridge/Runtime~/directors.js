@@ -13,7 +13,117 @@ function polyDirectors(M,S){
         x.$type===T+'SignalReceiver'&&k===P+'INotificationReceiver'||
         k==='IExposedPropertyTable'&&x.$type===D;
     const graphRef=d=>G.handle(graph,d.graph);
-    const duration=d=>d.asset?.duration||0;
+    // The managed TimelineClip methods and the graph refer to the same
+    // mutable record. Restore track links after resolving asset references.
+    const rules=['None','Hold','Loop','PingPong','Continue'];
+    const wired=new WeakSet(),dirty=new Set(),clipFields=Object.create(null);
+    function changed(track){
+        if(!track)return;
+        track.blendsValid=false;
+        dirty.add(track);
+    }
+    function alias(name,key,timing=false){
+        clipFields['m_'+name]={get(){return this[key]},set(v){
+            if(v===this[key])return;
+            this[key]=v;
+            if(timing){this.end=this.start+this.duration;changed(this.m_ParentTrack)}
+        }};
+    }
+    alias('Asset','asset');alias('DisplayName','name');alias('AnimationCurves','curves');
+    alias('TimeScale','timeScale');alias('ClipIn','clipIn');
+    alias('Start','start',true);alias('Duration','duration',true);
+    for(const side of ['In','Out']){
+        alias('Mix'+side+'Curve','mix'+side);
+        const ease='m_Ease'+side+'Duration',blend='m_Blend'+side+'Duration';
+        const opposite='m_Blend'+(side==='In'?'Out':'In')+'Duration';
+        clipFields['mix'+side+'Duration']={enumerable:true,get(){
+            if(this.caps!=null&&!(this.caps&16))return 0;
+            if(this[blend]>0)return this[blend];
+            return Math.min(Math.max(0,this[ease]),this.duration-Math.max(0,this[opposite]));
+        }};
+    }
+    function wire(track,c){
+        if(wired.has(c))return;
+        wired.add(c);
+        c.m_ParentTrack=track;
+        c.m_Recordable=+!!c.recordable;
+        c.m_PreExtrapolationMode=Math.max(0,rules.indexOf(c.pre));
+        c.m_PostExtrapolationMode=Math.max(0,rules.indexOf(c.post));
+        c.m_PreExtrapolationTime=0;c.m_PostExtrapolationTime=0;
+        for(const side of ['In','Out']){
+            c['m_Blend'+side+'CurveMode']=c['curveMode'+side]||0;
+            c['m_Ease'+side+'Duration']=c['ease'+side]??(c.caps==null?c['mix'+side+'Duration']||0:0);
+            c['m_Blend'+side+'Duration']=c['blend'+side]??-1;
+        }
+        Object.defineProperties(c,clipFields);
+    }
+    // Compute continuation windows over sorted clips without moving their
+    // mixer ports. A following clip can own an empty gap only when the
+    // preceding clip has no post-extrapolation.
+    function intervals(track){
+        const items=track.clips;
+        if(!items?.some(c=>c.pre!=='None'||c.post!=='None'))return;
+        const order=items.slice().sort((x,y)=>x.start-y.start);
+        // The last end among all clips starting before this boundary
+        // also accounts for a longer clip that contains this one.
+        const furthest=new Array(order.length);
+        for(let i=0;i<order.length;i++)
+            furthest[i]=i?Math.max(furthest[i-1],order[i].end):order[i].end;
+        let last=null;
+        for(let i=0;i<order.length;i++){
+            const item=order[i],end=item.end;
+            let pre=i===0?item.start:last.post==='None'?item.start-last.end:0;
+            item.m_PreExtrapolationTime=pre>1e-11?pre:0;
+            let lo=i+1,hi=order.length;
+            while(lo<hi){
+                const k=(lo+hi)>>1;
+                if(order[k].start<end-1e-14)lo=k+1;else hi=k;
+            }
+            let post=lo<order.length?order[lo].start-end:Infinity;
+            if(furthest[lo-1]>end)post=0;
+            item.m_PostExtrapolationTime=post>1e-11?post:0;
+            if(!last||end>=last.end)last=item;
+        }
+    }
+    function trackFields(track){
+        if(!track.$track||!track.clips)return;
+        for(const c of track.clips)wire(track,c);
+        intervals(track);
+    }
+    function refresh(){
+        if(!dirty.size)return;
+        const timelines=new Set();
+        for(const track of dirty){
+            intervals(track);
+            let start=Infinity,end=-Infinity;
+            if(track.curves&&!track.curves.empty){start=0;end=track.curves.length}
+            for(const item of track.clips){
+                start=Math.min(start,item.start);end=Math.max(end,item.end);
+            }
+            for(const m of track.markers||[])if(m?.$notification&&m.time!=null){
+                start=Math.min(start,m.time);end=Math.max(end,m.time);
+            }
+            track.start=Number.isFinite(start)?tickAt(start)*1e-12:0;
+            track.end=Number.isFinite(end)?tickAt(end)*1e-12:0;
+            track.duration=track.end-track.start;
+            let root=track.parent;
+            while(root?.$track)root=root.parent;
+            if(root?.$timeline&&!root.fixedDuration)timelines.add(root);
+        }
+        dirty.clear();
+        for(const a of timelines){
+            const seen=new Set(),pending=a.tracks.slice();
+            let end=0;
+            while(pending.length){
+                const t=pending.pop();
+                if(!t||seen.has(t)||t.mutedInHierarchy)continue;
+                seen.add(t);end=Math.max(end,tickAt(t.end||0));
+                if(t.children)for(const child of t.children)pending.push(child);
+            }
+            a.duration=Math.max(0,end-1)*1e-12;
+        }
+    }
+    const duration=d=>{refresh();return d.asset?.duration||0};
     const target=(binding,type)=>binding?.$node?S.component(binding.$node,type):null;
     const notify=(d,k)=>{if(d[k])S.broadcast(d[k],[d])};
     function attach(n,raw){
@@ -86,7 +196,43 @@ function polyDirectors(M,S){
         if(end>0&&k>=end&&k<=end+1)return (end-1)*tick;
         return k*tick;
     }
+    // An edited track keeps its explicit mix values until graph
+    // compilation. Rebuild port order and overlap windows together.
+    function compileMix(track){
+        if(!track.clips||track.blendsValid!==false)return;
+        const supports=c=>c.caps==null||!!(c.caps&16);
+        const epsilon=1e-14;
+        // Don't rearrange the ports of another live director using
+        // this asset. The new graph captures its own sorted array.
+        const items=track.clips=track.clips.slice().sort((a,b)=>
+            Math.abs(a.start-b.start)<epsilon?a.duration-b.duration:a.start-b.start);
+        for(const c of items)c.m_BlendInDuration=c.m_BlendOutDuration=supports(c)?-1:0;
+        for(let i=1;i<items.length;i++){
+            const l=items[i-1],r=items[i];
+            if(!supports(l)||!supports(r)||l===r||r.start>=l.end||
+                r.start-l.start<l.duration-r.duration)continue;
+            r.m_BlendInDuration=l.m_BlendOutDuration=Math.max(0,l.end-r.start);
+            const left=l.m_BlendOutCurveMode===1,right=r.m_BlendInCurveMode===1;
+            // Keep manual curves. On the other side reflect values and
+            // slopes while retaining the time, weights and step edges.
+            if(!left)l.mixOut=right?complement(r.mixIn):null;
+            if(!right)r.mixIn=left?complement(l.mixOut):null;
+        }
+        // Sorting equal starts by duration changes the owner of the
+        // pre-roll window as well as the mixer order.
+        intervals(track);
+        track.blendsValid=true;
+    }
+    function complement(curve){
+        if(Array.isArray(curve))return curve.map(y=>1-y);
+        if(!curve?.keys||curve.keys.length<2)return null;
+        const reverse=t=>t===Infinity?t:-t;
+        return S.curves.call('AnimationCurve','.ctor',null,[curve.keys.map(k=>({
+            ...k,value:Math.fround(1-k.value),inTangent:reverse(k.inTangent),outTangent:reverse(k.outTangent)
+        }))]);
+    }
     function channel(d,track,root,index,output){
+        compileMix(track);
         const g=root.g,motion=track.kind==='motion',go=d.$node.components.GameObject;
         const all=track.infinite?[{...track.infiniteOffset,asset:{clip:track.infinite,applyFootIK:track.infiniteFootIK},start:0,end:d.asset.duration,clipIn:0,timeScale:1,
             pre:'Hold',post:'Hold',duration:d.asset.duration}]:track.clips;
@@ -96,6 +242,7 @@ function polyDirectors(M,S){
         if(!mixer?.valid||mixer.g!==g||mixer.inputs.length<all.length)fail('invalid track mixer for '+track.name);
         G.connect(mixer,0,root,index);
         if(!output.source)output.source=mixer;
+        if(track.kind==='script'&&track.curves)G.parameters(mixer,track.curves);
         const row={track,mixer,output,clips:all};
         // Preserve asset iteration order in GetMarkers. Cache notification
         // order and flags only for this graph, like the Timeline package.
@@ -107,6 +254,10 @@ function polyDirectors(M,S){
             const c=all[k],n=motion?G.node(g,A+'AnimationClipPlayable'):instance(c.asset,g,go);
             if(!n)continue;
             n.duration=c.duration*c.timeScale+c.clipIn;
+            if(track.kind==='script'){
+                n.speed=c.timeScale;
+                if(c.curves)G.parameters(n,c.curves);
+            }
             if(track.kind==='audio'){n.speed=c.timeScale;n.state=0}
             if(motion){n.clip=c.asset.clip;n.settings=c;n.foot=c.asset.applyFootIK!==false;n.ik=false}
             if(!G.connect(n,0,mixer,k))fail('cannot connect '+track.name+' input '+k);
@@ -144,6 +295,7 @@ function polyDirectors(M,S){
         return row;
     }
     function build(d){
+        refresh();
         if(d.graph?.valid)return d.graph;
         if(!d.asset)return null;
         const h=G.createGraph(d.asset.name),g=G.raw(h);
@@ -216,7 +368,8 @@ function polyDirectors(M,S){
     }
     function local(clip,t){
         if(t<0)return t;
-        const rule=t<clip.start?clip.pre:t>=clip.end?clip.post:null;
+        const rule=t<clip.start&&(!wired.has(clip)||t>=clip.start-clip.m_PreExtrapolationTime)?clip.pre:
+            t>clip.end&&(!wired.has(clip)||t<clip.end+clip.m_PostExtrapolationTime)?clip.post:null;
         return remap(clip,t,rule)*clip.timeScale+clip.clipIn;
     }
     function blend(clip,t,incoming){
@@ -224,7 +377,10 @@ function polyDirectors(M,S){
         if(!span)return 1;
         const at=M.clamp(incoming?(t-clip.start)/span:1-(clip.end-t)/span);
         const curve=clip[key];
-        if(!curve)return incoming?at:1-at;
+        if(!curve||!Array.isArray(curve)&&curve.keys?.length<2){
+            const eased=clip.caps==null?at:at*at*(3-2*at);
+            return incoming?eased:1-eased;
+        }
         // Keep weighted keys and instantaneous cuts, including very short fades.
         if(!Array.isArray(curve))return M.clamp(S.curves.evaluate(curve,Math.fround(at)));
         const i=at*(curve.length-1),k=Math.floor(i);
@@ -358,6 +514,7 @@ function polyDirectors(M,S){
     // off-by-one-frame activation, including on seek and loop boundaries.
     const tickAt=t=>Math.trunc(t/1e-12+.5);
     function apply(row,t,manual,seek=false){
+        refresh();
         const {track,clips,mixer}=row;
         let hits=0;
         G.seek(mixer,t);
@@ -367,7 +524,10 @@ function polyDirectors(M,S){
             const clip=clips[i],n=mixer.inputs[i]?.src;
             if(!n)continue;
             const before=tickAt(t)<tickAt(clip.start),after=tickAt(t)>=tickAt(clip.end);
-            const extend=before&&clip.pre!=='None'&&t>=0&&(!i||tickAt(t)>=tickAt(clips[i-1].end)&&clips[i-1].post==='None')||
+            const extend=wired.has(clip)?
+                before&&clip.pre!=='None'&&tickAt(t)>=tickAt(clip.start-clip.m_PreExtrapolationTime)||
+                after&&clip.post!=='None'&&tickAt(t)<tickAt(clip.end+clip.m_PostExtrapolationTime):
+                before&&clip.pre!=='None'&&t>=0&&(!i||tickAt(t)>=tickAt(clips[i-1].end)&&clips[i-1].post==='None')||
                 after&&clip.post!=='None'&&(i===clips.length-1||tickAt(t)<tickAt(clips[i+1].start));
             const on=(!before&&!after)||extend;
             mixer.weights[i]=on?Math.fround(blend(clip,t,true)*blend(clip,t,false)):0;
@@ -525,9 +685,19 @@ function polyDirectors(M,S){
             x[key]=key==='asset'?a:!!a;return;
         }
         if(type===P+'PlayableAsset'||type.startsWith(T)){
+            if(name==='OnClipMove'){changed(x);return}
+            if(name==='set_blendsValid'){x.blendsValid=!!a;return}
+            if(name==='get_blendsValid')return x.blendsValid!==false;
+            refresh();
+            if(type===T+'TimelineClip'){
+                if(name==='get_clipCaps')return x.asset?.$audio?G.audio.timeline(x.asset,name):x.caps??16;
+                if(name==='get_clipAssetDuration')return x.assetDuration??x.asset?.duration??Number.MAX_VALUE;
+            }
             if(name==='CreatePlayable')return G.handle(plain,instance(x,G.raw(a),b));
             if(x.$audio||x.kind==='audio'&&(name==='CreateClip'||name==='get_outputs'))
                 return G.audio.timeline(x,name,a);
+            if(name==='get_hasCurves')return +(x.curves?!x.curves.empty:!!x.hasCurves);
+            if(name==='get_curves')return x.curves||null;
             if(name==='GetOutputTracks')return x.tracks.slice();
             if(name==='GetRootTracks')return x.roots.slice();
             if(name==='GetOutputTrack')return x.tracks[a]||null;
@@ -602,5 +772,5 @@ function polyDirectors(M,S){
         }
         fail(type+'.'+name);
     }
-    return {react,handles,matches,call,attach,hydrate,active,dispose,advance,tick,reserveMotion,deferMotion,takeMotion};
+    return {react,handles,matches,call,attach,hydrate,trackFields,wire,active,dispose,advance,tick,reserveMotion,deferMotion,takeMotion};
 }

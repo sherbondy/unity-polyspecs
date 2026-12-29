@@ -92,10 +92,10 @@ function polyDecode(def,decode,native,compact=false) {
 // Build an orthonormal basis from the original UVs when a mapped material
 // is assigned at run time. The positions here already use the Lens Z axis.
 // The derived bitangent therefore includes its reflection exactly once.
-function polyTangents(data,indices){
-    const count=data.length/8,axes=new Float32Array(count*6),out=new Float32Array(count*4);
+function polyTangents(data,indices,stride=8){
+    const count=data.length/stride,axes=new Float32Array(count*6),out=new Float32Array(count*4);
     for(let f=0;f<indices.length;f+=3){
-        const a=indices[f]*8,b=indices[f+1]*8,c=indices[f+2]*8;
+        const a=indices[f]*stride,b=indices[f+1]*stride,c=indices[f+2]*stride;
         const u=data[b+6]-data[a+6],v=data[b+7]-data[a+7],s=data[c+6]-data[a+6],t=data[c+7]-data[a+7];
         const det=u*t-s*v;
         if(Math.abs(det)<1e-12)continue;
@@ -107,7 +107,7 @@ function polyTangents(data,indices){
         }
     }
     for(let i=0;i<count;i++){
-        const p=i*8+3,d=i*6;
+        const p=i*stride+3,d=i*6;
         let a=data[p],b=data[p+1],c=data[p+2],m=Math.sqrt(a*a+b*b+c*c);
         if(m>1e-8){a/=m;b/=m;c/=m}else{a=b=0;c=1}
         const along=a*axes[d]+b*axes[d+1]+c*axes[d+2];

@@ -56,9 +56,12 @@ function polyActionBindings(M,S,hooks){
             eq(a.overrideInteractions??a.interactions,b.overrideInteractions??b.interactions)&&
             eq(a.groups,b.groups)&&eq(a.action,b.action);
     }
-    function matches(mask,b){
+    // The resolver includes ungrouped bindings in every scheme.
+    // InputBinding.Matches and rebinding filters remain strict.
+    function matches(mask,b,resolving=false){
         if(!mask)return true;
-        return ['name','action','groups','path'].every(k=>mask[k]==null||same(mask[k],b[k]))&&
+        return ['name','action','groups','path'].every(k=>mask[k]==null||
+            resolving&&k==='groups'&&!b.groups||same(mask[k],b[k]))&&
             (!mask.id||mask.id.id===S.guids.value().id||mask.id.id===b.id.id);
     }
     // Map devices take precedence over the asset. null inherits the
@@ -75,7 +78,7 @@ function polyActionBindings(M,S,hooks){
         owner.devices=value?.slice()??null;
         for(const m of maps){
             if(owner!==m&&m.devices!=null)continue;
-            for(const a of m.actions)hooks.change(a);
+            for(const a of m.actions)hooks.resolve(a);
         }
         hooks.notify(parent,8);
     }
@@ -85,7 +88,7 @@ function polyActionBindings(M,S,hooks){
         if(list&&!list.some(d=>supports(b.path,d)))return false;
         if(!action.mask&&!map?.mask&&!map?.asset?.mask)return true;
         const item=view(b);
-        return matches(action.mask,item)&&matches(map?.mask,item)&&matches(map?.asset?.mask,item);
+        return matches(action.mask,item,true)&&matches(map?.mask,item,true)&&matches(map?.asset?.mask,item,true);
     }
     function mask(x,value){
         if(value==null&&!x.mask)return;

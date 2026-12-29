@@ -14,10 +14,17 @@ function polyXRDevices(M,S){
     const empty=(type,values={})=>({$type:type,$struct:true,...values});
     const zeroVector=key=>key==='rotation'?q():v();
     const invalid=type=>type==='Vector2'?M.v2():type==='Vector3'?v():type==='Quaternion'?q(0,0,0,0):
-        type===hand||type===bone||type==='XR.Eyes'?empty(type,{side:0}):0;
+        type==='XR.Eyes'?empty(type,{m_DeviceId:S.i64?.make(0,0)??0,m_FeatureIndex:0}):
+        type===hand||type===bone?empty(type,{side:0}):0;
     const tracked=side=>side===0||side>0&&side<3&&!!S.spatial?.subsystem.running&&!!S.spatial.tracked(side);
-    const ok=side=>tracked(side)||side>0&&side<3&&!!S.controllers.get(side);
-    const id=x=>Number(x?.node||0)-3;
+    const available=()=>!S.xrSystems||S.xrSystems.running();
+    const ok=side=>available()&&(tracked(side)||side>0&&side<3&&!!S.controllers.get(side));
+    const id=x=>x?.serial&&x.serial!==S.xrSystems?.serial?-1:Number(x?.node||0)-3;
+    function deviceIds(list){
+        for(const [side,d] of devices.entries())if(ok(side))
+            S.collections.addList(list,S.i64.make(d.node,d.serial||0));
+    }
+    function bindSerial(value){for(const device of devices)device.serial=value}
     const get=side=>ok(side)?devices[side]:noDevice;
     const first=[2,6,11,16,21],last=[5,10,15,20,25];
     const posKeys=['position','rotation','velocity','angularVelocity','acceleration','angularAcceleration'];
@@ -60,20 +67,24 @@ function polyXRDevices(M,S){
     const time=()=>Number(S.adapter.utcMillis?.()??Date.now());
     let lastFrame=-1;
     function delta(pose,prev,dt){
-        const result={position:copy(pose.position),rotation:copy(pose.rotation)};
+        const result={rotation:copy(pose.rotation)};
+        if(pose.position)result.position=copy(pose.position);
         if(!prev||!(dt>0&&dt<=.25))return result;
-        result.velocity=scale(sub(result.position,prev.position),1/dt);
+        if(result.position&&prev.position)result.velocity=scale(sub(result.position,prev.position),1/dt);
         // World angular rate in tracking axes, using the shorter quaternion arc.
         const r=qnorm(product(result.rotation,inv(prev.rotation)));
         const n=Math.hypot(r.x,r.y,r.z),k=n<1e-10?0:(r.w<0?-2:2)*Math.atan2(n,Math.abs(r.w))/(n*dt);
         result.angularVelocity=v(k*r.x,k*r.y,k*r.z);
-        if(prev.velocity){
-            result.acceleration=scale(sub(result.velocity,prev.velocity),1/dt);
-            result.angularAcceleration=scale(sub(result.angularVelocity,prev.angularVelocity),1/dt);
-        }
+        if(result.velocity&&prev.velocity)result.acceleration=scale(sub(result.velocity,prev.velocity),1/dt);
+        if(prev.angularVelocity)result.angularAcceleration=scale(sub(result.angularVelocity,prev.angularVelocity),1/dt);
         return result;
     }
     function view(){
+        if(S.adapter.xrTracking){
+            const pose=S.paused?null:S.adapter.xrTracking.pose();
+            if(!pose||pose.position)return S.spatial.localPose(pose);
+            return {rotation:S.spatial.localPose({position:v(),rotation:pose.rotation}).rotation};
+        }
         const camera=S.map[S.doc.camera];
         if(!camera||camera.dead)return null;
         const w=S.world(camera);
@@ -83,6 +94,7 @@ function polyXRDevices(M,S){
         const values=side&&tracked(side)?S.spatial.readHand(side):null;
         const pose=side?values?.[0]:view();
         if(!pose){
+            if(side===0&&S.adapter.xrTracking)return {t,stamp,isTracked:0,trackingState:0};
             if(!S.controllers.get(side))return null;
             // Input can be connected before a pose is available. Never
             // invent device or bone poses, tracking, or motion samples.
@@ -94,7 +106,8 @@ function polyXRDevices(M,S){
         const sample=delta(pose,previous,dt);
         sample.t=t;sample.stamp=stamp;
         sample.isTracked=1;
-        sample.trackingState=sample.acceleration?63:sample.velocity?15:3;
+        sample.trackingState=(sample.position?1:0)|2|(sample.velocity?4:0)|(sample.angularVelocity?8:0)|
+            (sample.acceleration?16:0)|(sample.angularAcceleration?32:0);
         if(side){
             const slot=S.spatial.slots[side];
             if(slot.Tracked&&!slot.screenDirect){
@@ -115,14 +128,25 @@ function polyXRDevices(M,S){
         }
         return sample;
     }
+    let sampling=false,reset=false;
+    function resetMotion(){
+        reset=true;lastFrame=-1;
+        if(history)for(const queue of history)queue.length=0;
+    }
     function sampleAll(){
+        if(sampling)return;
+        sampling=true;
+        try{acquire()}finally{sampling=false}
+    }
+    function acquire(){
         const t=S.time.unscaledTime,frame=S.time.frameCount;
         if(lastFrame===frame)return;
         lastFrame=frame;
-        const stamp=history?time():0;
+        const stamp=history?time():0,rebase=reset;
+        reset=false;
         for(let side=0;side<=2;side++){
             const prev=current[side];
-            const fresh=current[side]=ok(side)?grab(side,t,stamp,prev):null;
+            const fresh=current[side]=ok(side)?grab(side,t,stamp,rebase?null:prev):null;
             if(history){
                 const queue=history[side];
                 if(!fresh||stamp<queue[queue.length-1]?.stamp)queue.length=0;
@@ -138,7 +162,9 @@ function polyXRDevices(M,S){
             if(fresh?.isTracked&&!prev?.isTracked)event('trackingAcquired',value);
             if(prev?.isTracked&&!fresh?.isTracked)event('trackingLost',value);
             if(!fresh){event('nodeRemoved',value);event('deviceDisconnected',devices[side])}
+            if(reset)return;
         }
+        S.xrSystems?.afterInput();
     }
     function now(side){
         if(!ok(side))return null;
@@ -172,6 +198,10 @@ function polyXRDevices(M,S){
     }
     function tracking(name,args){
         const [a]=args;
+        if(name==='Recenter'){S.xrSystems?.recenter();return}
+        if(name==='set_disablePositionalTracking'){if(S.xrSystems)S.xrSystems.disablePosition=a;return}
+        if(name==='get_disablePositionalTracking')return +!!S.xrSystems?.disablePosition;
+        if(name==='GetLocalPosition'&&(a===2||a===3)&&S.xrSystems?.disablePosition)return v();
         if(name==='GetNodeStates'){
             const list=requireList(a);
             for(let i=0;i<3;i++){
@@ -201,6 +231,11 @@ function polyXRDevices(M,S){
     }
     function readDevice(name,x,args){
         const side=id(x),valid=ok(side),[a,b,c]=args;
+        if(name==='.ctor'){
+            const n=a?.$i64?a.lo:a>>>0,serial=a?.$i64?a.hi:Math.floor(a/4294967296)|0;
+            return copy(serial===(S.xrSystems?.serial||0)?get(n-3):noDevice);
+        }
+        if(name==='get_subsystem')return valid?S.xrSystems?.current||null:null;
         if(name==='get_isValid')return +valid;
         if(name==='get_characteristics'||name==='get_role'||name==='get_name')return get(side)[name.slice(4)];
         if(name==='get_manufacturer')return valid?'Snap':null;
@@ -265,7 +300,7 @@ function polyXRDevices(M,S){
         throw Error('Unsupported '+type+'.'+name);
     }
     const identity={
-        [device]:['node'],[hand]:['side'],[bone]:['side','index'],[typed]:['name','kind'],[usageType]:['name','kind'],
+        [device]:['node','serial'],[hand]:['side'],[bone]:['side','index'],[typed]:['name','kind'],[usageType]:['name','kind'],
         [caps]:['numChannels','supportsImpulse','supportsBuffer','bufferFrequencyHz','bufferMaxSize','bufferOptimalSize']
     };
     function compare(type,name,a,b){
@@ -284,9 +319,10 @@ function polyXRDevices(M,S){
         return +(name==='op_Inequality'?!equal:equal);
     }
     function supports(type){
-        return type==='XR.InputDevices'||type==='XR.InputTracking'||type===stateType||Object.prototype.hasOwnProperty.call(identity,type);
+        return type==='XR.Eyes'||type==='XR.InputDevices'||type==='XR.InputTracking'||type===stateType||Object.prototype.hasOwnProperty.call(identity,type);
     }
     function zero(type){
+        if(type==='XR.Eyes')return invalid(type);
         if(type===device)return copy(noDevice);
         if(type===bone)return empty(bone,{side:0,index:0});
         if(type===hand)return empty(hand,{side:0});
@@ -296,6 +332,11 @@ function polyXRDevices(M,S){
     }
     function call(type,name,target,args,generic){
         const x=S.get(target),[a,b]=args;
+        if(type==='XR.Eyes'&&name.startsWith('Eyes_TryGet')){
+            // Neither simulated gaze nor a center-eye camera is eye data.
+            const out=args[args.length-1];
+            return output(out,null,name.endsWith('Rotation')?q(0,0,0,0):name.endsWith('Amount')?0:v());
+        }
         if(flag(name))return register(name,a);
         if(name==='Equals'||name==='GetHashCode')return compare(type,name,x,a);
         if(name==='op_Equality'||name==='op_Inequality')return compare(type,name,a,b);
@@ -320,5 +361,5 @@ function polyXRDevices(M,S){
         }
         throw Error('Unknown XR input operation '+type+'.'+name);
     }
-    return {usage,call,zero,supports,sampleAll,jointMotion};
+    return {usage,call,zero,supports,sampleAll,jointMotion,resetMotion,deviceIds,bindSerial};
 }

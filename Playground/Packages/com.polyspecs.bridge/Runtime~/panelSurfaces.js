@@ -8,6 +8,65 @@ function polyPanelSurfaces(M,S){
     const ink=c=>Array.isArray(c)?color(...c):copy(c);
     const xy=p=>Array.isArray(p)?v2(...p):copy(p);
     const record=(name,fields)=>({$type:api+name,$struct:true,...fields});
+    // The managed MaterialDefinition and StyleMaterialDefinition methods
+    // use Unity's own fields. Only the IStyle boundary and the drawing
+    // commands require a translation between those values and a Lens.
+    const emptyMaterial=()=>record('MaterialDefinition',{m_Material:null,propertyValues:null});
+    function material(source){
+        if(!source)return emptyMaterial();
+        if(source.$type===api+'MaterialDefinition')return source;
+        const m=emptyMaterial();
+        m.m_Material=source.$type==='Material'?source:S.decode(source.asset);
+        if(source.values?.length)m.propertyValues=source.values.map(([name,type,value])=>
+            record('MaterialPropertyValue',{name,type,packedValue:type===3?M.q(0,0,0,0):M.q(...value),
+                textureValue:type===3&&value?S.decode(value):null}));
+        return m;
+    }
+    function setupMaterial(e,raw){
+        if(raw.unityMaterial)e.authorMaterial=material(raw.unityMaterial);
+        if(raw.inlineMaterial)e.style.unityMaterial=material(raw.inlineMaterial);
+    }
+    function readMaterial(e,resolved=false){
+        const current=e.style.unityMaterial;
+        if(resolved)return copy(current?.keyword?emptyMaterial():current??e.authorMaterial??emptyMaterial());
+        const inline=Object.prototype.hasOwnProperty.call(e.style,'unityMaterial');
+        const keyword=inline?current?.keyword||0:1;
+        return record('StyleMaterialDefinition',{m_Keyword:keyword,
+            m_Value:keyword?emptyMaterial():copy(current)});
+    }
+    function paintMaterial(e,n,hasTexture,shade,opacity,w,h){
+        const definition=e.style.unityMaterial??e.authorMaterial;
+        const m=definition?.m_Material;
+        if(!m||m.$dead){
+            if(n.paint?.toolkit){
+                S.visual.unbind(n.paint);
+                n.paint=null;n.paintParts=null;
+            }
+            return;
+        }
+        let p=n.paint;
+        if(!p){
+            p=n.paint={layout:'sprite',toolkit:true};
+            n.paintParts=[p];
+        }
+        const values=definition.propertyValues;
+        p.overrides=null;
+        if(values?.length){
+            const overrides=p.overrides=Object.create(null);
+            for(const {name,type,packedValue:v,textureValue:t} of values)
+                overrides['@'+name]=type===0?v.x:type===1?copy(v):type===2?color(v.x,v.y,v.z,v.w):t?.id??null;
+        }
+        if(p.material!==m)S.visual.setMaterial(p,m,false);
+        // Share the material object across elements, while keeping tint,
+        // render type, opacity and property overrides local to this draw.
+        const old=p.uiRender;
+        if(!old||old.x!==+hasTexture||old.y!==opacity||old.z!==w||old.w!==h)
+            p.uiRender=M.q(+hasTexture,opacity,w,h);
+        const c=p.uiColor;
+        if(!c||c.r!==shade[0]||c.g!==shade[1]||c.b!==shade[2]||c.a!==shade[3])
+            p.uiColor=color(...shade);
+    }
+
     function stop(c,position,relative,auto=false){
         return record('BackgroundGradientStop',{color:ink(c),position:Math.fround(position),
             positionIsPercent:+!!relative,auto});
@@ -503,5 +562,5 @@ function polyPanelSurfaces(M,S){
             default:if(Object.prototype.hasOwnProperty.call(wrappers,kind))return record(kind,{$style:true,keyword:0,value:emptyValue(wrappers[kind])});
         }
     }
-    return {types,call,gradient,shadow,font,properties,signature,parse,parseShadow,stack,fill,shade,resolve,geometry,emptyValue,equal};
+    return {material,setupMaterial,readMaterial,paintMaterial,types,call,gradient,shadow,font,properties,signature,parse,parseShadow,stack,fill,shade,resolve,geometry,emptyValue,equal};
 }

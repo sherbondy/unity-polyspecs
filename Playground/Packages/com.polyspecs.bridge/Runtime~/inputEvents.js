@@ -2,7 +2,7 @@
 // physical devices. Each added device has a separate state buffer and path.
 function polyInputEvents(M,S,h){
     const P=polyInputPackets(S),paths=h.paths;
-    const state=polyInputState(M,S,P,{...h,block:paths.block,profile:paths.profile,owner:paths.owner});
+    const state=polyInputState(M,S,P,{...h,block:paths.block,profile:paths.profile,owner:paths.owner,roots:paths.roots});
     const pass={},ns='InputSystem.LowLevel.',trace=ns+'InputEventTrace';
     const tracked=['XRHMD','XRHandDevice','XRController','MetaAimHand'];
     const sensors={'Accelerometer':'acceleration',
@@ -66,7 +66,7 @@ function polyInputEvents(M,S,h){
     }
     function notify(name,...args){if(listeners[name])S.broadcast(listeners[name],args)}
     let revision=0;
-    function create(layout,name,description,previous){
+    function create(layout,name,description,previous,native=null){
         if(!layout)fail('Missing input device layout','ArgumentNullException');
         const labelType=String(layout).replace(/^(?:InputSystem\.(?:XR\.)?|XR\.Hands\.)/,'').toLowerCase();
         const kind=families.find(k=>k.toLowerCase()===labelType)||h.library?.device(layout)||
@@ -89,7 +89,7 @@ function polyInputEvents(M,S,h){
         // Preserve a custom device's own CLR type and lifecycle hooks.
         const owned=family&&root[7]&&root[7]!=='InputSystem.Fast'+family;
         const d={$type:owned?root[7]:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
-            side:0,layout:kind,family,device:(family||kind).toLowerCase(),name:label,description};
+            side:0,layout:kind,family,device:(family||kind).toLowerCase(),name:label,description,...native};
         byName.set(slot,d);
         try{
             h.library?.hook(d,'ctor');
@@ -116,14 +116,13 @@ function polyInputEvents(M,S,h){
             if(d.device==='touchscreen'){
                 d.contacts=h.contacts().extra(d);screenState(d);
             }else{
-                const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
-                h.library?.init(d,buffer,state.store);
-                d.state=buffer;
+                d.state=state.defaults(d).slice();
             }
             d.added=true;added.push(d);
         }
         if(d.device==='touchscreen'&&!d.$local)h.contacts().join();
-        removed.delete(d);d.disabled=!!previous?.disabled;d.keepEvents=!!previous?.keepEvents;
+        removed.delete(d);d.disabled=!!(previous?.disabled??d.$sensorBridge);d.keepEvents=!!previous?.keepEvents;
+        if(d.layout==='LocationSensor')S.sensors?.location('ResetConfiguration',d,[]);
         h.library?.hook(d,'OnAdded');
         makeCurrent(d);h.notify(d,0);
         return d;
@@ -136,6 +135,7 @@ function polyInputEvents(M,S,h){
             d.added=false;
             added.splice(added.indexOf(d),1);
         }else removed.add(d);
+        S.sensors?.forget(d);
         if(latest.get(d.layout)===d)latest.delete(d.layout);
         if(d.family&&latest.get(d.family)===d)latest.delete(d.family);
         if(latest.get('Pointer')===d)latest.delete('Pointer');
@@ -192,6 +192,8 @@ function polyInputEvents(M,S,h){
         reset(d,false);
         if(!present(d))return;
         d.disabled=!enabled;d.keepEvents=!enabled&&keep;
+        if(!enabled)S.sensors?.forget(d);
+        if(d.$sensorBridge)S.sensors?.changed(d);
         h.dirty(d);h.notify(d,enabled?4:5);
     }
     function read(c){
@@ -199,7 +201,9 @@ function polyInputEvents(M,S,h){
         const d=c.sourceDevice||paths.owner(c);
         if(!d)return;
         c.eventDriven=!!d.state;
-        if(d.state&&(!d.disabled||d.keepEvents)){
+        // DisableDevice rejects input events. It still exposes the
+        // soft-reset state, including noisy and dontReset controls.
+        if(d.state&&!removed.has(d)){
             const value=state.sample(c,d.state,0,d.processedSticks);
             if(value)return value;
         }
@@ -346,6 +350,16 @@ function polyInputEvents(M,S,h){
         if(accumulate){
             d.lastInputStep=stepCount;d.lastInputTime=Math.max(d.lastInputTime??-Infinity,e.time);
             makeCurrent(d);
+        }
+        if(S.sensors&&!d.$sensorBridge&&(sensor(d.layout)||d.device==='pen')){
+            if(!accumulate)S.sensors.forget(d);
+            else if(!d.disabled&&d.device==='pen')S.sensors.pen(d,data,p.offset);
+            else if(!d.disabled&&sensor(d.layout)&&d.layout!=='Joystick'){
+                const fields={};
+                for(const node of paths.roots(d))
+                    fields[node.name]=state.sample(paths.instance(node),d.state,0,d.processedSticks)?.raw;
+                S.sensors.event(d,e.time,fields);
+            }
         }
         h.dirty(d);
         notify('onChange',d,pointer(source));
@@ -830,11 +844,16 @@ function polyInputEvents(M,S,h){
     const iter=(name,x)=>x.$inputControls?controlIter(name,x):traces.iter(name,x);
     const dispose=x=>x.$inputSubscription?unsubscribe(x):x.$inputTrace||x.$inputControls?
         iter('Dispose',x):traces.call(x.$type,'Dispose',x,[]);
+    function sameAddress(p,q){
+        if(p===q)return true;
+        if(!p||!q||!p.raw&&!q.raw)return false;
+        return memory.compare('===',P.address(p),P.address(q));
+    }
     function eventPtr(name,x,args,generic){
         const [a,b]=args,e=x?.event?.valid?x.event:null;
         const same=(left,right)=>{
             const p=left?.event,q=right?.event;
-            return p===q||!!p&&!!q&&p.id===q.id&&p.time===q.time&&p.type===q.type&&p.handled===q.handled&&
+            return sameAddress(p,q)||!!p&&!!q&&p.id===q.id&&p.time===q.time&&p.type===q.type&&p.handled===q.handled&&
                 p.deviceId===q.deviceId&&p.payload.length===q.payload.length&&p.payload.every((v,i)=>v===q.payload[i]);
         };
         switch(name){
@@ -849,10 +868,11 @@ function polyInputEvents(M,S,h){
                 const code=binary.eventType(generic);
                 return +(code!=null&&!!e&&e.type===code);
             }
-            case 'Next':return pointer(e?.next||null);
+            case 'ToPointer':case 'get_data':return P.address(e);
+            case 'Next':return pointer(e?.raw?P.pointed(memory.add(e.raw,P.align(P.size(e)))):e?.next||null);
             case 'Equals':return +(!!a&&(a.$box?a.value:a).$type===ns+'InputEventPtr'&&same(x,a.$box?a.value:a));
-            case 'op_Equality':return +(a?.event===b?.event);
-            case 'op_Inequality':return +(a?.event!==b?.event);
+            case 'op_Equality':return +sameAddress(a?.event,b?.event);
+            case 'op_Inequality':return +!sameAddress(a?.event,b?.event);
             case 'GetHashCode':return e?e.id^e.type^e.deviceId:0;
             case 'ToString':return e?'id='+e.id+' type='+P.text(e.type)+' device='+e.deviceId+' size='+P.size(e)+' time='+e.time:'null';
         }
@@ -916,6 +936,10 @@ function polyInputEvents(M,S,h){
         if(!state.accepts(c,ref))return 0;
         const span=controlSpan(c);
         if(span.start<ref.offset||span.start+span.length>ref.offset+ref.bytes.length)return 0;
+        if(e.raw){
+            const start=20+e.payload.length-ref.bytes.length;
+            return memory.add(memory.window(memory.add(e.raw,start),ref.bytes.length),-ref.offset);
+        }
         const addr=memory.borrow(ref.bytes,e,()=>{
             if(!e.valid)fail('Input event has expired','ObjectDisposedException');
         });
@@ -1089,7 +1113,7 @@ function polyInputEvents(M,S,h){
             return buttonEvent(name,a,b,c);
         if(name==='WriteValueIntoEvent'){
             if(!c?.event?.valid)fail('Expected a valid input event');
-            state.toEvent(a,c.event,b);return;
+            P.mutate(c.event,event=>state.toEvent(a,event,b));return;
         }
         if(name==='ReadValueFromEvent'||name==='ReadUnprocessedValueFromEvent'||name==='ReadValueFromEventAsObject'||
             name==='HasValueChangeInEvent'||name==='ResetToDefaultStateInEvent'){
@@ -1103,7 +1127,7 @@ function polyInputEvents(M,S,h){
             }
             if(name==='ResetToDefaultStateInEvent'){
                 if(value===undefined)return 0;
-                return state.resetInEvent(a,b.event);
+                return P.mutate(b.event,event=>state.resetInEvent(a,event));
             }
             if(name==='ReadValueFromEventAsObject')return value===undefined?null:S.boxes.wrap(h.kind(a,value),value);
             if(c?.$ref){S.write(c,value??zero);return +(value!==undefined)}
@@ -1141,9 +1165,136 @@ function polyInputEvents(M,S,h){
         }
         throw Error('Unknown input state method '+name);
     }
+    // A native session reports opaque controller IDs. Keep those IDs
+    // separate from InputDevice.deviceId and the legacy joystick index.
+    const connectedPads=new Map(),unplugged=[];
+    function releasePad(p){
+        for(const d of p.devices){
+            if(!present(d))continue;
+            discardHardware(d);
+            // Removal re-resolves the surviving controls. A separate
+            // ResetDevice would cancel pass-through actions on other pads.
+            remove(d);
+            unplugged.push(d);
+            h.notify(d,2);
+        }
+        if(p.slot<=16)S.legacy?.setGamepad(null,p.slot);
+        connectedPads.delete(p.id);
+    }
+    function joinPad(info){
+        const p={...info,devices:[],touches:new Map(),nextTouch:1};
+        const open=(layout,role)=>{
+            const index=unplugged.findIndex(d=>d.controllerId===info.id&&d.controllerRole===role&&
+                d.layout===layout&&d.description.product===info.name);
+            let d;
+            if(index>=0){
+                [d]=unplugged.splice(index,1);
+                d.lastInputTime=undefined;d.lastInputStep=undefined;
+                add(d);
+                h.notify(d,3);
+            }else{
+                const description={$type:'InputSystem.Layouts.InputDeviceDescription',$struct:true,
+                    deviceClass:role==='buttons'?'Gamepad':layout,product:info.name,interfaceName:'SnapOS'};
+                d=create(layout,null,description,null,{controllerId:info.id,controllerRole:role,m_DeviceFlags:16});
+            }
+            p.devices.push(d);
+            return d;
+        };
+        p.buttons=open(h.layouts?.gamepad(info.layout)||'Gamepad','buttons');
+        if(settings.motion&&info.motion){
+            if(sensor('Gyroscope')&&S.doc.inputPaths.Gyroscope)p.spin=open('Gyroscope','angularVelocity');
+            if(sensor('Accelerometer')&&S.doc.inputPaths.Accelerometer)p.force=open('Accelerometer','acceleration');
+        }
+        if(settings.touchpad&&info.touch)p.surface=open('Touchscreen','touch');
+        connectedPads.set(p.id,p);
+        if(p.slot<=16)S.legacy?.setGamepad({name:p.name},p.slot);
+        return p;
+    }
+    function padTouch(p,[id,phase,x,y]){
+        let finger=p.touches.get(id);
+        if(phase===1){
+            if(finger||p.touches.size>=10)return;
+            finger={id:p.nextTouch++};p.touches.set(id,finger);
+        }
+        if(!finger)return;
+        const value=state.zero(contactType),pos=value.position;
+        pos.x=x*S.call('Screen','get_width',null,[]);
+        pos.y=(1-y)*S.call('Screen','get_height',null,[]);
+        if(finger.position)value.delta=M.v2(pos.x-finger.position.x,pos.y-finger.position.y);
+        value.touchId=finger.id;value.phaseId=phase;
+        value.pressure=phase===1||phase===2?1:0;
+        if(!value.pressure)p.touches.delete(id);
+        else finger.position=pos;
+        return state.full(value);
+    }
+    const settings=S.doc.gameControllers||{};
+    function sensorSample(d,values){
+        if(!present(d)||!d.$sensorBridge||d.disabled)return;
+        const bytes=state.defaults(d).slice();
+        for(const node of paths.roots(d)){
+            if(node.row?.[12]&&Object.prototype.hasOwnProperty.call(values,node.name))
+                state.store(node.row[12],values[node.name],bytes,0);
+        }
+        submit(d,{...state.statePacket(state.describe(d).stateFormat,bytes),hardware:true},now());
+    }
+    function controller({kind,pad,value},lag=0){
+        if(kind==='sync'||kind==='reset'){
+            for(const p of connectedPads.values())if(kind==='reset'||!value.includes(p.id))releasePad(p);
+            return;
+        }
+        let p=connectedPads.get(pad.id);
+        if(kind==='disconnect'){if(p)releasePad(p);return}
+        if(kind==='connect'){
+            if(p&&(p.layout!==pad.layout||p.slot!==pad.slot||p.name!==pad.name)){
+                releasePad(p);p=null;
+            }
+            if(!p)joinPad(pad);
+            else{
+                // Paused sessions discard native input and cannot know
+                // which touches ended. Sensors may opt into background
+                // operation, so the normal focus reset isn't sufficient.
+                p.touches.clear();
+                for(const d of p.devices)if(present(d)){
+                    discardHardware(d);
+                    if(d!==p.buttons)reset(d,true);
+                }
+            }
+            return;
+        }
+        if(!p)return;
+        const send=(d,packet)=>{
+            if(!packet||!present(d)||d.disabled&&!d.keepEvents)return;
+            const time=Math.max(0,d.lastInputTime??0,now()-lag);
+            submit(d,{...packet,hardware:true},time);
+        };
+        if(kind==='state'){
+            const values={...value,start:value.startButton,select:value.selectButton,
+                leftStickPress:value.leftStickButton,rightStickPress:value.rightStickButton};
+            if(p.slot<=16)S.legacy?.setGamepad(value,p.slot);
+            send(p.buttons,state.padPacket(p.buttons,values));
+        }else if(kind==='motion'){
+            const vector=(d,vec)=>{
+                if(!d)return;
+                const bytes=state.defaults(d).slice();
+                const row=paths.roots(d).find(n=>n.name===d.controllerRole)?.row;
+                if(row?.[12]?.[3]!=='VEC3')return;
+                // The controller is already in landscape gameplay axes.
+                // Convert to the same portrait device frame as the headset.
+                state.store(row[12],M.orientSensor(3,M.v(...vec),true),bytes,0);
+                send(d,state.statePacket(state.describe(d).stateFormat,bytes));
+            };
+            vector(p.spin,value[0]);vector(p.force,value[1]);
+        }else if(kind==='touch'&&p.surface)send(p.surface,padTouch(p,value));
+    }
     function system(name,args,generic){
         const [a,b,c]=args;
         switch(name){
+            case 'get_disconnectedDevices':return unplugged.slice();
+            case 'FlushDisconnectedDevices':
+                for(const d of unplugged.splice(0)){
+                    byName.delete(d.path.slice(1,-1));h.retire(d);
+                }
+                return;
             case 'AddDevice':
                 if(a?.$device)return add(a);
                 if(a?.$type==='InputSystem.Layouts.InputDeviceDescription')return create(h.library.match(a,true),null,{...a,$struct:true});
@@ -1178,7 +1329,13 @@ function polyInputEvents(M,S,h){
         }
         if(type===trace||type.startsWith(trace+'+'))return traces.call(type,name,x,args,param);
         if(type===ns+'InputEventPtr'){
-            if(x?.event&&!x.event.payload)return pass;
+            if(name==='op_Implicit'&&a?.$type===type)return P.address(a.event);
+            if(name==='.ctor'||name==='From'||name==='op_Implicit'){
+                const value=pointer(P.pointed(a));
+                if(target?.$ref)S.write(target,value);
+                return value;
+            }
+            if(x?.event&&!x.event.raw&&!x.event.payload)return pass;
             return eventPtr(name,x,args,generic);
         }
         if(type===collection||type===enumerator)return controlIter(name,x);
@@ -1210,7 +1367,15 @@ function polyInputEvents(M,S,h){
             if(name==='get_wasUpdatedThisFrame')return +(x.lastInputStep===stepCount);
         }
         if(name==='MakeCurrent'&&x?.$device){makeCurrent(x);return}
+        if(type==='InputSystem.LocationSensor'&&
+            /^(get_status|get_isEnabledByUser|Configure|ResetConfiguration)$/.test(name))
+            return S.sensors?S.sensors.location(name,x,args):name.startsWith('get_')?0:undefined;
         if(type==='InputSystem.Sensor'){
+            if(x?.$sensorBridge&&x.motionRate&&name.endsWith('_samplingFrequency')){
+                if(name==='get_samplingFrequency')return x.motionRate;
+                if(Number.isFinite(a)&&a>0)x.motionRate=a;
+                return;
+            }
             if(name==='get_samplingFrequency')fail('A queued sensor has no hardware sample clock','NotSupportedException');
             if(name==='set_samplingFrequency')return;
         }
@@ -1249,5 +1414,5 @@ function polyInputEvents(M,S,h){
         return pass;
     }
     const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
-    return {sensor,create,recreate,remove,rebindWatch,rebindInputs,capture,suspend,resume,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+    return {controller,sensorSample,listen:(fn,on)=>listen('onEvent',fn,on),sensor,create,recreate,remove,rebindWatch,rebindInputs,capture,suspend,resume,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
 }

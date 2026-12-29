@@ -13,7 +13,7 @@ function polySpriteRun(draws,start,doc,read){
             n.renderingLayerMask!==first.renderingLayerMask||n.drawOrder!==first.drawOrder||
             n.sprite!==first.sprite||n.sprite?.incomplete||n.shaderUser||n.onlyCamera||
             n.maskInteraction||n.block||n.stencilRead||n.stencilWrite||n.graphDraw||n.stateBlock||
-            !n.visible||n.culled||n.flipX||n.flipY||n.paint?.view?.shader||n.paint?.view?.readsBackdrop||
+            !n.visible||n.forceRenderingOff||n.culled||n.flipX||n.flipY||n.paint?.view?.shader||n.paint?.view?.readsBackdrop||
             item.mesh!==part.mesh||item.texture!==part.texture||item.uv||item.passDisabled||item.lit||
             m.m30!==0||m.m31!==0||m.m32!==0||m.m33!==1)return null;
     }

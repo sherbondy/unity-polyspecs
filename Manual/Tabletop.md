@@ -74,6 +74,62 @@ Use the hit pose for placement. Keep movement, scoring and animation relative to
 
 [TableAnchor.cs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Samples~/TideBell/TableAnchor.cs) shows the complete flow, including save failure, tracking loss and moving the board. If adding storage to your game, handle quota errors and keep a way to list and erase the locations you create.
 
+## Attach a game to a printed card
+
+Use [AR Tracked Image Manager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/manual/features/image-tracking/artrackedimagemanager.html) when a printed card should move the board. A saved anchor is useful when the board should stay in the room after you put the card away.
+
+1. Make a separate scene with **AR Session**, **XR Origin** and one tracked camera. On the origin, add **AR Tracked Image Manager**. Create a **Reference Image Library** and assign it to the manager.
+2. Add a detailed, asymmetric texture named **Harbor**. Set the library entry’s name to **Harbor** and specify the physical size. For a print 12 cm wide, enter a width of 0.12 metres. Print without scaling or cropping. Measure the picture itself, excluding any border.
+3. Put this component on a separate, active object. Assign the manager and a small board with its pivot at the center. Use local XZ for the face, +Y for its outward normal and +Z for the top edge of the card. Keep the manager and this component outside the board hierarchy.
+4. Build a world-locked **Standalone game**. Check **PS506** for missing textures or size errors. For **PS508**, reduce the active set to ten distinct markers or fewer across managers. The [Lens marker](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.MarkerTrackingComponent.html) uses the declared height and texture aspect ratio.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
+
+public sealed class CardBoard : MonoBehaviour
+{
+    public ARTrackedImageManager images;
+    public Transform board;
+
+    void OnEnable()
+    {
+        images.trackablesChanged.AddListener(Refresh);
+        ShowTrackedCard();
+    }
+
+    void OnDisable()
+    {
+        images.trackablesChanged.RemoveListener(Refresh);
+        board.gameObject.SetActive(false);
+    }
+
+    void Refresh(ARTrackablesChangedEventArgs<ARTrackedImage> changes)
+    {
+        ShowTrackedCard();
+    }
+
+    void ShowTrackedCard()
+    {
+        foreach (var image in images.trackables)
+        {
+            if (image.referenceImage.name != "Harbor" ||
+                image.trackingState != TrackingState.Tracking) continue;
+
+            board.SetPositionAndRotation(image.transform.position, image.transform.rotation);
+            board.gameObject.SetActive(true);
+            return;
+        }
+        board.gameObject.SetActive(false);
+    }
+}
+```
+
+**Check acquisition and loss.** Move and rotate the card. Cover it, then uncover it. When tracking becomes limited the image can remain in the manager’s collection. Check `trackingState` before using its pose. The example hides the board while tracking is limited and shows it again on reacquisition. Bind by GUID when multiple entries share a name.
+
+The [two-image comparison](../Validation/simulator/marquee.json) runs Unity’s [Image Tracking example](https://github.com/Unity-Technologies/arfoundation-demos/tree/e2abd2e3f5f947b8ea202e8a3a8580d38105a26d/Assets/ImageTracking) with controlled poses. It tests library identity, change events and spawned objects. **PS507** is a reminder to verify actual detection, scale, drift and reacquisition on the glasses.
+
 ## What crosses the bridge
 
 The compiler reads scene components and translates reachable game methods. At runtime the Lens reports [tracked planes](https://developers.snap.com/lens-studio/features/ar-tracking/world/world-templates/world-tracking-planes) and [world anchors](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.AnchorModule.html). PolySpecs converts the measurements to Unity metres, maps IDs to trackables, and delivers manager events and subsystem changes. Check the [AR Foundation bindings](https://polyspecs.dev/bindings/unityengine-xr-arfoundation/) and [XR subsystem bindings](https://polyspecs.dev/bindings/unityengine-xr-arsubsystems/) against the members your game uses.
@@ -84,7 +140,8 @@ The compiler reads scene components and translates reachable game methods. At ru
 | [ARPlaneManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARPlaneManager.html) | Horizontal and vertical planes, transforms, bounds, boundary events, removal and plane mesh updates | Detection and classification depend on the host. A convex outline can include unmeasured gaps. Arbitrary alignment and plane subsumption are unavailable. |
 | [ARRaycastManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARRaycastManager.html) | World rays, screen points, sorted plane hits and tracked raycasts | Require a tracked polygon hit for the final placement. An estimated distance does not establish a physical surface. |
 | [ARAnchorManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARAnchorManager.html) | Asynchronous world anchors, tracking updates, save, load, enumerate and erase, including batch operations | Test status codes and tracking state separately. Synchronous creation, attachment to plane trackables and cross-device sharing are unavailable. |
-| Subsystems | Plane, raycast and anchor changes, session-relative poses, IDs, boundary and record reads | Native pointers have no portable value. Check provider descriptors at runtime. |
+| [ARTrackedImageManager](#attach-a-game-to-a-printed-card) | Reference libraries, tracking states, image dimensions and poses | Check the physical print size. Hide content when tracking becomes limited. |
+| Subsystems | Plane, raycast, tracked image and anchor changes, session-relative poses, IDs, boundary and record reads | Native pointers have no portable value. Check provider descriptors at runtime. |
 
 ## Read the test results
 

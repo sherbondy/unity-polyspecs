@@ -1,0 +1,7 @@
+{
+  "name": "Footing",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

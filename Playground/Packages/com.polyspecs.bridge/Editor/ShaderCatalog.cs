@@ -6,7 +6,7 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class AssetCompiler
     {
-        internal bool IncludeKeywordSpace;
+        internal bool IncludeKeywordSpace,IncludePassTags,IncludeAttributes,IncludeMaterialLabels;
         // Index order is part of LocalKeyword equality. Record Unity's
         // keyword table, including overrides and dynamic branches.
         internal static JArray ShaderKeywords(LocalKeywordSpace space)
@@ -18,7 +18,7 @@ namespace PolySpecs.Editor
         }
         static readonly string[] ShaderTags={
             "RenderType","Queue","RenderPipeline","PreviewType","IgnoreProjector","DisableBatching",
-            "CanUseSpriteAtlas","ForceNoShadowCasting","PerformanceChecks","UniversalMaterialType"
+            "CanUseSpriteAtlas","ForceNoShadowCasting","PerformanceChecks","UniversalMaterialType","LightMode","PassFlags","RequireOptions"
         };
 
         string[] ReplacementTags;
@@ -44,11 +44,15 @@ namespace PolySpecs.Editor
         {
             if(!shader||catalog[shader.name]!=null)return;
             var properties=new JArray();
+            var attributes=IncludeAttributes?new JObject():null;
             for(int i=0;i<shader.GetPropertyCount();i++){
                 var kind=shader.GetPropertyType(i);
                 var row=new JArray(shader.GetPropertyName(i),(int)kind,(int)shader.GetPropertyFlags(i),
                     shader.GetPropertyDescription(i));
                 switch(kind){
+                    case ShaderPropertyType.Int:
+                        row.Add(shader.GetPropertyDefaultIntValue(i));
+                        break;
                     case ShaderPropertyType.Range:
                         var limits=shader.GetPropertyRangeLimits(i);
                         row.Add(shader.GetPropertyDefaultFloatValue(i));row.Add(limits.x);row.Add(limits.y);
@@ -65,13 +69,26 @@ namespace PolySpecs.Editor
                         row.Add((int)shader.GetPropertyTextureDimension(i));
                         row.Add(shader.GetPropertyTextureDefaultName(i));break;
                 }
+                if(attributes!=null){
+                    var values=shader.GetPropertyAttributes(i);
+                    if(values.Length!=0)attributes[i.ToString()]=new JArray(values);
+                }
                 properties.Add(row);
             }
             var preview=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
             try{
                 var passes=new JArray();
-                for(int i=0;i<preview.passCount;i++)passes.Add(preview.GetPassName(i));
-                var lightMode=preview.passCount==0?"":shader.FindPassTagValue(0,new ShaderTagId("LightMode")).name;
+                // Meta passes bake lightmaps in the Editor. A Unity player
+                // strips them, including from the numbered pass tables.
+                var modeTag=new ShaderTagId("LightMode");
+                string Mode(int sub,int i)=>(sub<0?shader.FindPassTagValue(i,modeTag):shader.FindPassTagValue(sub,i,modeTag)).name;
+                bool BakeOnly(int sub,int i)=>string.Equals(Mode(sub,i),"Meta",System.StringComparison.OrdinalIgnoreCase);
+                string lightMode=null;
+                for(int i=0;i<preview.passCount;i++){
+                    if(BakeOnly(-1,i))continue;
+                    if(passes.Count==0)lightMode=Mode(-1,i);
+                    passes.Add(preview.GetPassName(i));
+                }
                 JArray subs=null;
                 if(ReplacementTags!=null){
                     subs=new JArray();
@@ -91,13 +108,50 @@ namespace PolySpecs.Editor
                     {"gi",(int)preview.globalIlluminationFlags}
                 };
                 if(IncludeKeywordSpace)descriptor["keywords"]=ShaderKeywords(shader.keywordSpace);
+                if(attributes!=null&&attributes.HasValues)descriptor["attributes"]=attributes;
+                if(IncludePassTags){
+                    // Pass indices on the selected subshader are local to it.
+                    // Keep the active table separate from explicit lookups.
+                    JArray ReadPasses(int sub,int count)
+                    {
+                        var rows=new JArray();
+                        for(int i=0;i<count;i++){
+                            if(BakeOnly(sub,i))continue;
+                            var tags=new JObject();
+                            foreach(var key in ReplacementTags){
+                                var tag=new ShaderTagId(key);
+                                string value=(sub<0?shader.FindPassTagValue(i,tag):shader.FindPassTagValue(sub,i,tag)).name;
+                                if(!string.IsNullOrEmpty(value))tags[key.ToLowerInvariant()]=value;
+                            }
+                            rows.Add(tags);
+                        }
+                        return rows;
+                    }
+                    var groups=new JArray();
+                    for(int i=0;i<shader.subshaderCount;i++)
+                        groups.Add(ReadPasses(i,shader.GetPassCountInSubshader(i)));
+                    descriptor["passGroups"]=groups;
+                    descriptor["activePasses"]=ReadPasses(-1,shader.passCount);
+                }
+                if(IncludeMaterialLabels)descriptor["labels"]=MaterialLabels(preview);
                 if(subs!=null)descriptor["subshaders"]=subs;
                 catalog[shader.name]=descriptor;
             }finally{UnityEngine.Object.DestroyImmediate(preview);}
         }
+        static JObject MaterialLabels(Material material)
+        {
+            var labels=new JObject();
+            foreach(MaterialPropertyType type in System.Enum.GetValues(typeof(MaterialPropertyType))){
+                var names=material.GetPropertyNames(type);
+                if(names!=null&&names.Length!=0)labels[((int)type).ToString()]=new JArray(names);
+            }
+            return labels;
+        }
         void IncludeMaterialInfo(JObject entry,Material material)
         {
             entry["tags"]=MaterialTags(material);
+            if(material.rawRenderQueue>=0)entry["rawQueue"]=material.rawRenderQueue;
+            if(IncludeMaterialLabels)entry["labels"]=MaterialLabels(material);
             if(material.enableInstancing)entry["instanced"]=true;
             if(material.doubleSidedGI)entry["doubleSided"]=true;
             entry["gi"]=(int)material.globalIlluminationFlags;

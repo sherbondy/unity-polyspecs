@@ -1,13 +1,13 @@
 [
   {
     "slug": "orbit-foundry",
-    "scriptSha256": "3704a738bb3f82099d564fe27e09f1b75a3b0356e0d0e1607472dd7dd5582d7f",
+    "scriptSha256": "cee1bb6af797fe77894a9990ab59de0616cc980f9bd9545394107fb7303e743e",
     "frames": 60,
     "scene": "Orbit Foundry",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.orbit",
-    "sha256": "442ff1573f6279dba413bbb1a077a398e418b68970fb7c28883554ef4564ae0a",
-    "packageBytes": 2938927,
+    "sha256": "4b5fb577eac5555db8b25a2910a1f1ef7fc942cd5d2195114d9df18822401097",
+    "packageBytes": 2981957,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 174,
@@ -17,6 +17,12 @@
     "scripts": 11,
     "methods": 697,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -33,13 +39,13 @@
   },
   {
     "slug": "lantern-trail",
-    "scriptSha256": "0ec2394024ceb7559dead71ae3a135414553e834917e64fb8835c1f3e5905543",
+    "scriptSha256": "bc88a6d6a494324aad58c4c6a8fae809e8b876ccb3e5af95fe9f8af4ff832e7c",
     "frames": 60,
     "scene": "Lantern Trail",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.trail",
-    "sha256": "5231e2357b8f03959017b1b4de69bf2fd0cc1c125d70eb0cde965b72d9a4150b",
-    "packageBytes": 2753891,
+    "sha256": "f15ac8d9a151399858c465b7b15bc15490e72054800c2828bd67ab6f855e5dd4",
+    "packageBytes": 2800179,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 408,
@@ -49,6 +55,12 @@
     "scripts": 5,
     "methods": 367,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -65,13 +77,13 @@
   },
   {
     "slug": "cloud-post",
-    "scriptSha256": "0df57392823b6ec984591ebea8815437b5a55c34461cf4b7bc627324192d8195",
+    "scriptSha256": "5525b4e778734bd755b8628eeead2edecd3e674da7e80fba55d42f4eb72edb3c",
     "frames": 60,
     "scene": "Cloud Post",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.post",
-    "sha256": "4eb9e377899dd0499c809493e17f4463236bdc451b629453d6bf0bd9d1dcd172",
-    "packageBytes": 3324579,
+    "sha256": "0cf0b8db5a610483e7caa982f79871a70a1b82465e568fb981a38b973e4db283",
+    "packageBytes": 3399199,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 138,
@@ -83,9 +95,9 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
       },
       {
         "severity": "warning",
@@ -103,13 +115,13 @@
   },
   {
     "slug": "signal-garden",
-    "scriptSha256": "67a4b64052d161c60deb77a9c8bf1e79a027f376a525a518cec7eef92cc18f8e",
+    "scriptSha256": "63be1fc1bc18c79148b2d759abca1c79f45256602e57434309fc0f24461ab285",
     "frames": 60,
     "scene": "Signal Garden",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.garden",
-    "sha256": "f4d8ab5e1f8c792b6abe7cfe1e7eba924f368aacb9556bda72768dfb65a920f2",
-    "packageBytes": 2734033,
+    "sha256": "4c539061dc5d5b5a1ebc1f85ed787b45ac2f82bddb68470da08bc189e87e4949",
+    "packageBytes": 2773833,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 241,
@@ -119,6 +131,12 @@
     "scripts": 7,
     "methods": 469,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -135,13 +153,13 @@
   },
   {
     "slug": "tidepool",
-    "scriptSha256": "04f53b364fd5e58f0d255937d6d4bd300657970e242c44a481c1f511d02e957e",
+    "scriptSha256": "f2edbcf2a06bbfdf622c49190fba02db40e4a541fc47f2eb9e528f487a24c34c",
     "frames": 60,
     "scene": "Tidepool",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.tidepool",
-    "sha256": "a05aa60e9503816a356c15af390d5864b84b106bd95e2a4f5fe85d8dd5c1a8b0",
-    "packageBytes": 3108490,
+    "sha256": "c54b1becac94559045abe75e0226f84a933de04c39dad669e3884a44464b179e",
+    "packageBytes": 3143122,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 89,
@@ -161,13 +179,13 @@
   },
   {
     "slug": "prism-relay",
-    "scriptSha256": "b5e42433545c52e620a408bfaa9a4452f8f49bd9d90e2880bf980c0e77d5c4a0",
+    "scriptSha256": "8e3f1be8f37b5f841104b08f5813f6d9d8a71685c721592831ed31cdb86e3e9d",
     "frames": 60,
     "scene": "Prism Relay",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.prism",
-    "sha256": "3d430f22b2a1a84b0752dc329a1871ad177b6a9d4b90f457381e1b73cb0d5975",
-    "packageBytes": 2325708,
+    "sha256": "bde3f95082c6132eb651157a0799e26c3e05bcdce8486551957e03b014e353df",
+    "packageBytes": 2360797,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 113,
@@ -177,6 +195,12 @@
     "scripts": 1,
     "methods": 7,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -193,13 +217,13 @@
   },
   {
     "slug": "hand-lab",
-    "scriptSha256": "cd5d1014b1e6c9d1930e195994532d6da2003ce7e0c4d7a07e146705bd15d66b",
+    "scriptSha256": "def18f3df5d2733003d36ccbc5780d31d446a6fc741adb3ab6d6675e3dd9ff74",
     "frames": 60,
     "scene": "Hand Lab",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.handlab",
-    "sha256": "060e1e1f0ceb889ca0e65547427102f2bb29093a1e6af1212238a4fd0152efe5",
-    "packageBytes": 3549140,
+    "sha256": "0ba0a54d09002d8bd6c4dadb43f2fa782e9ae581dc7348228e757c9c615e5722",
+    "packageBytes": 3635591,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 247,
@@ -211,9 +235,9 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
       },
       {
         "severity": "warning",
@@ -231,13 +255,13 @@
   },
   {
     "slug": "beacon-atlas",
-    "scriptSha256": "c280b344d577019ee0a82cb8eced16bfb2bb6c287bed411fb0c2f0ab22a4e2f7",
+    "scriptSha256": "485e65e4743d2b9f8a51207094d7407e0eab9cb3a1e9e1b6d8162628afd9ca9b",
     "frames": 60,
     "scene": "Beacon Atlas",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.beacon",
-    "sha256": "10144888fb3ae1f9e2ef8c80f1ec07ed6503af2601ce9f600c28e5157eb8d0c9",
-    "packageBytes": 3186577,
+    "sha256": "d319b9827d4ed8b7b986c956eb1bbf4b246775b72a725e1a1e0f6294906f4d57",
+    "packageBytes": 3260812,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 170,
@@ -249,15 +273,15 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
-      },
-      {
-        "severity": "warning",
         "code": "PS334",
         "path": "Software keyboard",
         "message": "SPECS provides text, selection and edit callbacks. The floating keyboard has no screen rectangle. Appearance, correction and IME placement are host controlled."
+      },
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
       },
       {
         "severity": "warning",
@@ -275,13 +299,13 @@
   },
   {
     "slug": "port-shift",
-    "scriptSha256": "ce45aa38bb8c79ae00b0f7535a7d441659367014e06eee3c62b7703661c34e3d",
+    "scriptSha256": "7f49ea01c7e8dad868f839deb4a14e594c3239943521d076243e9a87ba90ad39",
     "frames": 60,
     "scene": "Port Shift",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.port",
-    "sha256": "ec9118d670513559ef644a46aef43d56384c2c1635a793173c2b1278b424d346",
-    "packageBytes": 2672571,
+    "sha256": "33b81b9666f4174721f3f524f7ceeb9739b263da688f8c42e7434f406c2cc724",
+    "packageBytes": 2712282,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 105,
@@ -291,6 +315,12 @@
     "scripts": 6,
     "methods": 367,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -307,13 +337,13 @@
   },
   {
     "slug": "dusk-rally",
-    "scriptSha256": "12a3255f56f9aaf078e461ce87a1815af02f44f12219f1580a78175832f3e665",
+    "scriptSha256": "e2573de72d0d42285cd2ea20b27e6fd46bf82a239d5e0194a5683282154b8a2b",
     "frames": 60,
     "scene": "Dusk Rally",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.rally",
-    "sha256": "66166fde0e7e43c6555911f2c44384707ac7a1f5999e601e6aff76a7ec076afe",
-    "packageBytes": 2804175,
+    "sha256": "586e8deca779bea32a88baf1705ba960694b52af3b59b8f6d064a4765476217b",
+    "packageBytes": 2842153,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 121,
@@ -333,13 +363,13 @@
   },
   {
     "slug": "glasswing",
-    "scriptSha256": "00ff472091a1ecad1697ccd45553dc98e6357eb828698db8b690c800e7321e11",
+    "scriptSha256": "4ab8fd0d8d19700632cdd0e04123da00bf892628eb78f511cbcd4165d3308282",
     "frames": 60,
     "scene": "Glasswing",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.wing",
-    "sha256": "6b35f92664651a640fd3ccd45d41b0dd8665c0b8e242bee9d26b0b5852b15e55",
-    "packageBytes": 2825277,
+    "sha256": "16904cbabdf975e9b3d2cb0f59239b2e184e87335eb5d391c9cfa16ef80e4bc5",
+    "packageBytes": 2871077,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 66,
@@ -359,13 +389,13 @@
   },
   {
     "slug": "sky-dial",
-    "scriptSha256": "93500ad7c8d18b7f97f1de0c73d988e266d44cb24eb37e3416ba6ceae13a05f9",
+    "scriptSha256": "68d0a7caa110f0ee971e081892e357693a6598268f4d55e1eeb90011ca784162",
     "frames": 60,
     "scene": "Sky Dial",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.sky",
-    "sha256": "12ee0988c17a7291746962830c073046846a5352628e6b0c37dc002308bcbaea",
-    "packageBytes": 1385294,
+    "sha256": "c24b3b5b6af76340365c94a7b76b42dadc94be6367fc1f26cb0a8976e671d766",
+    "packageBytes": 1421447,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 4,
@@ -385,13 +415,13 @@
   },
   {
     "slug": "ferry-desk",
-    "scriptSha256": "180f1bebf5af029e009aebf399976e5c5ec76a76cc4363ba716d0df57381d82c",
+    "scriptSha256": "5a1f2b85159babd303d2ccbe47933acccb2931c5a590a2cc82cbe51f8aa6fb41",
     "frames": 60,
     "scene": "Ferry Desk",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.desk",
-    "sha256": "296b79737e5f16645a45d5b0982c9a7a72a74a648508d51848ca8e6d8990e604",
-    "packageBytes": 1504487,
+    "sha256": "f6eeb2766f5a770d91ea79828d4da6c035d298380cdc6d6a92860f7918e20399",
+    "packageBytes": 1541804,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 4,
@@ -417,13 +447,13 @@
   },
   {
     "slug": "pocket-rail",
-    "scriptSha256": "3595fe61a1674ac01d9717812dfb4d7573efdc4cc62007954b354ffb44244a8b",
+    "scriptSha256": "e1957933b5409c9b4b5c98312b3005b537f5fa43768c546d332c62f4853271a0",
     "frames": 60,
     "scene": "Pocket Rail",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.rail",
-    "sha256": "15f36538ab5b8b0f3a8e03b2d20fd7d2076f716dcaa83144e466cceb9e752303",
-    "packageBytes": 3053095,
+    "sha256": "454aba3d933ceee75cb2a4c9d959765e41bfecd2431cfc2c6fb7d3902d9b5ecd",
+    "packageBytes": 3125986,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 74,
@@ -435,12 +465,6 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
-      },
-      {
-        "severity": "warning",
         "code": "PS329",
         "path": "Pocket Rail",
         "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
@@ -449,13 +473,13 @@
   },
   {
     "slug": "glowbrook",
-    "scriptSha256": "3fb3fc84ba81a36021cc58a43a143ffd2dd9e0b82039cd85c1a802774680fcd8",
+    "scriptSha256": "4a7799c105f77eb05a8b2b720fd31c4cd719192ceb67cbc290e9c03b7fcfcee0",
     "frames": 60,
     "scene": "Glowbrook",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.brook",
-    "sha256": "726ac0b0954c1c6a5140db45d94dc1862d12af569dc5673e2e770e087d8b55b0",
-    "packageBytes": 3205816,
+    "sha256": "0c9e3602c3f3e9d334e0d7906d7277d24180825bbfabe65931fe9fa20a923f53",
+    "packageBytes": 3273872,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 90,
@@ -467,12 +491,6 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
-      },
-      {
-        "severity": "warning",
         "code": "PS329",
         "path": "Glowbrook",
         "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
@@ -481,13 +499,13 @@
   },
   {
     "slug": "field-notes",
-    "scriptSha256": "eec3c6f36dc9fd3ae4febe56a9e2e041c1e1dff3880d473eba761870d4afc371",
+    "scriptSha256": "55217715cb97c58e88d18902ff7c0b3e48e4efd8f2b0f4b259c11ef6a5b1176d",
     "frames": 60,
     "scene": "Field Notes",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.field",
-    "sha256": "5ebd0802b0a3d686bdff940e2426ccb36322e640f7428bb6672dfd171aad4ed5",
-    "packageBytes": 3274038,
+    "sha256": "0b7cec2eddb7cd149783da67203bf0e36b11a72323be1b11d68219c89b69b60d",
+    "packageBytes": 3349014,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 125,
@@ -499,12 +517,6 @@
     "issues": [
       {
         "severity": "warning",
-        "code": "PS325",
-        "path": "Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings",
-        "message": "A runtime path retains 1 matching Resources entries. Use literal paths to reduce size."
-      },
-      {
-        "severity": "warning",
         "code": "PS329",
         "path": "Field Notes",
         "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
@@ -513,13 +525,13 @@
   },
   {
     "slug": "updraft",
-    "scriptSha256": "2949a5b436311f9e721235add03b10581bd7e148796fc1bd2562e4c18c241831",
+    "scriptSha256": "b218886088a4ba8517e3e42d47c18f9f2bcef2bcdc80c327b9bf50dc0db572df",
     "frames": 60,
     "scene": "Updraft",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.updraft",
-    "sha256": "1e4e6dc09c8f9b1dddc8474b751c06c78201d57a0f08c682828438c44afd4600",
-    "packageBytes": 2619902,
+    "sha256": "b5118fd2b317a1779115a86bbf4ac398f58ad288304f67fd47f250e2c658fc5a",
+    "packageBytes": 2674738,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 94,
@@ -529,6 +541,12 @@
     "scripts": 7,
     "methods": 366,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -545,13 +563,13 @@
   },
   {
     "slug": "breakwater",
-    "scriptSha256": "036f5059092339cc5858d7d8962acc5ae51606cd4a4fdba4b32da555633b0988",
+    "scriptSha256": "c81568446aae3e86e9d811c116158ac8c9eecef70e11e1c30b12205c4e51a8c6",
     "frames": 60,
     "scene": "Breakwater",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.breakwater",
-    "sha256": "dd58d7d522059f4fcfbaddae69c43bdc70541a7c4e125b768371ec0a3197a12b",
-    "packageBytes": 2913752,
+    "sha256": "7bcbb5f8fdf6b894e94dc5d25caffcedd5e7b85833811332f0e86d7c86b835c9",
+    "packageBytes": 2956980,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 105,
@@ -561,6 +579,18 @@
     "scripts": 9,
     "methods": 419,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
+      {
+        "severity": "warning",
+        "code": "PS107",
+        "path": "Lighting",
+        "message": "Each 3D lit draw uses up to 9 active lights. Compare overlapping ranges and layer masks in Simulator."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -577,13 +607,13 @@
   },
   {
     "slug": "stride-sync",
-    "scriptSha256": "f9b4cc450bc7e93f6ece4edd86318552a22043472f6224744ea76b1badcecbb6",
+    "scriptSha256": "46323cac0beeeee936380cf1b3815e46f983ad20f2fb3e329fa1d6098472946e",
     "frames": 60,
     "scene": "Stride Sync",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.stride",
-    "sha256": "6dc2e2d67c558a5002eba292e208f2e69e34d776b58d5321ca2a8d08ae70cbce",
-    "packageBytes": 2787618,
+    "sha256": "a484ecbefbb5eb498219025c2ac6fe5e8fc51a5a7825f5b798c59aa519ea217b",
+    "packageBytes": 2846282,
     "signatureVerified": true,
     "nativeBytes": 2318824,
     "objects": 112,
@@ -593,6 +623,12 @@
     "scripts": 7,
     "methods": 358,
     "issues": [
+      {
+        "severity": "warning",
+        "code": "PS500",
+        "path": "URP lighting",
+        "message": "The Lens uses a forward surface shader and the primary camera's rendering path. Per-vertex lights contribute diffuse lighting in that pass. Deferred and clustered projects use the same forward approximation."
+      },
       {
         "severity": "warning",
         "code": "PS329",
@@ -609,13 +645,13 @@
   },
   {
     "slug": "wind-chimes",
-    "scriptSha256": "27195711d854b34778d892e5ebfb7b2e1feab529fcb666671d17ef470a6e3c90",
+    "scriptSha256": "2949373525105e8bc84b6b88911164832a97cd83af7fefa76e0abaa7a7acdd94",
     "frames": 60,
     "scene": "Wind Chimes",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.chimes",
-    "sha256": "7d40513b8ae57197c57780f4d0d45d1f59c5b341ff05ae49561aeb543b0aecc0",
-    "packageBytes": 2699269,
+    "sha256": "f54fe3c991924e0e8f464227089ca52ffeec134f1830efc1df99ad5bf1274ca8",
+    "packageBytes": 2736542,
     "signatureVerified": true,
     "nativeBytes": 2734632,
     "objects": 74,
@@ -635,13 +671,13 @@
   },
   {
     "slug": "echo-keys",
-    "scriptSha256": "e15641480459d9df4deaadd8c8f82a77da150a3c2acd1a5ce20954ba8f95cc8f",
+    "scriptSha256": "da4e495dc1c0db861e091fda6d3444a93dce161667a38a2fcc5be649c286c421",
     "frames": 60,
     "scene": "Echo Keys",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.echo",
-    "sha256": "1df635d67ca93c52ab7bba0af052c1183ce27af94c89610121cbeb27958731ee",
-    "packageBytes": 2520695,
+    "sha256": "2b21bcca70e2912081b7f163cfac9aed12ec81c56ebc3be19e5dd29c39d0cad4",
+    "packageBytes": 2560523,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 85,
@@ -667,13 +703,13 @@
   },
   {
     "slug": "lightwell",
-    "scriptSha256": "a29f2bcfccaec06096ea796d40ca044f6fdedf4cf340d9ccda6ff93ced96242e",
+    "scriptSha256": "fb050ac7de00f9f1f1e4a0c3a11b47e0a9d41a762687cd788d6b714841fbdd92",
     "frames": 60,
     "scene": "Lightwell",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.well",
-    "sha256": "1b08f013f2b8930ef640ab1148f3392f0c174d3de2768db751b6858aa4ad848c",
-    "packageBytes": 2575916,
+    "sha256": "90963cf4c64df1a554f41307426d0cc5ae9ca64e3506f9045819d05a14ea8e29",
+    "packageBytes": 2616191,
     "signatureVerified": true,
     "nativeBytes": 2513376,
     "objects": 140,

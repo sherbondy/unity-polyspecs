@@ -33,6 +33,7 @@ namespace PolySpecs.Editor
                 {"animated",group.animateCrossFading},{"billboard",group.lastLODBillboard},
                 {"fade",(int)group.fadeMode},{"levels",levels}
             };
+            if(group.globalIlluminationLOD!=-1)node["lod"]["gi"]=group.globalIlluminationLOD;
             if(group.fadeMode!=LODFadeMode.None||group.lastLODBillboard)
                 report.Warn("PS186",path,"LOD levels switch at the projected height threshold. Shader cross-fades and automatic billboard rotation require a custom material.");
         }

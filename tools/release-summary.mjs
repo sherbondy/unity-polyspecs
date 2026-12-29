@@ -337,12 +337,15 @@ export function exampleGuide(text,readCase){
     assert(from>start&&to>from&&from===first.lastIndexOf(repeated),'Expected one repeated measurement');
     const titles={bricktiles:'Brick',tilepalette:'Palette Swap',digtiles:'Destructible',cascade:'Animated Tile',patterns:'Design patterns'};
     const second=[repeated,'| --- | ---: | ---: | ---: | ---: |'];
-    const names={station01:'01 · Controls',station02:'02 · Grabs',station03:'03 · Two hands',
+    const names={warriors:'Warriors',carousel:'Prefab Workflows',station01:'01 · Controls',station02:'02 · Grabs',station03:'03 · Two hands',
         station04:'04 · Pegboard',station08:'08 · Claw',station09:'09 · Door',
-        matchmoves:'Score',matchglass:'Glass',matchtouch:'Glass with hands'};
+        matchmoves:'Score',matchglass:'Glass',matchtouch:'Glass with hands',
+        tandem:'Local multiplayer',touchpad:'Two touches',turnstile:'UI and game input'};
     const headerPair='| Interaction | 30 fps limit | 60 fps limit | p95 at 60 | Late at 60 | Slowest at 60 |';
     const extra=[headerPair,'| --- | ---: | ---: | ---: | ---: | ---: |'];
-    for(const {label,baseline:b,repeat:t} of compareCadence(read('Validation/preview-cadence.json'))){
+    for(const {label,baseline,repeat} of compareCadence(read('Validation/preview-cadence.json'))){
+        const [b,t]=baseline.limit===30?[baseline,repeat]:[repeat,baseline];
+        assert(b.limit===30&&t.limit===60);
         if(names[label]){
             extra.push('| ['+names[label]+'](../Validation/simulator/'+label+'.json) | '+b.fps.toFixed(2)+' fps | '+
                 t.fps.toFixed(2)+' fps | '+t.p95.toFixed(2)+' ms | '+number(t.late)+' / '+number(t.intervals)+' | '+

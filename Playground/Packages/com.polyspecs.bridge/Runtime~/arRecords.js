@@ -5,14 +5,16 @@ function polyARRecords(M,S,C){
     const {id,sub,value,format,status,guid}=V;
     const {v,v2,q,copy,add,rotate}=M;
     const array='Unity.Collections.NativeArray`1',changes=sub+'TrackableChanges`1';
-    const plane=sub+'BoundedPlane',anchor=sub+'XRAnchor',ray=sub+'XRRaycast';
+    const plane=sub+'BoundedPlane',anchor=sub+'XRAnchor',ray=sub+'XRRaycast',image=sub+'XRTrackedImage';
     const save=sub+'XRSaveAnchorResult',load=sub+'XRLoadAnchorResult';
-    const types={Plane:plane,Raycast:ray,Anchor:anchor};
-    const strides={[plane]:120,[ray]:96,[anchor]:88,[save]:40,[load]:112,[sub+'XREraseAnchorResult']:24};
+    const types={Plane:plane,Raycast:ray,Anchor:anchor,TrackedImage:image};
+    const strides={[plane]:120,[ray]:96,[image]:96,[anchor]:88,[save]:40,[load]:112,[sub+'XREraseAnchorResult']:24};
     const shapes={[plane]:['trackableId','subsumedById','pose','center','size','alignment','classifications','trackingState','nativePtr'],
+        // As in the player, XRTrackedImage equality and hash exclude the native pointer and parent ID.
+        [image]:['trackableId','sourceImageId','pose','size','trackingState'],
         [anchor]:['trackableId','pose','trackingState','nativePtr','sessionId','parentId'],
         [ray]:['trackableId','pose','trackingState','nativePtr','distance','hitTrackableId']};
-    const owns=type=>type===plane||type===anchor||type===ray;
+    const owns=type=>type===plane||type===anchor||type===ray||type===image;
     const handles=type=>owns(type)||type===save||type===load||type===changes;
     const fail=(type,reason)=>{throw S.exception(reason,'System.'+type+'Exception')};
     const invalid=why=>fail('InvalidOperation',why);
@@ -87,6 +89,7 @@ function polyARRecords(M,S,C){
         if(type===plane)Object.assign(f,{subsumedById:id(),center:v2(),size:v2(),alignment:0,classifications:0});
         if(type===ray)Object.assign(f,{distance:0,hitTrackableId:id()});
         if(type===anchor)f.sessionId=S.guids.value();
+        if(type===image)Object.assign(f,{size:v2(),sourceImageId:S.guids.value()});
         return value(type,f);
     }
     function capture(c){
@@ -106,6 +109,7 @@ function polyARRecords(M,S,C){
             item.hitTrackableId=copy(c.hitTrackableId||c.plane?.trackableId||id());
         }
         if(c.kind==='Anchor')item.sessionId=copy(c.sessionId||C.identifier());
+        if(c.kind==='TrackedImage'){item.size=copy(c.size);item.sourceImageId=copy(c.sourceImageId)}
         return item;
     }
 
@@ -216,7 +220,10 @@ function polyARRecords(M,S,C){
         if(type===load)return value(type,{resultStatus:copy(a),savedAnchorGuid:copy(b),xrAnchor:copy(c)});
         const row=initial(type);
         row.trackableId=copy(a);
-        if(type===plane){
+        if(type===image){
+            row.sourceImageId=copy(b);row.pose=copy(c);row.size=copy(d);
+            row.trackingState=e;row.nativePtr=f;if(g)row.parentId=copy(g);
+        }else if(type===plane){
             row.subsumedById=copy(b);row.pose=copy(c);row.center=copy(d);row.size=copy(e);
             row.alignment=f;row.trackingState=g;row.nativePtr=h;
             row.classifications=kind===sub+'PlaneClassification'?[0,16,4,1,256,128,2,32][i]??2147483648:i;

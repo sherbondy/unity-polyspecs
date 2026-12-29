@@ -3,6 +3,9 @@
 function polyInputState(M,S,P,h){
     const {v2,copy}=M,ns='InputSystem.LowLevel.',fcc='InputSystem.Utilities.FourCC';
     const stat=P.code('STAT'),delta=P.code('DLTA');
+    // Match DpadControl.MakeDpadVector's single-precision constant for
+    // both the parent vector and its component controls.
+    const diagonal=Math.fround(.707107);
     const family={Keyboard:['KEYS',16],Gamepad:['GPAD',28],Mouse:['MOUS',30],Pen:['PEN ',36],Touch:['TOUC',56],Touchscreen:['TSCR',616]};
     const four=code=>({$type:fcc,$struct:true,code:code|0});
     const fault=(reason,kind='ArgumentException')=>{throw S.exception(reason,'System.'+kind)};
@@ -184,7 +187,10 @@ function polyInputState(M,S,P,h){
         const header=describe(h.owner(control)),block=h.block(control);
         if(!block||block[1]||block[2]%8)fault('A delta requires a byte-aligned control','InvalidOperationException');
         const bytes=new Uint8Array(block[2]/8);
-        store(block,value,bytes,block[0]);
+        // DeltaStateEvent holds an unmanaged state slice. Preserve
+        // raw scalar bytes even on controls with normalization.
+        if(block[3]==='VC2B')writeControl(control,value,bytes,block[0]);
+        else store(block,value,bytes,block[0]);
         return statePacket(header.stateFormat,bytes,block[0]);
     }
     function payload(event){
@@ -216,9 +222,134 @@ function polyInputState(M,S,P,h){
         const offset=signed?Math.pow(2,size-1):0;
         return Math.trunc(Math.max(0,Math.min(1,x))*(Math.pow(2,size)-1)-offset);
     }
+    // Build the report from the installed control tree. The same gamepad
+    // action can be backed by floats, compact byte sticks and triggers,
+    // a bit per direction or a shared discrete hat. Offsets are layout data.
+    const padPlans=new WeakMap();
+    function padPlan(device){
+        if(!device||device.device!=='gamepad')return null;
+        if(padPlans.has(device))return padPlans.get(device);
+        const roots=h.roots(device);
+        // Older exports identify a declared default through the discrete hat.
+        const hasDefaults=roots.some(n=>n.children.some(k=>k.row[14]?.[0]==='hat'&&k.row[14][3]>0));
+        const shape={fields:Object.create(null),byteAxes:false,hasDefaults};
+        padPlans.set(device,shape);
+        for(const node of roots){
+            const name=node.name.toLowerCase(),block=node.row[12];
+            if(!block)continue;
+            const field=shape.fields[name]={block,key:node.name};
+            if(name==='dpad'){
+                const bits=Object.create(null);
+                for(const child of node.children){
+                    const key=child.name.toLowerCase();
+                    if(!['left','right','up','down'].includes(key))continue;
+                    const meta=child.row[14],b=child.row[12];
+                    if(!b)continue;
+                    if(meta?.[0]==='hat'){
+                        const [,min,max,idle,wrap]=meta;
+                        if(idle>0)field.idle=idle;
+                        bits[key]=v=>+(v!==idle&&(min<=max?v>=min&&v<=max:v>=min&&v<=wrap||v<=max));
+                    }else if(b[2]===1){
+                        const flag=1<<((b[0]-block[0])*8+b[1]-block[1]);
+                        bits[key]=v=>+(!!(v&flag));
+                    }
+                }
+                if(!bits.left||!bits.up||!bits.right||!bits.down)continue;
+                const masks=[],count=1<<Math.min(8,block[2]);
+                for(let code=0;code<count;code++)masks.push({
+                    x:bits.right(code)-bits.left(code),y:bits.up(code)-bits.down(code),code});
+                field.encode=(x,y)=>!x&&!y?field.idle||0:
+                    masks.find(m=>m.x===Math.sign(x)&&m.y===Math.sign(y))?.code??field.idle??0;
+                field.read=(code,k)=>{
+                    if(bits[k])return bits[k](code);
+                    const m=masks[code]||{x:0,y:0};
+                    const factor=m.x&&m.y?diagonal:1;
+                    return k==='x'?m.x*factor:k==='y'?m.y*factor:v2(m.x*factor,m.y*factor);
+                };
+            }else if(block[3]==='VC2B'){
+                const axis=k=>{
+                    const info=node.children.find(c=>c.name.toLowerCase()===k)?.row[14];
+                    const [,min,max,zero,invert,initial]=info||['axis',0,1,.5,k==='y'];
+                    const sign=invert?-1:1;
+                    return {
+                        initial:initial??(shape.hasDefaults?Math.trunc(255*zero):0),
+                        encode(x){
+                            x=sign*M.clamp(x,-1,1);
+                            return Math.round(255*(zero+x*(x<0?zero-min:max-zero)));
+                        },
+                        read(b){
+                            // NormalizeProcessor leaves out-of-range values intact.
+                            // The scalar and radial dead zones run after both axes.
+                            const f=Math.fround,value=f(b/255),low=f(min),high=f(max),mid=Math.max(low,f(zero));
+                            if(value===low)return low<mid?-sign:0;
+                            if(mid===low)return sign*f(f(value-low)/f(high-low));
+                            return sign*f(f(value-mid)/f(value<mid?mid-low:high-mid));
+                        }
+                    };
+                };
+                field.x=axis('x');field.y=axis('y');shape.byteAxes=true;
+            }
+        }
+        return shape;
+    }
+    function padDefaults(d,bytes){
+        const plan=padPlan(d);
+        if(!plan)return;
+        for(const {block,x,y,idle} of Object.values(plan.fields)){
+            if(x&&y){
+                // GameController reports separate changes. Start a physical
+                // controller centered until SnapOS delivers both axes.
+                const center=d.controllerRole==='buttons';
+                bytes[block[0]]=center?x.encode(0):x.initial;
+                bytes[block[0]+1]=center?y.encode(0):y.initial;
+            }
+            else if(idle)store(block,idle,bytes,0);
+        }
+    }
+    function padPacket(d,values){
+        const plan=padPlan(d),bytes=defaults(d).slice();
+        for(const [name,field] of Object.entries(plan.fields)){
+            const {block,x,y,encode,key}=field;
+            const value=values[key];
+            if(encode){
+                store(block,encode(value?.[0]??0,value?.[1]??0),bytes,0);
+            }else if(x&&y){
+                bytes[block[0]]=x.encode(value?.[0]??0);
+                bytes[block[0]+1]=y.encode(value?.[1]??0);
+            }else if(block[3]==='VEC2'){
+                if(value)store(block,v2(...value),bytes,0);
+            }else if(value!=null){
+                const b=block[3]==='BYTE'?Math.round(255*M.clamp(value)):value;
+                store(block,b,bytes,0);
+            }
+        }
+        return statePacket(describe(d).stateFormat,bytes);
+    }
+    function padValue(c,bytes,pos,format,shift){
+        const plan=padPlan(h.owner(c));
+        if(!plan)return;
+        const [name,part]=c.name.split('/'),field=plan.fields[name];
+        if(!field)return;
+        if(field.read){
+            const block=field.block;
+            // Each dpad child may use a different bit of the same byte.
+            // Read the entire group to normalize a diagonal only once.
+            return field.read(bitValue(bytes,pos,block[1]&7,block[2]),part);
+        }
+        if(field.x){
+            if(!part)return v2(field.x.read(bytes[pos]),field.y.read(bytes[pos+1]));
+            const horizontal=part==='left'||part==='right'||part==='x';
+            const x=(horizontal?field.x:field.y).read(bytes[pos]);
+            if(part==='left'||part==='down')return Math.max(0,-x);
+            if(part==='right'||part==='up')return Math.max(0,x);
+            return x;
+        }
+        if(format==='BYTE'&&(name==='lefttrigger'||name==='righttrigger'))return bytes[pos]/255;
+    }
     function defaults(d){
         if(!d.defaultState){
             const bytes=new Uint8Array(describe(d).stateSizeInBytes);
+            padDefaults(d,bytes);
             h.library?.init(d,bytes,store);
             d.defaultState=bytes;
         }
@@ -277,16 +408,20 @@ function polyInputState(M,S,P,h){
         // A state block's bit offset can span the entire keyboard and
         // is not necessarily normalized to the first byte of the control.
         const profile=h.library&&h.profile(control);
-        if(profile&&(format==='BIT '||format==='SBIT')&&size<=32){
+        if(control.device==='gamepad'&&(format==='BYTE'||format==='VC2B'||name.startsWith('dpad')))
+            raw=padValue(control,bytes,pos,format,shift);
+        if(raw===undefined&&profile&&(format==='BIT '||format==='SBIT')&&size<=32){
             raw=bitValue(bytes,pos,shift,size);
             if(format==='SBIT'&&!packed(control))raw=size===1?(raw?1:-1):raw-Math.pow(2,size-1);
+        }else if(raw!==undefined){
+            // The installed stick, hat or byte format already decoded it.
         }else if((format==='BIT '||format==='SBIT')&&size!==4){
             raw=0;
             for(let i=0;i<size;i++)if(bytes[pos+((shift+i)>>>3)]>>((shift+i)&7)&1){raw=1;break}
         }else if(/^dpad($|\/[xy]$)/.test(name)&&size===4){
             const mask=bytes[pos]>>>shift;
             const x=((mask>>>3)&1)-((mask>>>2)&1),y=(mask&1)-((mask>>>1)&1);
-            const unit=x&&y?Math.SQRT1_2:1;
+            const unit=x&&y?diagonal:1;
             raw=name==='dpad'?v2(x*unit,y*unit):name.endsWith('/x')?x*unit:y*unit;
         }else if(format==='VEC2')raw=v2(float(pos),float(pos+4));
         else if(format==='VEC3')raw=M.v(float(pos),float(pos+4),float(pos+8));
@@ -316,13 +451,16 @@ function polyInputState(M,S,P,h){
             if(part==='left'||part==='down')raw=Math.max(0,-raw);
             if(part==='right'||part==='up')raw=Math.max(0,raw);
         }
+        // Static descriptors omit the optional layout library. Keep the
+        // raw bytes intact for ReadUnprocessedValue and event playback.
+        if(h.settings.compensateForScreenOrientation&&raw?.z!==undefined&&
+            /^(accelerometer|gyroscope|biascorrectedgyroscope|gravitysensor|attitudesensor|linearaccelerationsensor)$/.test(control.device))
+            return {raw,value:M.orientSensor(S.screen.orientation,raw)};
         const joystick=control.device==='joystick'&&name==='stick';
         if(!joystick&&(control.device!=='gamepad'||!/^((left|right)stick)(\/|$)/.test(name)))return {raw,value:raw};
         if(processed&(name.startsWith('leftstick')?1:2))return {raw,value:raw};
         const lo=h.settings.defaultDeadzoneMin,hi=h.settings.defaultDeadzoneMax;
-        const magnitude=typeof raw==='number'?Math.abs(raw):Math.hypot(raw.x,raw.y);
-        const fraction=magnitude<=lo?0:(magnitude>=hi?1:(magnitude-lo)/(hi-lo))/magnitude;
-        return {raw,value:typeof raw==='number'?raw*fraction:v2(raw.x*fraction,raw.y*fraction)};
+        return {raw,value:polyDeadzone(raw,lo,hi,v2)};
     }
     function neutral(c){
         const format=h.block(c)?.[3];
@@ -362,11 +500,26 @@ function polyInputState(M,S,P,h){
     }
     function writeControl(c,value,bytes,offset){
         const block=h.block(c);
+        if(c.device==='gamepad'){
+            const [name,part]=c.name.split('/'),field=padPlan(h.owner(c))?.fields[name];
+            if(field?.x){
+                const pos=block[0]-offset;
+                if(pos<0||pos+block[2]/8>bytes.length)fault('Control is outside the event');
+                if(!part){
+                    bytes[pos]=field.x.encode(value.x);bytes[pos+1]=field.y.encode(value.y);return;
+                }
+                const axis=['left','right','x'].includes(part)?field.x:field.y;
+                bytes[pos]=axis.encode(part==='left'||part==='down'?-value:value);return;
+            }
+            if(field?.encode&&!part)return store(block,field.encode(value.x,value.y),bytes,offset);
+            if(block[3]==='BYTE'&&(name==='lefttrigger'||name==='righttrigger'))
+                return store(block,Math.round(M.clamp(value)*255),bytes,offset);
+        }
         if(h.library&&h.profile(c)){
             value=h.library.encode(value,h.profile(c).p);
             if(packed(c)&&block[3]!=='FLT '&&block[3]!=='DBL ')value=discrete(value,block[2],block[3]);
         }
         store(block,value,bytes,offset);
     }
-    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,accepts,writeControl,sample,statePacket,store,neutral,same,defaults,resetInEvent};
+    return {padPacket,putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,accepts,writeControl,sample,statePacket,store,neutral,same,defaults,resetInEvent};
 }

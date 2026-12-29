@@ -1,0 +1,13 @@
+{
+  "name": "Trident",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "PolySpecs",
+    "PolySpecs.XR",
+    "Unity.XR.Hands",
+    "Unity.XR.CoreUtils",
+    "Unity.XR.Interaction.Toolkit",
+    "Unity.Collections"
+  ]
+}

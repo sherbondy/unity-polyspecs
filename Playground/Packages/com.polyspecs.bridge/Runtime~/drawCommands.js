@@ -5,7 +5,7 @@ function polyDrawCommands(M,S){
     const identifier='Rendering.RenderTargetIdentifier',bufferType='Rendering.CommandBuffer';
     const temps=new Map(),passes=new Map(),draws=[],pool=[];
     const attached=new Map();
-    let currentMaterial=null,level=0;
+    let currentMaterial=null,currentPass=0,level=0;
     const fail=message=>{throw S.exception('Render command: '+message)};
     const rt=(op,x,...args)=>S.targets.call('RenderTexture',op,x,args);
     const matrix=(method,x,...args)=>S.values.call('Matrix4x4',method,x,args);
@@ -30,6 +30,7 @@ function polyDrawCommands(M,S){
         try{
             S.broadcast(events.beginContextRendering,[context,list]);
             S.broadcast(events.beginFrameRendering,[context,list.slice()]);
+        S.host?.pipelineLights();
             for(const camera of list.slice()){
                 const n=camera?.$node;
                 if(n&&!n.dead&&(manual||camera.$enabled)&&S.active(n))draw(n);
@@ -47,9 +48,9 @@ function polyDrawCommands(M,S){
         const [a]=args;
         if(name==='Equals')return +(x.id===a?.id);
         if(!context||x.id!==context.id)fail('This rendering context is no longer active');
-        if(name==='ExecuteCommandBuffer'){
+        if(name.startsWith('ExecuteCommandBuffer')){
             const cam=S.cameras.call('get_current',null,[])?.$node;
-            return execute(a,cam);
+            return submitBuffer(a,cam,name.endsWith('Async'),args[1]);
         }
         if(name==='Submit')return;
         if(name==='Cull'||name==='CreateRendererList'||name==='DrawRenderers')return S.features.contextCall(name,args);
@@ -63,8 +64,8 @@ function polyDrawCommands(M,S){
         }
         if(!value||value.pooled||value.$dead)fail('Buffer is missing or already released');
         for(const list of attached.values())if(list.some(slot=>slot.buffer===value))
-            fail('Remove the buffer from its camera before returning it');
-        value.records.length=0;
+            fail('Remove the buffer from all cameras and lights before returning it');
+        clearBuffer(value);
         value.pooled=true;
         if(buffers.length<128)buffers.push(value);
     }
@@ -81,6 +82,11 @@ function polyDrawCommands(M,S){
     }
     function decorate(n,params,instance,layer){
         n.sortLayer=layer;n.order=params.sortingOrder||0;
+        n.renderFlags=[params.shadowCastingMode??0,!!params.receiveShadows,true,
+            params.lightProbeUsage??0,params.reflectionProbeUsage??0];
+        n.forceMeshLod=params.forceMeshLod??-1;
+        n.meshLodSelectionBias=params.meshLodSelectionBias||0;
+        n.rendererPriority=params.rendererPriority||0;
         n.shaderUser=instance?.rendererShaderUserValue??params.rendererShaderUserValue??0;
         n.renderingLayerMask=instance?.renderingLayerMask??params.renderingLayerMask??1;
         n.prevObjectToWorld=instance?.prevObjectToWorld?copy(instance.prevObjectToWorld):null;
@@ -225,35 +231,115 @@ function polyDrawCommands(M,S){
     function clearTemps(){
         for(const key of Array.from(temps.keys()))releaseTemp(key);
     }
-    function cameraCall(name,n,args){
-        const [event,buffer]=args;
-        let slots=attached.get(n);
-        if(!slots)attached.set(n,slots=[]);
-        if(name==='get_commandBufferCount')return slots.length;
-        if(name==='GetCommandBuffers')return slots.filter(t=>t.event===event).map(t=>t.buffer);
-        if(name==='AddCommandBuffer'){
-            if(!buffer||buffer.$dead||buffer.pooled)fail('Missing command buffer');
-            if(slots.length>=128)fail('Too many camera command buffers');
-            slots.push({event,buffer});return;
-        }
-        if(name==='RemoveAllCommandBuffers'){attached.delete(n);return}
-        attached.set(n,slots.filter(t=>t.event!==event||name==='RemoveCommandBuffer'&&t.buffer!==buffer));
+    // SPECS has one submission path. Serial execution preserves dependencies
+    // when an async-capable buffer follows a producer on the graphics queue.
+    function asyncAllowed(name){
+        return /^(BeginSample|EndSample|CopyCounterValue|CopyTexture|ReleaseTemporaryRT|GetTemporaryRT(Array)?|DispatchCompute|(Enable|Disable)ShaderKeyword|SetCompute(Buffer|Texture|ConstantBuffer|MatrixArray|Matrix|VectorArray|Vector|Float|Int)Params?|SetGlobal(Buffer|ConstantBuffer|Texture|Color|Float(Array)?|Integer|Int|Matrix(Array)?|Vector(Array)?))$/.test(name);
     }
-    function runEvent(camera,after){
+    function checkQueue(buffer,queue){
+        if(!buffer||buffer.$dead||buffer.pooled)fail('Cannot execute a released buffer');
+        if(!Number.isInteger(queue)||queue<0||queue>2)fail('Invalid compute queue');
+    }
+    function submitBuffer(buffer,camera,async=false,queue=0){
+        if(async){
+            checkQueue(buffer,queue);
+            if(buffer.incompatible)fail('Async compute cannot execute '+buffer.incompatible);
+        }
+        return execute(buffer,camera);
+    }
+    function clearBuffer(b){
+        b.records.length=0;b.incompatible=null;b.executionFlags=0;
+    }
+    // A light and a camera on the same transform own independent
+    // registrations. A buffer can occur more than once in either list.
+    // Unity returns a new managed wrapper from each component query.
+    // The underlying command list is shared. Releasing a borrowed wrapper
+    // must not dispose the recording or remove other registrations.
+    const recordings=new WeakMap();
+    const recorded=x=>recordings.get(x)||x;
+    function alias(buffer){
+        const owner=recorded(buffer);
+        const b={$type:bufferType};
+        for(const field of ['records','name','incompatible','executionFlags'])
+            Object.defineProperty(b,field,{get:()=>owner[field],set:v=>{owner[field]=v}});
+        recordings.set(b,owner);
+        return b;
+    }
+    function componentCall(name,owner,args,light){
+        const [event,buffer,pass]=args;
+        const slots=attached.get(owner)||[];
+        if(name==='get_commandBufferCount')return slots.length;
+        if(name==='RemoveAllCommandBuffers'){attached.delete(owner);return}
+        if(!Number.isInteger(event)||event<0||event>(light?5:24))fail('Invalid command buffer event');
+        if(name==='GetCommandBuffers')return slots.filter(t=>t.event===event).map(t=>alias(t.buffer));
+        if(name==='AddCommandBuffer'||name==='AddCommandBufferAsync'){
+            const async=name.endsWith('Async');
+            if(!buffer||buffer.$dead||buffer.pooled)fail('Missing command buffer');
+            if(async)checkQueue(buffer,args[args.length-1]);
+            if(slots.length>=128)fail('Too many command buffers on this component');
+            slots.push({event,buffer:recorded(buffer),mask:light&&args.length>(async?3:2)?pass:2047,async});
+            attached.set(owner,slots);return;
+        }
+        if(name!=='RemoveCommandBuffer'&&name!=='RemoveCommandBuffers')fail(name);
+        const remaining=slots.filter(t=>t.event!==event||name==='RemoveCommandBuffer'&&t.buffer!==recorded(buffer));
+        if(remaining.length)attached.set(owner,remaining);else attached.delete(owner);
+    }
+    function renderLights(camera,planes){
+        // Light events belong to the built-in pipeline. Replay the
+        // buffer side effects in shadow pass order. Lens does not make
+        // its native shadow texture available as a render target.
+        if(!attached.size||!S.lamps?.size||S.lightProfile().urp)return;
+        for(const n of S.lamps){
+            const list=attached.get(n.components.Light),l=n.light;
+            if(!list?.length||n.dead||n.prefab||!l?.enabled||l.intensity<=0||!l.shadows||!l.shadowStrength||
+                !(l.mask&camera.projection.mask)||!S.active(n)||S.ar?.located?.(n)===false)continue;
+            const sun=l.type==='Directional',point=l.type==='Point';
+            if(!sun&&!point&&l.type!=='Spot'||S.shadowRange(sun)===0)continue;
+            if(!sun){
+                if(!(l.range>0))continue;
+                planes=planes||S.cameras.geometry('CalculateFrustumPlanes',[S.cameras.call('get_cullingMatrix',camera,[])]);
+                const c=S.world(n).p;
+                if(planes.some(p=>M.dot(p.normal,c)+p.distance < -l.range))continue;
+            }
+            const calls=list.slice();
+            function send(event,mask){
+                for(const slot of calls)if(slot.event===event&&!slot.buffer.$dead&&(!mask||(slot.mask&mask)))
+                    submitBuffer(slot.buffer,camera,slot.async);
+            }
+            send(0);
+            const count=point?6:sun?Math.min(4,Math.max(1,S.host?.level?.shadowCascades??S.doc.shadowCascades??1)):1;
+            for(let i=0;i<count;i++){
+                const mask=(point?1:sun?64:1024)<<i;
+                send(4,mask);send(5,mask);
+            }
+            send(1);
+            if(sun){send(2);send(3)}
+        }
+    }
+    function runEvent(camera,after,planes){
         const list=attached.get(camera);
-        if(!list?.length)return;
-        const order=after?[11,12,13,14,15,16,17,18,19,20]:[0,1,2,3,4,5,21,22,6,7,8,9,23,24,10];
-        for(const event of order)for(const slot of list.slice())
-            if(slot.event===event&&!slot.buffer.$dead)execute(slot.buffer,camera);
+        const run=event=>{
+            if(list?.length)for(const slot of list.slice())if(slot.event===event&&!slot.buffer.$dead)
+                submitBuffer(slot.buffer,camera,slot.async);
+        };
+        if(after){
+            if(list?.length)for(let event=11;event<=20;event++)run(event);
+        }else{
+            if(list?.length)for(const event of [0,1,2,3,4,5,21,22])run(event);
+            renderLights(camera,planes);
+            if(list?.length)for(const event of [6,7,8,9,23,24,10])run(event);
+        }
     }
     function dispose(buffer){
         if(!buffer||buffer.$dead)return;
         if(buffer.pooled)fail('This command buffer has already been returned');
+        if(recordings.has(buffer)){buffer.$dead=true;return}
         for(const [n,slots] of attached)if(slots.some(s=>s.buffer===buffer))
             attached.set(n,slots.filter(s=>s.buffer!==buffer));
         buffer.records.length=0;buffer.$dead=true;
     }
     function begin(){
+        S.gl?.startFrame();
         for(const draw of draws){
             if(draw.kind==='SpriteRenderer'&&draw.maskInteraction)S.spriteMasks.dispose(draw);
             draw.submitted=false;
@@ -263,28 +349,46 @@ function polyDrawCommands(M,S){
         // must not pin borrowed meshes and cameras after it disappears.
         if(pool.length>draws.length)pool.length=draws.length;
         draws.length=0;passes.clear();
-        for(const n of attached.keys())if(n.dead)attached.delete(n);
+        for(const n of attached.keys())if(n.dead||n.$dead||n.$node?.dead)attached.delete(n);
+    }
+    // A viewport changes the mapping, a scissor only removes samples.
+    // Preserve the projection and crop the matching fraction of the
+    // resolved color image, including an off-axis or mirrored source.
+    function region(t,rect,scissor){
+        const {width:w,height:h}=t;
+        if(!scissor)return {drawViewport:rect?[rect.x/w,rect.y/h,rect.width/w,rect.height/h]:null};
+        const {x=0,y=0,width=w,height=h}=rect||{};
+        const l=Math.max(0,x,scissor.x),b=Math.max(0,y,scissor.y);
+        const r=Math.min(w,x+width,scissor.x+scissor.width);
+        const a=Math.min(h,y+height,scissor.y+scissor.height);
+        const sx=Math.max(0,r-l),sy=Math.max(0,a-b);
+        return {drawViewport:[l/w,b/h,sx/w,sy/h],drawCrop:[(l-x)/width,(b-y)/height,sx/width,sy/height]};
     }
     function customView(context){
         const t=S.targets.active,cam=context.camera;
         const rect=context.viewport;
-        if(context.graph&&(context.inlineView||!rect&&!context.matrix&&!context.project))return cam;
+        if(context.graph&&(context.inlineView||!context.scissor&&!rect&&!context.matrix&&!context.project))return cam;
         if(!t){
-            if(rect&&(rect.x||rect.y||rect.width!==S.screen.width||rect.height!==S.screen.height))
+            if(context.scissor||rect&&(rect.x||rect.y||rect.width!==S.screen.width||rect.height!==S.screen.height))
                 fail('Use a game RenderTexture for a partial command viewport');
             return cam;
         }
-        if(!rect&&t.id===cam?.projection?.target&&!context.matrix&&!context.project)return cam;
+        if(!context.scissor&&!rect&&t.id===cam?.projection?.target&&!context.matrix&&!context.project)return cam;
         if(t.temp)fail('A transient mesh draw needs a persistent color destination');
         // Explicit command destinations have no implicit scene geometry.
         let pass=context.pass;
         if(!pass||pass.info.target!==t.id){
-            const reference=cam||S.map[S.doc.camera];
-            if(!reference)fail('A camera is required for mesh draws');
-            const pose=S.cameras.motion(reference);
+            // Explicit texture draws do not require a main camera. A disabled
+            // camera may still render into this texture via Camera.Render.
+            // Keep the command view separate so the draw cannot activate it.
+            const main=S.map[S.doc.camera];
+            const reference=cam||(main?.projection&&!main.dead?main:
+                S.cameras.all().find(n=>n.projection.target===t.id));
+            const pose=reference?S.cameras.motion(reference):{p:v(),q:q(0,0,0,1)};
             const n={active:true,raw:{},components:{Camera:{$enabled:true}},p:pose.p,q:pose.q,s:v(1,1,1)};
-            const l=n.projection={...reference.projection,mask:-1,onlyDraws:true,aspect:t.width/t.height,target:t.id};
-            if(rect)l.drawViewport=[rect.x/t.width,rect.y/t.height,rect.width/t.width,rect.height/t.height];
+            const projection=reference?.projection||{ortho:true,size:1,fov:60,near:.01,far:1000,clear:[0,0,0,0]};
+            const l=n.projection={...projection,mask:-1,onlyDraws:true,aspect:t.width/t.height,target:t.id};
+            if(rect||context.scissor)Object.assign(l,region(t,rect,context.scissor));
             if(context.matrix)l.customView=context.matrix;
             if(context.project)l.customProjection=context.project;
             if(!context.clear&&Array.from(passes.values()).some(p=>p.info.target===t.id))l.clearFlags=4;
@@ -334,18 +438,24 @@ function polyDrawCommands(M,S){
             n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
         }
         n.order=n.sortLayer=n.shaderUser=0;n.renderingLayerMask=1;n.prevObjectToWorld=null;
+        n.renderFlags=renderer?.renderFlags||renderer?.raw?.renderFlags||null;
+        n.probeAnchor=renderer?.probeAnchor??undefined;
         const projection=camera?.projection;
         const view=projection?.customView?S.cameras.motion(camera):null;
         n.reverseFaces=S.targets.reverseFaces(projection,view);
-        n.graphDraw=false;n.stateBlock=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
+        n.captured=null;n.graphDraw=false;n.stateBlock=null;n.commandBias=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
         // DrawRenderer shares the current rig and deformation buffers.
         // Clear every borrowed reference when a pooled slot draws a static
         // mesh or a different submesh on the next frame.
+        n.forceMeshLod=renderer?.forceMeshLod??-1;
+        n.meshLodSelectionBias=renderer?.meshLodSelectionBias||0;
+        n.rendererPriority=renderer?.rendererPriority||0;
         n.skin=renderer?.skin||null;
         n.morph=renderer?.morph||null;
         n.cloth=renderer?.cloth||null;
         if(renderer){
-            n.drawMesh=null;n.parts[0]={...renderer.parts[submesh],material:null,overrides:null};
+            n.drawMesh=renderer.drawMesh?{mesh:renderer.drawMesh.mesh}:null;
+            n.parts[0]={...renderer.parts[submesh],material:null,overrides:null};
             n.bounds=renderer.bounds;
         }else{
             n.parts[0]={};n.drawMesh={mesh};n.bounds={center:ar(mesh.bounds.center),size:ar(mesh.bounds.size)};
@@ -355,6 +465,33 @@ function polyDrawCommands(M,S){
         S.visual.call('Renderer','set_sharedMaterial',r,[material]);
         if(block)applyBlock(r,block,instance);
         draws.push(n);
+    }
+    // GL and DrawMeshNow are submitted to a particular pass. Later script
+    // writes to the shared material must not retroactively recolor the draw.
+    function immediateMesh(mesh,view,line,src=currentMaterial){
+        if(!src||src.$dead)fail('Call Material.SetPass before GL.Begin');
+        const material={...src,values:{...src.values},users:new Set()};
+        const mask=view?.projection?.mask??-1;
+        submit(mesh,identity(),material,mask?31-Math.clz32(mask&-mask):0,view,0,null);
+        const n=draws[draws.length-1],values=material.values;
+        n.drawOrder=900000+draws.length;
+        const colored=material.shader?.name==='Hidden/Internal-Colored';
+        const read=(key,d)=>values['@_'+key]??d;
+        const block=n.stateBlock={mask:0};
+        if(colored||line||values['@_Cull']!=null){
+            block.mask|=2;
+            block.rasterState={cullingMode:line?0:read('Cull',colored?0:2),offsetFactor:0,offsetUnits:read('ZBias',0)};
+        }
+        if(colored||values['@_ZWrite']!=null||values['@_ZTest']!=null){
+            block.mask|=4;
+            block.depthState={compareFunction:read('ZTest',4),writeEnabled:read('ZWrite',colored?0:1)};
+        }
+        if(colored||values['@_SrcBlend']!=null&&values['@_DstBlend']!=null){
+            block.mask|=1;
+            block.blendState={blendState0:{writeMask:15,sourceColorBlendMode:read('SrcBlend',5),
+                destinationColorBlendMode:read('DstBlend',10),colorBlendOperation:0}};
+        }
+        return n;
     }
     function applyBlock(r,block,instance){
         const values=Object.assign(Object.create(null),block.values);
@@ -368,14 +505,17 @@ function polyDrawCommands(M,S){
         S.visual.call('Renderer','SetPropertyBlock',r,[{values}]);
     }
     const trs=(p,r)=>matrix('TRS',null,p,r,v(1,1,1));
-    function instances(mesh,ix,mat,matrices,count,block,layer=0,cam=null){
+    function instances(mesh,ix,mat,matrices,count,block,layer=0,cam=null,flags=null){
         const list=Array.isArray(matrices)?matrices:matrices?.values;
         if(!list||!Number.isInteger(count)||count<0||count>list.length||count>1023)fail('Invalid instance count');
-        for(let i=0;i<count;i++)submit(mesh,list[i],mat,layer,cam,ix,block,i);
+        for(let i=0;i<count;i++){
+            submit(mesh,list[i],mat,layer,cam,ix,block,i);
+            draws[draws.length-1].renderFlags=flags;
+        }
     }
     function graphics(name,args){
         const [a,b,c,d,e,f,g,h,i,j]=args;
-        if(name==='ExecuteCommandBuffer')return execute(a);
+        if(name.startsWith('ExecuteCommandBuffer'))return submitBuffer(a,null,name.endsWith('Async'),b);
         if(name==='RenderSpriteInstanced')return renderInstances(S.get(a),S.get(b),c,d,-1,0,true);
         if(name==='RenderMeshInstanced')return renderInstances(S.get(a),b,c,d,e,f);
         if(name==='RenderSprite'){
@@ -393,13 +533,19 @@ function polyDrawCommands(M,S){
             // Compiled List<T> and T[] both use arrays. The overload with an
             // explicit instance count has an integer in the fifth slot.
             const count=typeof e==='number';
-            return instances(a,b,c,d,count?e:d.length,count?f:e,count?i??0:h??0,(count?j:i)?.$node);
+            const base=count?6:5;
+            return instances(a,b,c,d,count?e:d.length,count?f:e,count?i??0:h??0,(count?j:i)?.$node,
+                [args[base]??1,!!(args[base+1]??true),true,args[base+4]??1,1]);
         }
         if(name==='DrawMeshNow')return submit(a,transform||trs(b,c),currentMaterial,0,
             customView({camera:S.cameras.call('get_current',null,[])?.$node}),Math.max(0,(transform?c:d)??0),null);
         if(name==='DrawMesh'){
             const cam=transform?e:f;
-            return submit(a,transform||trs(b,c),transform?c:d,transform?d:e,cam?.$node,(transform?f:g)??0,transform?g:h);
+            submit(a,transform||trs(b,c),transform?c:d,transform?d:e,cam?.$node,(transform?f:g)??0,transform?g:h);
+            const n=draws[draws.length-1],base=transform?7:8;
+            n.renderFlags=[args[base]??1,!!(args[base+1]??true),true,args[base+3]??1,1];
+            n.probeAnchor=args[base+2]?.$node;
+            return;
         }
         fail(name);
     }
@@ -420,14 +566,60 @@ function polyDrawCommands(M,S){
         put('glstate_matrix_projection',proj);
         put('unity_MatrixVP',matrix('op_Multiply',null,proj,view));
     }
+    // Unity copies the arrays into the command but retains resources.
+    // Validate the entire draw range before submitting any submesh.
+    function validateBatch(args,draw){
+        const [matrices,meshes,subsets,count,material,pass]=args;
+        const invalid=message=>{throw S.exception(message,'System.InvalidOperationException')};
+        if(!matrices||!meshes||!subsets)throw S.exception('Missing mesh array','System.NullReferenceException');
+        if(matrices.length!==meshes.length||matrices.length!==subsets.length)
+            invalid('matrices, meshes, subsetIndices must be of same length and must be valid');
+        if(!Number.isInteger(count)||count<1||count>matrices.length)invalid('Invalid draw count');
+        if(!material||material.$dead)invalid('Missing batch material');
+        if(pass>0||pass< -1)fail('Use the first material pass');
+        if(draw)for(let i=0;i<count;i++){
+            const mesh=meshes[i],sub=subsets[i];
+            if(!mesh||mesh.$dead||!mesh.parts||!matrices[i])invalid('Missing mesh or transform');
+            if(!Number.isInteger(sub)||sub<0||sub>=mesh.parts.length)invalid('Submesh outside the draw range');
+        }
+    }
+    function batch(args,context){
+        validateBatch(args,true);
+        const [matrices,meshes,subsets,count,material,,block]=args;
+        const view=customView(context),copies=context.multiplier??1;
+        if(copies*count>262144)fail('Too many draws in a mesh batch');
+        for(let i=0;i<count;i++)for(let j=0;j<copies;j++)
+            submit(meshes[i],matrices[i],material,0,view,subsets[i],block);
+    }
     function run(rec,context){
         // The command stream owns its raster override. Do not change a
         // script's GL state, or let a later command mutate earlier draws.
-        if(rec[0]==='SetInvertCulling'){context.invertFaces=!!rec[1][0];return}
+        const [op,args]=rec;
+        if(op==='SetInvertCulling'){context.invertFaces=!!args[0];return}
+        if(op==='SetGlobalDepthBias'){
+            if(!Number.isFinite(args[0])||!Number.isFinite(args[1]))fail('Invalid depth bias');
+            context.depthBias=args[0]||args[1]?{units:args[0],slope:args[1]}:null;
+            return;
+        }
+        if(op==='SetInstanceMultiplier'){
+            if(!Number.isInteger(args[0])||args[0]<0||args[0]>0xffffffff)fail('Invalid instance multiplier');
+            context.multiplier=args[0];return;
+        }
+        // Lists call back into this same method once per renderer. Apply
+        // overrides at each leaf to avoid inverting faces a second time.
+        if(op==='DrawRendererList')return apply(rec,context);
         const first=draws.length;
-        const value=apply(rec,context);
-        if(context.invertFaces!==undefined&&context.invertFaces!==S.targets.invert)
-            for(let j=first;j<draws.length;j++)draws[j].reverseFaces=!draws[j].reverseFaces;
+        const repeat=op==='DrawMesh'||op==='DrawRenderer'||op==='DrawMeshInstanced';
+        const times=repeat?context.multiplier??1:1;
+        if(times>262144||op==='DrawMeshInstanced'&&times*(args[5]??args[4]?.length??0)>262144)
+            fail('Too many instances in one command');
+        let value;
+        for(let i=0;i<times;i++)value=apply(rec,context);
+        for(let j=first;j<draws.length;j++){
+            const n=draws[j];
+            if(context.invertFaces!==undefined&&context.invertFaces!==S.targets.invert)n.reverseFaces=!n.reverseFaces;
+            if(context.depthBias)n.commandBias=context.depthBias;
+        }
         return value;
     }
     function apply(rec,context){
@@ -436,15 +628,42 @@ function polyDrawCommands(M,S){
         if(op==='RequestReadback')return S.readbacks.call(param,null,args,rec[3]);
         if(S.compute&&(op==='SetBufferBytes'||S.compute.command(op)))return S.compute.execute(op,args,image);
         switch(op){
-            case 'BeginSample':case 'EndSample':return;
-            case 'DrawRendererList':return S.features.drawList(a,null,null,context.invertFaces!==undefined);
+            case 'BeginSample':case 'EndSample':return S.host?.commandSample(op==='BeginSample',a);
+            case 'DrawRendererList':return S.features.drawList(a,null,null,context.invertFaces!==undefined,context);
             case 'FeatureBlit':return S.features.blit(...args);
-            case 'DrawProcedural':return S.features.drawTriangle(args,context);
+            case 'DrawMultipleMeshes':case 'Internal_DrawMultipleMeshes':return batch(args,context);
+            case 'InvokeOnRenderObjectCallbacks':return S.targets.invokeRenderObjects();
+            case 'IncrementUpdateCount':{
+                const target=image(a);
+                if(!target||target.$dead)fail('Missing update-count target');
+                return S.visual.call('Texture','IncrementUpdateCount',target,[]);
+            }
+            case 'DrawMeshInstancedIndirect':case 'DrawMeshInstancedProcedural':
+                if(!S.primitives)fail('Missing vertex program for '+op);
+                return S.primitives.execute(op,args,context);
+        case 'DrawProcedural':case 'DrawProceduralIndirect':{
+            const paint=args[0]?.$type==='GraphicsBuffer'?args[2]:args[1];
+            if(S.primitives?.listed(paint))return S.primitives.execute(op,args,context);
+            if(op!=='DrawProcedural'||args[0]?.$type==='GraphicsBuffer'||!S.features)
+                fail('Missing vertex program for '+op);
+            return S.features.drawTriangle(args,context);
+        }
             case 'GetTemporaryRT':return temporary(args,camera,rec[3]);
             case 'ReleaseTemporaryRT':return releaseTemp(S.visual.propertyName(a));
-            case 'SetRenderTarget':
+            case 'SetRenderTarget':{
+                const old=S.targets.active;
+                S.targets.attachments.bind(args,rec[3],image);
+                // Rebinding the same color attachment resets its viewport,
+                // but an enabled scissor survives until the surface changes.
                 context.viewport=null;context.pass=null;context.clear=false;
-                return S.targets.attachments.bind(args,rec[3],image);
+                if(old!==S.targets.active)context.scissor=null;
+                return;
+            }
+            case 'EnableScissorRect':
+                if(!a||a.width<0||a.height<0||!Number.isFinite(a.x+a.y+a.width+a.height))fail('Invalid scissor');
+                context.scissor=a;context.pass=null;return;
+            case 'DisableScissorRect':
+                context.scissor=null;context.pass=null;return;
             case 'SetViewport':
                 if(!a||!(a.width>0&&a.height>0)||!Number.isFinite(a.x+a.y+a.width+a.height))fail('Invalid viewport');
                 context.viewport=a;context.pass=null;return;
@@ -464,7 +683,7 @@ function polyDrawCommands(M,S){
                 if(S.features?.clearCommand(Array.isArray(b)?[a,value,c,d]:args,param))return;
                 const flags=param.endsWith('RTClearFlags');
                 context.clear=flags?!!(a&1):!!b;context.pass=null;
-                return S.targets.call('GL','Clear',null,flags?[!!(a&2),!!(a&1),value,c]:args);
+                return S.targets.clear(flags?!!(a&2):a,context.clear,flags?value:c,context.viewport,context.scissor);
             }
             case 'SetGlobalMatrix':{
                 const key=S.visual.propertyName(a);
@@ -478,6 +697,8 @@ function polyDrawCommands(M,S){
             case 'SetGlobalTexture':
                 if(c!==undefined&&c!==0&&c!==3)fail('Only a color attachment can be sampled as a global texture');
                 return S.visual.shaderValue(op,a,image(b));
+            case 'GenerateMips':return S.transfers.generate(image(a));
+            case 'ConvertTexture':S.transfers.convert(args,image);return;
             case 'CopyTexture':
                 if(args.length===2&&S.features?.copyCommand(op,args,camera))return;
                 return S.targets.transfer(args,image);
@@ -486,8 +707,17 @@ function polyDrawCommands(M,S){
                 const slices=rec[3]?.endsWith('/Int32/Int32');
                 if(slices&&args.slice(-2).some(x=>x!==0&&x!==-1))fail('Only the first 2D texture slice is supported');
                 const pass=slices?args.slice(0,-2):args;
-                if(S.features?.copyCommand(op,pass,camera))return;
-                return S.targets.call('Graphics',op,null,[image(a),image(b),pass[2],pass[3]]);
+                if(S.features?.copyCommand(op,pass,camera,context))return;
+                const src=image(a),dst=image(b);
+                if(dst!==S.targets.active)context.scissor=null;
+                if(context.scissor&&dst){
+                    if(pass[2]?.$type==='Material'){
+                        S.features.blit(src,dst,pass[2],pass[3]??-1,false,{scissor:context.scissor});
+                        return S.targets.select(dst);
+                    }
+                    return S.targets.blit(src,dst,pass[2]??undefined,pass[3],false,context.scissor);
+                }
+                return S.targets.call('Graphics',op,null,[src,dst,pass[2],pass[3]]);
             }
             case 'DrawMesh':{
                 if(e>0)fail('Use the first material pass');
@@ -548,17 +778,33 @@ function polyDrawCommands(M,S){
         if(type==='Graphics'){
             // Graphics queues geometry for every matching camera. Command
             // buffer records and DrawMeshNow already name a specific pass.
-            if(name==='ExecuteCommandBuffer'||name==='DrawMeshNow')return graphics(name,args);
+            if(name==='DrawTexture')return S.gl.texture(args);
+            if(name.startsWith('DrawProcedural')||name.startsWith('RenderPrimitives')||S.primitives?.usesMesh(name)){
+                if(!S.primitives)fail('A vertex program is required for '+name);
+                const list=S.primitives.execute(name,args,null,currentMaterial,currentPass);
+                if(!name.endsWith('Now'))for(const n of list){
+                    n.submitted=true;
+                    if(name.startsWith('Render')){
+                        const params=S.get(args[0]);
+                        decorate(n,params,null,orderFor(params));
+                    }
+                }
+                return;
+            }
+            if(name.startsWith('ExecuteCommandBuffer')||name==='DrawMeshNow')return graphics(name,args);
             const first=draws.length;
             const result=graphics(name,args);
             for(let i=first;i<draws.length;i++)draws[i].submitted=true;
             return result;
         }
         const x=S.get(target);
-        if(type==='Camera')return cameraCall(name,x.$node,args);
+        if(type==='Camera')return componentCall(name,x.$node,args,false);
+        if(type==='Light')return componentCall(name,x,args,true);
         if(type==='Material'){
-            if(args[0]!==0||!x||x.$dead)return 0;
-            currentMaterial=x;return 1;
+            if(!x||x.$dead)return 0;
+            const key=S.doc.primitives?.[x.shader?.name];
+            if(key?!S.doc.compute.shaders[key].kernels[args[0]]:args[0]!==0)return 0;
+            currentMaterial=x;currentPass=args[0];return 1;
         }
         // The shader key is an in parameter. A command captures its value
         // now and applies it to the original material at execution time.
@@ -567,10 +813,23 @@ function polyDrawCommands(M,S){
         if(name==='.ctor')return {$type:bufferType,name:'Unnamed command buffer',records:[]};
         if(name==='Dispose'||name==='Release')return dispose(x);
         if(x.$dead||x.pooled)fail('The command buffer has been released');
-        if(name==='Clear'){x.records.length=0;return}
+        if(name==='Clear')return clearBuffer(x);
+        if(name==='CreateGPUFence_Internal')return 0;
+        if(name==='WaitOnGPUFence_Internal')throw S.exception('No native graphics queue fence','System.NotSupportedException');
+        if(name==='DrawMultipleMeshes'||name==='Internal_DrawMultipleMeshes')validateBatch(args,false);
+        if(name==='GenerateMips'&&!args[0])throw S.exception('Missing render target','System.ArgumentNullException');
+        if(name==='SetExecutionFlags'){
+            if(x.records.length)fail('Execution flags must be set on an empty buffer');
+            if(args[0]!==0&&args[0]!==2)fail('Unsupported command execution flags');
+            x.executionFlags=args[0];return;
+        }
         if(name==='get_name')return x.name;
         if(name==='set_name'){x.name=args[0];return}
         if(x.records.length>=4096)fail('A buffer can contain up to 4096 commands');
+        if(!asyncAllowed(name)){
+            if(x.executionFlags&2)fail('Async compute cannot record '+name);
+            x.incompatible=x.incompatible||name;
+        }
         if(name.startsWith('RequestAsyncReadback')||name==='WaitAllAsyncReadbackRequests'){
             // Record handles, not the data. Earlier commands can update
             // the same texture or buffer before this command is executed.
@@ -580,5 +839,5 @@ function polyDrawCommands(M,S){
         const captured=S.compute?.capture(name,args,mode);
         x.records.push(captured||[name,args.map(record),param,signature]);
     }
-    return {begin,immediate,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
+    return {begin,region,immediate,immediateMesh,immediateView:customView,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
 }

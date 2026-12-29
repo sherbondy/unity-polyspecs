@@ -87,6 +87,22 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.AssetKeyChecks.LocalsAndStaticHelpersRetainAllAlternativesAcrossJoins",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AssetKeyChecks.OptionalSettingsKeepTheObjectLookupAndBothPossibleNames",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AssetKeyChecks.SwitchFoldersAndAsyncRequestsUseTheSameAnalysis",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AssetKeyChecks.UnknownInputsEscapesCyclesAndExhaustedBoundsNeverStripAssets",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.BlendSpaceChecks.RecordWeightsAndTransforms",
       "result": "Passed"
     },
@@ -195,6 +211,42 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.DynamicDefaultsFollowConnectedWidthAndKeepEveryChannel(\"BranchNode\",\"DynamicVectorMaterialSlot\",4)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.DynamicDefaultsFollowConnectedWidthAndKeepEveryChannel(\"MultiplyNode\",\"DynamicValueMaterialSlot\",3)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.IllTypedIntegerOperationsAndIncompleteWritesFailDuringExport",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.IntegerChannelsStayTypedUntilThePort",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.InverseLerpOnlyRepairsCollapsedComponents(1)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.InverseLerpOnlyRepairsCollapsedComponents(3)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.PreviewMathSelectsOnlyThePlayerExpression",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.SolidAndTextureUseOneBranchAndElementOpacity",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ElementShaderChecks.UnknownOrMalformedPlayerConditionsRejectTheGraph",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.EngineValueChecks.ConstrainedObjectMethodsEnterTheInstalledStructBody",
       "result": "Passed"
     },
@@ -236,6 +288,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.CameraCanvasUsesItsPixelWidthForScreenAndScaler",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CanceledPreparationMakesNoScenesAndDoesNotInterruptAnotherBake",
       "result": "Passed"
     },
     {
@@ -367,7 +423,15 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.EffectCacheValidatesBothImagesAndTheFrameLayout",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.EmptyCollisionGeometryClearsPreviousShapeData",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.EmptyProjectNeedsNoGraphicsOrFrames",
       "result": "Passed"
     },
     {
@@ -488,6 +552,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ReviewRenderTargets(640,360,False,False,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SceneSelectionIsStableDeduplicatedAndScopedToTheStandaloneWindow",
       "result": "Passed"
     },
     {
@@ -695,6 +763,18 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.GraphVariantChecks.CapturePlansRemainBoundedAndDeterministic",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphVariantChecks.ScalarAndVectorLiteralsExcludeVariableKeysAndCalls",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphVariantChecks.StoredShaderKeysAreReadFromLiteralInitializersOnly",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.GridArithmeticChecks.CaptureSignedGridValues",
       "result": "Passed"
     },
@@ -840,6 +920,14 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PanelShaderChecks.RejectsUnsupportedReachableOperationsAndCycles",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayableFieldChecks.OnlySerializedScalarPathsAreEligible",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayableFieldChecks.PathsReachSerializedComponentsAndInheritedFields",
       "result": "Passed"
     },
     {
@@ -1296,6 +1384,22 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.VectorStorageChecks.VectorAndRotationValueLoads",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.VertexProgramChecks.AcceptPairedTexturesOnlyAfterCheckingInterpolation",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.VertexProgramChecks.InheritShaderLabCommandsWithoutLeakingAcrossSiblingPasses",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.VertexProgramChecks.PreserveOnlyTheStreamsNamedByTheShader",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.VertexProgramChecks.RejectResultsWhichWouldChangeDuringRasterization",
       "result": "Passed"
     }
   ]

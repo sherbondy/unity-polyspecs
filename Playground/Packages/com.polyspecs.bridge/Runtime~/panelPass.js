@@ -36,9 +36,9 @@ function polyPanelPass(M,white,bind){
         const sign=(lens.target?profile?.textureY:profile?.y)??1;
         return new vec4(2*(d.x*d.z+d.w*d.y),2*(d.y*d.z-d.w*d.x),1-2*(d.x*d.x+d.y*d.y),sign);
     }
-    return function apply(state,item,n,data,maps,backdrop,swap,part=null){
-        const graph=state.doc.panelShaders[part?.meshShader||(n.paint?.view||n.raw).shader];
-        const paint=part||n.paint;
+    return function apply(state,item,n,data,maps,backdrop,swap,part=null,opaque=null,ribbon=null){
+        const graph=state.doc.panelShaders[part?.meshShader||(ribbon?.view||n.paint?.view||n.raw).shader];
+        const paint=part||ribbon||n.paint;
         const pass=item.pass||(item.pass=item.mat.mainPass);
         if(swap||!item.params){item.params=[];item.shaderMaps=Object.create(null)}
         const parameters=graph.parameters,cache=item.params;
@@ -74,16 +74,23 @@ function polyPanelPass(M,white,bind){
                 const uv=part.graphUV;
                 if(!swap&&cache[i]===uv)continue;
                 cache[i]=uv;pass[key]=new vec4(uv[0],uv[1],uv[2],uv[3]);continue;
-            }else if(kind==='back')value=backdrop||black;
+            }else if(kind==='screenSize'){
+                const width=state.doc.viewportWidth||1280;
+                pass[key]=new vec4(width,Math.round(width/(state.doc.aspect||1.5)),0,0);
+                continue;
+            }else if(kind==='uiRender')value=paint.uiRender||M.q(+(!!n.parts?.[0]?.texture),1,0,0);
+            else if(kind==='uiColor')value=paint.uiColor||n.parts?.[0]?.color||M.color(1,1,1,1);
+            else if(kind==='back')value=backdrop||black;
+            else if(kind==='opaque')value=opaque||black;
             else if(kind==='mask'&&data?.mask)value=data.mask;
             else if(kind==='normal'&&data?.normal)value=data.normal;
             else value=state.visual.property(paint,name);
-            if(state.video&&row[3]===0&&kind!=='light'&&kind!=='back')
+            if(state.video&&row[3]===0&&kind!=='light'&&kind!=='back'&&kind!=='opaque')
                 value=state.video.resolve(n,value,name,graph.mainTexture||'_MainTex');
             if(!swap&&i in cache&&cache[i]===value)continue;
             cache[i]=value;
             if(row[3]!==0)write(pass,key,value);
-            else if(kind==='light'||kind==='back')pass[key]=value;
+            else if(kind==='light'||kind==='back'||kind==='opaque')pass[key]=value;
             else{
                 item.shaderMaps[key]=value;
                 if(value)bind(state.doc,value,item,key);

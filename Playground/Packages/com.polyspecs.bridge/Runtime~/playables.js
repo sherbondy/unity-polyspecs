@@ -4,7 +4,7 @@ function polyPlayables(M,S){
     const P='Playables.',A='Animations.',play=P+'Playable',output=P+'PlayableOutput',graph=P+'PlayableGraph',
         script=P+'ScriptPlayable`1',scriptOut=P+'ScriptPlayableOutput',animOut=A+'AnimationPlayableOutput';
     const graphs=new Set(),retiring=new Set(),behaviours=S.doc.types?.$playables||{};
-    const handles=type=>type.startsWith(P)||type===A+'IAnimationJobPlayable'||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut)||!!audio?.handles(type);
+    const handles=type=>type.startsWith(P)||type===A+'AnimationPlayableExtensions'||type===A+'IAnimationJobPlayable'||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut)||!!audio?.handles(type);
     const fail=message=>{throw S.exception('Playables: '+message)};
     const limit=(n,max=4096)=>Number.isInteger(n)&&n>=0&&n<=max?n:fail('invalid port count '+n);
     const port=(list,k)=>Number.isInteger(k)&&k>=0&&k<list.length?k:fail('port '+k+' outside '+list.length);
@@ -175,6 +175,53 @@ function polyPlayables(M,S){
         for(const k of Object.keys(o))target[k]=M.copy(o[k]);
         return target;
     }
+    // Each asset can be rebound to different concrete ScriptPlayable<T>
+    // instances. Resolve the compiler-checked paths once per clip and type.
+    // Re-walk nested fields when sampling in case a callback replaced them.
+    const parameterCache=new WeakMap();
+    function parameters(n,clip){
+        n.animated=null;
+        if(!clip||!n.instance||!n.methods?.$parameters)return;
+        const data=clip.$clipData;
+        if(!data?.parameters?.length)return;
+        let memo=parameterCache.get(data);
+        if(!memo||memo.revision!==data.revision){
+            memo={revision:data.revision,types:new Map()};
+            parameterCache.set(data,memo);
+        }
+        let fields=memo.types.get(n.methods);
+        if(!fields){
+            fields=[];
+            const targets=n.methods.$parameters;
+            for(const [name,value] of data.parameters){
+                if(!Object.prototype.hasOwnProperty.call(targets,name))continue;
+                const keys=name.split('.');
+                if(keys.some(k=>!k||k==='__proto__'||k[0]==='$'))continue;
+                fields.push({keys,kind:targets[name],curve:value.$curve?S.curves.decode(value):value});
+            }
+            memo.types.set(n.methods,fields);
+        }
+        if(fields.length)n.animated={fields,clip,revision:data.revision};
+    }
+    function sampleParameters(n){
+        const {clip,revision}=n.animated;
+        if(revision!==clip.$clipData.revision){
+            parameters(n,clip);
+            if(!n.animated)return;
+        }
+        for(const lane of n.animated.fields){
+            const keys=lane.keys,last=keys.length-1;
+            let target=n.instance;
+            for(let i=0;i<last;i++){
+                if(!Object.prototype.hasOwnProperty.call(target,keys[i])){target=null;break}
+                target=target[keys[i]];
+                if(!target||typeof target!=='object'||target.$node||target.$asset){target=null;break}
+            }
+            if(!target)continue;
+            const y=S.curves.evaluate(lane.curve,n.time);
+            target[keys[last]]=lane.kind==='b'?+(y>.5):lane.kind==='i'?Math.trunc(y)|0:y;
+        }
+    }
     function callback(n,method,...args){
         const id=n.methods?.[method];
         if(id!=null)return S.run(id,[n.instance,handle(play,n),...args]);
@@ -320,6 +367,9 @@ function polyPlayables(M,S){
     }
     function evaluate(g,seconds,manual=true){
         if(g.evaluating)fail('recursive evaluation');
+        // Evaluating before the end of the player loop consumes a
+        // pending Stop without pausing and restarting each behaviour.
+        if(manual)g.stopping=false;
         const dt=float(seconds),frameId=g.frame+=2;
         g.evaluating=true;
         const rate=!manual&&g.mode===1?S.time.timeScale:1;
@@ -345,6 +395,7 @@ function polyPlayables(M,S){
                 effectivePlayState:playing?1:0};
             n.frame=frame;
             if(n.instance){
+                if(playing&&n.animated)sampleParameters(n);
                 if(!n.started){n.started=true;callback(n,'OnGraphStart')}
                 if(n.running!==playing){
                     n.running=playing;
@@ -403,8 +454,12 @@ function polyPlayables(M,S){
     function tick(fixed=false){
         for(const g of Array.from(graphs)){
             if(!!g.fixed!==fixed)continue;
-            if(!g.valid||g.mode===3||g.director)continue;
-            if(g.playing)evaluate(g,fixed?S.time.fixedUnscaledDeltaTime:S.time.unscaledDeltaTime,false);
+            if(!g.valid||g.director)continue;
+            // Manual mode opts out of clock advancement. It still receives
+            // queued graph-stop and behaviour-pause callbacks this frame.
+            if(g.playing){
+                if(g.mode!==3)evaluate(g,fixed?S.time.fixedUnscaledDeltaTime:S.time.unscaledDeltaTime,false);
+            }
             else if(g.stopping){
                 g.stopping=false;
                 for(const n of g.nodes)stopCallbacks(n);
@@ -472,6 +527,9 @@ function polyPlayables(M,S){
             case 'Pause':n.state=0;return;
             case 'SetSpeed':n.speed=finite(a);return;
             case 'GetSpeed':return n.speed;
+            // Unity 6.7 no longer schedules a delayed PrepareData phase.
+            case 'SetLeadTime':n.lead=float(a);return;
+            case 'GetLeadTime':return n.lead??0;
             case 'SetDuration':n.duration=finite(a);if(n.time>n.duration)n.done=true;return;
             case 'GetDuration':return n.duration;
             case 'SetTime':return seek(n,finite(a));
@@ -573,6 +631,7 @@ function polyPlayables(M,S){
     }
     function call(type,name,x,args,generic){
         const [a,b,c]=args;
+        if(type===A+'AnimationPlayableExtensions'&&name==='SetAnimatedProperties')return parameters(playable(a),b);
         if(type===listener)return deliver(x,a,b,c);
         if(type===message){
             if(x.$type==='Timeline.SignalEmitter')return {$type:'PropertyName',$struct:true,name:x.asset?.name||''};
@@ -680,5 +739,5 @@ function polyPlayables(M,S){
             for(const o of g.outputs)if(o.valid&&o.type===animOut&&o.target===animator)return true;
         return false;
     }
-    return {audio,send,bound,handles,call,tick,flush,animatorGraph,syncController,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
+    return {audio,parameters,send,bound,handles,call,tick,flush,animatorGraph,syncController,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
 }

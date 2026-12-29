@@ -20,9 +20,11 @@ import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} 
 import {clothViewer} from './cloth.mjs';
 import {flockChart} from './flock-chart.mjs';
 import {pokeChart} from './poke.mjs';
+import {touchChart} from './touches.mjs';
 import {movementChart} from './movement.mjs';
 import {timelineChart} from './timeline-chart.mjs';
 import {indexTrials} from '../tools/player-trials.mjs';
+import {comparisons} from '../tools/probe-comparisons.mjs';
 import {arcMap} from './arc-map.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
@@ -205,6 +207,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
     if(path==='/rebinding/')body=body.replace(/(<h2>Try the picker<\/h2>\s*<p>.*?<\/p>)/s,match=>match+picker());
     if(path==='/input/')body=body
+        .replace(/(<h2>Follow two touches<\/h2>\s*<p>.*?<\/p>)/s,match=>match+touchChart())
         .replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo())
         .replace(/(<h2>Follow a drag through uGUI<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pointerViewer());
     if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
@@ -281,7 +284,8 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
     'api-surface','bindings67','engine-api67',
-    'httpclient-traffic',...[...indexTrials(JSON.parse(read('Validation/players67.json'))).keys()].map(key=>'simulator/'+key),
+    'httpclient-traffic',...[...indexTrials(JSON.parse(read('Validation/players67.json'))).keys()]
+        .filter(key=>!comparisons.open.some(entry=>entry.id===key)).map(key=>'simulator/'+key),
     'physics-core','workshop-route','neon-shooter','sandbox-route','simulator/core2d',
     'simulator/workshop2d','simulator/shooter','simulator/pinball','simulator/sandbox2d',
     'package-survey','rendering-profiles','simulator/obscurance',
@@ -370,6 +374,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         .map(key=>'simulator/'+key)]){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
+for(const {id} of comparisons.open)copy('Validation/observations/'+id+'.json','reports/observations/'+id+'.json');
 for(const sample of samples)copy('Validation/simulator/'+sample.slug+'.json','reports/arcade/'+sample.slug+'.json');
 for(const key of ['normals','shadows','pictures','pictures-layers','canvas-masks','canvas-masks-layers'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
@@ -401,7 +406,9 @@ const browserHelpers=new Map(Object.entries({
     panelPointers:'panelPointers',panelViews:'panelViews',panelNavigation:'panelNavigation',
     particleTriggers:'particleTriggers',particleLinks:'particleLinks',particleFields:'particleFields',
     articulationValues:'articulationValues',articulations:'articulations',animationJobs:'animationJobs',
-    trees:'treeViews',columns:'panelColumns'
+    textGenerator:'textGenerator',immediateGL:'gl',primitives:'primitives',transfers:'transfers',
+    commands:'drawCommands',motionTargets:'motionTargets',animationHistory:'animationHistory',
+    sensors:'sensors',trees:'treeViews',columns:'panelColumns'
 }));
 function browserRuntime(modules,...scenes){
     const selected=new Set(modules);
@@ -419,7 +426,14 @@ function browserRuntime(modules,...scenes){
             selected.add('memberInfo');
         if(doc.navMesh?.queries!=null)selected.add('navQueries');
         if(doc.pointers||doc.meshBuffers||doc.inputEvents?.payloads)selected.add('storageViews');
-        if(doc.storage||doc.inputEvents||doc.textConversion)selected.add('byteText');
+        if(doc.storage||doc.inputEvents||doc.textConversion||doc.webOrigins||doc.plugins||doc.ar?.images||doc.fileBytes)
+            selected.add('byteText');
+        if(doc.ar?.images){
+            selected.add('spaceCoords');
+            selected.add('arImages');
+        }
+        if(doc.post?.parameters)selected.add('volumePrograms');
+        if(doc.xr?.integratedInput)selected.add('xrSystems');
         if(doc.textAssets||doc.fixedValues||doc.hashes||doc.host?.recorders||selected.has('byteText'))selected.add('utf8');
         if(doc.types?.$shared)selected.add('sharedStorage');
         if(doc.contactEvents?.modifySize>0)selected.add('contactModify');

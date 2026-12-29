@@ -28,7 +28,7 @@ function passes(r){
         r.badge<=limits.material&&r.tint<=limits.material&&transforms.every(name=>
             r[name]<=limits.metres&&r[name+'Angle']<=limits.degrees)&&(!r.skin||r.skin.count===r.skin.within);
 }
-function results(frames,microseconds){
+export function warriorSummary(frames,microseconds){
     const poses=frames.filter(row=>row.skin);
     const times=microseconds.slice().sort((a,b)=>a-b);
     return {compared:frames.length,matched:frames.filter(r=>passes(r)).length,
@@ -45,7 +45,7 @@ function reader(bytes){
         const value=bytes[kind](offset);offset+=4;
         assert(Number.isFinite(value),'non-finite sample');return value;
     }
-    return {int:()=>read('readInt32LE'),real:()=>read('readFloatLE'),end:()=>assert.equal(offset,bytes.length)};
+    return {position:()=>offset,int:()=>read('readInt32LE'),real:()=>read('readFloatLE'),end:()=>assert.equal(offset,bytes.length)};
 }
 
 function textField(read,n){
@@ -63,7 +63,7 @@ function rotation(a,b){
     return Math.acos(Math.min(1,Math.abs(u.reduce((s,x,i)=>s+x*v[i],0)/norm)))*360/Math.PI;
 }
 
-export function compareWarriors(doc,record,positions,actual){
+export function compareWarriors(doc,record,positions,actual,original=null){
     assert.equal(record.unity,'6000.7.1f1');
     assert.equal(record.scene,'Scene_Example_Warriors');
     assert.equal(record.optimized,true);
@@ -82,6 +82,11 @@ export function compareWarriors(doc,record,positions,actual){
     }));
     assert.equal(bind.length,58);
     const observed=reader(actual),reference=reader(positions),frames=[];
+    // The native trace interleaves wall-clock samples with every pose.
+    // Prove the gameplay bytes match by replaying the baseline timestamps
+    // into a copy. Never replace the actual timing or its published hash.
+    const normalized=original?Buffer.from(actual):null;
+    if(original)assert.equal(original.microseconds.length,record.rows.length);
     const microseconds=[];
     assert.equal(actual.length,length);
     assert(record.rows.at(-1).player[0]-record.rows[0].player[0]>3);
@@ -91,6 +96,7 @@ export function compareWarriors(doc,record,positions,actual){
         const frame=observed.int();
         assert.equal(frame,row.frame);
         assert.equal(frame,frames.length+1);
+        if(normalized)normalized.writeInt32LE(original.microseconds[frames.length],observed.position());
         const elapsed=observed.int();assert(elapsed>0);microseconds.push(elapsed);
         const state=observed.int(),dest=observed.int(),phase=observed.real(),speed=observed.real();
         const scale=observed.real(),map=observed.int();
@@ -142,7 +148,8 @@ export function compareWarriors(doc,record,positions,actual){
         frames.push(d);
     }
     reference.end();observed.end();
-    return {frames,microseconds,...results(frames,microseconds)};
+    if(normalized)assert.equal(hash(normalized),original.simulator,'Warriors gameplay bytes changed');
+    return {frames,microseconds,...warriorSummary(frames,microseconds)};
 }
 
 // Keep source geometry, C# assets and joint matrices in the private
@@ -185,7 +192,7 @@ export function verifyWarriors(proof){
         }else assert.equal(row.skin,undefined);
         assert.equal(row.pass,passes(row));
     }
-    const summary=results(q.rows,q.microseconds);
+    const summary=warriorSummary(q.rows,q.microseconds);
     assert.deepEqual(q.result,summary);
     return summary;
 }
@@ -209,7 +216,7 @@ function inputs(lab){
     return dir;
 }
 
-export function captureWarriors(lines,proof,folder){
+export function captureWarriors(lines,proof,folder,original=null){
     const lab=resolve(folder,'../../../..');
     assert.equal(basename(lab),'Warriors');
     const dir=inputs(lab);
@@ -217,7 +224,7 @@ export function captureWarriors(lines,proof,folder){
     assert(read(join(folder,'Assets/Bridge.js')).includes(read(source(paths[3])).trim()));
     const reference=readFileSync(join(dir,'reference.json')),positions=readFileSync(join(dir,'pose.bin'));
     const scene=readFileSync(join(folder,'../scene.json')),data=readTrace(lines,'Warriors',length);
-    const {frames,microseconds,...result}=compareWarriors(JSON.parse(scene),JSON.parse(reference),positions,data);
+    const {frames,microseconds,...result}=compareWarriors(JSON.parse(scene),JSON.parse(reference),positions,data,original);
     proof.comparison={player:'StandaloneOSX',commit:lock().commit,sources:fingerprints(),limits,
         optimized:true,publicBones:0,joints:58,bytes:data.length,reference:hash(reference),pose:hash(positions),
         scene:hash(scene),simulator:hash(data),rows:frames,microseconds,result};

@@ -75,15 +75,17 @@ function polyParticleJobs(M,S){
         }
     }
     function run(kind,name,id,args){
-        const [job,system,width]=args;
+        const [source,system,width]=args;
+        const job=M.copy(S.get(source));
         const items=system?.$node?.fx?.items;
         if(!items)throw S.exception('A particle job requires a ParticleSystem');
+        if(kind!=='IJobParticleSystem'&&!(width>0))throw S.exception('Expected a positive particle batch size');
+        const releases=S.jobs.enter(job);
         const ctx={$type:'$particleWork',items,columns:[],live:true,views:Object.create(null)};
         const data={$type:prefix+'ParticleSystemJobData',$struct:true,context:ctx};
         try{
             if(kind==='IJobParticleSystem')S.jobs.execute(id,[job,data]);
             else{
-                if(!(width>0))throw S.exception('Expected a positive particle batch size');
                 const batch=kind==='IJobParticleSystemParallelForBatch';
                 for(let i=0;i<items.length;i+=batch?width:1)
                     S.jobs.execute(id,batch?[job,data,i,Math.min(items.length-i,width)]:[job,data,i]);
@@ -94,6 +96,7 @@ function polyParticleJobs(M,S){
             ctx.live=false;
             for(const {buffer} of ctx.columns){buffer.block.live=false;buffer.block.data=null}
             ctx.views=null;ctx.columns=null;ctx.items=null;
+            S.jobs.finish(releases);
         }
         return S.jobs.done();
     }

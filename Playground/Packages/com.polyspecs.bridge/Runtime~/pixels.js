@@ -48,6 +48,7 @@ function polyPixels(M,S){
         const id=':pixels:'+(++next);
         const t={$type:'Texture2D',id,name:'',width,height,wrap:0,filter:1};
         const descriptor=args[6];
+        if(!cube)t.ignoreMipmapLimit=true;
         if(!cube&&descriptor?.$type==='MipmapLimitDescriptor'){
             t.ignoreMipmapLimit=!descriptor.useMipmapLimit;
             t.mipmapLimitGroup=descriptor.groupName||'';
@@ -177,11 +178,12 @@ function polyPixels(M,S){
             }
         }
     }
-    function rgba(t,face=0){
-        const l=face||t.dimension===4?slice(t,0,face):t.levels[0],n=l.width*l.height;
+    function rgba(t,face=0,m=0){
+        const l=face||t.dimension===4?slice(t,m,face):t.levels[m],n=l.width*l.height;
         if(t.format===4)return t.data.subarray(l.offset,l.offset+l.length);
         if(n>4194304)fail('RGBA8 upload exceeds 16 MiB');
-        const result=t.encoded||(t.encoded=new Uint8Array(n*4));
+        if(t.encoded?.length!==n*4){t.encoded=new Uint8Array(n*4);t.whiteAlpha=false}
+        const result=t.encoded;
         if(t.format===1){
             if(!t.whiteAlpha){result.fill(255);t.whiteAlpha=true}
             for(let i=0;i<n;i++)result[i*4+3]=t.data[l.offset+i];
@@ -246,7 +248,7 @@ function polyPixels(M,S){
             dst.data.set(src.data.subarray(i,i+bytes),j);
     }
     function row(t,at,bytes){
-        if(t.format===4)t.data.set(bytes,at*4);
+        if(t.format===4)t.data.set(bytes,t.levels[0].offset+at*4);
         else for(let i=0;i<bytes.length;i+=4)
             fmt.write(t,t.levels[0],at++,bytes[i]/255,bytes[i+1]/255,bytes[i+2]/255,bytes[i+3]/255);
     }
@@ -257,11 +259,49 @@ function polyPixels(M,S){
         if(t.target||t.gpuFaces)return null;
         if(readable(t))prepare(t);
         if(t.dimension===4&&!t.uploaded)S.cubes.image(t);
+        if(t.gpuLayout&&S.transfers)return S.transfers.imported(t);
         const levels=t.uploadLevels||t.levels;
         if(!levels||!t.uploaded&&!t.data)return null;
         const data=t.uploaded||new Uint8Array(t.data.length);
         return {...t,levels,data,view:new DataView(data.buffer,data.byteOffset,data.byteLength),
             encoded:null,whiteAlpha:false};
+    }
+    const mip=t=>S.host?.mipLimit(t)??(t.ignoreMipmapLimit?0:t.activeMipmapLimit??0);
+    // Mip arguments in graphics APIs address the resident chain. The
+    // CPU Texture2D API and existing NativeArray views keep their indices.
+    function gpuView(t,n){
+        if(!n)return t;
+        if(!t.data)prepare(t);
+        const levels=t.levels.slice(n),base=levels[0];
+        if(!base)fail('Texture has no resident mip');
+        return {...t,levels,mipmapCount:levels.length,width:base.width,height:base.height};
+    }
+    function region(values,source,dest){
+        if(!source&&!dest)return values;
+        return values.map((value,i)=>{
+            const shift=i<4?source:dest;
+            return value<0?-1:Math.max(i===2||i===3?1:0,Math.floor(value/(2**shift)));
+        });
+    }
+    function display(t,gpu){
+        const m=mip(t),l=gpu.levels[m];
+        if(t.$displayMip!==undefined&&t.$displayMip!==m)t.revision=(t.revision||0)+1;
+        t.$displayMip=m;
+        if(!S.adapter.upload&&!S.doc.targets)return;
+        // Never feed uncommitted CPU edits into a new quality level.
+        const bytes=rgba(gpu,0,m);
+        if(S.doc.targets)t.snapshot=gpu.format===4&&gpu.data===t.uploaded?bytes:bytes.slice();
+        S.adapter.upload?.(t,bytes,l.width,l.height);
+    }
+    function refreshMip(t){
+        if(t.$dead||t.dimension===4||!t.uploaded||t.$displayMip===undefined||t.$displayMip===mip(t))return;
+        display(t,resident(t));
+    }
+    function refreshMips(group){
+        for(const id in pool){
+            const t=pool[id];
+            if(group===undefined||group===t.mipmapLimitGroup)refreshMip(t);
+        }
     }
     function publish(t,gpu,base){
         t.uploaded=gpu.data;t.uploadLevels=gpu.levels;
@@ -272,31 +312,38 @@ function polyPixels(M,S){
             pool[t.id]=t;t.revision=(t.revision||0)+1;
         }
         if(t.dimension===4){t.revision=(t.revision||0)+1;return}
-        if(base&&(S.adapter.upload||S.doc.targets)){
-            // rgba() either returns the upload's base layer or a freshly
-            // encoded array. No reference to readable storage escapes.
-            const bytes=rgba(gpu);
-            if(S.doc.targets)t.snapshot=bytes;
-            S.adapter.upload?.(t,bytes);
-        }
+        if(base)display(t,gpu);
     }
     function copyUploaded(src,dst,args,index){
         if(src.target||dst.target||src.gpuFaces||dst.gpuFaces)return false;
         const a=resident(src),b=src===dst?a:resident(dst);
         if(!a||!b)return false;
         const rest=[...args.slice(1,index),...args.slice(index+1)];
-        copyPixels(b,[a,...rest],true);
+        const am=mip(src),bm=mip(dst);
+        if(args.length===12){
+            const [x,y,w,h,u,v]=region([...args.slice(3,7),args[10],args[11]],am,bm);
+            rest.splice(2,4,x,y,w,h);rest.splice(8,2,u,v);
+        }
+        const convert=(source,target)=>{
+            const from=gpuView(source,am);
+            copyPixels(source===target?from:gpuView(target,bm),[from,...rest],true);
+        };
+        convert(a,b);
         const cpu=t=>t.$volume?t.readable:readable(t);
-        if(cpu(src)&&cpu(dst)&&!(args.length===12&&fmt.compressed(src.format)))
-            copyPixels(dst,[src,...rest],true);
+        if(cpu(src)&&cpu(dst)&&!(args.length===12&&fmt.compressed(src.format)))convert(src,dst);
         publish(dst,b,args.length<6||!args[index+2]);
         return true;
     }
-    function writeUploaded(t,bytes,x=0,y=0,width=t.width){
+    function writeUploaded(t,bytes,x=0,y=0,width){
         const gpu=resident(t);
         if(!gpu)fail('No writable storage for texture copy');
+        const view=gpuView(gpu,mip(t)),base=view.levels[0];
+        width??=base.width;
+        if(!(width>0)||bytes.length%(width*4)||Math.min(x,y)<0||
+            x+width>base.width||y+bytes.length/(width*4)>base.height)
+            fail('Copy exceeds the resident texture level');
         for(let i=0;i<bytes.length;i+=width*4,y++)
-            row(gpu,y*gpu.levels[0].width+x,bytes.subarray(i,i+width*4));
+            row(view,y*base.width+x,bytes.subarray(i,i+width*4));
         publish(t,gpu,true);
     }
     function apply(t,mips,discard){
@@ -309,15 +356,11 @@ function polyPixels(M,S){
             t.width=l.width;t.height=l.height;
             pool[t.id]=t;t.revision=(t.revision||0)+1;
         }
-        if(S.compute||S.doc.readback||S.doc.targets||t.uploaded){
+        if(S.compute||S.doc.readback||S.doc.targets||t.uploaded||!discard&&S.host?.level&&t.mipmapCount>1){
             t.uploaded=discard?t.data:t.data.slice();t.uploadLevels=t.levels;
         }
-        if(S.adapter.upload||S.doc.targets){
-            const bytes=rgba(t);
-            if(S.doc.targets)t.snapshot=t.format===4?t.uploaded.subarray(0,l.length):bytes.slice();
-            S.adapter.upload?.(t,bytes);
-        }
-        if(discard)free(t);
+        display(t,t.uploaded&&t.format===4?{...t,data:t.uploaded}:t);
+        if(discard){t.$frozenMip=mip(t);free(t)}
     }
     function call(name,t,args,generic,mode){
         if(name==='.ctor')return make(args,mode);
@@ -337,8 +380,14 @@ function polyPixels(M,S){
         if(name==='get_streamingMipmaps'||name==='get_ignoreMipmapLimit'||name==='get_vtOnly')return +!!t[name.slice(4)];
         if(name==='get_streamingMipmapsPriority')return t.streamingMipmapsPriority??0;
         if(name==='get_mipmapLimitGroup')return t.mipmapLimitGroup||'';
-        if(name==='set_ignoreMipmapLimit'){t.ignoreMipmapLimit=!!args[0];return}
-        if(name==='get_activeMipmapLimit')return t.ignoreMipmapLimit?0:t.activeMipmapLimit??0;
+        if(name==='set_ignoreMipmapLimit'){
+            if(!readable(t))fail('Texture is no longer CPU readable');
+            t.ignoreMipmapLimit=!!args[0];
+            refreshMip(t);
+            if(t.$displayMip===undefined)S.adapter.mipChanges?.(undefined,t);
+            return;
+        }
+        if(name==='get_activeMipmapLimit')return S.host?.mipLimit(t,true)??mip(t);
         if(name==='set_minimumMipmapLevel'||name==='set_requestedMipmapLevel'){t[name.slice(4)]=args[0];return}
         if(name==='get_minimumMipmapLevel'||name==='get_requestedMipmapLevel')return t[name.slice(4)]??-1;
         if(name==='ClearRequestedMipmapLevel'){t.requestedMipmapLevel=-1;return}
@@ -399,6 +448,6 @@ function polyPixels(M,S){
         if(t.snapshot||t.uploaded)S.adapter.upload?.(t,null);
         t.snapshot=t.uploaded=t.uploadLevels=null;
     }
-    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,unload,copyStorage,copyPixels,copyUploaded,writeUploaded,
+    return {pool,call,destroy,prepare,resident,publish,mip,gpuView,unpack,rgba,row,apply,readable,unload,region,refreshMips,copyStorage,copyPixels,copyUploaded,writeUploaded,
         make,free,install,slice,index,bilinear,buildMips,fmt,views,planes};
 }

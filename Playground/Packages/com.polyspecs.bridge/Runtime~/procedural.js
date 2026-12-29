@@ -63,6 +63,22 @@ function polyProcedural(M,S){
             return p;
         });
         if(i!==data.byteLength)bad('invalid asset size');
+        if(source.lods){
+            const count=source.lodCount,curve=source.lodCurve;
+            if(!Number.isInteger(count)||count<1||count>32||source.lods.length!==m.parts.length||
+                !Array.isArray(curve)||curve.length!==2||!curve.every(Number.isFinite))bad('invalid mesh LODs');
+            m.lodCount=count;
+            m.lodCurve={$type:'Mesh+LodSelectionCurve',$struct:true,lodSlope:curve[0],lodBias:curve[1]};
+            for(let j=0;j<m.parts.length;j++){
+                const table=source.lods[j],p=m.parts[j];
+                if(!Array.isArray(table)||table.length!==count)bad('missing mesh LOD range');
+                p.lods=table.map(([indexStart,indexCount])=>{
+                    if(!Number.isInteger(indexStart)||!Number.isInteger(indexCount)||indexStart<0||indexCount<0||
+                        indexCount%(p.mode===2?4:3)||indexStart+indexCount>p.indices.length)bad('invalid mesh LOD range');
+                    return {$type:'MeshLodRange',$struct:true,indexStart,indexCount};
+                });
+            }
+        }
         if(source.deformation)skins.rows(m,source.deformation);
         return m;
     }
@@ -105,7 +121,7 @@ function polyProcedural(M,S){
             // copy until the first access. A shared asset may have been
             // touched by an earlier renderer, including an inactive one.
             n.filterId=raw.filterMesh;
-            if(pool[n.filterId])assign(n,pool[n.filterId],false);
+            if(pool[n.filterId]||S.doc.mutableMeshes[n.filterId]?.lods)assign(n,load(n.filterId),false);
         }
         return result;
     }
@@ -161,7 +177,7 @@ function polyProcedural(M,S){
     function dirty(m,topology=false){
         buffers?.invalidate(m);
         S.cooking?.forget(m);
-        m.revision++;if(topology){m.topology++;m.batches=null}
+        m.revision++;if(topology){m.topology++;m.batches=m.lodBatches=null}
         if(skins)skins.touched(m);
         for(const n of m.users)update(n);
         for(const n of m.streamUsers)if(n.drawMesh)n.drawMesh.draws=null;
@@ -176,7 +192,11 @@ function polyProcedural(M,S){
         for(const n of m.users)update(n);
     }
     function absolute(part,base=true,level=0){
-        if(part.lods)part=S.meshData.selected(part,level);
+        const range=part.lods?.[level];
+        if(range){
+            const indices=part.indices.slice(range.indexStart,range.indexStart+range.indexCount);
+            return base&&part.base?indices.map(i=>i+part.base):indices;
+        }
         return base&&part.base?part.indices.map(i=>i+part.base):part.indices.slice();
     }
     function triangles(part,apply=true,level=0){
@@ -371,8 +391,34 @@ function polyProcedural(M,S){
         }
         bad('unsupported Mesh.'+name);
     }
-    function batch(m,part){
-        const indices=triangles(part);
+    // Select per renderer. An instanced submission can use a different
+    // level from a second submission of the very same shared mesh.
+    function meshLevel(n,camera=n.onlyCamera||S.map[S.doc.camera],capture=null){
+        const m=n.drawMesh?.mesh,count=m?.lodCount||1;
+        if(count<=1)return 0;
+        const chosen=n.forceMeshLod??-1;
+        if(chosen>=0)return Math.min(count-1,chosen);
+        const bias=n.meshLodSelectionBias||0;
+        let level=0;
+        const slope=m.lodCurve?.lodSlope||0;
+        if(slope>.0001&&camera?.projection){
+            const viewer=!capture&&!S.doc.display&&S.adapter.viewer?.();
+            const projection=capture?.projection||camera.projection;
+            const pose=capture?.pose||(!viewer&&S.cameras.motion(camera));
+            const lens=viewer?.image||S.cameras.output(projection,pose);
+            const eye=viewer?.eye||pose.p;
+            const height=Math.max(1,viewer?.height||S.cameras.pixels(projection).height||S.screen?.height||1);
+            const box=S.rendererBounds(n),h=box.extents;
+            const diameter=2*Math.sqrt(Math.max(1e-5,dot(h,h)));
+            const size=lens.ortho?lens.size:2*Math.tan(lens.fov*.5)*M.len(sub(eye,box.center));
+            const tolerance=S.host?.level?.meshLodThreshold??1;
+            const error=tolerance*size/(height*diameter);
+            if(error>0)level=Math.max(0,Math.log2(error)*slope+m.lodCurve.lodBias);
+        }
+        return Math.floor(clamp(level+bias,0,count-1));
+    }
+    function batch(m,part,level=0){
+        const indices=triangles(part,true,level);
         if(!indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=m.vertexCount))return [];
         if(m.vertexCount<=65535)return [{indices}];
         const out=[];
@@ -392,10 +438,16 @@ function polyProcedural(M,S){
         const state=n.drawMesh;
         const deform=n.kind==='SkinnedMeshRenderer'&&!!skins;
         if(deform&&skins.changedShape(n))state.draws=null;
-        if(state.draws)return state.draws;
+        const level=meshLevel(n);
+        if(state.draws&&state.level===level)return state.draws;
+        state.level=level;
         const m=buffers?buffers.graphics(state.mesh):state.mesh,result=state.draws=[];
         if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer'&&!n.terrain&&!deform)return result;
-        if(!m.batches)m.batches=m.parts.map(part=>batch(m,part));
+        let batches;
+        if(level){
+            const cache=m.lodBatches??=[];
+            batches=cache[level]??=m.parts.map(part=>batch(m,part,level));
+        }else batches=m.batches??=m.parts.map(part=>batch(m,part));
         const view=deform?skins.drawView(n,m):renderMesh(n);
         const skin=deform?skins.palette(n,m):null;
         if(skin===false||view.vertices.length!==m.vertexCount)return result;
@@ -404,7 +456,7 @@ function polyProcedural(M,S){
         const single=n.selectedSubmesh!==undefined;
         for(let i=0;i<(single?1:Math.max(slots.length,m.parts.length));i++){
             const surface=slots[Math.min(i,slots.length-1)];
-            const parts=m.batches[single?n.selectedSubmesh:Math.min(i,m.parts.length-1)];
+            const parts=batches[single?n.selectedSubmesh:Math.min(i,m.parts.length-1)];
             if(surface&&parts)for(const data of parts)result.push({mesh:view,part:surface,data,skin});
         }
         return result;
@@ -515,5 +567,5 @@ function polyProcedural(M,S){
         for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {skins,buffers,assembly,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {skins,buffers,assembly,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,meshLevel,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

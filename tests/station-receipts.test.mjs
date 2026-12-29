@@ -43,7 +43,7 @@ function refuse(proof,verify,edits){
 test('XRI selects on a Unity player and in a signed Lens with identical inputs',()=>{
     const r=read('xr-selection');
     const {checks,count,peak}=verifySamples(r);
-    assert.deepEqual([checks,count],[145,1382]);
+    assert.deepEqual([checks,count],[193,1427]);
     assert(peak<=.00005);
     function alter(c,name,i,value){
         const bytes=Buffer.from(c[name],'base64');
@@ -55,7 +55,10 @@ test('XRI selects on a Unity player and in a signed Lens with identical inputs',
         (_,q)=>q.count--,(_,q)=>q.sources={},(_,q)=>q.reference=q.reference.slice(4),
         (_,q)=>q.player='Editor',(_,q)=>alter(q,'reference',1018,Infinity),(_,q)=>alter(q,'simulator',1381,2),
         (_,q)=>{for(const k of ['reference','simulator'])alter(q,k,1268,1)},
-        (_,q)=>{for(const k of ['reference','simulator'])alter(q,k,1334,.26)}
+        (_,q)=>{for(const k of ['reference','simulator'])alter(q,k,1334,.26)},
+        (_,q)=>{for(const k of ['reference','simulator'])alter(q,k,1399,1)},
+        (_,q)=>{for(const k of ['reference','simulator'])alter(q,k,1422,1)},
+        (_,q)=>alter(q,'simulator',1412,1e-6)
     ]);
 });
 

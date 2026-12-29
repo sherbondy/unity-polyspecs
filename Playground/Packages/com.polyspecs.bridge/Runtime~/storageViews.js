@@ -10,6 +10,7 @@ function polyStorageViews(S){
     function codec(layout){
         if(typeof layout!=='string'){
             const [size,type,fields]=layout;
+            if(layout[5]==='input')return polyInputPackets(S).storage(type,size);
             if(layout[4]){
                 const [start,capacity,element]=layout[4],unit=codec(element);
                 const zero=unit.read(new DataView(new ArrayBuffer(unit.size)),0);

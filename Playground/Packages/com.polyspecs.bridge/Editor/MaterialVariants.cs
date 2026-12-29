@@ -25,6 +25,7 @@ namespace PolySpecs.Editor
         {
             var defaults=new JObject();
             var schemas=new JObject();
+            var slots=new JObject();
             var catalog=info?new JObject():null;
             void Include(Shader shader)
             {
@@ -32,9 +33,25 @@ namespace PolySpecs.Editor
                 if(info)IncludeShaderInfo(catalog,shader);
                 if(ForwardSurface(shader))forward=true;
                 var schema=new JObject();
+                var named=new JArray();
                 for(int i=0;i<shader.GetPropertyCount();i++){
                     var key=shader.GetPropertyName(i);
                     var kind=shader.GetPropertyType(i);
+                    // Preserve main property flags and the active channel defaults even
+                    // when the game never calls the full shader reflection API.
+                    if(!info){
+                        var flags=shader.GetPropertyFlags(i)&(ShaderPropertyFlags.MainColor|ShaderPropertyFlags.MainTexture);
+                        var row=new JArray(key,(int)kind,(int)flags,"");
+                        if((key=="_GlossMapScale"||key=="_Glossiness"||key=="_Smoothness")&&
+                            (kind==ShaderPropertyType.Float||kind==ShaderPropertyType.Range)){
+                            row.Add(shader.GetPropertyDefaultFloatValue(i));
+                            named.Add(row);
+                        }else if(kind==ShaderPropertyType.Color&&(flags!=0||key=="_Color"||key=="_BaseColor"||key=="_MainColor")){
+                            var c=shader.GetPropertyDefaultVectorValue(i);
+                            row.Add(c.x);row.Add(c.y);row.Add(c.z);row.Add(c.w);
+                            named.Add(row);
+                        }else if(flags!=0)named.Add(row);
+                    }
                     schema[key]=kind switch{
                         ShaderPropertyType.Color or ShaderPropertyType.Vector=>"v",
                         ShaderPropertyType.Texture=>"t",
@@ -47,6 +64,7 @@ namespace PolySpecs.Editor
                     }
                 }
                 schemas[shader.name]=schema;
+                if(named.Count>0)slots[shader.name]=named;
             }
             if(lookups!=null)foreach(var shader in lookups)Include(shader);
             foreach(var pair in materialIds){
@@ -70,7 +88,7 @@ namespace PolySpecs.Editor
                         var id="@"+key;
                         switch(m.shader.GetPropertyType(i)){
                             case ShaderPropertyType.Texture:
-                                if(key!="_BaseMap"&&key!="_MainTex"&&readTextures&&m.GetTexture(key) is Texture2D tex)
+                                if(readTextures&&key!=(m.HasProperty("_BaseMap")?"_BaseMap":"_MainTex")&&m.GetTexture(key) is Texture2D tex)
                                     values[id]=TextureId(tex);
                                 var offset=m.GetTextureOffset(key);var scale=m.GetTextureScale(key);
                                 values[id+"_ST"]=new JArray(scale.x,scale.y,offset.x,offset.y);
@@ -104,17 +122,19 @@ namespace PolySpecs.Editor
                         }
                     }
                     else if(name=="_EmissionColor"||name=="_SpecColor")values["@"+name]=V(m.GetColor(name));
-                    else if(name=="_BumpScale"||name=="_OcclusionStrength"||name=="_Cutoff")
+                    else if(name=="_BumpScale"||name=="_OcclusionStrength"||name=="_Cutoff"||
+                        name=="_Glossiness"||name=="_GlossMapScale"||name=="_Smoothness")
                         values["@"+name]=m.GetFloat(name);
                 }
             }
             if(info&&lookup){
-                foreach(string name in new[]{"Standard","Unlit/Color","Unlit/Texture","Unlit/Transparent",
+                foreach(string name in new[]{"Standard","Hidden/Internal-Colored","Unlit/Color","Unlit/Texture","Unlit/Transparent",
                     "Unlit/Transparent Cutout","UI/Default","Sprites/Default","Universal Render Pipeline/Unlit",
                     "Universal Render Pipeline/Lit","Universal Render Pipeline/Simple Lit"})Include(Shader.Find(name));
             }
             if(info)doc["shaderInfo"]=catalog;
             if(schemas.Count>0)doc["materialSchemas"]=schemas;
+            if(slots.Count>0)doc["materialSlots"]=slots;
             if(defaults.Count>0){
                 // Shaders can author reciprocal fade ranges with an infinite
                 // lane. Keep those numbers distinct from string labels and

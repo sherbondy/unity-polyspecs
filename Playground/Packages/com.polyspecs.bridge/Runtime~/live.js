@@ -10,16 +10,24 @@ function polyLive(config,mount,log,send) {
     text.horizontalAlignment=HorizontalAlignment.Center;text.verticalAlignment=VerticalAlignment.Center;
     function status(msg){badge.enabled=!!msg;if(msg){text.text='PolySpecs   /   '+msg;log('Live '+msg)}}
     function transmit(o){
-        if(!joined||!socket||socket.readyState!==1)return;
-        o.v=1;
-        const body=JSON.stringify(o);
-        socket.send(secure?secure.encrypt(body):body);
+        if(!joined||!socket)return false;
+        const ws=socket;
+        if(ws.readyState!==1){offline(ws,'Connection interrupted');return false}
+        try{
+            o.v=1;
+            const body=JSON.stringify(o);
+            ws.send(secure?secure.encrypt(body):body);
+            return socket===ws;
+        }catch(_){
+            offline(ws,'Connection interrupted');
+            return false;
+        }
     }
     function join(){
         joined=true;
         const info=global.deviceInfoSystem;
         const client=info&&info.isEditor()?'studio':info&&info.isSpectacles()?'specs':'other';
-        transmit({t:'join',role:'lens',client,report:true,textInput:keyboard?true:undefined,key:secure?undefined:config.key});
+        transmit({t:'join',role:'lens',client,report:true,pulse:true,textInput:keyboard?true:undefined,key:secure?undefined:config.key});
     }
     // A slot addresses a single Unity Mesh across all filters and override
     // streams in this snapshot. Decode every edit before touching the scene.
@@ -102,7 +110,7 @@ function polyLive(config,mount,log,send) {
                 contactMoves.clear();contactHeld.clear();
                 state=mount(doc,[]);trackMeshes();dirty=true;
                 localHands=polyLiveHands(M,state);
-                if(report)transmit({t:'mounted',e:epoch});
+                if(report&&!transmit({t:'mounted',e:epoch}))return;
                 status('');log('Live scene received #'+epoch+(localHands?' | local hands':''));
             }
             return;
@@ -191,12 +199,44 @@ function polyLive(config,mount,log,send) {
         // after tracking. An older Unity pose must never flash on screen.
         dirty=true;
     }
+    // The device can silently lose a Wi-Fi route. An open socket does
+    // not guarantee that the host can still receive a snapshot or input.
+    // Native heartbeats are invisible to Lens scripts. Only enforce an
+    // idle deadline after the relay explicitly enables application pulses.
+    let paused=false,quiet=0,partial=0,ack=false,pulses=false;
+    const direct=config.lan&&config.endpoint.startsWith('ws://');
     function offline(ws,reason){
         if(ws!==socket||closed)return;
-        socket=null;detach();secure=null;report=false;joined=false;retry=delay;delay=Math.min(12,delay*2);
+        socket=null;
+        joined=false;secure=null;report=false;
+        quiet=partial=elapsed=0;ack=pulses=false;
+        retry=delay;delay=Math.min(12,delay*2);
+        // Detach before closing. Some WebSocket implementations dispatch
+        // close synchronously. A late callback must not clear a new session.
+        try{ws?.close()}catch(_){}
+        detach();
         status(reason||'Reconnecting');
     }
+    function watchdog(dt){
+        if(!socket){
+            if((retry-=dt)<=0)connect();
+            return;
+        }
+        quiet+=dt;
+        if(!joined){
+            if(quiet>=12)offline(socket,secure&&socket.readyState===1?'Pairing timed out':direct?'Check Wi-Fi link':'Check relay');
+            return;
+        }
+        if(socket.readyState!==1){offline(socket,'Connection interrupted');return}
+        if(!ack&&quiet>=10){offline(socket,'Check session');return}
+        if(pulses&&quiet>=35){offline(socket,'Connection interrupted');return}
+        if(pending||fragment){
+            partial+=dt;
+            if(partial>=15)offline(socket,'Transfer interrupted');
+        }else partial=0;
+    }
     function connect(){
+        if(closed||paused||socket)return;
         status('Connecting');
         try{
             secure=config.lan?polyLan.channel(config.key,true,{
@@ -204,42 +244,53 @@ function polyLive(config,mount,log,send) {
                 encode:bytes=>Base64.encode(bytes),
                 decode:text=>Base64.decode(text)
             }):null;
-            const direct=config.lan&&config.endpoint.startsWith('ws://');
             const address=direct?config.endpoint.replace(/\/?$/,'/'):config.endpoint;
-            const ws=internet.createWebSocket(address);socket=ws;
+            const ws=internet.createWebSocket(address);
+            if(!ws)throw Error('Socket unavailable');
+            socket=ws;
             let opened=false;
             ws.onopen=()=>{
-                if(ws!==socket)return;
-                delay=1;
-                opened=true;
+                if(ws!==socket||closed||opened)return;
+                quiet=0;opened=true;
                 if(secure)status(direct?'Pairing on Wi-Fi':'Pairing over WSS');
                 else join();
             };
             ws.onmessage=event=>{
-                if(ws!==socket)return;
+                if(ws!==socket||closed)return;
                 try{
                     if(secure&&!secure.ready){
                         secure.accept(event.data);
                         ws.send(secure.hello);
+                        quiet=0;
                         join();
                         return;
                     }
-                    apply(JSON.parse(secure?secure.decrypt(event.data):event.data));
-                }catch(e){log('Live frame rejected '+e);offline(ws,secure&&!secure.ready?'Pairing failed':'Check session');ws.close()}
+                    const packet=JSON.parse(secure?secure.decrypt(event.data):event.data);
+                    if(!joined||packet.v!==1)throw Error('No matching session');
+                    quiet=0;ack=true;delay=1;
+                    if(packet.t==='pulse'){pulses=true;return}
+                    if(packet.t==='chunk'||packet.t==='frame')partial=0;
+                    apply(packet);
+                }catch(_){
+                    log('Live frame rejected');
+                    offline(ws,secure&&!secure.ready?'Pairing failed':'Check session');
+                }
             };
-            ws.onerror=event=>{
+            ws.onerror=()=>{
                 if(ws!==socket||closed)return;
-                const message=String(event&&event.message||event&&event.type||'error').slice(0,180);
-                log('Live transport error during '+(opened?'session':'connect')+' | '+message.replace(/\S+:\/\/\S+/g,'[endpoint]'));
+                log('Live transport error during '+(opened?'session':'connect'));
                 offline(ws,opened?'Connection interrupted':direct?'Check Wi-Fi link':'Check relay');
-                try{ws.close()}catch(_){}
             };
             ws.onclose=event=>{
-                if(closed||socket&&socket!==ws)return;
-                log('Live transport closed | '+(event&&event.code||0)+' | '+String(event&&event.reason||'').slice(0,140).replace(/\S+:\/\/\S+/g,'[endpoint]'));
-                offline(ws,opened?'Reconnecting':direct?'Check Wi-Fi link':'Check relay');
+                if(closed||ws!==socket)return;
+                const code=event?.code;
+                log('Live transport closed | '+(Number.isInteger(code)?code:0));
+                offline(ws,opened?code===1008?'Check session':'Reconnecting':direct?'Check Wi-Fi link':'Check relay');
             };
-        }catch(e){log('Connection failed '+e);offline(socket)}
+        }catch(_){
+            log('Live transport unavailable');
+            offline(socket,direct?'Check Wi-Fi link':'Check relay');
+        }
     }
     // The Unity host opts in per snapshot. Keep all fingers from one
     // Lens together. Moves share one packet per preview tick. Never merge
@@ -297,7 +348,18 @@ function polyLive(config,mount,log,send) {
         },
         surface(hit){if(state)transmit({t:'surface',hit})},
         message(topic,value){transmit({t:'message',topic,value})},
+        pause(value){
+            if(closed||paused===!!value)return;
+            paused=!!value;
+            if(paused){
+                if(socket)offline(socket,'Paused');
+                retry=0;delay=1;
+            }else connect();
+        },
         tick(dt){
+            if(closed||paused)return;
+            if(!Number.isFinite(dt)||dt<0)dt=0;
+            watchdog(dt);
             keyboard?.flush();
             if(state){
                 if(dirty&&state.ui)state.ui.refresh();
@@ -306,7 +368,6 @@ function polyLive(config,mount,log,send) {
                 dirty=false;
             }
             elapsed+=dt;
-            if(!socket&&!closed&&(retry-=dt)<=0)connect();
             if(elapsed>=1/30){
                 flushContacts();
                 if(point){transmit(point);point=null}
@@ -314,6 +375,13 @@ function polyLive(config,mount,log,send) {
                 elapsed%=1/30;
             }
         },
-        close(){closed=true;detach();if(socket)socket.close();if(!isNull(badge))badge.destroy()}
+        close(){
+            if(closed)return;
+            const ws=socket;
+            closed=true;joined=false;socket=null;secure=null;
+            detach();
+            try{ws?.close()}catch(_){}
+            if(!isNull(badge))badge.destroy();
+        }
     };
 }

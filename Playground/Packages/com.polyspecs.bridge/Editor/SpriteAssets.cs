@@ -12,7 +12,7 @@ namespace PolySpecs.Editor
     {
         internal Action IncludeSpriteObjects;
         internal bool UsesSpriteApi, ReadsSpriteVertices, ReadsSpriteCoordinates, ReadsSpritePhysics, ReadsSpriteTextures;
-        internal bool ReadsSpritePacking, UsesSpriteBlend, UsesSpriteStreams, ReadsSpriteMasks;
+        internal bool ReadsSpritePadding, ReadsSpritePacking, UsesSpriteBlend, UsesSpriteStreams, ReadsSpriteMasks;
 
         void SpriteOperation(string type,string name)
         {
@@ -46,6 +46,7 @@ namespace PolySpecs.Editor
                 case "GetPhysicsOutlinePointCount":ReadsSpritePhysics=true;break;
                 case "GetSecondaryTextureCount": case "GetSecondaryTextures":
                 case "get_associatedAlphaSplitTexture":ReadsSpriteTextures=true;break;
+                case "GetInnerUVs": case "GetOuterUVs": case "GetPadding":ReadsSpritePadding=true;break;
                 case "get_textureRect": case "get_textureRectOffset":
                 case "get_packed": case "get_packingMode": case "get_packingRotation":
                 case "get_spriteAtlasTextureScale":ReadsSpritePacking=true;break;
@@ -169,6 +170,12 @@ namespace PolySpecs.Editor
                 if(!sprite)continue;
                 // Script reads return exact singles, independently of any
                 // quantization of the GPU mesh or texture downscaling.
+                if(code.ReadsSpritePadding){
+                    var outside=UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+                    var inside=UnityEngine.Sprites.DataUtility.GetInnerUV(sprite);
+                    record["outer"]=new JArray(outside.x,outside.y,outside.z,outside.w);
+                    record["inner"]=new JArray(inside.x,inside.y,inside.z,inside.w);
+                }
                 if(code.UsesSpriteStreams)SpriteStreams(sprite,record);
                 if(code.ReadsSpriteVertices&&!code.UsesSpriteStreams)record["vertexPoints"]=Coordinates(sprite.vertices);
                 if(code.ReadsSpriteCoordinates&&!code.UsesSpriteStreams)record["uvPoints"]=Coordinates(sprite.uv);

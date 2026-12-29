@@ -1,5 +1,23 @@
 // Input adapters use the same tracking-space conversion as XR Hands. A
 // disconnected source differs from a tracked source whose value is zero.
+// Match the float operations of the Input System axis and stick
+// processors, including the radial magnitude and the final vector
+// multiply. Device state, raw controller adapters and action bindings
+// must agree at the thresholds as well as in the middle of the range.
+function polyDeadzone(value,min,max,v2){
+    const f=Math.fround;
+    const axis=typeof value==='number';
+    const x=f(axis?value:value.x),y=axis?0:f(value.y);
+    const d=axis?Math.abs(x):f(Math.sqrt(x*x+y*y));
+    const lo=f(min),hi=f(max);
+    if(d<lo)return axis?0:v2();
+    const scaled=d>hi?1:f(f(d-lo)/f(hi-lo));
+    if(axis)return x<0?-scaled:scaled;
+    if(scaled===0)return v2();
+    const factor=f(scaled/d);
+    return v2(f(x*factor),f(y*factor));
+}
+
 function polyActionDevices(M,S,settings,onScreen){
     const {v,v2,q,len,sub,clamp,copy}=M;
     const handLayouts=new Set(['xrhanddevice','trackeddevice','handinteraction','handinteractionposes','metaaimhand','xrcontroller','hololenshand','khrsimplecontroller']);
@@ -229,13 +247,11 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         if(!raw)return null;
         const lo=settings.defaultDeadzoneMin,hi=settings.defaultDeadzoneMax;
-        const filtered=x=>!process?x:x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
         if(part){
             const x=channel(raw,part);
-            return {raw:x,value:Math.sign(x)*filtered(Math.abs(x))};
+            return {raw:x,value:process?polyDeadzone(x,lo,hi,v2):x};
         }
-        const d=len(raw),factor=d>0?filtered(d)/d:0;
-        return {raw,value:v2(raw.x*factor,raw.y*factor),processed:!process};
+        return {raw,value:process?polyDeadzone(raw,lo,hi,v2):v2(raw.x,raw.y),processed:!process};
     }
     function raw(c,delta,magnitude){
         const k=posePath(c.device,c.name.replace(/^primarytouch\//,'')),at=k.lastIndexOf('/');
@@ -329,7 +345,10 @@ function polyActionDevices(M,S,settings,onScreen){
             if(k==='submit')return +(pad?.buttonsouth||keys?.has('enter')||S.panel?.absolute('enter')||false);
             if(k==='cancel')return +(pad?.buttoneast||keys?.has('escape')||S.panel?.absolute('escape')||false);
         }
-        if(k==='position')return pixels(p);
+        // Until an input source has actually sampled a position, the
+        // synthetic mouse's state is zero. The initial ray through the
+        // centre of the panel is not a mouse movement.
+        if(k==='position')return c.device==='mouse'&&!mouse&&!S.input.sampled?v2():pixels(p);
         if(k==='delta')return delta;
         if(k==='scroll'||k==='rightstick')return v2();
         if(S.panel&&S.doc.display&&['keyboard','gamepad','joystick'].includes(c.device)){

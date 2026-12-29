@@ -13,6 +13,7 @@ function polyLevels(M,S){
         x.localReferencePoint=raw?vec(raw.point):v();
         x.size=raw?.size??1;x.lastLODBillboard=!!raw?.billboard;
         x.fadeMode=raw?.fade||0;x.animateCrossFading=!!raw?.animated;
+        x.globalIlluminationLOD=raw?.gi??-1;
         x.forced=-1;x.links=new Map();
         x.levels=raw?[]:[make(.6,[]),make(.3,[]),make(.1,[])];
         groups.add(x);return x;
@@ -47,6 +48,7 @@ function polyLevels(M,S){
         for(const n of x.links.keys())if(!links.has(n)){n.levelOwner=null;n.levelMask=0}
         for(const n of links.keys()){n.levelOwner=x;n.levelMask=0}
         x.levels=levels;x.links=links;
+        x.globalIlluminationLOD=Math.min(x.globalIlluminationLOD,levels.length-1);
     }
     function hydrate(n,remap){
         const levels=n.raw.lod.levels.map(l=>make(l.height,
@@ -55,7 +57,7 @@ function polyLevels(M,S){
     }
     function snapshot(x){
         return {size:x.size,point:ar(x.localReferencePoint),enabled:x.$enabled,fade:x.fadeMode,
-            animated:x.animateCrossFading,billboard:x.lastLODBillboard,
+            animated:x.animateCrossFading,billboard:x.lastLODBillboard,gi:x.globalIlluminationLOD,
             levels:x.levels.map(l=>({height:l.screenRelativeTransitionHeight,width:l.fadeTransitionWidth,
                 ids:l.renderers.map(r=>r&&!r.$node.dead?r.$node.id:0)}))};
     }
@@ -89,6 +91,8 @@ function polyLevels(M,S){
             }
             case 'get_crossFadeAnimationDuration':return fadeTime;
             case 'set_crossFadeAnimationDuration':if(a>0)fadeTime=a;return;
+            case 'get__globalIlluminationLOD':return x.globalIlluminationLOD;
+            case 'set__globalIlluminationLOD':x.globalIlluminationLOD=a;return;
             case 'get_lodCount':return x.levels.length;
             case 'get_enabled':return +x.$enabled;
             case 'set_enabled':x.$enabled=!!a;return;
@@ -156,7 +160,7 @@ function polyLevels(M,S){
             for(const [n,levels] of x.links){
                 if(n.dead){x.links.delete(n);continue}
                 let mask=(main&levels)?0:512;
-                for(let i=0;i<count;i++)if(!(bits[i]&levels))mask|=1<<i;
+                for(let i=0;i<count;i++)if(!(bits[i]&levels))mask|=views[i]?.maskBit??(1<<i);
                 n.levelMask=mask;
             }
         }

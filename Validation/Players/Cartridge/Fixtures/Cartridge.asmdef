@@ -1,0 +1,8 @@
+{
+  "name": "Cartridge",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Collections"
+  ]
+}

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.rail",
-  "packageSha256": "15f36538ab5b8b0f3a8e03b2d20fd7d2076f716dcaa83144e466cceb9e752303",
-  "scriptSha256": "3595fe61a1674ac01d9717812dfb4d7573efdc4cc62007954b354ffb44244a8b",
-  "packageBytes": 3053095,
+  "packageSha256": "454aba3d933ceee75cb2a4c9d959765e41bfecd2431cfc2c6fb7d3902d9b5ecd",
+  "scriptSha256": "e1957933b5409c9b4b5c98312b3005b537f5fa43768c546d332c62f4853271a0",
+  "packageBytes": 3125986,
   "signatureVerified": true,
   "meshCount": 45,
   "triangles": 4226,
@@ -16,7 +16,6 @@
   "scripts": 8,
   "methods": 911,
   "diagnostics": [
-    "PS325",
     "PS329"
   ],
   "warningCount": 0,

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.brook",
-  "packageSha256": "726ac0b0954c1c6a5140db45d94dc1862d12af569dc5673e2e770e087d8b55b0",
-  "scriptSha256": "3fb3fc84ba81a36021cc58a43a143ffd2dd9e0b82039cd85c1a802774680fcd8",
-  "packageBytes": 3205816,
+  "packageSha256": "0c9e3602c3f3e9d334e0d7906d7277d24180825bbfabe65931fe9fa20a923f53",
+  "scriptSha256": "4a7799c105f77eb05a8b2b720fd31c4cd719192ceb67cbc290e9c03b7fcfcee0",
+  "packageBytes": 3273872,
   "signatureVerified": true,
   "meshCount": 51,
   "triangles": 16786,
@@ -16,7 +16,6 @@
   "scripts": 15,
   "methods": 919,
   "diagnostics": [
-    "PS325",
     "PS329"
   ],
   "warningCount": 0,

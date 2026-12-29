@@ -15,7 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
-            "Grid","Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
+            "Grid","Rendering.Volume","Skybox","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","ArticulationBody","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
@@ -28,9 +28,10 @@ namespace PolySpecs.Editor
             "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
             "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
-            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","ParticleSystemForceField","LineRenderer","TrailRenderer",
+            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","ParticleSystemForceField","VFX.VisualEffect","LineRenderer","TrailRenderer",
             "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
             "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARSession",
+            "XR.ARFoundation.ARTrackedImage","XR.ARFoundation.ARTrackedImageManager",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
             "XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController"
         };
@@ -211,7 +212,7 @@ namespace PolySpecs.Editor
 
         internal void FactoryType(Type t,bool asset=false)
         {
-            if(asset&&PipelineAsset(t)){RequireVolumeStack();return;}
+            if(asset&&PipelineAsset(t)){RequireVolumeStack();RequireVolumeProgram(t);return;}
             if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
             if(asset&&SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))){
                 UsesInput=UsesActionSetup=UsesBindingDetails=true;
@@ -272,6 +273,7 @@ namespace PolySpecs.Editor
                 if(key is "AudioSource" or "AudioListener")UsesVoices=true;
                 if(key=="Video.VideoPlayer")UsesVideo=true;
                 if(key=="ReflectionProbe")RequireCubes(true);
+                if(key=="Skybox")ReadsSkybox=UsesAmbient=UsesTargets=true;
                 if(key=="Rendering.Volume")RequireVolumeStack();
                 if(key==UniversalPrefix+"UniversalAdditionalCameraData"||key==UniversalPrefix+"PixelPerfectCamera"){
                     UsesCameraData=UsesTargets=true;
@@ -315,16 +317,16 @@ namespace PolySpecs.Editor
                 }
                 if(defaults.Count>0)entry["defaults"]=defaults;
                 if(!asset){
-                    if(typeof(UnityEngine.UI.Graphic).IsAssignableFrom(t)){
+                    if(ResolveContract(t,typeof(UnityEngine.UI.Graphic))!=null){
                         // AddComponent must register the same native-to-managed
                         // callbacks as a Graphic serialized in the scene.
-                        var graphic=typeof(UnityEngine.UI.MaskableGraphic).IsAssignableFrom(t)
+                        var graphic=ResolveContract(t,typeof(UnityEngine.UI.MaskableGraphic))!=null
                             ?typeof(UnityEngine.UI.MaskableGraphic):typeof(UnityEngine.UI.Graphic);
                         RegisterOverrides(t,graphic,GraphicOverrides);
                         entry["graphic"]=TypeKey(graphic);
                         UsesMeshes=UsesGraphicMeshes=true;
                     }
-                    if(typeof(UnityEngine.UI.Selectable).IsAssignableFrom(t)){
+                    if(ResolveContract(t,typeof(UnityEngine.UI.Selectable))!=null){
                         // Preserve compiled subclasses and give the native base
                         // its usual events, selection state and graphic target.
                         var parent=t;
@@ -654,13 +656,14 @@ namespace PolySpecs.Editor
                 var callbacks=type.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
                 for(int i=0;i<callbacks.InterfaceMethods.Length;i++){
                     var target=callbacks.TargetMethods[i];
-                    if(callbacks.InterfaceMethods[i].Name=="OnBeforeSerialize"&&ScriptBody(target.DeclaringType))
+                    if(callbacks.InterfaceMethods[i].Name=="OnBeforeSerialize"&&Compiles(target.DeclaringType))
                         entry["$before"]=Id(target);
                 }
             }
             var fields=new JArray();
             entry["$fields"]=fields;
-            for(var owner=type;owner!=null&&owner!=typeof(object)&&owner!=typeof(ValueType)&&Compiles(owner);owner=owner.BaseType){
+            for(var owner=type;owner!=null&&owner!=typeof(object)&&owner!=typeof(ValueType)&&
+                (Compiles(owner)||PipelineType(owner,"VolumeParameter")||owner.FullName=="UnityEngine.Rendering.VolumeComponent");owner=owner.BaseType){
                 foreach(var f in owner.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken)){
                     if(!SerializedMember(f))continue;
                     bool reference=f.IsDefined(typeof(SerializeReference),false);
@@ -677,6 +680,11 @@ namespace PolySpecs.Editor
                     if(t.IsArray||typeof(Delegate).IsAssignableFrom(t)||t.IsPointer)continue;
                     if(!reference&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&
                        !t.IsPrimitive&&!t.IsEnum&&t!=typeof(string)){
+                        if(PipelineType(t,"VolumeParameter")){
+                            if(VolumeCandidate(t))RegisterParameter(t);
+                            fields.Add(f.Name);
+                            continue;
+                        }
                         if(t.IsGenericType&&!typeof(UnityEngine.Events.UnityEventBase).IsAssignableFrom(t))continue;
                         if(Compiles(t)){
                             if(!t.IsSerializable)continue;

@@ -269,6 +269,7 @@ namespace PolySpecs.Editor
                 mode="script";
             }
             if(mode=="unsupported")report.Warn("PS175",label,"Unsupported Timeline track "+type.Name+". Its clips will not run.");
+            CaptureParameters(track,fields,label,mode);
             fields["kind"]=mode;
             fields["$track"]=true;
             fields["muted"]=TimelineValue(track,"muted",false) is true;
@@ -282,13 +283,12 @@ namespace PolySpecs.Editor
                     if(clips.Count>=2048)throw new NotSupportedException("A track supports at most 2,048 clips.");
                     var clip=TimelineValue(item,"asset") as Object;
                     if(!clip){report.Warn("PS175",label,"A Timeline clip is missing its asset.");continue;}
-                    if(mode!="audio"&&TimelineValue(item,"hasCurves") is true)
-                        report.Warn("PS175",label,"Timeline parameter curves require explicit script updates.");
                     double duration=TimeValue(item,"duration");
                     var data=new JObject{{"$type","Timeline.TimelineClip"},{"asset",Reference(clip,label)},{"duration",duration},
                         {"start",TimeValue(item,"start")},{"end",TimeValue(item,"end")},{"name",TimelineName(item,"displayName","")},
                         {"timeScale",TimeValue(item,"timeScale",1)},{"clipIn",TimeValue(item,"clipIn")},
                         {"pre",TimelineName(item,"preExtrapolationMode")},{"post",TimelineName(item,"postExtrapolationMode")}};
+                    CaptureParameters(item,data,label,mode);
                     if(mode=="audio")AudioCurves(item,data,label,false);
                     if(mode=="motion"){
                         CaptureOffsets(data,clip);
@@ -304,6 +304,7 @@ namespace PolySpecs.Editor
                             data["mix"+side]=CurveData.Curve(curve);
                         }
                     }
+                    CaptureTiming(item,data);
                     clips.Add(data);
                 }
             }
@@ -312,6 +313,39 @@ namespace PolySpecs.Editor
                 else report.Warn("PS175",label,"Timeline markers must be ScriptableObject assets.");
             }
             fields["clips"]=clips;fields["markers"]=markers;
+        }
+
+        void CaptureTiming(object clip,JObject record)
+        {
+            // Fields with default values are reconstructed from the compact
+            // model. Store an unbounded interval as a flag, never Infinity.
+            record["caps"]=Convert.ToInt32(TimelineValue(clip,"clipCaps",16));
+            var length=TimeValue(clip,"clipAssetDuration",double.MaxValue);
+            if(length!=double.MaxValue)record["assetDuration"]=length;
+            if(TimelineValue(clip,"recordable") is true)record["recordable"]=true;
+            foreach(string side in new[]{"In","Out"}){
+                double ease=TimeValue(clip,"ease"+side+"Duration");
+                double blend=TimeValue(clip,"blend"+side+"Duration",-1);
+                int mode=Convert.ToInt32(TimelineValue(clip,"blend"+side+"CurveMode",0));
+                if(ease!=0)record["ease"+side]=ease;
+                if(blend!=-1)record["blend"+side]=blend;
+                if(mode!=0)record["curveMode"+side]=mode;
+                // Even a zero length fade can be read or edited by a script.
+                if(record["mix"+side]==null&&TimelineValue(clip,"mix"+side+"Curve") is AnimationCurve curve&&curve.length!=0){
+                    data["curves"]=true;
+                    record["mix"+side]=CurveData.Curve(curve);
+                }
+            }
+        }
+
+        void CaptureParameters(object owner,JObject data,string path,string mode)
+        {
+            if(!(TimelineValue(owner,"curves") is AnimationClip clip)||!clip)return;
+            data["hasCurves"]=!clip.empty;
+            scripts.RequireAnimatedProperties();
+            data["curves"]=PlayableClipReference(clip);
+            if(!clip.empty&&mode!="script"&&mode!="audio")
+                report.Warn("PS175",path,"Parameter curves require a script playable or an audio track.");
         }
 
         // Timeline's AudioTrack inspector stores the mixer and clip

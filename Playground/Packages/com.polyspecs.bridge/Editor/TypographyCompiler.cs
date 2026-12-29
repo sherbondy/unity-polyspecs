@@ -90,7 +90,7 @@ namespace PolySpecs.Editor
             }
         }
 
-        internal static JObject Metrics(Font font,string chars,IEnumerable<int> requested,bool styles,JObject boxes=null)
+        internal static JObject Metrics(Font font,string chars,IEnumerable<int> requested,bool styles,JObject boxes=null,bool cursors=false)
         {
             using var page=new FontPage(font);
             var rows=new JObject();
@@ -124,6 +124,18 @@ namespace PolySpecs.Editor
                     settings.font=page.Take(size,1);
                     var single=generator.GetPreferredHeight("A",settings);
                     var pair=generator.GetPreferredHeight("A\nA",settings);
+                    // Capture the engine's integer baselines and cursor
+                    // offsets per size and style. The native generator and
+                    // TextMesh round leading and descent differently.
+                    JArray layout=null;
+                    if(cursors&&generator.lineCount>0&&generator.characterCount>0&&
+                       generator.vertexCount>0&&settings.font.GetCharacterInfo('A',out var top,settings.fontSize,style)){
+                        var info=generator.lines[0];
+                        var pos=generator.characters[0].cursorPos;
+                        var vertex=generator.verts[0].position;
+                        layout=new JArray(info.height,info.leading,info.topY-pos.y,
+                            info.topY-vertex.y+top.maxY,vertex.x-pos.x-top.minX);
+                    }
                     // Offset by 48 to keep control characters, quotes and
                     // backslashes out of nearly all encoded metric rows.
                     advances.Clear();
@@ -154,7 +166,8 @@ namespace PolySpecs.Editor
                         if(adjustment!=0)adjustments[key]=adjustment;
                     }
                     var metrics=new JArray(single,pair-single,advances.ToString());
-                    if(adjustments.HasValues)metrics.Add(adjustments);
+                    if(adjustments.HasValues||layout!=null)metrics.Add(adjustments);
+                    if(layout!=null)metrics.Add(layout);
                     variants.Add(metrics);
                 }
                 string id=size.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -218,6 +231,11 @@ namespace PolySpecs.Editor
             if(!active&&typefaces.Count==0)return;
             allSizes|=world&&scripts.ResizesText;
             data["typography"]=true;
+            if(scripts.UsesGenerator){
+                data["textGenerator"]=true;
+                worldFaces.UnionWith(typefaces);
+                report.Warn("PS502","TextGenerator","Generated vertices use the packed font atlas. UV coordinates differ from the Unity font cache. Check wrapping, best fit and letters outside the packed range.");
+            }
             if(allSizes){
                 for(int i=1;i<=64;i++)sizes.Add(i);
                 foreach(int i in new[]{68,72,80,88,96,100,112,120,128})sizes.Add(i);
@@ -234,7 +252,7 @@ namespace PolySpecs.Editor
                         new[]{Math.Max(1,font.fontSize)};
                     try{
                         var boxes=shape&&scripts.QueriesGlyphs?new JObject():null;
-                        item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles,boxes);
+                        item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles,boxes,scripts.UsesGenerator);
                         if(shape)PackWorldFont(font,item,repertoire,boxes);
                     }catch(InvalidOperationException e){
                         report.Error("PS360",font.name,e.Message);

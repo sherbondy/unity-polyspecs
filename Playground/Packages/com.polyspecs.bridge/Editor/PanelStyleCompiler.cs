@@ -455,7 +455,7 @@ namespace PolySpecs.Editor
                     "gridRow" or "gridColumn" or "gridAutoFlow" or "gridAutoColumns" or "gridAutoRows" or
                     "gridTemplateColumns" or "gridTemplateRows" or "gridRowStart" or "gridRowEnd" or "gridColumnStart" or "gridColumnEnd" or
                     "boxShadow" or "zIndex" or "unityFontDefinition" or "unityFont" or "letterSpacing" or
-                    "cursor" or "backgroundImage" or "flex" or "flexBasis" or "minWidth" or "minHeight" or "maxWidth" or "maxHeight" or
+                    "cursor" or "unityMaterial" or "backgroundImage" or "flex" or "flexBasis" or "minWidth" or "minHeight" or "maxWidth" or "maxHeight" or
                     "unitySliceTop" or "unitySliceBottom" or "unitySliceLeft" or "unitySliceRight" or "unitySliceScale" or
                     "opacity" or "fontSize" or "flexGrow" or "flexShrink" or "rotate" or "translate" or "scale" or "transformOrigin" or
                     "borderWidth" or "borderRadius" or "borderColor" or "flexBasis" or
@@ -465,6 +465,7 @@ namespace PolySpecs.Editor
                     "rowGap" or "columnGap" or "gap" or "margin" or "padding" or "left" or "top" or "right" or "bottom" or "width" or "height" or
                     "paddingLeft" or "paddingTop" or "paddingBottom" or "paddingRight" or
                     "marginLeft" or "marginRight" or "marginTop" or "marginBottom"))return null;
+                if(key=="unityMaterial"){data["panelSurfaces"]=true;data["panelMaterials"]=true;}
                 var row=new JArray(key=="unityFontStyle"?"unityFontStyleAndWeight":key,operands);
                 if(choices!=null){
                     var map=new JObject();

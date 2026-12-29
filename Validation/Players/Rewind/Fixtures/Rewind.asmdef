@@ -1,0 +1,7 @@
+{
+  "name": "Rewind",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

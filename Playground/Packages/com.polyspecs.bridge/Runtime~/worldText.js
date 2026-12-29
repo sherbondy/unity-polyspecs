@@ -162,6 +162,28 @@ function polyWorldText(M,S){
         else s[key]=key==='richText'?!!a:a;
         d.dirty=true;
     }
+    function rich(text,i,cur,stack){
+        const tag=/^<(\/?)(b|i|size|color)(?:=([^>]{1,32}))?>/i.exec(text.slice(i,i+48));
+        if(tag){
+            const end=!!tag[1],key=tag[2].toLowerCase(),value=tag[3];
+            let next=null;
+            if(end){
+                if(stack.length&&stack[stack.length-1].key===key)next=stack.pop().prev;
+            }else if(key==='size'&&/^\d+$/.test(value)&&+value>0)next={...cur,size:+value};
+            else if(key==='b'||key==='i')next={...cur,style:cur.style|(key==='b'?1:2)};
+            else if(key==='color'){
+                const hex=S.fromHtml(value);
+                if(hex){
+                    const channels=[0,2,4,6].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+                    next={...cur,color:color(...channels)};
+                }
+            }
+            if(next){
+                if(!end)stack.push({key,prev:cur});
+                return {style:next,length:tag[0].length};
+            }
+        }
+    }
     function layout(n){
         const d=n.worldText,label=n.label,s=d.settings,face=d.font,ink=label.color;
         if(!d.dirty&&label.text===d.text&&d.r===ink.r&&d.g===ink.g&&d.b===ink.b&&d.a===ink.a)return;
@@ -190,26 +212,10 @@ function polyWorldText(M,S){
             if(ch==='\n'){finish();continue}
             if(ch==='\r')continue;
             if(ch==='<'&&s.richText){
-                const tag=/^<(\/?)(b|i|size|color)(?:=([^>]{1,32}))?>/i.exec(text.slice(i,i+48));
-                if(tag){
-                    const end=!!tag[1],key=tag[2].toLowerCase(),value=tag[3];
-                    let next=null;
-                    if(end){
-                        if(stack.length&&stack[stack.length-1].key===key)next=stack.pop().prev;
-                    }else if(key==='size'&&/^\d+$/.test(value)&&+value>0)next={...cur,size:+value};
-                    else if(key==='b'||key==='i')next={...cur,style:cur.style|(key==='b'?1:2)};
-                    else if(key==='color'){
-                        const hex=S.fromHtml(value);
-                        if(hex){
-                            const channels=[0,2,4,6].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-                            next={...cur,color:color(...channels)};
-                        }
-                    }
-                    if(next){
-                        if(!end)stack.push({key,prev:cur});
-                        cur=next;metrics=row(face,cur.size,cur.style,1);
-                        i+=tag[0].length-1;continue;
-                    }
+                const t=rich(text,i,cur,stack);
+                if(t){
+                    cur=t.style;metrics=row(face,cur.size,cur.style,1);
+                    i+=t.length-1;continue;
                 }
             }
             const {size,style}=cur;
@@ -278,5 +284,5 @@ function polyWorldText(M,S){
     function refresh(){
         for(const n of labels)if(!n.dead&&!n.prefab&&S.active(n))layout(n);
     }
-    return {call,attach,snapshot,layout,caption,refresh,detach,release:n=>labels.delete(n)};
+    return {call,attach,snapshot,layout,caption,refresh,detach,glyph:data,rich,release:n=>labels.delete(n)};
 }

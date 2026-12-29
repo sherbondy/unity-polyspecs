@@ -22,6 +22,7 @@ function polyPostProcessing(M,S){
         parameterTypes.has(t);
     const fail=(m,t='InvalidOperationException')=>{throw S.exception(m,'System.'+t)};
     const dead=o=>!o||o.$dead;
+    const custom=info.parameters?polyVolumePrograms(S,schemas,info.parameters,fail,value):null;
     const curveType=R+'TextureCurve';
     function invalidateCurve(c){
         c.looping=null;c.dirty=true;c.revision=(c.revision||0)+1;
@@ -110,7 +111,7 @@ function polyPostProcessing(M,S){
     const short=t=>t.slice(t.lastIndexOf('.')+1);
     const stepped=t=>t.startsWith('NoInterp')||!/^(?:(?:Min|Max|Clamped)?(?:Float|Int)|FloatRange|Vector[234]|Color)Parameter$/.test(t);
     function lerp(p,x,y,t){
-        const kind=short(p.$type);
+        const kind=short(custom?custom.nativeKind(p):p.$type);
         if(stepped(kind)||x==null||y==null)return value(t>0?y:x);
         if(typeof x==='number'){
             const n=x+(y-x)*t;
@@ -146,12 +147,17 @@ function polyPostProcessing(M,S){
     function parameterCall(type,name,p,args){
         const [a,b,c]=args;
         switch(name){
-            case '.ctor':return parameter(type,args);
-            case 'get_value':case 'GetValue':return value(p.value);
+            case '.ctor':{
+                const fresh=parameter(type,args);
+                return custom?custom.construct(p,fresh):fresh;
+            }
+            case 'OnEnable':case 'OnDisable':case 'Release':return;
+            case 'GetValue':return custom?custom.read(p):value(p.value);
+            case 'get_value':return value(p.value);
             case 'set_value':return write(p,a);
-            case 'Override':p.overrideState=1;p.value=value(a);return;
+            case 'Override':if(custom)custom.flag(p,true);else p.overrideState=1;p.value=value(a);return;
             case 'SetValue':p.value=value(a.value);return;
-            case 'Interp':p.value=lerp(p,a,b,c);return;
+            case 'Interp':p.value=lerp({$type:type},a,b,c);return;
             case 'get_overrideState':return p.overrideState;
             case 'set_overrideState':p.overrideState=+!!a;return;
             case 'Clone':return {...p,value:value(p.value)};
@@ -168,11 +174,13 @@ function polyPostProcessing(M,S){
     function setup(c){
         const schema=schemas[c.$type];
         if(!schema)return;
+        if(schema.$paths){custom.fields(c);return}
         const list=c.parameters=[];
         for(const key of schema.$keys)list.push(c[key]||(c[key]=S.decode(schema[key])));
         c.displayName=c.displayName||'';
     }
     function create(type,original,stack=false){
+        if(schemas[type]?.$paths)return S.createAsset(type,original,true);
         const c={$type:type,$asset:true,$clone:true,name:original?original.name+'(Clone)':''};
         if(type===profile){
             c.components=original?original.components.slice():[];
@@ -190,16 +198,20 @@ function polyPostProcessing(M,S){
         return c;
     }
     function override(c,state,t){
+        if(custom)custom.valid(c,state);
         const list=c.parameters,target=state.parameters;
         for(let i=0;i<list.length;i++){
             const param=list[i];
+            if(custom){custom.mix(target[i],param,t,lerp);continue}
             if(!param.overrideState)continue;
             const p=target[i];
             p.overrideState=1;
             p.value=lerp(p,p.value,param.value,t);
         }
     }
-    function setOverrides(c,on){for(const p of c.parameters)p.overrideState=+!!on}
+    function setOverrides(c,on){
+        for(const p of c.parameters)if(custom)custom.flag(p,on);else p.overrideState=+!!on;
+    }
     function profileCall(name,x,args,generic){
         if(name==='get_isDirty')return +(!!x.$dirty);
         if(name==='set_isDirty'){x.$dirty=(x.$dirty&2)|(+!!args[0]);return}
@@ -207,7 +219,7 @@ function polyPostProcessing(M,S){
         const components=x.components;
         const type=generic&&args.length<2?generic:args[0];
         const derived=name.includes('SubclassOf');
-        const match=c=>!!c&&!c.$dead&&(derived?type===base||type==='ScriptableObject'||type==='Object':c.$type===type);
+        const match=c=>!!c&&!c.$dead&&(derived?c.$type!==type&&(type===base||type==='ScriptableObject'||type==='Object'||S.matches(c,type)):c.$type===type);
         const i=components.findIndex(match);
         switch(name){
             case 'Add':{
@@ -289,7 +301,10 @@ function polyPostProcessing(M,S){
     let original,defaults,defaultSlots;
     function dispose(stack){
         if(!stack||!stack.isValid)return;
-        for(const c of Object.values(stack.components))c.$dead=true;
+        for(const c of Object.values(stack.components)){
+            if(schemas[c.$type]?.$paths)S.freeAsset(c);
+            else c.$dead=true;
+        }
         stack.components=Object.create(null);
         stack.slots.length=0;
         stack.isValid=0;
@@ -312,10 +327,15 @@ function polyPostProcessing(M,S){
         for(const c of p.components){
             if(dead(c)||!c.active)continue;
             const target=stack.components[c.$type];
-            if(target)override(c,target,t);
+            if(target){
+                const method=schemas[c.$type].$override;
+                if(method!=null)S.run(method,[c,target,t]);
+                else override(c,target,t);
+            }
         }
     }
     function resetDefaults(){
+        if(custom&&defaults)dispose(defaults);
         defaults=allocate(false);
         defaultSlots=defaults.slots;
         blend(defaults,manager.globalDefaultProfile,1);
@@ -336,6 +356,11 @@ function polyPostProcessing(M,S){
         if(!stack?.isValid)fail('The volume stack was disposed','ObjectDisposedException');
         for(let i=0;i<stack.slots.length;i++){
             const c=stack.slots[i];
+            if(custom){
+                if(!defaultSlots[i]||c.$type!==defaultSlots[i].$type)fail('Volume stack and defaults use different parameters');
+                custom.restore(c,defaultSlots[i],stack.initial);
+                continue;
+            }
             if(!c.overrideState&&!stack.initial)continue;
             c.overrideState=0;
             c.value=value(defaultSlots[i].value);
@@ -449,6 +474,18 @@ function polyPostProcessing(M,S){
         update(data.volumeStack,data.volumeTrigger||node.components.Transform,data.volumeLayerMask);
     }
     const classic=info.classic?polyImageEffects(M,S,info.classic,sorted,localWeight,compose):null;
+    let atProbe=null;
+    function exposure(stack){
+        if(!info.fixedExposure)return 0;
+        const ev=stack.components[U+'ExposureVolume']?.fixedExposure?.value??0;
+        return Math.max(-126,Math.min(126,ev));
+    }
+    function probeExposure(n){
+        if(!info.fixedExposure||!manager.isInitialized)return 0;
+        if(!atProbe)atProbe=allocate();
+        update(atProbe,n.components.Transform,n.universal?.volumeLayerMask??1);
+        return exposure(atProbe);
+    }
     function camera(n){
         if(classic&&n.imageLayer){
             n.projection.post=classic.camera(n);
@@ -462,6 +499,7 @@ function polyPostProcessing(M,S){
             if(!data.volumeStack?.isValid)manual(n,data);
             manager.stack=data.volumeStack;
         }
+        if(info.fixedExposure)n.projection.fixedExposure=exposure(manager.stack);
         n.projection.post=info.color&&data?.renderPostProcessing?uniforms(manager.stack,n):null;
     }
     function managerCall(name,args,generic){
@@ -505,11 +543,14 @@ function polyPostProcessing(M,S){
         }
         if(t===base||schemas[t]){
             switch(name){
+                case '.ctor':x.active=1;x.displayName=null;return;
+                case 'set_displayName':x.displayName=a;return;
+                case 'OnEnable':case 'OnDisable':case 'OnDestroy':case 'Release':return custom?.on(x,name);
                 case 'get_parameters':return x.parameters;
                 case 'get_displayName':return x.displayName;
                 case 'Override':return override(x,a,args[1]);
                 case 'SetAllOverridesTo':return setOverrides(x,a);
-                case 'AnyPropertiesIsOverridden':return +x.parameters.some(p=>p.overrideState);
+                case 'AnyPropertiesIsOverridden':return +x.parameters.some(p=>custom?custom.read(p,'overrideState'):p.overrideState);
                 case 'IsActive':return +isActive(x);
             }
             fail('Unknown volume override '+t+'.'+name);
@@ -626,5 +667,5 @@ function polyPostProcessing(M,S){
         data.curves=p.grade===false?null:curveTable(p.curves,old?.curves);
         return old&&old.curves===data.curves&&old.amount===data.amount&&old.lookup===data.lookup&&old.length===data.length&&old.every((v,i)=>v===data[i])?old:data;
     }
-    return {classic,handles,call,assetType,create,attach,activate,detach,tick,hydrate,initialize,camera,manual,dispose,assign,release,snapshot};
+    return {classic,custom,handles,call,probeExposure,assetType,create,attach,activate,detach,tick,hydrate,initialize,camera,manual,dispose,assign,release,snapshot};
 }

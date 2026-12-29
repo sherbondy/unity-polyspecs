@@ -1,6 +1,8 @@
 // Show complete player measurements and keep timing independent of correctness.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {comparisons} from './probe-comparisons.mjs';
+import {measureDifference} from './check-differences.mjs';
 import {verifyAlloy} from './alloy-measures.mjs';
 import {verifyCanopy} from './canopy-measures.mjs';
 import {verifyCrosswire} from './crosswire-measures.mjs';
@@ -58,12 +60,14 @@ import {verifyWaterline} from './waterline-measures.mjs';
 import {verifyWindbreak} from './windbreak-measures.mjs';
 
 const timed=[
+    ...comparisons.timed,
     ['pines','Platformer run and pickup',verifyPines],
     ['ridgeline','Starter Assets jump and camera',verifyRidgeline],
     ['starlane','Space Shooter wave and score',verifyStarlane],
     ['crosswire','Robodash movement and dash',verifyCrosswire]
 ];
 const tests=[
+    ...comparisons.entries,
     ['canopy','Sprite Land sheets and atlases',verifyCanopy],
     ['switchback','Physics Examples 2D movement',verifySwitchback],
     ['ravine','Procedural terrain workers and meshes',verifyRavine],
@@ -119,6 +123,7 @@ const tests=[
 // Group the reports by the code a developer is trying to debug. The
 // generator rejects a new test that is missing or listed twice.
 const topics=[
+    ...comparisons.groups,
     ['Hand input and UI','[Trace a poke](Hands.md#trace-a-poke) or [check a world-space document](Toolkit.md#poke-a-world-space-document).',
         ['gauntlet','signet','beacons','gimbal','thimble','inkwell','keycap','keystone','sightline']],
     ['Selection and locomotion','[Test an existing rig](Rig.md#compare-the-input-path) with its own actions.',
@@ -149,7 +154,7 @@ export function exportDiagnostics(proof,id){
     return links.join(', ')||'None';
 }
 
-export function playerComparisons(read,programs){
+export function playerComparisons(read,programs,observation=id=>JSON.parse(readFileSync('Validation/observations/'+id+'.json'))){
     const rows=[],values=[],warnings=[],byId=new Map();
     assert.deepEqual(topics.flatMap(t=>t[2]).sort(),tests.map(t=>t[0]).sort());
     let total=0,exact=0;
@@ -189,13 +194,19 @@ export function playerComparisons(read,programs){
     const groups=topics.map(([title,intro,ids])=>[title,intro,ids.map(k=>byId.get(k))]);
     // Tie the provenance note to the signed capture. A fresh run replaces it.
     const preview=programs.pines.packageSha256==='7839ecf3bd5bfc347fdaf86aa4b506c43d8c0ec0ce739c25d4c6c10720cafd00';
-    return {total,exact,rows,values,warnings,groups,preview};
+    const differences=comparisons.open.map(entry=>{
+        assert(!Object.hasOwn(programs,entry.id),'Exclude divergent runs from the API totals');
+        const {missed,total,reason}=measureDifference(observation(entry.id),entry);
+        const label='['+entry.summary+'](../Validation/observations/'+entry.id+'.json)';
+        return '| '+label+' | '+number(missed)+' / '+number(total)+' | '+reason+' |';
+    });
+    return {total,exact,rows,values,warnings,groups,preview,differences};
 }
 
 export function playerGuide(text,results){
     const start=text.indexOf(heading+'\n'),end=text.indexOf(after+'\n');
     assert(start>=0&&end>start&&start===text.lastIndexOf(heading+'\n')&&end===text.lastIndexOf(after+'\n'));
-    const {total,exact,rows,values,warnings,groups}=results;
+    const {total,exact,rows,values,warnings,groups,differences}=results;
     const content=[
         heading,'',
         'Follow [a platformer run](Projects.md#run-the-2d-platformer) or compare [a Starter Assets jump](Animation.md#compare-a-jump) frame by frame. Check frame times separately. A matching movement can still feel slow on glasses.','',
@@ -205,6 +216,12 @@ export function playerGuide(text,results){
         ...rows,'',
         ...(results.preview?['**Platformer run and pickup** uses a [signed 0.70 preview](Projects.md#run-the-2d-platformer). Its frame times apply to that build.','']:[]),
         'These are scripted inputs. Space Shooter loads local prefabs before firing. Robodash covers the opening movement and dash. The tests leave the rest of each game and on-device performance unverified.','',
+        ...(differences.length?[
+            '### Inspect differences','',
+            'These signed runs have at least one value outside the comparison limits. They are excluded from the matching tests and the [API inventory](Usage.md#signed-calls-by-area). A single frame can contain many values. The fraction measures individual fields, not the share of frames with visible differences.','',
+            '| Test | Outside limits | What changed |','| --- | ---: | --- |',...differences,'',
+            'Run `node tools/check-differences.mjs` from the repository root to see the first mismatch in each affected section. The command exits with status 1 while differences remain.',''
+        ]:[]),
         '### Check individual systems','',
         'Across '+number(rows.length+values.length-1)+' numeric tests, '+number(exact)+' of '+number(total)+' values were equal. The remaining values met each test’s limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce the tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).','',
         'The following checks measure behavior. For timing, use the game runs above.','',

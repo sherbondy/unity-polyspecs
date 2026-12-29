@@ -4,7 +4,7 @@ import {polyScene} from '../tools/runtime.mjs';
 
 const sys='InputSystem.InputSystem',screen='InputSystem.Touchscreen',low='InputSystem.LowLevel.';
 const touch=low+'TouchState',trace=low+'InputEventTrace',et='InputSystem.EnhancedTouch.';
-function lab(paths=[]){
+function lab(paths=[],extra={}){
     const row=(parent,name,layout,type,at,bits,format,button=false)=>
         [parent,name,layout,name,null,[],[],type,4,button?8:0,'Default','System.Single',[at,0,bits,format]];
     const tree=[row(-1,'Touchscreen','Touchscreen',screen,0,4928,'TSCR')];
@@ -22,7 +22,7 @@ function lab(paths=[]){
     const input=paths.map(path=>({type:'action',kind:1,bindings:[{path}]}));
     const s=polyScene({v:1,nodes:[{id:1,enableActions:input.map((_,i)=>i)}],aspect:2,touches:true,input,inputPaths:{Touchscreen:tree,$items:{}},
         inputLayouts:[['Touchscreen','Pointer'],['Pointer',''],['TouchPress','Button'],['Button','Axis']],
-        inputEvents:{platform:11},int64:true,bindingDetails:true,types:{},buffers:true},[],{});
+        inputEvents:{platform:11},int64:true,bindingDetails:true,types:{},buffers:true,...extra},[],{});
     const call=(kind,m,x,...args)=>s.actions.call(kind,m,x,args);
     const system=(m,...args)=>call(sys,m,null,...args);
     const add=()=>s.actions.call(sys,'AddDevice',null,[null],screen);
@@ -205,4 +205,58 @@ test('Ten contacts cannot steal an occupied slot. An ended slot is reused even w
     assert.equal(read(d).touchId,1);
     assert.equal(read(d,3).tapCount,1);
     assert.equal(read(d,3).flags,0);
+});
+
+function interactive(){
+    const paths=['position','press'];
+    const input=[{type:'asset',name:'Input',maps:[1]},{type:'map',name:'UI',actions:[2,3]},
+        ...paths.map((path,i)=>({type:'action',map:1,name:['Point','Click'][i],kind:2,
+            bindings:[{path:'<Touchscreen>/touch*/'+path}]})),
+        {type:'reference',action:2},{type:'reference',action:3}];
+    const kit=lab([],{ui:true,camera:1,moduleInput:true,defaultUIAsset:0,input,
+        nodes:[{id:1,camera:true,p:[0,0,-1]},
+            {id:2,events:{module:'InputSystem.UI.InputSystemUIInputModule'},
+                moduleInput:{asset:0,bindings:{point:4,leftClick:5}}},
+            {id:3,name:'Target',p:[0,0,0],rect:[-.2,-.2,.4,.4],ui:{ray:true,size:[.4,.4],
+                control:{type:'UI.Toggle',enabled:true,value:0,interactable:true,events:{onValueChanged:[]}}}}]});
+    const {s,event}=kit;
+    const calls=[],hook=s.hook;
+    s.hook=(n,name,args=[])=>{
+        if(n.id===3&&name.startsWith('OnPointer')){
+            const e=args[0];
+            calls.push([name,e.device?.deviceId,e.touchId,e.pointerId]);
+        }
+        return hook(n,name,args);
+    };
+    return {...kit,calls,frame:()=>s.tick(1/30),
+        press:(d,phase,id=7)=>event(d,id,phase,s.screen.width*.5,s.screen.width*.25,s.time.unscaledTime)};
+}
+
+test('Two added touchscreens can press the same button with identical touch IDs',()=>{
+    const {calls,frame,press,add}=interactive();
+    const a=add(),b=add();
+    frame();
+    press(a,1);press(b,1);frame();
+    const received=kind=>calls.filter(v=>v[0]==='OnPointer'+kind);
+    assert.deepEqual(received('Down'),[a,b].map(d=>['OnPointerDown',d.deviceId,7,(d.deviceId<<24)+7]));
+    press(b,4);frame();
+    assert.deepEqual(received('Up').map(v=>v[1]),[b.deviceId]);
+    assert.equal(received('Click').length,0);
+    press(a,3);frame();
+    assert.deepEqual(received('Click').map(v=>v[1]),[a.deviceId]);
+    frame();
+    assert.equal(received('Exit').length,2);
+});
+
+test('A removed touchscreen cancels its own presses and frees slots for the replacement',()=>{
+    const {calls,frame,press,add,system,s}=interactive();
+    const a=add();
+    frame();press(a,1);frame();
+    system('RemoveDevice',a);frame();
+    assert.equal(calls.filter(v=>v[0]==='OnPointerUp').length,1);
+    assert.equal(calls.filter(v=>v[0]==='OnPointerClick').length,0);
+    const previous=s.ui.slots.length,b=add();
+    frame();press(b,1);frame();press(b,3);frame();
+    assert.deepEqual(calls.filter(v=>v[0]==='OnPointerClick').map(v=>v[1]),[b.deviceId]);
+    assert.equal(s.ui.slots.length,previous);
 });

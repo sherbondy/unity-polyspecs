@@ -1,0 +1,4497 @@
+{
+  "schema": 1,
+  "topics": [
+    {
+      "title": "Input System scenes",
+      "intro": "Compare shared keyboards, gamepads and the original on-screen controls.",
+      "labs": {
+        "Tandem": {
+          "summary": "Simple Multiplayer joins, ownership, teleport and respawn",
+          "stages": [
+            [
+              "Before a player joins",
+              336
+            ],
+            [
+              "First player",
+              336
+            ],
+            [
+              "First teleport",
+              336
+            ],
+            [
+              "Second player",
+              336
+            ],
+            [
+              "Independent actions",
+              336
+            ],
+            [
+              "Both triggers",
+              336
+            ],
+            [
+              "Joining disabled",
+              336
+            ],
+            [
+              "Third player",
+              336
+            ],
+            [
+              "Middle slot leaves",
+              336
+            ],
+            [
+              "Slot reused",
+              336
+            ],
+            [
+              "Input disabled",
+              336
+            ],
+            [
+              "Input restored",
+              336
+            ]
+          ],
+          "checks": 195,
+          "methods": 13,
+          "calls": 58,
+          "extra": [
+            "input-system.json"
+          ],
+          "tolerances": [
+            {
+              "stride": 42,
+              "ranges": [
+                [
+                  12,
+                  16
+                ],
+                [
+                  25,
+                  29
+                ],
+                [
+                  38,
+                  42
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Touchpad": {
+          "summary": "On-Screen Controls, overlapping contacts and cancellation",
+          "stages": [
+            [
+              "Initial poses",
+              104
+            ],
+            [
+              "Dynamic stick press",
+              104
+            ],
+            [
+              "Diagonal movement",
+              104
+            ],
+            [
+              "Overlapping gamepad button",
+              104
+            ],
+            [
+              "Move both thumbs",
+              104
+            ],
+            [
+              "Release dynamic origin",
+              104
+            ],
+            [
+              "Keyboard A",
+              104
+            ],
+            [
+              "Keyboard A and B",
+              104
+            ],
+            [
+              "Parallel gamepad buttons",
+              104
+            ],
+            [
+              "Lift fingers",
+              104
+            ],
+            [
+              "Cancel stick and button",
+              104
+            ],
+            [
+              "Final rest",
+              104
+            ]
+          ],
+          "checks": 195,
+          "methods": 10,
+          "calls": 39,
+          "extra": [
+            "input-system.json"
+          ],
+          "tolerances": [
+            {
+              "stride": 13,
+              "ranges": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  8,
+                  12
+                ]
+              ],
+              "below": 0.0001
+            }
+          ]
+        },
+        "Turnstile": {
+          "summary": "UI vs Game Input, aim, firing and menu focus",
+          "stages": [
+            [
+              "Pair gamepad",
+              192
+            ],
+            [
+              "Look right",
+              192
+            ],
+            [
+              "Fire",
+              192
+            ],
+            [
+              "Enable UI",
+              192
+            ],
+            [
+              "Submit",
+              192
+            ],
+            [
+              "Navigate right",
+              192
+            ],
+            [
+              "Submit again",
+              192
+            ],
+            [
+              "Return to game",
+              192
+            ],
+            [
+              "Change heading",
+              192
+            ],
+            [
+              "Second shot",
+              192
+            ],
+            [
+              "Open menu",
+              192
+            ],
+            [
+              "Menu selection",
+              192
+            ]
+          ],
+          "checks": 195,
+          "methods": 40,
+          "calls": 118,
+          "extra": [
+            "input-system.json"
+          ],
+          "tolerances": [
+            {
+              "stride": 24,
+              "ranges": [
+                [
+                  7,
+                  15
+                ]
+              ],
+              "below": 0.00002
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Devices and input events",
+      "intro": "The Input System samples consume recorded device input. A successful replay covers the control path. Hardware availability is separate.",
+      "labs": {
+        "Gauges": {
+          "summary": "Gamepad controls in Input System Visualizers",
+          "stages": [
+            [
+              "Idle",
+              576
+            ],
+            [
+              "Move",
+              576
+            ],
+            [
+              "Tap",
+              576
+            ],
+            [
+              "Release",
+              576
+            ],
+            [
+              "Slow press",
+              576
+            ],
+            [
+              "Hold",
+              576
+            ],
+            [
+              "Repeat",
+              576
+            ],
+            [
+              "Return to rest",
+              576
+            ]
+          ],
+          "checks": 66,
+          "methods": 79,
+          "calls": 130,
+          "extra": [
+            "input-system.json"
+          ]
+        },
+        "Stylus": {
+          "summary": "Pen position, pressure and tilt in Visualizers",
+          "stages": [
+            [
+              "Idle",
+              376
+            ],
+            [
+              "Move",
+              376
+            ],
+            [
+              "Tap",
+              376
+            ],
+            [
+              "Release",
+              376
+            ],
+            [
+              "Slow press",
+              376
+            ],
+            [
+              "Hold",
+              376
+            ],
+            [
+              "Repeat",
+              376
+            ],
+            [
+              "Return to rest",
+              376
+            ]
+          ],
+          "checks": 66,
+          "methods": 73,
+          "calls": 126,
+          "extra": [
+            "input-system.json"
+          ]
+        },
+        "Needle": {
+          "summary": "Mouse controls in Visualizers",
+          "stages": [
+            [
+              "Idle",
+              280
+            ],
+            [
+              "Move",
+              280
+            ],
+            [
+              "Tap",
+              280
+            ],
+            [
+              "Release",
+              280
+            ],
+            [
+              "Slow press",
+              280
+            ],
+            [
+              "Hold",
+              280
+            ],
+            [
+              "Repeat",
+              280
+            ],
+            [
+              "Return to rest",
+              280
+            ]
+          ],
+          "checks": 66,
+          "methods": 73,
+          "calls": 123,
+          "extra": [
+            "input-system.json"
+          ]
+        },
+        "Keylight": {
+          "summary": "Action values and gamepad events in Visualizers",
+          "stages": [
+            [
+              "Idle",
+              224
+            ],
+            [
+              "Move",
+              224
+            ],
+            [
+              "Tap",
+              224
+            ],
+            [
+              "Release",
+              224
+            ],
+            [
+              "Slow press",
+              224
+            ],
+            [
+              "Hold",
+              224
+            ],
+            [
+              "Repeat",
+              224
+            ],
+            [
+              "Return to rest",
+              224
+            ]
+          ],
+          "checks": 66,
+          "methods": 151,
+          "calls": 183,
+          "extra": [
+            "input-system.json"
+          ]
+        },
+        "Quiver": {
+          "summary": "Unity Remote touch and session events",
+          "stages": [
+            [
+              "Offline",
+              60
+            ],
+            [
+              "Touch and motion tracking",
+              60
+            ],
+            [
+              "Second participant",
+              60
+            ],
+            [
+              "Control usages",
+              60
+            ],
+            [
+              "Touch lift",
+              60
+            ],
+            [
+              "Participant removed",
+              60
+            ],
+            [
+              "Reset the cube",
+              60
+            ],
+            [
+              "Disconnect",
+              60
+            ]
+          ],
+          "checks": 5,
+          "methods": 50,
+          "calls": 100,
+          "extra": [
+            "input-system.json"
+          ],
+          "tolerances": [
+            {
+              "stride": 12,
+              "ranges": [
+                [
+                  2,
+                  5
+                ]
+              ],
+              "below": 0.000003
+            }
+          ]
+        },
+        "Longbow": {
+          "summary": "Input remoting, custom layouts and subscriptions",
+          "stages": [
+            [
+              "Sender registration",
+              42
+            ],
+            [
+              "Control state",
+              42
+            ],
+            [
+              "Usage and removal",
+              42
+            ],
+            [
+              "Receiver registration",
+              42
+            ],
+            [
+              "Press and hold",
+              42
+            ],
+            [
+              "Hard reset",
+              42
+            ],
+            [
+              "Disconnect",
+              42
+            ],
+            [
+              "Unsubscribe",
+              42
+            ]
+          ],
+          "checks": 9,
+          "methods": 88,
+          "calls": 115
+        },
+        "Octave": {
+          "summary": "Gamepad discovery, changes and removal",
+          "stages": [
+            [
+              "Initial controls",
+              120
+            ],
+            [
+              "North",
+              120
+            ],
+            [
+              "Northeast",
+              120
+            ],
+            [
+              "East",
+              120
+            ],
+            [
+              "Southeast",
+              120
+            ],
+            [
+              "South",
+              120
+            ],
+            [
+              "Southwest",
+              120
+            ],
+            [
+              "West",
+              120
+            ],
+            [
+              "Northwest",
+              120
+            ],
+            [
+              "Neutral",
+              120
+            ],
+            [
+              "South button",
+              120
+            ],
+            [
+              "Add controller",
+              120
+            ],
+            [
+              "Remove controller",
+              126
+            ],
+            [
+              "Release button",
+              120
+            ],
+            [
+              "Reset",
+              120
+            ],
+            [
+              "Detach",
+              12
+            ]
+          ],
+          "checks": 43,
+          "methods": 18,
+          "calls": 53
+        },
+        "Sextant": {
+          "summary": "Sensors, screen orientation and device resets",
+          "stages": [
+            [
+              "Sensor registration",
+              67
+            ],
+            [
+              "Motion and pen",
+              55
+            ],
+            [
+              "Configuration",
+              55
+            ],
+            [
+              "Disable",
+              55
+            ],
+            [
+              "Screen orientation",
+              55
+            ],
+            [
+              "Reset",
+              55
+            ],
+            [
+              "Release",
+              55
+            ]
+          ],
+          "checks": 12,
+          "methods": 22,
+          "calls": 108,
+          "tolerances": [
+            {
+              "phases": [
+                4
+              ],
+              "stride": 55,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  6,
+                  19
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Bearing": {
+          "summary": "XR input subsystem discovery and lifecycle",
+          "stages": [
+            [
+              "Discovery",
+              48
+            ],
+            [
+              "Stop",
+              48
+            ],
+            [
+              "Start",
+              48
+            ],
+            [
+              "Destroy",
+              48
+            ],
+            [
+              "Recreate",
+              48
+            ],
+            [
+              "Fallback",
+              48
+            ]
+          ],
+          "checks": 13,
+          "methods": 42,
+          "calls": 89
+        },
+        "Trident": {
+          "summary": "Unity XR Interaction Simulator. Dual controllers, head pose, controller to hand transitions, joints, pinch, poke and grab.",
+          "stages": [
+            [
+              "Startup",
+              279
+            ],
+            [
+              "Right controller",
+              264
+            ],
+            [
+              "Grip and trigger",
+              264
+            ],
+            [
+              "Controller axis",
+              264
+            ],
+            [
+              "Quick action",
+              264
+            ],
+            [
+              "Hands",
+              264
+            ],
+            [
+              "Start pinch",
+              264
+            ],
+            [
+              "Continue pinch",
+              264
+            ],
+            [
+              "Finger point",
+              264
+            ],
+            [
+              "Grab",
+              264
+            ],
+            [
+              "Switch left",
+              264
+            ],
+            [
+              "Both hands",
+              264
+            ],
+            [
+              "Back to controllers",
+              264
+            ],
+            [
+              "Headset",
+              264
+            ],
+            [
+              "Head pose",
+              264
+            ],
+            [
+              "Resume",
+              264
+            ]
+          ],
+          "checks": 139,
+          "methods": 647,
+          "calls": 465,
+          "extra": [
+            "interaction-simulator.json"
+          ],
+          "tolerances": [
+            {
+              "phases": [
+                0
+              ],
+              "stride": 279,
+              "ranges": [
+                [
+                  50,
+                  52
+                ],
+                [
+                  61,
+                  64
+                ],
+                [
+                  66,
+                  69
+                ],
+                [
+                  71,
+                  77
+                ],
+                [
+                  116,
+                  118
+                ],
+                [
+                  127,
+                  130
+                ],
+                [
+                  132,
+                  135
+                ],
+                [
+                  137,
+                  143
+                ],
+                [
+                  182,
+                  184
+                ],
+                [
+                  193,
+                  196
+                ],
+                [
+                  198,
+                  201
+                ],
+                [
+                  203,
+                  209
+                ],
+                [
+                  248,
+                  250
+                ],
+                [
+                  259,
+                  262
+                ],
+                [
+                  264,
+                  267
+                ],
+                [
+                  269,
+                  275
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
+              ],
+              "stride": 66,
+              "ranges": [
+                [
+                  35,
+                  37
+                ],
+                [
+                  46,
+                  49
+                ],
+                [
+                  51,
+                  54
+                ],
+                [
+                  56,
+                  62
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                0
+              ],
+              "stride": 279,
+              "ranges": [
+                [
+                  55,
+                  59
+                ],
+                [
+                  121,
+                  125
+                ],
+                [
+                  187,
+                  191
+                ],
+                [
+                  253,
+                  257
+                ]
+              ],
+              "below": 0.000002
+            },
+            {
+              "phases": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
+              ],
+              "stride": 66,
+              "ranges": [
+                [
+                  40,
+                  44
+                ]
+              ],
+              "below": 0.000002
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Textures and camera output",
+      "intro": "Use these checks to separate asset import and lighting from command ordering and camera output.",
+      "labs": {
+        "Trellis": {
+          "summary": "Texture defaults, samplers and sprite UVs",
+          "stages": [
+            [
+              "Build defaults",
+              63
+            ],
+            [
+              "Walk each quality profile",
+              324
+            ],
+            [
+              "Stop a visitor",
+              8
+            ],
+            [
+              "Choose a profile",
+              66
+            ],
+            [
+              "Change LOD policy",
+              59
+            ],
+            [
+              "Shadows and upload",
+              57
+            ],
+            [
+              "Terrain overrides",
+              57
+            ],
+            [
+              "Texture groups",
+              67
+            ],
+            [
+              "Upload policy and mip groups",
+              140
+            ],
+            [
+              "GPU residency by texture and mip count",
+              887
+            ],
+            [
+              "Read back GPU levels before and after releasing CPU pixels",
+              61
+            ],
+            [
+              "Sampler overrides and quality profile restoration",
+              55
+            ],
+            [
+              "Visit a second profile",
+              66
+            ],
+            [
+              "Restore the original profile",
+              66
+            ],
+            [
+              "Sprite cuts and border sums",
+              65
+            ]
+          ],
+          "checks": 42,
+          "methods": 35,
+          "calls": 200
+        },
+        "Portico": {
+          "summary": "LOD groups, renderer ownership and forced levels",
+          "stages": [
+            [
+              "Authored three-level meshes",
+              86
+            ],
+            [
+              "Force a mesh level",
+              48
+            ],
+            [
+              "Hide a live renderer",
+              48
+            ],
+            [
+              "Set component policies",
+              48
+            ],
+            [
+              "Release the override",
+              48
+            ],
+            [
+              "Remove a group member",
+              48
+            ],
+            [
+              "Reuse a renderer",
+              48
+            ],
+            [
+              "Disable its group",
+              48
+            ],
+            [
+              "Clone an independent rig",
+              94
+            ],
+            [
+              "Update a shared mesh",
+              83
+            ],
+            [
+              "Re-enable the group",
+              48
+            ],
+            [
+              "Reverse group membership",
+              48
+            ]
+          ],
+          "checks": 20,
+          "methods": 10,
+          "calls": 68
+        },
+        "Glaze": {
+          "summary": "Material channels and shader changes",
+          "stages": [
+            [
+              "Inspect a lit material",
+              162
+            ],
+            [
+              "Set dynamic uniforms",
+              168
+            ],
+            [
+              "Change shared shader inputs",
+              168
+            ],
+            [
+              "Copy to an unlit color",
+              168
+            ],
+            [
+              "Copy to an unlit map",
+              168
+            ],
+            [
+              "Copy to a lit peer",
+              168
+            ],
+            [
+              "Clear shared keywords",
+              168
+            ],
+            [
+              "Reset an explicit queue",
+              168
+            ],
+            [
+              "Replace the destination shader",
+              173
+            ],
+            [
+              "Copy every property",
+              177
+            ],
+            [
+              "Clone material state",
+              218
+            ],
+            [
+              "Read pass metadata",
+              246
+            ],
+            [
+              "Separate roughness controls",
+              177
+            ],
+            [
+              "Select the metallic map",
+              177
+            ],
+            [
+              "Copy with a different keyword",
+              177
+            ],
+            [
+              "Select albedo alpha",
+              177
+            ],
+            [
+              "Read two property names",
+              184
+            ],
+            [
+              "Restore the original finish",
+              181
+            ]
+          ],
+          "checks": 75,
+          "methods": 10,
+          "calls": 98
+        },
+        "Hearth": {
+          "summary": "Lights, masks and probe arrays",
+          "stages": [
+            [
+              "Authored and runtime defaults",
+              208
+            ],
+            [
+              "Shadow and cookie overrides",
+              110
+            ],
+            [
+              "Clone and isolate the light",
+              302
+            ],
+            [
+              "Reset and rotate the key",
+              200
+            ],
+            [
+              "Point light falloff",
+              196
+            ],
+            [
+              "Area geometry",
+              294
+            ],
+            [
+              "Spot limits",
+              294
+            ],
+            [
+              "Record shadow passes",
+              16
+            ],
+            [
+              "Unregister command buffers",
+              112
+            ],
+            [
+              "Remove lights",
+              106
+            ],
+            [
+              "Pack SH and shadow masks",
+              145
+            ],
+            [
+              "Partial register copies",
+              145
+            ],
+            [
+              "List overloads and isolation",
+              145
+            ],
+            [
+              "Clear and repopulate",
+              145
+            ],
+            [
+              "Physical limits",
+              294
+            ],
+            [
+              "Reset disabled",
+              98
+            ],
+            [
+              "Command ownership",
+              12
+            ],
+            [
+              "Spot cone limits",
+              294
+            ],
+            [
+              "Range and near plane",
+              208
+            ]
+          ],
+          "checks": 6,
+          "methods": 12,
+          "calls": 158
+        },
+        "Daybreak": {
+          "summary": "Sky, reflection and ambient lighting",
+          "stages": [
+            [
+              "Scene lighting",
+              79
+            ],
+            [
+              "Flat ambient",
+              79
+            ],
+            [
+              "Trilight",
+              79
+            ],
+            [
+              "Custom probe",
+              79
+            ],
+            [
+              "Camera override",
+              79
+            ],
+            [
+              "Cloned sky",
+              83
+            ],
+            [
+              "Probe settings",
+              79
+            ],
+            [
+              "Fog",
+              79
+            ],
+            [
+              "Two cameras",
+              3
+            ],
+            [
+              "Background change",
+              3
+            ]
+          ],
+          "checks": 4,
+          "methods": 9,
+          "calls": 99,
+          "tolerances": [
+            {
+              "phases": [
+                0,
+                1,
+                2
+              ],
+              "stride": 79,
+              "ranges": [
+                [
+                  52,
+                  79
+                ]
+              ],
+              "below": 1e-7
+            }
+          ]
+        },
+        "Panorama": {
+          "summary": "Texture conversion, projection and mip lifetime",
+          "difference": {
+            "missed": 172,
+            "reason": "Cubemap to equirectangular conversion selects a different mip level in six target layouts."
+          },
+          "stages": [
+            [
+              "A change before Apply",
+              168
+            ],
+            [
+              "Resample",
+              186
+            ],
+            [
+              "Point and array",
+              132
+            ],
+            [
+              "Command list",
+              262
+            ],
+            [
+              "Manual mips",
+              187
+            ],
+            [
+              "Cross level copies",
+              184
+            ],
+            [
+              "Cube faces",
+              270
+            ],
+            [
+              "Latitude and longitude",
+              515
+            ],
+            [
+              "Stacked stereo",
+              515
+            ],
+            [
+              "Mip lifetime",
+              106
+            ],
+            [
+              "Full stereo",
+              1027
+            ],
+            [
+              "After mip refresh",
+              515
+            ],
+            [
+              "Half resolution",
+              131
+            ],
+            [
+              "Anamorphic",
+              259
+            ],
+            [
+              "Narrow strip",
+              131
+            ],
+            [
+              "Alternate face set",
+              515
+            ],
+            [
+              "Mixed mip scale",
+              291
+            ],
+            [
+              "Tall view",
+              131
+            ],
+            [
+              "Projection 10 by 4",
+              163
+            ],
+            [
+              "Projection 12 by 8",
+              387
+            ],
+            [
+              "Projection 6 by 10",
+              243
+            ],
+            [
+              "Projection 14 by 6",
+              339
+            ],
+            [
+              "Projection 9 by 9",
+              327
+            ],
+            [
+              "Projection 7 by 10",
+              283
+            ],
+            [
+              "Projection 18 by 4",
+              291
+            ],
+            [
+              "Projection 8 by 12",
+              387
+            ],
+            [
+              "Projection 12 by 12",
+              579
+            ],
+            [
+              "Projection 20 by 10",
+              803
+            ],
+            [
+              "Projection 20 by 6",
+              483
+            ],
+            [
+              "Projection 6 by 12",
+              291
+            ],
+            [
+              "Projection 16 by 5",
+              323
+            ],
+            [
+              "Projection 5 by 4",
+              83
+            ],
+            [
+              "Projection 32 by 4",
+              515
+            ],
+            [
+              "Projection 10 by 10",
+              403
+            ],
+            [
+              "Projection 4 by 6",
+              99
+            ],
+            [
+              "Projection 4 by 4",
+              67
+            ]
+          ],
+          "checks": 138,
+          "methods": 11,
+          "calls": 57
+        },
+        "Atrium": {
+          "summary": "Forward lighting and volume profiles",
+          "stages": [
+            [
+              "Default forward path",
+              135
+            ],
+            [
+              "Main light only",
+              142
+            ],
+            [
+              "Full budget and a new sun",
+              135
+            ],
+            [
+              "One extra light",
+              135
+            ],
+            [
+              "Clustered camera",
+              135
+            ],
+            [
+              "Forward shadow settings",
+              135
+            ],
+            [
+              "Cascades and bias",
+              135
+            ],
+            [
+              "Sampling and color grading",
+              135
+            ],
+            [
+              "Rendering at a different scale",
+              135
+            ],
+            [
+              "Hidden legacy properties",
+              135
+            ],
+            [
+              "Set primary property IDs",
+              135
+            ],
+            [
+              "Blend independent shader inputs",
+              135
+            ],
+            [
+              "Authored volume",
+              151
+            ],
+            [
+              "Independent profile",
+              155
+            ],
+            [
+              "Custom blend",
+              151
+            ],
+            [
+              "Nested parameter",
+              151
+            ],
+            [
+              "Runtime volume",
+              155
+            ],
+            [
+              "No weight",
+              151
+            ]
+          ],
+          "checks": 7,
+          "methods": 20,
+          "calls": 207,
+          "extra": [
+            "Players/Atrium/Runtime/AtriumDaylight.cs"
+          ]
+        },
+        "Chalk": {
+          "summary": "Immediate drawing and texture clipping",
+          "stages": [
+            [
+              "Clipped quads",
+              171
+            ],
+            [
+              "Pixel matrix",
+              171
+            ],
+            [
+              "Triangles",
+              171
+            ],
+            [
+              "Alternating strip",
+              171
+            ],
+            [
+              "Lines and colors",
+              171
+            ],
+            [
+              "Viewport",
+              171
+            ],
+            [
+              "Window texture",
+              171
+            ],
+            [
+              "Nine-slice borders",
+              171
+            ],
+            [
+              "Clipped region",
+              171
+            ]
+          ],
+          "checks": 27,
+          "methods": 11,
+          "calls": 72
+        }
+      }
+    },
+    {
+      "title": "Render commands and effects",
+      "intro": "Compare the output of a command sequence at the point where a game reads it.",
+      "labs": {
+        "Cartridge": {
+          "summary": "Buffer copies and vertex data",
+          "stages": [
+            [
+              "Immediate copies",
+              47
+            ],
+            [
+              "Reusable commands",
+              63
+            ],
+            [
+              "Recorded staging writes",
+              47
+            ],
+            [
+              "Mapped source and different strides",
+              36
+            ],
+            [
+              "Validation",
+              16
+            ],
+            [
+              "Index words",
+              13
+            ],
+            [
+              "GPU-only mesh edits",
+              46
+            ]
+          ],
+          "checks": 162,
+          "methods": 12,
+          "calls": 55
+        },
+        "Cutout": {
+          "summary": "Scissor rectangles, blits and command state",
+          "stages": [
+            [
+              "Scissor",
+              386
+            ],
+            [
+              "Viewport intersection",
+              386
+            ],
+            [
+              "Disable",
+              386
+            ],
+            [
+              "Disjoint windows",
+              386
+            ],
+            [
+              "Multiple rectangles",
+              386
+            ],
+            [
+              "Preserve projection",
+              386
+            ],
+            [
+              "Clear clipped target",
+              386
+            ],
+            [
+              "Blit clipped target",
+              386
+            ],
+            [
+              "Blit with viewport",
+              386
+            ],
+            [
+              "Material blit",
+              386
+            ],
+            [
+              "Clear with viewport",
+              386
+            ],
+            [
+              "Rebind target",
+              386
+            ],
+            [
+              "Change target",
+              386
+            ],
+            [
+              "Draw after blit",
+              386
+            ],
+            [
+              "Rebind the viewport",
+              386
+            ],
+            [
+              "Change fill color",
+              386
+            ],
+            [
+              "Clear with both windows",
+              386
+            ],
+            [
+              "Clear outside window",
+              386
+            ],
+            [
+              "Re-enable clip",
+              386
+            ],
+            [
+              "Unlit texture",
+              386
+            ],
+            [
+              "Scaled source",
+              386
+            ],
+            [
+              "Offset source",
+              386
+            ]
+          ],
+          "checks": 44,
+          "methods": 9,
+          "calls": 53
+        },
+        "Stipple": {
+          "summary": "Indexed, procedural and indirect draws",
+          "stages": [
+            [
+              "Primitives",
+              259
+            ],
+            [
+              "Index offset",
+              259
+            ],
+            [
+              "Two indirect commands",
+              259
+            ],
+            [
+              "Indexed indirect command",
+              259
+            ],
+            [
+              "Recorded draw",
+              259
+            ],
+            [
+              "Recorded index",
+              259
+            ],
+            [
+              "Live argument bytes",
+              259
+            ],
+            [
+              "Recorded indirect index",
+              259
+            ],
+            [
+              "Immediate",
+              259
+            ],
+            [
+              "Immediate index",
+              259
+            ],
+            [
+              "Immediate indirect command",
+              259
+            ],
+            [
+              "Immediate indexed command",
+              259
+            ],
+            [
+              "Mesh attributes",
+              259
+            ],
+            [
+              "Mesh indirect",
+              259
+            ],
+            [
+              "Command mesh dispatch",
+              259
+            ],
+            [
+              "Command mesh arguments",
+              259
+            ],
+            [
+              "Direct instance multiplier",
+              259
+            ],
+            [
+              "Indexed instance multiplier",
+              259
+            ],
+            [
+              "Multiplier reset",
+              259
+            ],
+            [
+              "Procedural multiplier",
+              259
+            ],
+            [
+              "Procedural indexed multiplier",
+              259
+            ],
+            [
+              "Indirect multiplier",
+              259
+            ],
+            [
+              "Indirect indexed multiplier",
+              259
+            ]
+          ],
+          "checks": 31,
+          "methods": 15,
+          "calls": 91
+        },
+        "Quilt": {
+          "summary": "Batched and repeated mesh submission",
+          "stages": [
+            [
+              "Batched transforms",
+              436
+            ],
+            [
+              "Count prefix",
+              436
+            ],
+            [
+              "Scissor",
+              436
+            ],
+            [
+              "Viewport",
+              436
+            ],
+            [
+              "Instance multiplier",
+              436
+            ],
+            [
+              "Depth bias",
+              436
+            ],
+            [
+              "Negative bias",
+              436
+            ],
+            [
+              "Block snapshot",
+              436
+            ],
+            [
+              "Increment update",
+              436
+            ],
+            [
+              "Repeated submission",
+              436
+            ]
+          ],
+          "checks": 10,
+          "methods": 10,
+          "calls": 47
+        },
+        "Laces": {
+          "summary": "Ribbon materials, lighting and trail coordinates",
+          "stages": [
+            [
+              "Dual materials",
+              147
+            ],
+            [
+              "Reverse materials",
+              147
+            ],
+            [
+              "Insert a third pass",
+              154
+            ],
+            [
+              "Remove passes",
+              145
+            ],
+            [
+              "Lit arc",
+              312
+            ],
+            [
+              "Indexed color",
+              315
+            ],
+            [
+              "Local alignment",
+              315
+            ],
+            [
+              "Clear tail",
+              149
+            ],
+            [
+              "Static sample",
+              360
+            ],
+            [
+              "Moved point",
+              360
+            ],
+            [
+              "Moving head",
+              268
+            ],
+            [
+              "Tile sample",
+              244
+            ],
+            [
+              "Restored static",
+              244
+            ],
+            [
+              "Red queue",
+              151
+            ],
+            [
+              "Green queue",
+              151
+            ],
+            [
+              "Shared queue",
+              151
+            ],
+            [
+              "Reversed queue",
+              151
+            ],
+            [
+              "Restored opaque",
+              151
+            ],
+            [
+              "Depth and offset",
+              265
+            ],
+            [
+              "Local caps",
+              325
+            ],
+            [
+              "Nonuniform scale",
+              265
+            ]
+          ],
+          "checks": 63,
+          "methods": 13,
+          "calls": 79,
+          "tolerances": [
+            {
+              "phases": [
+                0
+              ],
+              "stride": 147,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  57
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                1
+              ],
+              "stride": 147,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  57
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                2
+              ],
+              "stride": 154,
+              "ranges": [
+                [
+                  21,
+                  40
+                ],
+                [
+                  44,
+                  64
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                3
+              ],
+              "stride": 145,
+              "ranges": [
+                [
+                  12,
+                  31
+                ],
+                [
+                  35,
+                  55
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                4
+              ],
+              "stride": 312,
+              "ranges": [
+                [
+                  12,
+                  151
+                ],
+                [
+                  155,
+                  222
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                5
+              ],
+              "stride": 315,
+              "ranges": [
+                [
+                  15,
+                  154
+                ],
+                [
+                  158,
+                  225
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                6
+              ],
+              "stride": 315,
+              "ranges": [
+                [
+                  15,
+                  154
+                ],
+                [
+                  158,
+                  225
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                7
+              ],
+              "stride": 149,
+              "ranges": [
+                [
+                  15,
+                  59
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                8
+              ],
+              "stride": 360,
+              "ranges": [
+                [
+                  15,
+                  154
+                ],
+                [
+                  158,
+                  174
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                9
+              ],
+              "stride": 360,
+              "ranges": [
+                [
+                  15,
+                  154
+                ],
+                [
+                  158,
+                  174
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                10
+              ],
+              "stride": 268,
+              "ranges": [
+                [
+                  15,
+                  58
+                ],
+                [
+                  62,
+                  82
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                11
+              ],
+              "stride": 244,
+              "ranges": [
+                [
+                  15,
+                  34
+                ],
+                [
+                  38,
+                  58
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                12
+              ],
+              "stride": 244,
+              "ranges": [
+                [
+                  15,
+                  34
+                ],
+                [
+                  38,
+                  58
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                13
+              ],
+              "stride": 151,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  61
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                14
+              ],
+              "stride": 151,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  61
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                15
+              ],
+              "stride": 151,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  61
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                16
+              ],
+              "stride": 151,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  61
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                17
+              ],
+              "stride": 151,
+              "ranges": [
+                [
+                  18,
+                  37
+                ],
+                [
+                  41,
+                  61
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                18
+              ],
+              "stride": 265,
+              "ranges": [
+                [
+                  12,
+                  55
+                ],
+                [
+                  59,
+                  79
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                19
+              ],
+              "stride": 325,
+              "ranges": [
+                [
+                  12,
+                  115
+                ],
+                [
+                  119,
+                  139
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                20
+              ],
+              "stride": 265,
+              "ranges": [
+                [
+                  12,
+                  55
+                ],
+                [
+                  59,
+                  79
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Bubbles": {
+          "summary": "Gem Hunter effect pooling and spawners",
+          "stages": [
+            [
+              "First emitter",
+              34
+            ],
+            [
+              "Override",
+              325
+            ],
+            [
+              "Paused step",
+              34
+            ],
+            [
+              "Pool rotation",
+              34
+            ],
+            [
+              "Restore",
+              34
+            ],
+            [
+              "Tint",
+              37
+            ],
+            [
+              "Texture",
+              38
+            ],
+            [
+              "Disable",
+              34
+            ],
+            [
+              "Reuse",
+              34
+            ],
+            [
+              "Switch",
+              34
+            ],
+            [
+              "Stop",
+              34
+            ],
+            [
+              "Reinitialize",
+              34
+            ]
+          ],
+          "checks": 8,
+          "methods": 16,
+          "calls": 155,
+          "extra": [
+            "effect-pool.json"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Animation and camera motion",
+      "intro": "Check frame order, animation samples and graph lifetime independently.",
+      "labs": {
+        "Roadster": {
+          "summary": "Cinemachine Brain update modes and wheel contacts",
+          "difference": {
+            "missed": 5855,
+            "reason": "Wheel speed, tire slip, suspension and vehicle motion diverge in the two Cinemachine cars."
+          },
+          "stages": [
+            [
+              "Frame 1",
+              122
+            ],
+            [
+              "Frame 2",
+              122
+            ],
+            [
+              "Frame 3",
+              122
+            ],
+            [
+              "Frame 4",
+              122
+            ],
+            [
+              "Frame 5",
+              122
+            ],
+            [
+              "Frame 6",
+              122
+            ],
+            [
+              "Frame 7",
+              122
+            ],
+            [
+              "Frame 8",
+              122
+            ],
+            [
+              "Frame 9",
+              122
+            ],
+            [
+              "Frame 10",
+              122
+            ],
+            [
+              "Frame 11",
+              122
+            ],
+            [
+              "Frame 12",
+              122
+            ],
+            [
+              "Frame 13",
+              122
+            ],
+            [
+              "Frame 14",
+              122
+            ],
+            [
+              "Frame 15",
+              122
+            ],
+            [
+              "Frame 16",
+              122
+            ],
+            [
+              "Frame 17",
+              122
+            ],
+            [
+              "Frame 18",
+              122
+            ],
+            [
+              "Frame 19",
+              122
+            ],
+            [
+              "Frame 20",
+              122
+            ],
+            [
+              "Frame 21",
+              122
+            ],
+            [
+              "Frame 22",
+              122
+            ],
+            [
+              "Frame 23",
+              122
+            ],
+            [
+              "Frame 24",
+              122
+            ],
+            [
+              "Frame 25",
+              122
+            ],
+            [
+              "Frame 26",
+              122
+            ],
+            [
+              "Frame 27",
+              122
+            ],
+            [
+              "Frame 28",
+              122
+            ],
+            [
+              "Frame 29",
+              122
+            ],
+            [
+              "Frame 30",
+              122
+            ],
+            [
+              "Frame 31",
+              122
+            ],
+            [
+              "Frame 32",
+              122
+            ],
+            [
+              "Frame 33",
+              122
+            ],
+            [
+              "Frame 34",
+              122
+            ],
+            [
+              "Frame 35",
+              122
+            ],
+            [
+              "Frame 36",
+              122
+            ],
+            [
+              "Frame 37",
+              122
+            ],
+            [
+              "Frame 38",
+              122
+            ],
+            [
+              "Frame 39",
+              122
+            ],
+            [
+              "Frame 40",
+              122
+            ],
+            [
+              "Frame 41",
+              122
+            ],
+            [
+              "Frame 42",
+              122
+            ],
+            [
+              "Frame 43",
+              122
+            ],
+            [
+              "Frame 44",
+              122
+            ],
+            [
+              "Frame 45",
+              122
+            ],
+            [
+              "Frame 46",
+              122
+            ],
+            [
+              "Frame 47",
+              122
+            ],
+            [
+              "Frame 48",
+              122
+            ],
+            [
+              "Frame 49",
+              122
+            ],
+            [
+              "Frame 50",
+              122
+            ],
+            [
+              "Frame 51",
+              122
+            ],
+            [
+              "Frame 52",
+              122
+            ],
+            [
+              "Frame 53",
+              122
+            ],
+            [
+              "Frame 54",
+              122
+            ],
+            [
+              "Frame 55",
+              122
+            ],
+            [
+              "Frame 56",
+              122
+            ],
+            [
+              "Frame 57",
+              122
+            ],
+            [
+              "Frame 58",
+              122
+            ],
+            [
+              "Frame 59",
+              122
+            ],
+            [
+              "Frame 60",
+              122
+            ]
+          ],
+          "checks": 61,
+          "methods": 295,
+          "calls": 431,
+          "extra": [
+            "brain-mode.json"
+          ]
+        },
+        "Overture": {
+          "summary": "Scripted Playable graphs and callbacks",
+          "stages": [
+            [
+              "Cue 1",
+              98
+            ],
+            [
+              "Cue 2",
+              98
+            ],
+            [
+              "Cue 3",
+              98
+            ],
+            [
+              "Cue 4",
+              98
+            ],
+            [
+              "Cue 5",
+              98
+            ],
+            [
+              "Cue 6",
+              98
+            ],
+            [
+              "Cue 7",
+              98
+            ],
+            [
+              "Cue 8",
+              98
+            ],
+            [
+              "Cue 9",
+              98
+            ],
+            [
+              "Cue 10",
+              98
+            ],
+            [
+              "Cue 11",
+              98
+            ],
+            [
+              "Cue 12",
+              98
+            ],
+            [
+              "Cue 13",
+              98
+            ],
+            [
+              "Cue 14",
+              98
+            ],
+            [
+              "Cue 15",
+              98
+            ],
+            [
+              "Cue 16",
+              98
+            ],
+            [
+              "Cue 17",
+              98
+            ],
+            [
+              "Cue 18",
+              98
+            ],
+            [
+              "Cue 19",
+              98
+            ],
+            [
+              "Cue 20",
+              98
+            ],
+            [
+              "Cue 21",
+              98
+            ],
+            [
+              "Cue 22",
+              98
+            ],
+            [
+              "Cue 23",
+              98
+            ],
+            [
+              "Cue 24",
+              98
+            ],
+            [
+              "Cue 25",
+              98
+            ],
+            [
+              "Cue 26",
+              98
+            ],
+            [
+              "Cue 27",
+              98
+            ],
+            [
+              "Cue 28",
+              98
+            ],
+            [
+              "Cue 29",
+              98
+            ],
+            [
+              "Cue 30",
+              98
+            ],
+            [
+              "Cue 31",
+              98
+            ],
+            [
+              "Cue 32",
+              98
+            ],
+            [
+              "Cue 33",
+              98
+            ],
+            [
+              "Cue 34",
+              98
+            ],
+            [
+              "Cue 35",
+              98
+            ],
+            [
+              "Cue 36",
+              98
+            ],
+            [
+              "Cue 37",
+              98
+            ],
+            [
+              "Cue 38",
+              98
+            ],
+            [
+              "Cue 39",
+              98
+            ],
+            [
+              "Cue 40",
+              98
+            ],
+            [
+              "Cue 41",
+              98
+            ],
+            [
+              "Cue 42",
+              98
+            ],
+            [
+              "Cue 43",
+              98
+            ],
+            [
+              "Cue 44",
+              98
+            ],
+            [
+              "Cue 45",
+              98
+            ],
+            [
+              "Cue 46",
+              98
+            ],
+            [
+              "Cue 47",
+              98
+            ],
+            [
+              "Cue 48",
+              98
+            ],
+            [
+              "Deferred release",
+              67
+            ]
+          ],
+          "checks": 52,
+          "methods": 18,
+          "calls": 77
+        },
+        "Andante": {
+          "summary": "Timeline customization, animated properties and seeks",
+          "stages": [
+            [
+              "Evaluate 0 s",
+              21
+            ],
+            [
+              "Evaluate .125 s",
+              21
+            ],
+            [
+              "Evaluate .25 s",
+              21
+            ],
+            [
+              "Evaluate .375 s",
+              21
+            ],
+            [
+              "Evaluate .5 s",
+              21
+            ],
+            [
+              "Evaluate .75 s",
+              21
+            ],
+            [
+              "Evaluate 1 s",
+              21
+            ],
+            [
+              "Evaluate 1.25 s",
+              21
+            ],
+            [
+              "Evaluate 1.5 s",
+              21
+            ],
+            [
+              "Evaluate 1.625 s",
+              21
+            ],
+            [
+              "Evaluate 1.75 s",
+              21
+            ],
+            [
+              "Evaluate 1.875 s",
+              21
+            ],
+            [
+              "Evaluate 2 s",
+              21
+            ],
+            [
+              "Evaluate 2.25 s",
+              21
+            ],
+            [
+              "Evaluate 2.5 s",
+              21
+            ],
+            [
+              "Evaluate 2.75 s",
+              21
+            ],
+            [
+              "Evaluate 3 s",
+              21
+            ],
+            [
+              "Evaluate 3.125 s",
+              21
+            ],
+            [
+              "Evaluate 3.24 s",
+              21
+            ],
+            [
+              "Seek .75 s",
+              21
+            ],
+            [
+              "Seek 2 s",
+              21
+            ],
+            [
+              "Seek 1.75 s",
+              21
+            ],
+            [
+              "Seek 0 s",
+              21
+            ],
+            [
+              "Seek 1 s",
+              21
+            ]
+          ],
+          "checks": 46,
+          "methods": 330,
+          "calls": 608,
+          "extra": [
+            "timeline-samples.json"
+          ]
+        },
+        "Montage": {
+          "summary": "Timeline edits and graph rebuilds",
+          "stages": [
+            [
+              "Source",
+              328
+            ],
+            [
+              "Speed",
+              328
+            ],
+            [
+              "Ease limits",
+              328
+            ],
+            [
+              "Blend windows",
+              328
+            ],
+            [
+              "Manual curves",
+              328
+            ],
+            [
+              "Activation",
+              328
+            ],
+            [
+              "Shorten",
+              328
+            ],
+            [
+              "Move",
+              328
+            ],
+            [
+              "Bounds",
+              328
+            ],
+            [
+              "Scale",
+              328
+            ],
+            [
+              "Negative start",
+              328
+            ],
+            [
+              "Rebuild",
+              328
+            ],
+            [
+              "New overlap",
+              328
+            ],
+            [
+              "Matching manual curve",
+              328
+            ],
+            [
+              "Two manual curves",
+              328
+            ],
+            [
+              "Automatic mix",
+              328
+            ],
+            [
+              "Nested",
+              328
+            ],
+            [
+              "Same start",
+              328
+            ],
+            [
+              "Reverse order",
+              328
+            ],
+            [
+              "Separate",
+              328
+            ]
+          ],
+          "checks": 23,
+          "methods": 71,
+          "calls": 104,
+          "tolerances": [
+            {
+              "stride": 328,
+              "ranges": [
+                [
+                  9,
+                  10
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Footing": {
+          "summary": "Humanoid root and target matching",
+          "stages": [
+            [
+              "Root",
+              60
+            ],
+            [
+              "Body",
+              60
+            ],
+            [
+              "Left foot",
+              60
+            ],
+            [
+              "Right foot",
+              60
+            ],
+            [
+              "Left hand",
+              60
+            ],
+            [
+              "Right hand",
+              60
+            ],
+            [
+              "Root pose",
+              46
+            ],
+            [
+              "Walk",
+              258
+            ],
+            [
+              "Weights",
+              258
+            ],
+            [
+              "Default end",
+              258
+            ],
+            [
+              "Past loop",
+              258
+            ],
+            [
+              "Second request",
+              258
+            ],
+            [
+              "Already in interval",
+              258
+            ],
+            [
+              "Cancel",
+              258
+            ],
+            [
+              "Finish",
+              258
+            ],
+            [
+              "Transition finish",
+              258
+            ],
+            [
+              "Transition cancel",
+              258
+            ],
+            [
+              "Body match",
+              258
+            ],
+            [
+              "Left foot match",
+              258
+            ],
+            [
+              "Right foot match",
+              258
+            ],
+            [
+              "Left hand match",
+              258
+            ],
+            [
+              "Right hand match",
+              258
+            ],
+            [
+              "Passed interval",
+              258
+            ],
+            [
+              "Exact start",
+              258
+            ],
+            [
+              "Skipped deadline",
+              258
+            ],
+            [
+              "Off-axis target",
+              258
+            ],
+            [
+              "Inactive pivot",
+              258
+            ],
+            [
+              "Half pivot",
+              258
+            ],
+            [
+              "Blend only",
+              258
+            ],
+            [
+              "Blend without contacts",
+              258
+            ],
+            [
+              "Root disabled",
+              60
+            ],
+            [
+              "Prediction across loops",
+              60
+            ],
+            [
+              "Foot prediction across loops",
+              60
+            ],
+            [
+              "Outside setter",
+              46
+            ],
+            [
+              "Disabled transition",
+              90
+            ],
+            [
+              "Restore root",
+              60
+            ],
+            [
+              "Cancel disabled",
+              90
+            ],
+            [
+              "After a full loop",
+              60
+            ],
+            [
+              "Target lifetime",
+              180
+            ],
+            [
+              "Disable during prediction",
+              180
+            ],
+            [
+              "Target after a teleport",
+              180
+            ],
+            [
+              "Root readback",
+              210
+            ],
+            [
+              "Left sole",
+              210
+            ],
+            [
+              "Contact readback",
+              210
+            ],
+            [
+              "Free motion",
+              210
+            ],
+            [
+              "Left wrist",
+              210
+            ],
+            [
+              "Right wrist",
+              210
+            ],
+            [
+              "Body query",
+              210
+            ],
+            [
+              "Body to contact",
+              210
+            ],
+            [
+              "Held pose",
+              210
+            ]
+          ],
+          "checks": 62,
+          "methods": 16,
+          "calls": 60,
+          "extra": [
+            "motion-rig.json"
+          ],
+          "tolerances": [
+            {
+              "phases": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                30,
+                31,
+                32,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49
+              ],
+              "stride": 30,
+              "ranges": [
+                [
+                  2,
+                  30
+                ]
+              ],
+              "below": 0.0001
+            },
+            {
+              "phases": [
+                6,
+                33
+              ],
+              "stride": 23,
+              "ranges": [
+                [
+                  2,
+                  23
+                ]
+              ],
+              "below": 0.0001
+            },
+            {
+              "phases": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25
+              ],
+              "stride": 258,
+              "ranges": [
+                [
+                  7,
+                  28
+                ],
+                [
+                  30,
+                  51
+                ],
+                [
+                  53,
+                  74
+                ],
+                [
+                  76,
+                  97
+                ],
+                [
+                  99,
+                  120
+                ],
+                [
+                  122,
+                  143
+                ],
+                [
+                  145,
+                  166
+                ],
+                [
+                  168,
+                  189
+                ],
+                [
+                  191,
+                  212
+                ],
+                [
+                  214,
+                  235
+                ],
+                [
+                  237,
+                  258
+                ]
+              ],
+              "below": 0.0001
+            },
+            {
+              "phases": [
+                15,
+                16,
+                26,
+                27,
+                28,
+                29
+              ],
+              "stride": 258,
+              "ranges": [
+                [
+                  7,
+                  28
+                ],
+                [
+                  30,
+                  51
+                ],
+                [
+                  53,
+                  74
+                ],
+                [
+                  76,
+                  97
+                ],
+                [
+                  99,
+                  120
+                ],
+                [
+                  122,
+                  143
+                ],
+                [
+                  145,
+                  166
+                ],
+                [
+                  168,
+                  189
+                ],
+                [
+                  191,
+                  212
+                ],
+                [
+                  214,
+                  235
+                ],
+                [
+                  237,
+                  258
+                ]
+              ],
+              "below": 0.0006
+            }
+          ]
+        },
+        "Rewind": {
+          "summary": "Animator recording, seeking and playback",
+          "stages": [
+            [
+              "Record",
+              267
+            ],
+            [
+              "Endpoints",
+              60
+            ],
+            [
+              "Scrub",
+              60
+            ],
+            [
+              "Resume",
+              38
+            ],
+            [
+              "Circular buffer",
+              267
+            ],
+            [
+              "Wrap",
+              80
+            ],
+            [
+              "Release",
+              38
+            ],
+            [
+              "Blend",
+              267
+            ],
+            [
+              "Enter",
+              80
+            ],
+            [
+              "Exit",
+              140
+            ],
+            [
+              "Stop",
+              38
+            ]
+          ],
+          "checks": 24,
+          "methods": 14,
+          "calls": 42,
+          "tolerances": [
+            {
+              "phases": [
+                0,
+                4,
+                7
+              ],
+              "stride": 267,
+              "ranges": [
+                [
+                  8,
+                  19
+                ],
+                [
+                  27,
+                  38
+                ],
+                [
+                  46,
+                  57
+                ],
+                [
+                  65,
+                  76
+                ],
+                [
+                  84,
+                  95
+                ],
+                [
+                  103,
+                  114
+                ],
+                [
+                  122,
+                  133
+                ],
+                [
+                  141,
+                  152
+                ],
+                [
+                  160,
+                  171
+                ],
+                [
+                  179,
+                  190
+                ],
+                [
+                  198,
+                  209
+                ],
+                [
+                  217,
+                  228
+                ],
+                [
+                  236,
+                  247
+                ],
+                [
+                  256,
+                  267
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                1,
+                2,
+                5,
+                8,
+                9
+              ],
+              "stride": 20,
+              "ranges": [
+                [
+                  9,
+                  20
+                ]
+              ],
+              "below": 0.000001
+            },
+            {
+              "phases": [
+                3,
+                6,
+                10
+              ],
+              "stride": 19,
+              "ranges": [
+                [
+                  8,
+                  19
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Player UI and tracking",
+      "intro": "Follow UI state from layout to rendered samples. Image tracking uses controlled marker poses.",
+      "labs": {
+        "Coronet": {
+          "summary": "Unity Royale title, menu and settings",
+          "stages": [
+            [
+              "Title",
+              13
+            ],
+            [
+              "Options",
+              22
+            ],
+            [
+              "Double",
+              22
+            ],
+            [
+              "Upper limit",
+              22
+            ],
+            [
+              "Lower limit",
+              22
+            ],
+            [
+              "Silent write",
+              22
+            ],
+            [
+              "Restore",
+              22
+            ],
+            [
+              "Options back",
+              13
+            ],
+            [
+              "About",
+              16
+            ],
+            [
+              "Title back",
+              13
+            ],
+            [
+              "Match over",
+              6
+            ],
+            [
+              "Winner prefix",
+              8
+            ],
+            [
+              "Team",
+              10
+            ],
+            [
+              "Menu button",
+              14
+            ]
+          ],
+          "checks": 19,
+          "methods": 45,
+          "calls": 85,
+          "extra": [
+            "royale-ui.json"
+          ]
+        },
+        "Imprint": {
+          "summary": "Text generation, wrapping and scaling",
+          "difference": {
+            "missed": 65,
+            "reason": "The legacy TextGenerator returns different color or auxiliary vertex fields on zero-area space quads."
+          },
+          "stages": [
+            [
+              "Single glyph",
+              208
+            ],
+            [
+              "Kerning",
+              208
+            ],
+            [
+              "Tight bounds",
+              208
+            ],
+            [
+              "Center",
+              208
+            ],
+            [
+              "Leading",
+              208
+            ],
+            [
+              "Wrap",
+              208
+            ],
+            [
+              "Truncate",
+              208
+            ],
+            [
+              "Scaled",
+              208
+            ],
+            [
+              "Rich tint",
+              208
+            ],
+            [
+              "Mixed size",
+              208
+            ],
+            [
+              "Fit",
+              208
+            ],
+            [
+              "Overflow",
+              208
+            ],
+            [
+              "Geometry alignment",
+              208
+            ],
+            [
+              "Tab",
+              208
+            ],
+            [
+              "Empty",
+              208
+            ],
+            [
+              "Spaces",
+              208
+            ],
+            [
+              "Out of bounds",
+              208
+            ],
+            [
+              "Newlines",
+              208
+            ],
+            [
+              "Fractional scale",
+              208
+            ],
+            [
+              "Empty trailing line",
+              208
+            ],
+            [
+              "Uneven center",
+              208
+            ],
+            [
+              "Uneven right",
+              208
+            ],
+            [
+              "Kerned center",
+              208
+            ],
+            [
+              "Inline tint",
+              208
+            ],
+            [
+              "Bounded overflow",
+              208
+            ],
+            [
+              "Both axes",
+              208
+            ],
+            [
+              "Width only",
+              208
+            ],
+            [
+              "Single clipped line",
+              208
+            ],
+            [
+              "Beyond first line",
+              208
+            ],
+            [
+              "Empty and newlines",
+              208
+            ],
+            [
+              "Out of bounds flag",
+              208
+            ],
+            [
+              "Carriage",
+              208
+            ],
+            [
+              "Tight line",
+              208
+            ],
+            [
+              "Small suffix",
+              208
+            ],
+            [
+              "Inline size",
+              208
+            ],
+            [
+              "Fit short",
+              208
+            ],
+            [
+              "Narrow word",
+              208
+            ],
+            [
+              "Mixed lines",
+              208
+            ],
+            [
+              "Even joint",
+              208
+            ],
+            [
+              "Odd joint",
+              208
+            ],
+            [
+              "Even A",
+              208
+            ],
+            [
+              "Odd A",
+              208
+            ],
+            [
+              "Even i",
+              208
+            ],
+            [
+              "Odd i",
+              208
+            ],
+            [
+              "Even sentence",
+              208
+            ],
+            [
+              "Odd sentence",
+              208
+            ],
+            [
+              "Even split",
+              208
+            ],
+            [
+              "Odd split",
+              208
+            ],
+            [
+              "Tight split",
+              208
+            ],
+            [
+              "Odd tight",
+              208
+            ],
+            [
+              "Even tight",
+              208
+            ],
+            [
+              "Tight right",
+              208
+            ],
+            [
+              "Short wrap",
+              208
+            ],
+            [
+              "Inverted letters",
+              208
+            ],
+            [
+              "Blank break",
+              208
+            ],
+            [
+              "Double space",
+              208
+            ],
+            [
+              "Word boundary",
+              208
+            ],
+            [
+              "Narrow middle",
+              208
+            ],
+            [
+              "Two rows",
+              208
+            ],
+            [
+              "Small tight",
+              208
+            ],
+            [
+              "Space center",
+              208
+            ],
+            [
+              "Right folded",
+              208
+            ],
+            [
+              "Offset center",
+              208
+            ],
+            [
+              "Zero pivot",
+              208
+            ],
+            [
+              "Wide pivot",
+              208
+            ],
+            [
+              "Tight space",
+              208
+            ],
+            [
+              "Wide letters",
+              208
+            ],
+            [
+              "Lower center",
+              208
+            ],
+            [
+              "Joined pairs",
+              208
+            ],
+            [
+              "Kerning center",
+              208
+            ],
+            [
+              "Right kern",
+              208
+            ],
+            [
+              "Ink centered",
+              208
+            ],
+            [
+              "Ink baseline",
+              208
+            ],
+            [
+              "Ink top",
+              208
+            ],
+            [
+              "Soft centered",
+              208
+            ],
+            [
+              "Soft right",
+              208
+            ],
+            [
+              "Soft geometry",
+              208
+            ],
+            [
+              "Whitespace only",
+              208
+            ],
+            [
+              "Empty geometry",
+              208
+            ],
+            [
+              "Fitted ink",
+              208
+            ],
+            [
+              "Fitted center",
+              208
+            ],
+            [
+              "Fitted right",
+              208
+            ],
+            [
+              "Regenerate 1",
+              208
+            ],
+            [
+              "Regenerate 2",
+              208
+            ],
+            [
+              "Regenerate 3",
+              208
+            ],
+            [
+              "Regenerate 4",
+              208
+            ],
+            [
+              "Regenerate 5",
+              208
+            ],
+            [
+              "Regenerate 6",
+              208
+            ],
+            [
+              "Regenerate 7",
+              208
+            ],
+            [
+              "Regenerate 8",
+              208
+            ],
+            [
+              "Regenerate 9",
+              208
+            ],
+            [
+              "Regenerate 10",
+              208
+            ],
+            [
+              "Regenerate 11",
+              208
+            ]
+          ],
+          "checks": 466,
+          "methods": 31,
+          "calls": 109
+        },
+        "Pigment": {
+          "summary": "UI Toolkit Shader Graphs and rendered colors",
+          "stages": [
+            [
+              "Idle",
+              240
+            ],
+            [
+              "Hover",
+              240
+            ],
+            [
+              "Press",
+              240
+            ],
+            [
+              "Release",
+              240
+            ],
+            [
+              "Leave",
+              240
+            ],
+            [
+              "Resize",
+              240
+            ],
+            [
+              "Definition overrides",
+              246
+            ],
+            [
+              "Clear inline",
+              240
+            ],
+            [
+              "Replace",
+              240
+            ],
+            [
+              "Material instance",
+              240
+            ],
+            [
+              "Detach",
+              240
+            ],
+            [
+              "Return",
+              240
+            ]
+          ],
+          "checks": 60,
+          "methods": 129,
+          "calls": 172,
+          "extra": [
+            "ui-shaders.json"
+          ]
+        },
+        "Kiosk": {
+          "summary": "Layout priorities and bounded sizing",
+          "stages": [
+            [
+              "Build controls",
+              13
+            ],
+            [
+              "Canvas callbacks",
+              25
+            ],
+            [
+              "Raycaster",
+              19
+            ],
+            [
+              "Two handlers",
+              13
+            ],
+            [
+              "Alternate button",
+              13
+            ],
+            [
+              "Disable component",
+              13
+            ],
+            [
+              "Disable both",
+              13
+            ],
+            [
+              "Parent lookup",
+              13
+            ],
+            [
+              "Keyboard focus",
+              14
+            ],
+            [
+              "Change size",
+              26
+            ],
+            [
+              "Non-interactable",
+              13
+            ],
+            [
+              "Remove listener",
+              17
+            ],
+            [
+              "All capped",
+              39
+            ],
+            [
+              "Distribute surplus",
+              39
+            ],
+            [
+              "Reverse scaled row",
+              39
+            ],
+            [
+              "Change bounds",
+              39
+            ]
+          ],
+          "checks": 11,
+          "methods": 72,
+          "calls": 167
+        },
+        "Marquee": {
+          "summary": "AR Foundation manager and tracked image events",
+          "stages": [
+            [
+              "marker 1",
+              44
+            ],
+            [
+              "marker 2",
+              24
+            ],
+            [
+              "marker 3",
+              36
+            ],
+            [
+              "marker 4",
+              36
+            ],
+            [
+              "marker 5",
+              36
+            ],
+            [
+              "marker 6",
+              36
+            ],
+            [
+              "marker 7",
+              48
+            ],
+            [
+              "marker 8",
+              48
+            ],
+            [
+              "marker 9",
+              48
+            ],
+            [
+              "marker 10",
+              48
+            ],
+            [
+              "marker 11",
+              48
+            ],
+            [
+              "marker 12",
+              48
+            ],
+            [
+              "marker 13",
+              48
+            ],
+            [
+              "marker 14",
+              48
+            ],
+            [
+              "marker 15",
+              48
+            ],
+            [
+              "marker 16",
+              48
+            ],
+            [
+              "marker 17",
+              48
+            ],
+            [
+              "marker 18",
+              48
+            ],
+            [
+              "marker 19",
+              48
+            ],
+            [
+              "marker 20",
+              48
+            ],
+            [
+              "marker 21",
+              48
+            ],
+            [
+              "marker 22",
+              48
+            ],
+            [
+              "marker 23",
+              48
+            ],
+            [
+              "marker 24",
+              48
+            ]
+          ],
+          "checks": 93,
+          "methods": 50,
+          "calls": 142,
+          "extra": [
+            "image-tracking.json",
+            "Players/Marquee/Runtime/MarqueeSource.cs"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Code and memory",
+      "intro": "Use the desktop measurements to check compiler, data layout and lifetime behavior.",
+      "labs": {
+        "Caliper": {
+          "summary": "Value types, references and pointer aliases",
+          "stages": [
+            [
+              "Equal scalars",
+              45
+            ],
+            [
+              "Ordered scalars",
+              45
+            ],
+            [
+              "Constrained comparisons",
+              45
+            ],
+            [
+              "Ref aliases",
+              36
+            ],
+            [
+              "Unity vector mutation",
+              81
+            ],
+            [
+              "Sequential structs",
+              54
+            ],
+            [
+              "Native array storage",
+              36
+            ],
+            [
+              "Local constructors",
+              14
+            ]
+          ],
+          "checks": 46,
+          "methods": 19,
+          "calls": 45
+        },
+        "Metronome": {
+          "summary": "CPU profiler categories and sampler lifetime",
+          "stages": [
+            [
+              "Categories",
+              249
+            ],
+            [
+              "Steady",
+              62
+            ],
+            [
+              "Disable",
+              62
+            ],
+            [
+              "Disabled",
+              62
+            ],
+            [
+              "Reenable",
+              62
+            ],
+            [
+              "Stop",
+              62
+            ],
+            [
+              "Start",
+              62
+            ],
+            [
+              "Wrap",
+              62
+            ],
+            [
+              "Reset",
+              62
+            ],
+            [
+              "New window",
+              62
+            ],
+            [
+              "Nested calls",
+              62
+            ],
+            [
+              "Dispose",
+              62
+            ]
+          ],
+          "checks": 27,
+          "methods": 27,
+          "calls": 120
+        },
+        "Vestige": {
+          "summary": "Object identity and destroyed references",
+          "stages": [
+            [
+              "Record live handles",
+              187
+            ],
+            [
+              "Disable and remove one component",
+              187
+            ],
+            [
+              "Queue destruction",
+              187
+            ],
+            [
+              "Compare dead wrappers",
+              187
+            ],
+            [
+              "Destroy the parent",
+              187
+            ],
+            [
+              "Observe child lifetime",
+              187
+            ],
+            [
+              "Reuse the name",
+              241
+            ],
+            [
+              "Compare every retained handle",
+              333
+            ]
+          ],
+          "checks": 13,
+          "methods": 9,
+          "calls": 40
+        },
+        "Octets": {
+          "summary": "Binary text assets, encoding and native views",
+          "stages": [
+            [
+              "Packed table",
+              65
+            ],
+            [
+              "Owned range",
+              23
+            ],
+            [
+              "UTF-16",
+              43
+            ],
+            [
+              "UTF-32",
+              46
+            ],
+            [
+              "Fallbacks",
+              81
+            ],
+            [
+              "Empty and Unicode",
+              58
+            ],
+            [
+              "Size mismatch",
+              1
+            ],
+            [
+              "View lifetime",
+              23
+            ],
+            [
+              "Bounded resource paths",
+              10
+            ]
+          ],
+          "checks": 9,
+          "methods": 17,
+          "calls": 47
+        },
+        "Waybill": {
+          "summary": "Job dispatch and native container ownership",
+          "stages": [
+            [
+              "Dispatch 0 parcels",
+              141
+            ],
+            [
+              "Dispatch 11 parcels",
+              174
+            ],
+            [
+              "Dispatch 22 parcels",
+              207
+            ],
+            [
+              "Dispatch 3 parcels",
+              150
+            ],
+            [
+              "Dispatch 14 parcels",
+              183
+            ],
+            [
+              "Dispatch 25 parcels",
+              216
+            ],
+            [
+              "Dispatch 6 parcels",
+              159
+            ],
+            [
+              "Dispatch 17 parcels",
+              192
+            ],
+            [
+              "Dispatch 28 parcels",
+              225
+            ],
+            [
+              "Dispatch 9 parcels",
+              168
+            ],
+            [
+              "Dispatch 20 parcels",
+              203
+            ],
+            [
+              "Dispatch 1 parcels",
+              146
+            ]
+          ],
+          "checks": 264,
+          "methods": 31,
+          "calls": 126
+        }
+      }
+    }
+  ]
+}

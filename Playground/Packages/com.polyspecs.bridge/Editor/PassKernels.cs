@@ -24,7 +24,7 @@ namespace PolySpecs.Editor
         {
             var lookups=scripts.ShaderNames.Select(Shader.Find).Where(s=>s).Distinct().ToArray();
             foreach(var shader in lookups){
-                if(!scripts.UsesFeatures||data["compositors"]?[shader.name]!=null||
+                if(!scripts.UsesFeatures||drawPrograms.ContainsKey(shader)||data["compositors"]?[shader.name]!=null||
                     data["blitKernels"]?[shader.name]!=null)continue;
                 string source=AssetDatabase.GetAssetPath(shader);
                 if(!source.EndsWith(".shader",StringComparison.OrdinalIgnoreCase))continue;

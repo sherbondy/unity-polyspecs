@@ -7,7 +7,7 @@ const {v,v2,color}=polyMath();
 function garden(init=()=>{}){
     const build=loadExample('../Validation/Fixtures/highland');
     build.doc.foliage=true;
-    init(build.doc.terrainData[0]);
+    init(build.doc.terrainData[0],build.doc);
     const a=play('',new Map(),{},build);
     const s=a.state,p=a.script('HighlandProbe'),t=p.data;
     const call=(name,...args)=>s.call('TerrainData',name,t,args);
@@ -186,4 +186,40 @@ test('Coverage density and instance counts use independent ranges and reset on m
     call('SetDetailScatterMode',0);
     assert.equal(call('get_maxDetailScatterPerRes'),255);
     assert.deepEqual(read(),[0,0,0]);
+});
+
+test('Quality levels control rendered detail density and tree range without rewriting authored values',()=>{
+    const {s,t,plant,call,show,blade,density,forest}=garden((_,doc)=>{
+        doc.host={...doc.host,quality:{index:0,levels:[{terrainQualityOverrides:0},{
+            terrainQualityOverrides:28,terrainDetailDensityScale:0,terrainTreeDistance:0,terrainDetailDistance:0}]}};
+    });
+    plant();
+    const item=s.zero('TreeInstance');
+    Object.assign(item,{position:v(.25,.15,.75),widthScale:1,heightScale:1,color:color(255,255,255,255)});
+    call('SetTreeInstances',[item],true);
+    blade();
+    call('SetDetailScatterMode',1);
+    const grid=density(1,1);grid[0]=4;
+    call('SetDetailLayer',2,3,0,grid);
+    show('set_detailObjectDistance',200);
+    show('set_treeDistance',300);
+    show('set_detailObjectDensity',1);
+    const eye=s.makeNode({name:'Eye',p:[0,1,0]});
+    const count=()=>forest.present(eye).length;
+    const q=(name,...args)=>s.call('QualitySettings',name,null,args);
+    assert.equal(count(),2);
+    q('SetQualityLevel',1,true);
+    assert.equal(count(),0);
+    q('set_terrainDetailDensityScale',1);
+    assert.equal(count(),0);
+    q('set_terrainDetailDistance',200);
+    assert.equal(count(),1);
+    q('set_terrainQualityOverrides',4);
+    assert.equal(count(),2);
+    q('set_terrainDetailDensityScale',0);
+    assert.equal(count(),1);
+    assert.equal(show('get_detailObjectDensity'),1);
+    assert.equal(show('get_treeDistance'),300);
+    q('SetQualityLevel',0,true);
+    assert.equal(count(),2);
 });

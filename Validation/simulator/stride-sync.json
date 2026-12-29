@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.stride",
-  "packageSha256": "6dc2e2d67c558a5002eba292e208f2e69e34d776b58d5321ca2a8d08ae70cbce",
-  "scriptSha256": "f9b4cc450bc7e93f6ece4edd86318552a22043472f6224744ea76b1badcecbb6",
-  "packageBytes": 2787618,
+  "packageSha256": "a484ecbefbb5eb498219025c2ac6fe5e8fc51a5a7825f5b798c59aa519ea217b",
+  "scriptSha256": "46323cac0beeeee936380cf1b3815e46f983ad20f2fb3e329fa1d6098472946e",
+  "packageBytes": 2846282,
   "signatureVerified": true,
   "meshCount": 43,
   "triangles": 10942,
@@ -16,6 +16,7 @@
   "scripts": 7,
   "methods": 358,
   "diagnostics": [
+    "PS500",
     "PS329",
     "PS452"
   ],

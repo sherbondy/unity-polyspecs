@@ -33,6 +33,8 @@ export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+ver
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
+    'Animations.AnimationPlayableExtensions':['Modules/Animation/ScriptBindings/AnimationPlayableExtensions.bindings.cs',17,{SetAnimatedProperties:20}],
+    'IntegratedSubsystemDescriptor\x601':['Modules/Subsystems/IntegratedSubsystemDescriptor.bindings.cs',43,{Create:53}],
     'InputForUI.PointerEvent':['Modules/InputForUI/Events/PointerEvent.cs',14,{eventSource:227}],
     'InputForUI.Event':['Modules/InputForUI/Events/Event.cs',20,{From:141}],
     'InputForUI.EventProvider':['Modules/InputForUI/Provider/EventProvider.cs',18,{Dispatch:84}],

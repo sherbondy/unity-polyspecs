@@ -1,0 +1,7 @@
+{
+  "name": "Panorama",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

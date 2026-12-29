@@ -17,7 +17,7 @@ const refs={'Runtime/WheelReference.cs':'Assets/WheelReference.cs','Interop/Caro
     'Editor/ExportCarousel.cs':'AgentScripts/ExportCarousel.cs'};
 const stamps=()=>Object.fromEntries([manifest,'Fixtures/ugui27.patch',...Object.keys(refs)].map(key=>[key,hash('Validation/'+key)]));
 
-function compare({reference,simulator,microseconds}){
+export function carouselSummary({reference,simulator,microseconds}){
     const frames=pin.measuredFrames;
     assert.equal(frames.length,26);
     assert.equal(sha(JSON.stringify(reference)),pin.desktopSha256,'Changed desktop player control');
@@ -56,7 +56,7 @@ export function verifyCarousel(proof){
     assert.equal(q.commit,JSON.parse(read('Validation/projects.lock.json'))[pin.project]);
     assert.deepEqual(q.sources,stamps());
     assert.equal(proof.checkpoints.filter(s=>s===marker).length,1);
-    const result=compare(q);
+    const result=carouselSummary(q);
     assert.deepEqual(q.result,result);
     return result;
 }
@@ -95,6 +95,6 @@ export function captureCarousel(lines,proof,folder){
     }
     const q={player:'StandaloneOSX',commit:pin.revision,sources:expected,reference,simulator,microseconds};
     proof.checkpoints.push(marker);
-    proof.comparison={...q,result:compare(q)};
+    proof.comparison={...q,result:carouselSummary(q)};
     verifyCarousel(proof);
 }

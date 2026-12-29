@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.relay",
-  "packageSha256": "052bc1cb1cd8a56ae015ee1757b4a6b269d03a7a6a138ca76e4b70c19eb3147f",
-  "scriptSha256": "9e1f813657705f93191c9b8c114370a520c86f85d77f75b5b78543d4d0501382",
-  "packageBytes": 4807740,
+  "packageSha256": "1024b5dc63dc51f7b59022e0fc017dd6ebe78f2f25860070dd2d5924e81eea7c",
+  "scriptSha256": "dc150302ff812a357cd6a4d0aa95c68b08fdefad0d0fe4fcf974311122f27fd7",
+  "packageBytes": 4894862,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 3731,
@@ -43,6 +43,7 @@
     "PS218",
     "PS180",
     "PS340",
+    "PS500",
     "PS107",
     "PS329",
     "PS452"
@@ -56,7 +57,7 @@
     "Views | 20 levels, 69 camera samples PASS"
   ],
   "usage": {
-    "id": "0687d5579bcb88d952bf809edc4ca8f489838d2ae9ca6dea81170ed55882633c",
+    "id": "060e96371e7dd1be87cf5570ea909912aa67d808f1ac322883a053282cbf7302",
     "slots": 1644,
     "methods": 1603,
     "bits": "v///////8/7/0f///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH/91wf/c+P/////+////df/i9//++5/b8///P/qkCf///wHD8N//f/dPgNONth8AQFPg//8hAFiA//3fTn1o/+f/8Q8ALqH///Eh7P//fz74G+cr9l8W+P//////+Y3zBqeP3wCOf///////v3V5Ih/8/38+Au/j/38f8PH/AQH+//cJOGetAADAAAAAAAAAAPD///+//////f8/QC7/++//m++///n////mEe7v+Pv0/w+f/+B39r/9//jb+H9/wve/4R/gb/yv//21z8O1//7rHxfACUDA+f/DIP7DwB++/////wO+MfoB8ef7x+8HAPgP3P//ee9LAq3//f4/HzAg+h/jQDj//b/vb28AkN8dYL7/3/+/3CdDYegj5v//fsfrXOD78cf//x9n/A/4//+ff2T/S/N/8/9n4PzN/+f87zf1z/9/f0hbAP8BAEAeAAAAAEAeEAAAAA==",
@@ -5780,7 +5781,7 @@
           "height": 768,
           "min": 24,
           "max": 254,
-          "light": 18425.66666666666,
+          "light": 18425.33333333333,
           "opaque": 144
         }
       },
@@ -5870,7 +5871,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18582.66666666666,
+          "light": 18582.33333333333,
           "opaque": 144
         }
       },

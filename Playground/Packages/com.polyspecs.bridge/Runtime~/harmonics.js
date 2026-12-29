@@ -79,6 +79,37 @@ function polyHarmonics(M,S){
         throw Error('Unsupported spherical harmonic operation '+name);
     }
     // Pack the same polynomial the forward shader evaluates in Unity space.
+    // Unity supplies the seven shader vectors in A/B/C register order.
+    // The Lens ambient pass uses a different B/C packing. Convert once
+    // at draw binding time so GetVectorArray returns Unity's layout.
+    function copyProbeArrays(block,sh,args){
+        const src=args[0];
+        if(!src)throw S.exception(sh?'lightProbes':'occlusionProbes','System.ArgumentNullException');
+        const from=args[1]??0,to=args[2]??0,count=args[3]??src.length;
+        if(from<0||to<0||count<0||from+count>src.length)
+            throw S.exception('Invalid probe range','System.ArgumentOutOfRangeException');
+        if(!count)return;
+        if(!Number.isSafeInteger(to+count)||to+count>1048576)throw S.exception('Probe array exceeds the Lens allocation budget');
+        const names=sh?['SHAr','SHAg','SHAb','SHBr','SHBg','SHBb','SHC']:['ProbesOcclusion'];
+        const columns=names.map(name=>{
+            const key='$array:@unity_'+name,old=block.values[key];
+            const next=old?old.slice():[];
+            // A previously submitted command or renderer may still own old.
+            while(next.length<to)next.push(M.q(0,0,0,0));
+            return {key,next};
+        });
+        for(let i=0;i<count;i++){
+            const item=src[from+i],dest=to+i;
+            if(!sh){columns[0].next[dest]=M.q(item.x,item.y,item.z,item.w);continue}
+            for(let channel=0;channel<3;channel++){
+                const k='sh'+rgb[channel];
+                columns[channel].next[dest]=M.q(item[k+3],item[k+1],item[k+2],f(item[k+0]-item[k+6]));
+                columns[channel+3].next[dest]=M.q(item[k+4],item[k+5],f(3*item[k+6]),item[k+7]);
+            }
+            columns[6].next[dest]=M.q(item.shr8,item.shg8,item.shb8,1);
+        }
+        for(const {key,next} of columns)block.values[key]=next;
+    }
     function packed(p,reflection){
         const sky=[];
         for(const k of ['shr','shg','shb'])
@@ -150,7 +181,7 @@ function polyHarmonics(M,S){
             }
             if(k==='skybox'){
                 if(current.skybox?.$material)current.skybox=S.decode(current.skybox);
-                return current.skybox||null;
+                return current.skybox&&!current.skybox.$dead?current.skybox:null;
             }
             if(k==='ambientProbe')return M.copy(current.light);
             return M.copy(current[k]);
@@ -169,10 +200,68 @@ function polyHarmonics(M,S){
         }else current[k]=M.copy(a);
         if(k.startsWith('ambient')||k==='reflectionIntensity')update();
     }
+    // The global environment supplies indirect light. A Camera's
+    // Skybox overrides only its own background, never the light probe.
+    function attach(n,data={}){
+        if(n.components.Skybox)return null;
+        const x=S.attach(n,'Skybox');
+        x.$enabled=data.enabled!==false;
+        x.material=data.material||null;
+        return x;
+    }
+    function material(x){
+        if(x.material?.$material)x.material=S.decode(x.material);
+        return x.material&&!x.material.$dead?x.material:null;
+    }
+    function environment(n){
+        if(!current)return null;
+        const x=n?.components?.Skybox;
+        const local=x?.$enabled&&material(x);
+        const m=local||setting('get_skybox');
+        const record=m&&current.skies?.[m.$skyKey??m.id];
+        if(!record){
+            if(local||!current.skyFaces)return null;
+            return !('bakedSkybox' in current)||m&&m===current.bakedSkybox?current.skyFaces:null;
+        }
+        const values=m.values;
+        const rotation=record.rotation??0;
+        const yaw=record.rotation==null?0:((values['@_Rotation']??rotation)-rotation)*Math.PI/180;
+        const exposure=record.exposure>0?(values['@_Exposure']??record.exposure)/record.exposure:1;
+        const tint=values['@_Tint'];
+        const gain=(k,i)=>tint&&record.tint?.[i]>0?exposure*linear(tint[k])/linear(record.tint[i]):exposure;
+        return {...record,yaw,gain:[gain('r',0),gain('g',1),gain('b',2)]};
+    }
+    // Rotate the linear terms and the traceless quadratic form around
+    // world Y. The result uses the same packing as a native ambientProbe.
+    function project(faces){
+        const p=empty(faces.probe),c=Math.cos(faces.yaw||0),s=Math.sin(faces.yaw||0);
+        for(let i=0;i<3;i++){
+            const k='sh'+rgb[i],a=faces.gain?.[i]??1;
+            const y=p[k+1],z=p[k+2],x=p[k+3],xy=p[k+4],yz=p[k+5],b=p[k+6],zx=p[k+7],d=p[k+8];
+            const xx=d-b,yy=-d-b,zz=2*b;
+            p[k+0]=f(a*p[k+0]);p[k+1]=f(a*y);
+            p[k+2]=f(a*(c*z+s*x));p[k+3]=f(a*(c*x-s*z));
+            p[k+4]=f(a*(c*xy-s*yz));p[k+5]=f(a*(c*yz+s*xy));
+            p[k+6]=f(a*(s*s*xx+c*c*zz+c*s*zx)/2);
+            p[k+7]=f(a*(2*c*s*(xx-zz)+(c*c-s*s)*zx));
+            p[k+8]=f(a*(c*c*xx+s*s*zz-c*s*zx-yy)/2);
+        }
+        return p;
+    }
+    let pending=null;
+    function refresh(){
+        const faces=environment(null);
+        if(!faces?.probe&&setting('get_skybox'))
+            throw S.exception('UpdateEnvironment requires an exported sky capture. Bind an authored sky material and rebuild with graphics enabled.');
+        pending={scene:current,probe:faces?project(faces):empty()};
+    }
+    function tick(){
+        if(!pending)return;
+        const {scene,probe}=pending;pending=null;
+        scene.coefficients=probe;
+        if(scene===current)update();
+    }
     use(null);
-    return {empty,equal,hash,call,setting,use,keys,packed,get sky(){return sky},get explicitSun(){return sun()},
-        get skyFaces(){
-            if(!current?.skyFaces)return null;
-            return !('bakedSkybox' in current)||current.skybox&&current.skybox===current.bakedSkybox?current.skyFaces:null;
-        }};
+    return {empty,equal,hash,call,setting,use,keys,packed,copyProbeArrays,attach,material,environment,refresh,tick,
+        get sky(){return sky},get explicitSun(){return sun()},get skyFaces(){return environment(null)}};
 }

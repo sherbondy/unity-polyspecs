@@ -497,7 +497,14 @@ function polySkinSources(M,S,api){
         }
     }
     function quality(n){return n.quality??n.raw.skinQuality??0}
-    function limit(n){return quality(n)||n.raw.skinDefault||n.raw.skinInfluences||S.doc.skinLimit||4}
+    function limit(n){return quality(n)||S.host?.level?.skinWeights||n.raw.skinDefault||n.raw.skinInfluences||S.doc.skinLimit||4}
+    function applyBudget(n){
+        if(!n.skin||quality(n)||n.cloth||n.dead||n.kind!=='SkinnedMeshRenderer')return;
+        if(n.drawMesh)n.drawMesh.draws=null;
+        else if(n.raw.skinSource!=null&&Math.min(limit(n),4)!==Math.min(S.doc.skinLimit||4,4))
+            dynamic(n,track(n));
+    }
+    function budget(){for(const n of S.nodes)applyBudget(n)}
     function change(n,name,value){
         switch(name){
             case 'set_sharedMesh':return dynamic(n,value);
@@ -681,7 +688,7 @@ function polySkinSources(M,S,api){
         const motion=S.nodes.some(n=>n.projection&&S.active(n)&&(n.projection.depthTextureMode&4));
         for(const n of S.nodes){
             if(n.kind!=='SkinnedMeshRenderer'||n.dead||n.prefab||!n.visible||!S.active(n)||n.cloth)continue;
-            if(n.culled&&!(n.updateOffscreen??n.raw.updateOffscreen))continue;
+            if((n.culled||n.forceRenderingOff)&&!(n.updateOffscreen??n.raw.updateOffscreen))continue;
             const m=track(n),slots=draws.get(n)||{};
             const src=S.meshes.buffers?.graphics(m)||m;
             if(!src?.vertexCount||src.$dead){
@@ -691,7 +698,7 @@ function polySkinSources(M,S,api){
             if(d?.offset&&(b?.length?d.poses.length!==b.length||b.some(id=>!S.map[id]||S.map[id].dead):d.poses.length>1)){
                 discard(slots.current);discard(slots.prior);draws.delete(n);continue;
             }
-            const history=motion&&!!(n.skinMotion??n.raw.skinMotion??true);
+            const history=motion&&(n.motionVectorGenerationMode??1)===1&&!!(n.skinMotion??n.raw.skinMotion??true);
             const before=history&&slots.current?.count===src.vertexCount?slots.current:null;
             if(slots.prior!==before)discard(slots.prior);
             if(slots.current!==before)discard(slots.current);
@@ -807,5 +814,5 @@ function polySkinSources(M,S,api){
             layout:src.layout?.filter(d=>d[0]<12).map(d=>d.slice()),vertexBytes:null,indexBytes:null});
         dirty(dst,true);
     }
-    return {rows,direct,remap,resize,retain,vertexBuffer,mesh,one,expire,clear,attributes,channel,shared:track,bake,edit,dynamic,change,touched,drawView,changedShape,palette,interleave};
+    return {rows,direct,remap,resize,retain,vertexBuffer,mesh,one,expire,clear,attributes,channel,shared:track,bake,edit,dynamic,change,budget,applyBudget,touched,drawView,changedShape,palette,interleave};
 }

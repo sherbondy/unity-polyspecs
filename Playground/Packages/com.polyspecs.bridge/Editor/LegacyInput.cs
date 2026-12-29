@@ -15,11 +15,25 @@ namespace PolySpecs.Editor
         internal readonly List<string> NamedAxes = new List<string>();
         internal readonly List<JToken> LegacyKeys = new List<JToken>();
         internal bool ReadsLegacyInput, ReadsInputManager, ReadsPointer, ReadsJoystick;
+        internal bool ReadsMotion, ReadsLocation, ReadsPens, ReadsMouseDelta;
+        internal void RequireSensors()
+        {
+            UsesSensors = UsesInput = true;
+            RequireEventQueue();
+        }
 
         void InputCall(MethodBase method, Instruction arg)
         {
+            if (method.DeclaringType == typeof(LocationService) || method.DeclaringType == typeof(Compass)) ReadsLocation = true;
+            if (method.DeclaringType == typeof(Gyroscope)) ReadsMotion = true;
             if (method.DeclaringType != typeof(Input)) return;
             string name = method.Name;
+            ReadsMotion |= name is "get_gyro" or "get_acceleration" or "get_accelerationEvents" or
+                "get_accelerationEventCount" or "GetAccelerationEvent" or "get_deviceOrientation" or
+                "get_compensateSensors" or "set_compensateSensors" or "get_isGyroAvailable";
+            ReadsLocation |= name is "get_location" or "get_compass";
+            ReadsPens |= name.Contains("Pen") || name == "get_penEventCount";
+            ReadsMouseDelta |= name == "get_mousePositionDelta";
             bool named = name.StartsWith("GetAxis", StringComparison.Ordinal) ||
                          name.StartsWith("GetButton", StringComparison.Ordinal);
             bool key = name.StartsWith("GetKey", StringComparison.Ordinal);

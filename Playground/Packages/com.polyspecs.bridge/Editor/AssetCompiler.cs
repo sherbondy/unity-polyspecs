@@ -398,7 +398,7 @@ namespace PolySpecs.Editor
                     report.Error("PS184",rt.name,"Use a 2D color RenderTexture or a square cube target without random writes. Array and volume attachments need adaptation.");
                 else if(rt.width>1024||rt.height>1024||rt.useMipMap||rt.antiAliasing!=1||rt.bindTextureMS||
                         rt.format!=RenderTextureFormat.ARGB32&&rt.format!=RenderTextureFormat.Default&&rt.format!=RenderTextureFormat.BGRA32)
-                    report.Warn("PS178",rt.name,"Lens color targets have one mip level, 8-bit channels and a maximum edge of 1024. Verify size and sampling in Preview.");
+                    report.Warn("PS178",rt.name,"Lens color targets display the base level with 8-bit channels up to 1024 per edge. Mips are addressable for copies and readback. Verify size and sampling in Preview.");
                 if(textureCache.TryGetValue(rt,out key))return key;
                 key="rt"+textureCache.Count;
                 textureCache.Add(rt,key);
@@ -406,7 +406,8 @@ namespace PolySpecs.Editor
                     {"sourceWidth",rt.width},{"sourceHeight",rt.height},{"filter",(int)rt.filterMode},{"wrap",(int)rt.wrapMode},
                     {"depth",rt.depth},{"format",(int)rt.format},{"sRGB",rt.sRGB},{"graphicsFormat",(int)rt.graphicsFormat},
                     {"depthStencilFormat",(int)rt.depthStencilFormat},{"dimension",(int)rt.dimension},{"volumeDepth",rt.volumeDepth},
-                    {"useMipMap",rt.useMipMap},{"autoGenerateMips",rt.autoGenerateMips},{"antiAliasing",rt.antiAliasing},
+                    {"useMipMap",rt.useMipMap},{"mipmapCount",rt.mipmapCount},{"mipCount",rt.descriptor.mipCount},
+                    {"autoGenerateMips",rt.autoGenerateMips},{"antiAliasing",rt.antiAliasing},
                     {"useDynamicScale",rt.useDynamicScale},{"bindTextureMS",rt.bindTextureMS},{"enableRandomWrite",rt.enableRandomWrite}};
                 if(rt is CustomRenderTexture custom)collectCustom?.Invoke(custom,key);
                 return key;

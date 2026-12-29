@@ -28,6 +28,10 @@ namespace PolySpecs.Editor
                     code.StartsWith("R.call(\"ScreenCapture\",\"CaptureScreenshotAsTexture\",",StringComparison.Ordinal)||
                     code.StartsWith("R.call(\"ScreenCapture\",\"CaptureScreenshotIntoRenderTexture\",",StringComparison.Ordinal)||
                     code.StartsWith("R.call(\"Graphics\",\"CopyTexture\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"Graphics\",\"ExecuteCommandBuffer\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"RenderTexture\",\"ConvertToEquirect\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"RenderTexture\",\"GenerateMips\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"Rendering.AsyncGPUReadback\",\"Request",StringComparison.Ordinal)||
                     code.StartsWith("R.call(\"Graphics\",\"Blit\",",StringComparison.Ordinal);
                 int target=-1;
                 if(!pixels){

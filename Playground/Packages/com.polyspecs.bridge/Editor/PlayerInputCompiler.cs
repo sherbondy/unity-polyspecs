@@ -64,7 +64,15 @@ namespace PolySpecs.Editor
                 record["joined"]=Callbacks(path+".playerJoinedEvent",manager.playerJoinedEvent,manager,"m_PlayerJoinedEvent");
             if(manager.playerLeftEvent.GetPersistentEventCount()!=0)
                 record["left"]=Callbacks(path+".playerLeftEvent",manager.playerLeftEvent,manager,"m_PlayerLeftEvent");
+            InputParticipantOrder(manager,record);
             node["playerManager"]=record;
+        }
+
+        void InputParticipantOrder(MonoBehaviour source,JObject record)
+        {
+            record["order"]=ScriptOrder(source);
+            if(Standalone&&HasSceneId(source)&&!string.IsNullOrEmpty(source.gameObject.scene.path))
+                sceneScripts.Add((source,source.gameObject.scene,record));
         }
 
         void CapturePlayer(PlayerInput player,JObject node,string path)
@@ -97,6 +105,7 @@ namespace PolySpecs.Editor
                 }
                 if(events.Count!=0)record["events"]=events;
             }
+            InputParticipantOrder(player,record);
             node["player"]=record;
         }
     }

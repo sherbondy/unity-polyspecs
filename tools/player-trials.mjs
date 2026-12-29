@@ -29,6 +29,13 @@ const trials=indexTrials(JSON.parse(readFileSync(new URL('../Validation/players6
 export const playerTrial=label=>trials.get(label);
 
 async function handlers(trial){
+    if(trial.module==='paired-probes'){
+        const {comparisons}=await import('./probe-comparisons.mjs');
+        assert.equal(trial.lab,trial.reader);
+        assert.equal(trial.label,trial.reader.toLowerCase());
+        assert.equal(trial.format,'inline');
+        return comparisons.reader(trial.reader);
+    }
     const suffix=trial.module.endsWith('-traces')?'.mjs':'-measures.mjs';
     const api=await import('./'+trial.module+suffix);
     const capture=api['capture'+trial.reader],verify=api['verify'+trial.reader];

@@ -112,6 +112,9 @@ function polyRenderGraph(M,S,f,F,pool){
                 }
                 f.target=color;
                 const cmd={frame:f,$type:R+(unsafe?'UnsafeCommandBuffer':'RasterCommandBuffer'),$graphCommand:true};
+                // Core RP reads BaseCommandBuffer's backing field from managed
+                // scopes. Its lifetime is the same as the graph callback.
+                Object.defineProperty(cmd,'m_WrappedCommandBuffer',{value:cmd});
                 try{
                     if(f.target.desc?.clearBuffer&&!f.plans.has(f.target))F.clear(f.target,f.target.desc.clearColor);
                     S.broadcast(b.render,[data,{$type:G+(unsafe?'UnsafeGraphContext':'RasterGraphContext'),cmd}]);

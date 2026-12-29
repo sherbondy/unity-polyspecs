@@ -60,6 +60,17 @@ export function reference(key,name){
         if(name)return;
         return ['.NET','https://learn.microsoft.com/en-us/dotnet/api/'+key.toLowerCase().replaceAll('+','.').replaceAll('\x60','-')+'?view=netstandard-2.1'];
     }
+    // The Input System package uses these helpers internally. Direct
+    // developers to the corresponding public package methods.
+    if(key==='InputSystem.InputManager'){
+        const method=({RegisterControlLayout:'RegisterLayout',TryLoadControlLayout:'LoadLayout',
+            TryGetDeviceById:'GetDeviceById'})[name]||name;
+        const dest=reference('InputSystem.InputSystem',method);
+        if(dest)return [method?'InputSystem.'+method:'InputSystem',dest[1]];
+        return;
+    }
+    if(!name&&key==='InputSystem.Layouts.InputControlLayout+Collection')
+        return ['InputControlLayout',reference('InputSystem.Layouts.InputControlLayout')[1]];
     if(!name&&['Playables.PlayableHandle','Playables.PlayableOutputHandle'].includes(key)){
         const owner=key.slice(0,-6);
         return [typeLabel(owner),reference(owner)[1]];

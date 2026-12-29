@@ -125,6 +125,8 @@ function polyEnvironment(M,S){
         if(name==='get_batteryLevel'||name==='get_batteryStatus'){
             power();return name==='get_batteryLevel'?level:status;
         }
+        if(S.sensors&&/^get_supports(Accelerometer|Gyroscope|LocationService)$/.test(name))
+            return S.sensors.capability(name);
         if(name==='get_supportsRendering')return +(S.adapter.rendering!==false);
         if(name==='get_supportsAudio')return +!!(S.adapter.audio||S.doc.voices);
         if(name==='get_maxGraphicsBufferSize')return S.i64.make(16777216,0);
@@ -137,7 +139,7 @@ function polyEnvironment(M,S){
             return +!!(S.compute?.supported()&&S.compute.images.supports(a));
         if(name==='get_maxConstantBufferSize')return S.compute?.supported()?65536:0;
         if(name==='get_constantBufferOffsetAlignment')return S.compute?.supported()?4:0;
-        if(name==='get_supportsSetConstantBuffer')return +!!S.compute?.supported();
+        if(name==='get_supportsSetConstantBuffer'||name==='get_supportsIndirectArgumentsBuffer')return +!!S.compute?.supported();
 
         if(name==='get_supportsAsyncGPUReadback')return +!!S.readbacks;
         if(S.compute){
@@ -154,8 +156,76 @@ function polyEnvironment(M,S){
 
     const pipelines=(q?.pipelines||[]).map(data=>({...data,$type:data.type}));
     let fallback=pipelines[q?.defaultPipeline]||null,batch=q?.batch??false,index=q?.index||0,queued=q?.maxQueuedFrames||0;
-    const levels=(q?.levels||[]).map(row=>({...row,renderPipeline:pipelines[row.pipeline]||null}));
+    const groups=q?.mipGroups||[];
+    const levels=(q?.levels||[]).map(row=>({...row,renderPipeline:pipelines[row.pipeline]||null,
+        mipLimits:groups.map((_,i)=>row.mipLimits?.[i]?.slice()||[0,0])}));
+    const settings={$type:'QualitySettings',name:q?.objectName??''};
+    let disableSwap=!!q?.disableSwapChainPreTransform;
+    function mipGroup(level,name,value){
+        const i=groups.indexOf(name);
+        if(i<0)throw S.exception('Unknown texture mipmap limit group: '+name,'System.ArgumentException');
+        const row=level.mipLimits[i];
+        // The player's value type owns both accessors. Use a fresh copy
+        // on every read so a local edit needs a matching explicit setter.
+        const mode='<limitBiasMode>k__BackingField',bias='<limitBias>k__BackingField';
+        if(value!==undefined){
+            row[0]=value[mode]|0;row[1]=value[bias]|0;
+            refreshMips(name);
+            return;
+        }
+        const result=S.zero('TextureMipmapLimitSettings');
+        result[mode]=row[0];result[bias]=row[1];
+        return result;
+    }
+    function refreshMips(name){
+        S.pixels?.refreshMips(name);
+        S.adapter.mipChanges?.(name);
+    }
+    // The global graphics state is normally supplied by the active
+    // profile. The Texture setter overrides it without editing the saved
+    // quality level. Changing profiles restores the new level's setting.
+    let globalMip=levels[index]?.globalTextureMipmapLimit??0;
+    let globalAniso=levels[index]?.anisotropicFiltering??0;
+    function mipLimit(t,policy=false){
+        // Releasing CPU storage freezes the resident upload only. Scripts
+        // still see the active policy through Texture2D.activeMipmapLimit.
+        if(!policy&&t.$frozenMip!=null)return t.$frozenMip;
+        if(t.ignoreMipmapLimit||!t.mipmapCount||t.mipmapCount<=1||t.vtOnly||t.target||t.builtin||t.$terrain||
+            t.dimension&&t.dimension!==2&&t.dimension!==5||t.$type==='Cubemap')return 0;
+        const level=levels[index];
+        if(!level||level.globalTextureMipmapLimit===undefined)return t.activeMipmapLimit||0;
+        const group=t.mipmapLimitGroup&&level.mipLimits[groups.indexOf(t.mipmapLimitGroup)];
+        let limit=globalMip;
+        if(group)limit=group[0]?group[1]:limit+group[1];
+        // The 6.7 Metal reference keeps at least eight pixels on
+        // the short axis for both 2D textures and array slices. A
+        // partial mip chain may end before that residency floor.
+        const w=t.sourceWidth||t.width,h=t.sourceHeight||t.height;
+        const minimum=Math.max(8,t.gpuLayout?.blockWidth||0,t.gpuLayout?.blockHeight||0);
+        const last=w&&h?Math.max(0,Math.floor(Math.log2(Math.min(w,h)/minimum))):t.mipmapCount-1;
+        return M.clamp(limit,0,Math.min(last,t.mipmapCount-1));
+    }
     const active=()=>levels[index]?.renderPipeline||fallback;
+    const graphics={...q?.graphics};
+    const graphicsAsset={$type:'Rendering.GraphicsSettings',name:graphics.objectName||''};
+    let configured=q?.configuredPipelines?.map(i=>pipelines[i]||null);
+    function configuredPipelines(){
+        if(!configured){
+            const set=new Set();
+            if(fallback)set.add(fallback);
+            for(const level of levels)if(level.renderPipeline)set.add(level.renderPipeline);
+            configured=Array.from(set);
+        }
+        // Unity returns a new array. The assets it contains retain identity.
+        return configured.slice();
+    }
+    function pipelineLights(){
+        // URP establishes these globals inside the rendering context,
+        // after beginContextRendering and before submitting the cameras.
+        if(!q?.graphics||active()?.mainLightRenderingMode===undefined)return;
+        graphics.lightsUseLinearIntensity=q.activeColorSpace===1;
+        graphics.lightsUseColorTemperature=true;
+    }
     // A newly active URP asset owns the SRP batcher setting. Keep the
     // explicit graphics switch for renderers without such an option.
     function activate(){
@@ -172,7 +242,13 @@ function polyEnvironment(M,S){
     const flagOrValue=value=>typeof value==='boolean'?+value:value??0;
     function quality(type,name,x,args){
         const [a]=args;
-        const key=name.slice(4),write=name.startsWith('set_');
+        let key=name.slice(4);
+        const write=name.startsWith('set_');
+        if(type==='TextureMipmapLimitGroups'){
+            if(name==='GetGroups')return groups.slice();
+            if(name==='HasGroup')return +(groups.indexOf(a)>=0);
+            throw S.exception('Unsupported texture mipmap limit operation '+name);
+        }
         if(type==='Rendering.GraphicsSettings'){
             if(key==='transparencySortAxis'||key==='transparencySortMode'){
                 const sort=S.cameras.sorting;
@@ -186,50 +262,114 @@ function polyEnvironment(M,S){
                 return;
             }
             if(name==='get_currentRenderPipeline')return active();
+            if(name==='get_isScriptableRenderPipelineEnabled')return +!!active();
+            if(name==='get_currentRenderPipelineAssetType')return active()?.$type??null;
+            if(name==='get_allConfiguredRenderPipelines')return configuredPipelines();
+            if(name==='GetGraphicsSettings')return graphicsAsset;
             if(key==='useScriptableRenderPipelineBatching'){
                 if(!write)return +batch;
                 batch=!!a;return;
             }
-            if(write){fallback=a;if(!levels[index]?.renderPipeline)activate();return}
-            return fallback;
+            if(key==='defaultRenderPipeline'||key==='renderPipelineAsset'){
+                if(!write)return fallback;
+                if(fallback!==a){
+                    fallback=a;configured=null;
+                    if(!levels[index]?.renderPipeline)activate();
+                }
+                return;
+            }
+            if(!Object.prototype.hasOwnProperty.call(graphics,key))
+                throw S.exception('Missing exported graphics setting '+name);
+            if(!write)return flagOrValue(graphics[key]);
+            graphics[key]=typeof graphics[key]==='boolean'?!!a:key==='defaultRenderingLayerMask'?a>>>0:a;
+            return;
         }
         if(type==='Rendering.Universal.UniversalRenderPipeline')return active();
         if(type==='Rendering.Universal.UniversalRenderPipelineAsset'){
-            if(!x)throw S.exception('No URP asset is active');
+            if(!x)throw S.exception('No URP asset is active','System.NullReferenceException');
+            if(key==='cascade3Split'||key==='cascade4Split'){
+                if(write){x[key]=key==='cascade3Split'?[a.x,a.y]:M.ar(a);return}
+                const row=x[key];
+                return key==='cascade3Split'?M.v2(...row):M.vec(row);
+            }
             if(!write)return flagOrValue(x[key]);
             if(key==='renderScale')x[key]=M.clamp(a,.1,2);
             else if(key==='shadowDistance')x[key]=Math.max(0,a);
-            else if(key==='cascadeBorder')x[key]=M.clamp(a);
+            else if(key==='maxAdditionalLightsCount')x[key]=M.clamp(a,0,8);
+            else if(key==='shadowDepthBias'||key==='shadowNormalBias')x[key]=M.clamp(a,0,10);
+            else if(key==='colorGradingLutSize')x[key]=M.clamp(a,16,65);
             else if(key==='shadowCascadeCount'){
-                if(a<1||a>4)throw S.exception('Use one to four shadow cascades');
+                if(a<1||a>4)throw S.exception('Use one to four shadow cascades','System.ArgumentException');
                 x[key]=a;
             }else x[key]=typeof x[key]==='boolean'?!!a:a;
             if(key==='useSRPBatcher'&&x===active())activate();
             return;
         }
         if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
+        if(key==='masterTextureLimit')key='globalTextureMipmapLimit';
+        if(key==='blendWeights')key='skinWeights';
         const level=levels[index];
         switch(name){
+            case 'get_count':return levels.length;
+            case 'GetQualitySettings':return settings;
+            case 'get_disableSwapChainPreTransform':return +disableSwap;
+            case 'set_disableSwapChainPreTransform':disableSwap=!!a;return;
+            case 'SetLODSettings':
+                level.lodBias=Math.max(.01,a);
+                level.maximumLODLevel=Math.max(0,args[1]);
+                return;
+            case 'GetTextureMipmapLimitSettings':return mipGroup(level,a);
+            case 'SetTextureMipmapLimitSettings':return mipGroup(level,a,args[1]);
+            case 'get_shadowCascade4Split':return M.vec(level.shadowCascade4Split||[1/15,.2,7/15]);
+            case 'set_shadowCascade4Split':level.shadowCascade4Split=M.ar(a);return;
             case 'get_names':return q.names.slice();
             case 'GetQualityLevel':return index;
             case 'get_activeColorSpace':case 'get_desiredColorSpace':return q[key];
             case 'get_maxQueuedFrames':return queued;
             case 'set_maxQueuedFrames':queued=a;return;
             case 'GetRenderPipelineAssetAt':
-                if(!levels[a])throw S.exception('Invalid quality level');
+                if(!levels[a])throw S.exception('index is out of range [0..'+levels.length+'[','System.IndexOutOfRangeException');
                 return levels[a].renderPipeline;
             case 'SetQualityLevel':case 'IncreaseLevel':case 'DecreaseLevel':{
                 const previous=index;
                 index=M.clamp(name==='SetQualityLevel'?a:index+(name==='IncreaseLevel'?1:-1),0,levels.length-1);
-                if(previous!==index){activate();S.broadcast(events.activeQualityLevelChanged,[previous,index])}
+                // Reapplying even the active profile restores the Texture
+                // overrides. Only a real change raises a profile event.
+                if(previous!==index)activate();
+                const prior=globalMip;
+                globalMip=levels[index]?.globalTextureMipmapLimit??0;
+                globalAniso=levels[index]?.anisotropicFiltering??0;
+                if(previous!==index&&groups.length||prior!==globalMip)refreshMips();
+                if(previous!==index){
+                    if(level?.skinWeights!==levels[index]?.skinWeights)S.meshes?.skins?.budget();
+                    S.broadcast(events.activeQualityLevelChanged,[previous,index]);
+                }
                 return;
             }
         }
         if(key==='renderPipeline'){
-            if(write){level.renderPipeline=a;activate();return}
+            if(write){if(level.renderPipeline!==a)configured=null;level.renderPipeline=a;activate();return}
             return level.renderPipeline;
         }
+        if(key==='anisotropicFiltering'){
+            if(!write)return type==='Texture'?globalAniso:level.anisotropicFiltering??0;
+            if(type!=='Texture')level.anisotropicFiltering=a;
+            globalAniso=a;
+            return;
+        }
+        if(key==='globalTextureMipmapLimit'||key==='globalMipmapLimit'){
+            if(!write)return type==='Texture'?globalMip:level.globalTextureMipmapLimit??0;
+            const limit=Math.max(0,a);
+            if(type!=='Texture')level.globalTextureMipmapLimit=limit;
+            if(globalMip!==limit){globalMip=limit;refreshMips()}
+            return;
+        }
         if(!write)return flagOrValue(level[key]);
+        if(key==='skinWeights'&&level.skinWeights!==a){
+            level.skinWeights=a;
+            S.meshes?.skins?.budget();
+            return;
+        }
         if(key==='lodBias')level[key]=Math.max(.01,a);
         else if(key==='maximumLODLevel'||key==='shadowDistance')level[key]=Math.max(0,a);
         else level[key]=typeof level[key]==='boolean'?!!a:a;
@@ -242,7 +382,13 @@ function polyEnvironment(M,S){
     const now=S.adapter.nanos||(()=>Date.now()*1e6);
     const origin=timing?now():0;
     const stamp=()=>Math.max(0,Math.round(now()-origin));
-    const meters=p.recorders?polyRecorders(M,S,stamp):null;
+    const stages=p.measure?new Map():null;
+    function observe(phase,ns){
+        let item=stages.get(phase);
+        if(!item){item={name:phase,calls:0,ns:0,peak:0};stages.set(phase,item)}
+        item.calls++;item.ns+=ns;item.peak=Math.max(item.peak,ns);
+    }
+    const meters=p.recorders?polyRecorders(M,S,stamp,p.measure?observe:null):null;
     const records=[],samples=new Map(),open=[];
     // Balance overflowed Begin/End pairs without allocating beyond the cap.
     // A stale AutoScope must not end the next sample at the same depth.
@@ -272,11 +418,11 @@ function polyEnvironment(M,S){
             windowTime=windowCount=windowBusy=windowPeak=windowWork=chunkTime=0;
             if(values)values.length=0;
             if(stream)stream.length=0;
-            samples.clear();
+            samples.clear();stages?.clear();
             return;
         }
         if(previous<0){
-            previous=end;samples.clear();
+            previous=end;samples.clear();stages?.clear();
             if(stream&&S.adapter.log)S.adapter.log('Frame intervals | begin '+clock);
             return;
         }
@@ -299,8 +445,8 @@ function polyEnvironment(M,S){
             const p95=values[Math.ceil(windowCount*.95)-1]/1e6;
             const fps=windowTime?windowCount*1e9/windowTime:0;
             const report={fps,p95,count:windowCount,elapsedNs:windowTime,ms:windowBusy/windowCount,
-                peak:windowPeak,work:windowWork,samples:Array.from(samples.values())};
-            samples.clear();values.length=0;
+                peak:windowPeak,work:windowWork,samples:Array.from(samples.values()),stages:Array.from(stages.values())};
+            samples.clear();stages.clear();values.length=0;
             windowCount=windowTime=windowBusy=windowPeak=windowWork=0;
             if(report.elapsedNs&&S.adapter.report)S.adapter.report(report);
         }
@@ -330,13 +476,40 @@ function polyEnvironment(M,S){
     function pop(){
         if(spill){spill--;return}
         if(!open.length)return;
-        const sample=open.pop(),ns=Math.max(0,stamp()-sample.at);
-        if(meters)meters.record(sample.marker,ns);
+        completeSample(open.pop());
+    }
+    function completeSample(sample){
+        const ns=Math.max(0,stamp()-sample.at);
+        if(meters){
+            meters.record(sample.marker,ns);
+            if(!meters.sampling(sample.marker))return;
+        }
         if(!enabled)return;
         const key=samples.has(sample.label)||samples.size<63?sample.label:'Other';
         const item=samples.get(key)||{name:key,calls:0,ns:0,peak:0};
         item.calls++;item.ns+=ns;item.peak=Math.max(item.peak,ns);
         samples.set(key,item);
+    }
+    // Command samples begin during submission. A command buffer may be
+    // executed more than once, or cleared between two submissions. Keep
+    // this stack independent of the C# scope that builds the commands.
+    const commandScopes=[];
+    let skippedCommands=0;
+    function commandSample(begin,argument){
+        if(!meters&&!enabled)return;
+        if(!begin&&skippedCommands){skippedCommands--;return}
+        if(begin&&commandScopes.length===64){skippedCommands++;return}
+        const marker=meters?.command(argument);
+        const label=marker?.name??(typeof argument==='string'?argument:argument?.label);
+        if(!label)return;
+        if(begin){
+            commandScopes.push({label,marker,at:stamp()});
+            return;
+        }
+        const item=commandScopes[commandScopes.length-1];
+        if(!item||item.label!==label||item.marker!==marker)
+            throw S.exception('CommandBuffer.EndSample must match its BeginSample','System.InvalidOperationException');
+        completeSample(commandScopes.pop());
     }
     function profile(type,name,target,args){
         const x=S.get(target);
@@ -347,6 +520,8 @@ function polyEnvironment(M,S){
         if(type!=='Profiling.Profiler'&&type!=='Unity.Profiling.ProfilerMarker'&&type!=='Unity.Profiling.ProfilerMarker+AutoScope')
             return meters.call(type,name,target,args);
         switch(name){
+            case 'GetAllCategories':case 'GetCategoriesCount':
+            case 'IsCategoryEnabled':case 'SetCategoryEnabled':return meters.controls(name,args);
             // There is no Unity player allocator in a standalone Lens.
             // Preserve the unavailable-counter result. Never report a package
             // size or a partial JS heap estimate as the process memory usage.
@@ -363,12 +538,17 @@ function polyEnvironment(M,S){
             case 'get_enabled':return +enabled;
             case 'set_enabled':enabled=!!(p.measure&&args[0]);if(!meters)open.length=spill=0;return;
             case '.ctor':{
-                const value={$type:type,$struct:true,label:args.find(label=>typeof label==='string')||''};
-                if(meters)value.key=meters.register(value.label,args[0]?.name?args[0]:undefined,args[2]).id;
+                const category=args[0]?.$type==='Unity.Profiling.ProfilerCategory'?args[0]:undefined;
+                const start=category?1:0,key=args[start];
+                const pointer=key?.$ptr||key?.$ref;
+                const label=pointer?S.pointers.readString(key,0,args[start+1]):key;
+                const value={$type:type,$struct:true,label:label||''};
+                if(meters)value.key=meters.register(value.label,category,args[start+(pointer?2:1)]??0).id;
                 if(target?.$ref)S.write(target,value);
                 else if(x)Object.assign(x,value);
                 return value;
             }
+            case 'get_Handle':return x?.key??0;
             case 'BeginSample':push(args[0]);return;
             case 'Begin':push(x?.label);return;
             case 'Auto':return {$type:'Unity.Profiling.ProfilerMarker+AutoScope',id:push(x?.label,true)};
@@ -397,13 +577,13 @@ function polyEnvironment(M,S){
                 frameStartTimestamp:start,firstSubmitTimestamp:0,cpuTimePresentCalled:0,cpuTimeFrameComplete:end,
                 heightScale:ratio,widthScale:ratio,syncInterval:0});
         }
-        open.length=spill=0;
+        open.length=spill=commandScopes.length=skippedCommands=0;
         if(meters)meters.finish(Math.max(0,end-start));
         if(p.measure||p.intervals)delivery(end,spent);
         // The optional overlay and raw stream use the same end-of-update boundary.
         if(S.adapter.frameWindow?.update(origin+end))flushIntervals();
     }
-    return {register,application,device,quality,scale,beginPipeline,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
+    return {register,application,device,quality,mipLimit,scale,beginPipeline,pipelineLights,graphics,profile,commandSample,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
         shadowRange(directional){
             const pipeline=active(),level=levels[index];
             if(!level)return;
@@ -411,6 +591,7 @@ function polyEnvironment(M,S){
             if((directional?pipeline.supportsMainLightShadows:pipeline.supportsAdditionalLightShadows)===false)return 0;
             return pipeline.shadowDistance;
         },
+        get pipeline(){return q?active():undefined},
         get rendererSorting(){return q?active()?.rendererSorting||null:undefined},
         get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
         focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
@@ -429,7 +610,12 @@ function polyFrameMeter(child,log,remember){
     return function(report){
         value.text=report.fps.toFixed(1)+' fps   /   '+report.p95.toFixed(1)+' ms p95   /   '+report.ms.toFixed(1)+' ms tick';
         const top=report.samples.sort((a,b)=>b.ns-a.ns).slice(0,4);
-        if(last++%5===0)log('Frame meter | '+value.text+' | '+report.peak.toFixed(1)+' ms peak | '+report.work+' steps peak'+
+        if(last++%5!==0)return;
+        // These are inclusive per-phase spans. A UI handler can run inside
+        // Update, so adding the columns would double count nested calls.
+        if(report.stages?.length)log('CPU phases | '+report.count+' frames | ms per frame / peak call | '+
+            report.stages.map(a=>a.name+' '+(a.ns/(1e6*report.count)).toFixed(2)+'/'+(a.peak/1e6).toFixed(2)).join(' | '));
+        log('Frame meter | '+value.text+' | '+report.peak.toFixed(1)+' ms peak | '+report.work+' steps peak'+
             top.map(a=>' | '+a.name+' x'+a.calls+' '+(a.ns/1e6).toFixed(2)+' ms total').join(''));
     };
 }

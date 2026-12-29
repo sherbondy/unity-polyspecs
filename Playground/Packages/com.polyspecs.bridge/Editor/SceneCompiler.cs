@@ -295,12 +295,8 @@ namespace PolySpecs.Editor
                 }
                 CapturePending();
             };
-            scripts.CaptureResourceTest=test=>{
-                Resource(typeof(UnityEngine.Object),null,false,test);
-                CapturePending();
-            };
-            scripts.CaptureResource=(type,key,all)=>{
-                Resource(type,key,all);
+            scripts.CaptureResource=(type,keys,all,test)=>{
+                ResourceChoices(type,keys,all,test);
                 CapturePending();
             };
             if(options.mode==BuildMode.Standalone)
@@ -316,6 +312,7 @@ namespace PolySpecs.Editor
                 // callbacks participate in the same work list as scripts.
                 program=scripts.Compile(()=>{
                     CompileUIActions();
+                    if(DiscoverVolumeProfiles())CapturePending();
                     if(scripts.UsesProjectActions||inputs.data.Count!=0){
                         var project=UnityEngine.InputSystem.InputSystem.actions;
                         if(scripts.UsesProjectActions||inputs.References(project))
@@ -329,8 +326,34 @@ namespace PolySpecs.Editor
                 });
                 // A fixed or manually processed action must retain short presses
                 // across render frames, including when it never calls QueueEvent.
-                if((scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count!=0||data["moduleInput"]!=null||
-                    data["readers"]!=null||data["onScreen"]!=null)&&
+                bool usesControls=scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count!=0||data["moduleInput"]!=null||
+                    data["readers"]!=null||data["onScreen"]!=null;
+                bool motion=Standalone&&options.trackedMotion&&(usesControls||scripts.ReadsMotion);
+                bool location=Standalone&&options.locationServices&&(usesControls||scripts.ReadsLocation);
+                bool padMotion=Standalone&&options.bluetoothGamepad&&options.bluetoothMotion&&scripts.ReadsMotion;
+                if((motion||location)&&usesControls||padMotion){
+                    scripts.RequireSensors();
+                    usesControls=true;
+                }
+                if(motion||location||scripts.ReadsMotion||scripts.ReadsLocation||scripts.ReadsPens||scripts.ReadsMouseDelta){
+                    data["sensors"]=new JObject{{"motion",motion},{"location",location},
+                        {"pen",scripts.ReadsPens},{"mouse",scripts.ReadsMouseDelta}};
+                    if(location)
+                        report.Warn("PS509",scene.name,"Location uses Snap Raw Location. Request permission in context, disclose network use and test permission denial on SPECS. Compass provides true heading only.");
+                    else if(scripts.ReadsLocation&&Standalone)
+                        report.Warn("PS509",scene.name,"Device location is off. Enable Location services for live position and true heading. Queued Input System events remain available.");
+                    if(motion)
+                        report.Warn("PS510",scene.name,"Motion uses tracked headset pose. Gravity, angular velocity and acceleration are estimates in the tracking frame. SPECS does not expose a raw IMU stream here.");
+                    else if(scripts.ReadsMotion&&Standalone)
+                        report.Warn("PS510",scene.name,"Headset motion is off. Enable tracked motion for pose estimates, or supply motion using an external controller or queued sensor events.");
+                }
+                if(options.bluetoothGamepad&&Standalone&&usesControls){
+                    // The native session can deliver two button edges in a
+                    // single frame. Share the replay/device event queue.
+                    scripts.RequireEventQueue();
+                    data["gameControllers"]=new JObject{{"motion",options.bluetoothMotion},{"touchpad",options.bluetoothTouchpad}};
+                }
+                if(usesControls&&
                     UnityEngine.InputSystem.InputSystem.settings.updateMode!=UnityEngine.InputSystem.InputSettings.UpdateMode.ProcessEventsInDynamicUpdate)
                     scripts.RequireEventQueue();
                 if(scripts.loadSteps.Count!=0)data["loadSteps"]=scripts.loadSteps;
@@ -371,6 +394,10 @@ namespace PolySpecs.Editor
                 if(scripts.UsesValueContracts)data["valueContracts"]=true;
                 if(scripts.UsesComparisons)data["comparisons"]=true;
                 if(scripts.UsesAnimator)data["animation"]=true;
+                if(scripts.UsesAnimationHistory){
+                    data["animationHistory"]=true;
+                    report.Warn("PS517",scene.name,"Animator history stores sampled channels in RAM. Use bounded recordings on glasses. Playback skips scripts, events and IK callbacks and cannot rewind external simulation.");
+                }
                 if(scripts.UsesAnimationEvents)data["animationEvents"]=true;
                 if(scripts.UsesAnimatorVisibility||data["animationCull"]!=null){
                     data["animationCull"]=true;
@@ -419,11 +446,13 @@ namespace PolySpecs.Editor
                 if(scripts.UsesPanelGrid)data["panelGrid"]=true;
                 if(scripts.UsesPanelRanges)data["panelRanges"]=true;
                 if(scripts.UsesPanelSurfaces)data["panelSurfaces"]=true;
+                if(scripts.UsesPanelMaterials)data["panelMaterials"]=true;
                 if(scripts.UsesStyleNames)Toolkit()["propertyIds"]=PanelPropertyIds();
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelMeshes)data["panelMeshes"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
                 if(scripts.Localization!=null)data["localization"]=scripts.Localization;
+                if(scripts.UsesPrimitives)CapturePrimitives();
                 if(scripts.UsesImageNative){
                     if(!options.native)report.Error("PS466","Image conversion","Enable the native backend for LoadImage, image encoding, texture atlases and compression.");
                     data["imageNative"]=true;
@@ -496,6 +525,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesTasks)data["tasks"]=true;
                 if(scripts.UsesAwaitables)data["awaitables"]=true;
                 if(scripts.UsesReadback)data["readback"]=true;
+                if(scripts.UsesTransfers)data["transfers"]=true;
                 if(scripts.UsesSpawn)data["spawn"]=true;
                 if(scripts.UsesCivilTime)data["civilTime"]=scripts.DatePatterns();
                 if(scripts.UsesNumbers)data["numbers"]=true;
@@ -517,6 +547,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesWeb||movieUrls.Count>0)ConfigureRequests();
                 if((scripts.UsesVideo||data["video"]!=null)&&!options.includeAudio)data["movieMute"]=true;
                 if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
+                PackBinaryFiles();
                 if(scripts.UsesHierarchy)data["hierarchy"]=true;
                 if(scripts.UsesSortedQueries)data["orderedEntities"]=true;
                 if(scripts.QueriesHierarchyStorage)data["hierarchyCapacity"]=true;
@@ -584,9 +615,12 @@ namespace PolySpecs.Editor
                     data["fullScreenPasses"]=true;
                     report.Warn("PS193",scene.name,"Use a measured full-screen triangle with one color target. Check pass order, variant inputs and texture orientation. Procedural meshes need explicit mesh data.");
                 }
-                if(scripts.UsesRendererLists&&scripts.UsesRenderState){
+                if(scripts.UsesGraphicsFences)
+                    report.Warn("PS505",scene.name,"The Lens graphics queue does not expose completion fences. SystemInfo.supportsGraphicsFence is false. Unity's unsupported-platform rules apply. Use readback completion to consume GPU results.");
+                if(scripts.UsesRendererLists&&scripts.UsesRenderState||scripts.UsesImmediateGL){
                     data["listState"]=true;
-                    if(!scripts.DynamicDepth){
+                    // GL and procedural passes can select a depth comparison from a property block.
+                    if(!scripts.DynamicDepth&&!scripts.UsesImmediateGL){
                         // With only authored Render Objects passes we know the
                         // complete set. A runtime RenderStateBlock needs all.
                         var depths=new SortedSet<int>();
@@ -597,15 +631,19 @@ namespace PolySpecs.Editor
                                         depths.Add((int)d);
                         data["depthComparisons"]=new JArray(depths);
                     }
-                    report.Warn("PS449",scene.name,"Check renderer-list overrides in Preview. Use one color attachment, the first translated shader pass, symmetric stencil operations and standard depth comparisons. Custom blend equations need review.");
+                    if(scripts.UsesRendererLists&&scripts.UsesRenderState)report.Warn("PS449",scene.name,"Check renderer-list overrides in Preview. Use one color attachment, the first translated shader pass, symmetric stencil operations and standard depth comparisons. Custom blend equations need review.");
                 }
                 if(scripts.MissingPassTextures.Count>0)
                     report.Warn("PS446",scene.name,"URP does not expose these sampleable textures in a Lens: "+
                         string.Join(", ",scripts.MissingPassTextures)+". Check IsValid() before reading a texture. Use camera depth as an attachment only.");
                 if(scripts.UsesCommands){
                     data["commands"]=true;
+                    if(scripts.UsesImmediateGL&&data["primitives"]==null){
+                        data["immediateGL"]=true;
+                        report.Warn("PS497",scene.name,"GL draws use the virtual camera and a single material pass. Lines use one-pixel ribbons. Check the texture channels and depth test on the target display. Lens draws are submitted at frame end.");
+                    }
                     if(scripts.UsesSpriteInstances)data["spriteInstances"]=true;
-                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with up to 1023 instances per call. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
+                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers run in order on the Lens frame, including async compute. Built-in light events replay command side effects per shadow pass. Native shadow textures and independent GPU queues are unavailable. Use explicit color textures. DrawMeshInstanced supports up to 1023 matrices per call. Use a single color attachment. Check shader passes, depth offsets and instance selection in Preview.");
                 }
                 if(scripts.UsesTargets){
                     data["hasDisplay"]=true;
@@ -617,7 +655,7 @@ namespace PolySpecs.Editor
                             report.Warn("PS167",scene.name,"Camera replacement uses exported material properties and subshader tags. Use a mapped shader and a literal replacement tag. Compare custom passes on an explicit target.");
                         }
                     }
-                    if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
+                    if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens color surfaces display the base level up to 1024 per edge. Texture copies and readback use the resident mip chain. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
                 }
                 if(scripts.TargetReadback||scripts.UsesScreenCapture){
                     data["screenCapture"]=true;
@@ -626,6 +664,9 @@ namespace PolySpecs.Editor
                 if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Physical lens settings retain their values. Exposure, shutter blur and bokeh depend on the available rendering passes. Check custom clipping on animated geometry in Preview.");
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
+                if(program.Contains("\"VFX.VisualEffect\"")||program.Contains("\"VFX.VisualEffectAsset\"")||
+                    program.Contains("\"VFX.VFXManager\"")||scripts.Creates("VFX.VisualEffect"))GraphServices();
+                LinkGraphSystems(scene.name);
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
                 if(program.Contains("SpriteMask")||program.Contains("maskInteraction")||program.Contains("SpriteParams")){SortingCatalog();data["spriteMasks"]=true;}
@@ -674,7 +715,7 @@ namespace PolySpecs.Editor
                 if(program.Contains("get_composite")||program.Contains("UsedByComposite")||program.Contains("usedByComposite")||program.Contains("set_composite"))
                     data["composites"]=true;
                 if(scripts.UsesCurves)data["curves"]=true;
-                if(scripts.spatialReads.Count>0&&(program.Contains("\"Raycast")||data["sweeps"]!=null||
+                if(scripts.spatialReads.Count>0&&(scripts.UsesQueries2D||program.Contains("\"Raycast")||data["sweeps"]!=null||
                     program.Contains("\"Overlap")||program.Contains("\"Check")))
                     data["spatialReads"]=scripts.spatialReads;
                 data["types"]=scripts.types;
@@ -765,8 +806,14 @@ namespace PolySpecs.Editor
                 if(scripts.UsesAR){
                     data["ar"]=new JObject{{"planes",scripts.UsesARPlanes},{"anchors",scripts.UsesARAnchors}};
                     if(scripts.UsesARRecords)data["ar"]["records"]=true;
+                    if(scripts.UsesARImages){
+                        data["ar"]["images"]=true;
+                        if(scripts.ReadsImageData)ImageData();
+                        if(arImageLibraries.Count>0)data["ar"]["libraries"]=arImageLibraries;
+                        report.Warn("PS507",scene.name,"Image tracking uses Lens markers. Print at the declared physical size and check detection, loss and alignment on SPECS.");
+                    }
                     if(scripts.ARLayouts!=null)data["ar"]["layouts"]=scripts.ARLayouts;
-                    if((scripts.UsesARPlanes||scripts.UsesARAnchors)&&
+                    if((scripts.UsesARPlanes||scripts.UsesARAnchors||scripts.UsesARImages)&&
                         ((int?)data["xr"]?["trackedCamera"]!=0||(bool?)data["followCamera"]==true||
                          (bool?)data["followViewer"]==true||data["display"]!=null))
                         report.Warn("PS476",scene.name,"For world-locked placement, use a spatial scene with an enabled Tracked Pose Driver (Rotation And Position) on the main camera. Disable Follow Camera and Follow Viewer.");
@@ -783,6 +830,10 @@ namespace PolySpecs.Editor
                 if(scripts.UsesXRDevices){
                     var tracking=(JObject)data["xr"];
                     tracking["devices"]=true;
+                    if(scripts.UsesIntegratedInput){
+                        tracking["integratedInput"]=true;
+                        report.Warn("PS511",scene.name,"The SPECS XR input subsystem provides Device tracking origin. A measured floor, play boundary and eye tracking are unavailable. Recenter moves this experience only.");
+                    }
                     if(scripts.UsesXRHistory)tracking["history"]=true;
                     if(scripts.UsesJointMotion)tracking["jointMotion"]=true;
                 }
@@ -817,6 +868,10 @@ namespace PolySpecs.Editor
                 if(scripts.UsesFoliage)data["foliage"]=true;
                 if(scripts.UsesTerrainTargets)data["terrainTargets"]=TerrainTargetProfile();
                 if(scripts.UsesMeshCooking)CaptureCollisionMeshes();
+                // Auto skins can gain influences after a quality change. A draw
+                // already reduced to one weight cannot reconstruct the others.
+                if(scripts.ChangesSkinBudget&&nodes.Any(n=>(string)n["kind"]=="SkinnedMeshRenderer"&&
+                    n["skin"]!=null&&n["skinQuality"]==null&&n["cloth"]==null))scripts.RetainSkinBudgets();
                 if(scripts.UsesMeshes||editableMeshes.Count>0||data["terrainData"]!=null)EditableFilters(nodes);
                 if(scripts.types["$primitive"]!=null)
                 {
@@ -895,8 +950,15 @@ namespace PolySpecs.Editor
                 bool switches=scripts.UsesKeywordSpace||scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
                 bool info=scripts.UsesShaderInfo;
-                bool values=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
-                bool textures=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.GetTexture(",StringComparison.Ordinal));
+                if(scripts.ShaderPassTags){
+                    assets.IncludePassTags=true;
+                    assets.CaptureReplacementTags(scripts.ReplacementTags);
+                }
+                assets.IncludeAttributes=scripts.ShaderAttributes;
+                assets.IncludeMaterialLabels=scripts.MaterialLabels;
+                bool matching=program.Contains("CopyMatchingPropertiesFromMaterial");
+                bool values=matching||data["primitives"]!=null||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
+                bool textures=matching||data["primitives"]!=null||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.GetTexture(",StringComparison.Ordinal));
                 bool checksum=program.Contains("\"ComputeCRC\"");
                 if(scripts.ShaderNames.Count!=0||values||checksum||info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
                     program.Contains("HasProperty")||program.Contains("IsKeywordEnabled")||
@@ -907,9 +969,16 @@ namespace PolySpecs.Editor
                 }
             }
             var shadows=nodes.Where(n=>((int?)n["light"]?["shadows"]??0)!=0).ToArray();
+            if(scripts.UsesLightOverrides||nodes.Any(n=>n["light"]?["type"]?.Value<string>() is "Rectangle" or "Area" or "Disc" or "Tube" or "Pyramid" or "Box"))
+                report.Warn("PS496","Lighting","Compare the light falloff in Preview. Forward lighting uses directional, cone and point sources. Area shapes use a point source. Bake state, physical units, culling overrides and shadow matrices remain script data.");
             bool canShadow=shadows.Length!=0||program.Contains("set_shadows");
             if(canShadow){
                 data["sceneShadows"]=true;
+                if(scripts.UsesCommands&&program.Contains("CommandBuffer")){
+                    var asset=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    if(asset)data["pipelineShadows"]=true;
+                    else data["shadowCascades"]=Math.Max(1,QualitySettings.shadowCascades);
+                }
                 // Small scenes without quality APIs do not otherwise carry
                 // the pipeline table. Keep a compact camera range for them.
                 var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
@@ -923,13 +992,14 @@ namespace PolySpecs.Editor
                 report.Warn("PS340","Lighting","The Lens uses one directional or spot shadow source. Verify shadow strength on receivers. Point shadows, bias, resolution and Unity cascade settings need review.");
             }
             if(Standalone)ExportReflections();
-            if(Standalone&&(canShadow||data["volumeLighting"]!=null||scripts.UsesProbes||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
+            if(Standalone&&(canShadow||data["volumeLighting"]!=null||scripts.UsesProbes||
+                objects.Any(o=>o&&o.TryGetComponent<Renderer>(out var v)&&v.lightProbeUsage==UnityEngine.Rendering.LightProbeUsage.CustomProvided)||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
                 program.Contains("allowOcclusionWhenDynamic")||program.Contains("ProbeUsage"))){
                 for(int i=0;i<nodes.Count;i++)if(objects[i]&&objects[i].TryGetComponent<Renderer>(out var r))
                     nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,LegacySceneSettings.DynamicOcclusion(r),
                         (int)r.lightProbeUsage,(int)r.reflectionProbeUsage);
                 if(program.Contains("ProbeUsage")||program.Contains("allowOcclusionWhenDynamic"))
-                    report.Warn("PS326",scene.name,"Blend Probes uses baked SH at the probe anchor or bounds center. Proxy volumes, custom probe buffers and Unity occlusion cells do not drive the Lens renderer.");
+                    report.Warn("PS326",scene.name,"Blend Probes uses baked SH at the probe anchor or bounds center. Use Custom Provided for per-instance SH and mixed light probe masks. Proxy volume textures and automatic Unity occlusion cells are unavailable.");
             }
             ForwardLighting(nodes);
             FinishLighting();
@@ -973,6 +1043,18 @@ namespace PolySpecs.Editor
             return new JObject{{"origin",origin},{"gain",gain},{"points",new string(points)}};
         }
         readonly Dictionary<TextAsset,int> fileIds=new Dictionary<TextAsset,int>();
+        // A binary asset can be much larger as escaped JSON text than the
+        // raw payload. Emit one copy when the decoder is already required,
+        // or when removing the strings pays for the shared decoder itself.
+        void PackBinaryFiles()
+        {
+            if(!(data["textAssets"] is JArray rows))return;
+            var files=rows.OfType<JObject>().Where(f=>f["raw"]!=null&&f["text"]!=null).ToArray();
+            if(!scripts.UsesFileBytes&&files.Sum(f=>(long)((string)f["text"]).Length)<16384)return;
+            data["fileBytes"]=true;
+            foreach(var file in files)file.Remove("text");
+        }
+
         JToken IncludeFile(TextAsset file)
         {
             // MonoScript also derives from TextAsset. Never embed Editor source.
@@ -992,6 +1074,39 @@ namespace PolySpecs.Editor
                 rows.Add(row);
             }
             return new JObject{{"$textAsset",id}};
+        }
+        void ResourceChoices(Type type,string[] keys,bool all,Type test)
+        {
+            if(keys==null||all&&keys.Contains(string.Empty)){
+                Resource(type,null,all,test);
+                return;
+            }
+            // Alternatives can describe mutually exclusive configurations
+            // (including packages that look for optional settings). A miss
+            // still yields null or an empty array in the player.
+            int hits=0;
+            foreach(var key in keys.OrderBy(x=>x,StringComparer.Ordinal)){
+                ValidateResource(key);
+                if(test!=null||keys.Length>1){
+                    bool matches;
+                    if(all)matches=Resources.LoadAll(key,type).Length!=0;
+                    else{
+                        var asset=Resources.Load(key,type);
+                        matches=asset&&(test==null||test.IsInstanceOfType(asset));
+                    }
+                    if(!matches)continue;
+                }
+                Resource(type,key,all,test);
+                hits++;
+            }
+            if(hits==0)report.Warn("PS226","Resources/"+string.Join(" | ",keys),
+                "No matching "+(test??type).Name+" assets for these Resources paths.");
+        }
+        static void ValidateResource(string key)
+        {
+            if(string.IsNullOrWhiteSpace(key)||key.StartsWith("/",StringComparison.Ordinal)||
+                key.Contains("\\")||key.Split('/').Any(p=>p==".."||p=="."||p.Length==0))
+                throw new NotSupportedException("Use a non-empty relative Resources path with forward slashes.");
         }
         readonly HashSet<(Type,bool)> computedResources = new HashSet<(Type,bool)>();
         readonly HashSet<Type> resourceTests=new HashSet<Type>();
@@ -1018,6 +1133,7 @@ namespace PolySpecs.Editor
                     if(stem.Length>0)paths.Add(stem);
                 }
                 int hits=0;
+                var leaves=all?new JArray():null;
                 foreach(string candidate in paths){
                     if(test!=null){
                         // Loading as Object preserves Unity's main-asset choice.
@@ -1025,16 +1141,15 @@ namespace PolySpecs.Editor
                         if(!test.IsInstanceOfType(Resources.Load(candidate,type)))continue;
                     }else if(all?Resources.LoadAll(candidate,type).Length==0:!Resources.Load(candidate,type))continue;
                     Resource(type,candidate,all,test);
+                    leaves?.Add(candidate.ToLowerInvariant());
                     hits++;
                 }
                 if(hits>0)report.Warn("PS325","Resources/"+TypeKey(test??type),"A runtime path retains "+hits+" matching Resources entries. Use literal paths to reduce size.");
                 if(all)data["resourceTrees"]??=new JObject();
-                if(all)data["resourceTrees"][TypeKey(type)]=true;
+                if(all)data["resourceTrees"][TypeKey(type)]=leaves;
                 return;
             }
-            if(string.IsNullOrWhiteSpace(key)||key.StartsWith("/",StringComparison.Ordinal)||
-               key.Contains("\\")||key.Split('/').Any(p=>p==".."||p=="."||p.Length==0))
-                throw new NotSupportedException("Use a non-empty relative Resources path with forward slashes.");
+            ValidateResource(key);
             var resources=(JObject)data["resources"];
             if(resources==null){resources=new JObject();data["resources"]=resources;}
             var id=(all?"all:":"one:")+TypeKey(type)+"/"+key;
@@ -1171,9 +1286,19 @@ namespace PolySpecs.Editor
             {
                 if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
                 if(Standalone){
+                    // forceRenderingOff and SetShaderUserValue are transient.
+                    // The player starts fresh after loading a saved scene.
+                    if(renderer.rendererPriority!=0)n["rendererPriority"]=renderer.rendererPriority;
+                    if(renderer.forceMeshLod!=-1)n["forceMeshLod"]=renderer.forceMeshLod;
+                    if(renderer.meshLodSelectionBias!=0)n["meshLodSelectionBias"]=renderer.meshLodSelectionBias;
+                    if(renderer.motionVectorGenerationMode!=MotionVectorGenerationMode.Object)
+                        n["motionVectorGenerationMode"]=(int)renderer.motionVectorGenerationMode;
+                    if(renderer.staticShadowCaster)n["staticShadowCaster"]=true;
+                    if(renderer.lightProbeProxyVolumeOverride)
+                        n["probeOverride"]=Id(renderer.lightProbeProxyVolumeOverride.transform);
                     if(renderer.renderingLayerMask!=1)n["renderingLayerMask"]=renderer.renderingLayerMask;
                     if(renderer.isPartOfStaticBatch)n["staticBatch"]=true;
-                    if(renderer is MeshRenderer or SkinnedMeshRenderer){
+                    if(renderer is MeshRenderer or SkinnedMeshRenderer or LineRenderer or TrailRenderer){
                         // Slot count belongs to the renderer. It need not match
                         // the number of submeshes or exported geometry chunks.
                         var slots=renderer.sharedMaterials;
@@ -1188,8 +1313,13 @@ namespace PolySpecs.Editor
                 }
                 if(renderer.probeAnchor)n["probeAnchor"]=Id(renderer.probeAnchor);
                 if(renderer.lightmapIndex!=-1)n["lightmapIndex"]=renderer.lightmapIndex;
-                if(renderer.realtimeLightmapIndex!=-1)n["realtimeLightmapIndex"]=renderer.realtimeLightmapIndex;
+                // Preserve serialized Enlighten data on Unity versions where
+                // the deprecated Renderer accessors are still available.
+#pragma warning disable CS0618
+                int realtimeIndex=renderer.realtimeLightmapIndex;
                 var realtime=renderer.realtimeLightmapScaleOffset;
+#pragma warning restore CS0618
+                if(realtimeIndex!=-1)n["realtimeLightmapIndex"]=realtimeIndex;
                 if(realtime!=new Vector4(1,1,0,0))n["realLightmapST"]=new JArray(realtime.x,realtime.y,realtime.z,realtime.w);
                 var atlas=renderer.lightmapScaleOffset;
                 if(atlas!=new Vector4(1,1,0,0))n["lightmapST"]=new JArray(atlas.x,atlas.y,atlas.z,atlas.w);
@@ -1264,8 +1394,6 @@ namespace PolySpecs.Editor
                 if(!sk.skinnedMotionVectors)n["skinMotion"]=false;
                 if(sk.forceMatrixRecalculationPerRender)n["skinForce"]=true;
                 if(sk.vertexBufferTarget!=GraphicsBuffer.Target.Vertex)n["skinTarget"]=(int)sk.vertexBufferTarget;
-                var shaderUser=sk.GetShaderUserValue();
-                if(shaderUser!=0)n["shaderUser"]=shaderUser;
                 if(sk.sharedMesh)Skin(n,sk,path);
                 else{
                     n["kind"]="SkinnedMeshRenderer";
@@ -1285,6 +1413,11 @@ namespace PolySpecs.Editor
                 go.TryGetComponent<MeshFilter>(out var mf);
                 n["kind"]="MeshRenderer";
                 var carrier=views.Any(view=>view.Replaces(mr));
+                if(Standalone){
+                    if(mr.subMeshStartIndex!=0)n["subMeshStart"]=mr.subMeshStartIndex;
+                }
+                bool meshLevels=Standalone&&!carrier&&mf&&mf.sharedMesh&&mf.sharedMesh.lodCount>1;
+                if(meshLevels)scripts.MeshLevelSelection();
                 bool editableLive=live&&!carrier&&mf&&mf.sharedMesh&&
                     (!EditorUtility.IsPersistent(mf.sharedMesh)||mr.additionalVertexStreams);
                 if(live&&!carrier&&mf){
@@ -1299,11 +1432,11 @@ namespace PolySpecs.Editor
                     n["viewEffect"]=true;
                     if(live)liveCarriers.Add(LiveObjectIds.Get(go));
                 }
-                else if(!mf||(Standalone||live)&&(!mf.sharedMesh||mr.additionalVertexStreams||editableLive)){
+                else if(!mf||(Standalone||live)&&(!mf.sharedMesh||mr.additionalVertexStreams||editableLive||meshLevels)){
                     // A renderer owns its override, never the shared filter asset.
                     // Preserve both original vertex orderings. Static draw chunks
                     // may be split or renumbered, so avoid exporting a third copy.
-                    if(Standalone&&mr.additionalVertexStreams||editableLive){
+                    if(Standalone&&mr.additionalVertexStreams||editableLive||meshLevels){
                         if(mr.additionalVertexStreams)n["vertexStream"]=EditableId(mr.additionalVertexStreams,path);
                         if(mf&&mf.sharedMesh)n["filterMesh"]=EditableId(mf.sharedMesh,path);
                     }
@@ -1319,13 +1452,13 @@ namespace PolySpecs.Editor
             else if(renderer is TrailRenderer trail)
             {
                 n["kind"]="TrailRenderer";n["line"]=TrailState(trail,live);
-                n["parts"]=new JArray(assets.Surface(trail.sharedMaterial,path,true));
+                n["parts"]=RibbonSurfaces(trail,n,path);
                 Lines();data["trails"]=true;
                 if(trail.maskInteraction!=SpriteMaskInteraction.None){
                     n["maskInteraction"]=(int)trail.maskInteraction;data["spriteMasks"]=true;
                 }
-                if(trail.numCornerVertices>256||trail.numCapVertices>256||trail.sharedMaterials.Length>1||trail.generateLightingData)
-                    report.Warn("PS113",path,"Trails use the first material. Test lighting and motion. Each strip has a 65,535 vertex limit.");
+                if(trail.numCornerVertices>256||trail.numCapVertices>256||trail.generateLightingData||trail.textureMode==LineTextureMode.Static)
+                    report.Warn("PS113",path,"Check trail normals and Static UVs during motion. Each strip has a 65,535 vertex limit.");
             }
             else if(renderer is LineRenderer line)
             {
@@ -1333,7 +1466,7 @@ namespace PolySpecs.Editor
                     report.Error("PS140",path,"Split the line into at most 16384 points per renderer.");
                 else {
                     n["kind"]="LineRenderer";n["line"]=LineState(line);
-                    n["parts"]=new JArray(assets.Surface(line.sharedMaterial,path,true));
+                    n["parts"]=RibbonSurfaces(line,n,path);
                     Lines();
                     if(line.maskInteraction!=SpriteMaskInteraction.None){
                         n["maskInteraction"]=(int)line.maskInteraction;
@@ -1343,8 +1476,8 @@ namespace PolySpecs.Editor
                     long vertices=2*pairs+2*Math.Max(pairs-2+(line.loop?1:0),0)*line.numCornerVertices+
                         (!line.loop&&line.numCapVertices>0?2L*(line.numCapVertices+3L):0);
                     if(vertices>65535||line.numCornerVertices>256||line.numCapVertices>256||
-                       line.sharedMaterials.Length>1||line.generateLightingData||line.textureMode==LineTextureMode.Static)
-                        report.Warn("PS113",path,"Lines use the first material, unlit normals and distance-based Static UVs. Extra cap and corner segments are reduced above 256 per join or 65535 vertices per renderer.");
+                       line.generateLightingData||line.textureMode==LineTextureMode.Static)
+                        report.Warn("PS113",path,"Compare line lighting at sharp turns. Extra cap and corner segments are reduced above 256 per join or 65535 vertices per renderer.");
                 }
             }
             else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
@@ -1360,15 +1493,14 @@ namespace PolySpecs.Editor
                     {"cellLayout",(int)grid.cellLayout},{"cellSwizzle",(int)grid.cellSwizzle},{"enabled",grid.enabled}};
             }
             if(Standalone&&go.TryGetComponent<ParticleSystemForceField>(out var particleField))ParticleField(n,particleField);
+            if(Standalone&&go.TryGetComponent<Skybox>(out var skyOverride)){
+                skyComponents=true;
+                n["skybox"]=new JObject{{"enabled",skyOverride.enabled},
+                    {"material",skyOverride.material?Reference(skyOverride.material,path+"/Skybox.material"):null}};
+            }
             if(Standalone&&go.TryGetComponent<ReflectionProbe>(out var probe))CaptureReflection(probe,n);
-            if(go.TryGetComponent<Light>(out var light))
-                n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
-                    {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
-                    {"mask",light.cullingMask},{"shadows",(int)light.shadows},{"shadowStrength",light.shadowStrength},
-                    {"shadowNearPlane",light.shadowNearPlane},{"shadowBias",light.shadowBias},{"shadowNormalBias",light.shadowNormalBias},
-                    {"shadowResolution",(int)light.shadowResolution},{"shadowCustomResolution",light.shadowCustomResolution},
-                    {"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
-            if(Standalone&&go.TryGetComponent<AudioListener>(out var listener))
+            if(go.TryGetComponent<Light>(out var light))CaptureLight(n,light);
+                if(Standalone&&go.TryGetComponent<AudioListener>(out var listener))
                 n["listener"]=new JObject{{"enabled",listener.enabled}};
             if(go.TryGetComponent<AudioSource>(out _))
             {
@@ -1713,10 +1845,13 @@ namespace PolySpecs.Editor
         internal JToken Reference(Object o,string path)
         {
             if(!o)return JValue.CreateNull();
+            if(Standalone&&o is ScriptableObject imageLibrary&&o.GetType().FullName=="UnityEngine.XR.ARSubsystems.XRReferenceImageLibrary")
+                return ImageLibrary(imageLibrary,path);
             if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
 #if UNITY_6000_7_OR_NEWER
             if(Standalone&&o is UnityEngine.UIElements.UIAnimationClip uiClip)return UIClipReference(uiClip,path);
 #endif
+            if(Standalone&&o is UnityEngine.VFX.VisualEffectAsset graph)return GraphReference(graph,path);
             if(o is AnimationClip clip)return PlayableClipReference(clip);
             if(Standalone&&o is UnityEngine.AI.NavMeshData nav)return NavAsset(nav);
             if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);

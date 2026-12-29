@@ -20,7 +20,15 @@ for(const slug of samples){
     matchingEditor([report],editor);
     assert.equal(hash(join(path,'PolySpecs.spk')),report.sha256);
     const adapter=report.physX?{native:openDriver()}:{};
-    const fabric=JSON.parse(readFileSync(join(path,'scene.json'))).fabric;
+    const {fabric,resources={},assets=[]}=JSON.parse(readFileSync(join(path,'scene.json')));
+    if(['beacon-atlas','cloud-post','field-notes','glowbrook','hand-lab','pocket-rail'].includes(slug)){
+        // Test the retained key and target, independent of warnings.
+        assert.deepEqual(Object.keys(resources),['one:Object/xrinteractionruntimesettings'],slug);
+        const index=resources['one:Object/xrinteractionruntimesettings'].$asset;
+        assert(Number.isSafeInteger(index)&&index>=0&&index<assets.length,slug);
+        assert.equal(assets[index].type,'XR.Interaction.Toolkit.XRInteractionRuntimeSettings',slug);
+    }
+    assert(!report.issues.some(issue=>issue.code==='PS325'),slug+' requested an open Resources search');
     if(fabric){
         const driver=resolve(process.env.POLYSPECS_CLOTH_DRIVER||'.work/cloth-sdk/host/cloth_driver.node');
         adapter.openCloth=createRequire(import.meta.url)(driver).openCloth;

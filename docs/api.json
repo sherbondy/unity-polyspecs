@@ -815,6 +815,16 @@
           "signature": "bool bluetoothGamepad"
         },
         {
+          "name": "bluetoothMotion",
+          "kind": "Field",
+          "signature": "bool bluetoothMotion"
+        },
+        {
+          "name": "bluetoothTouchpad",
+          "kind": "Field",
+          "signature": "bool bluetoothTouchpad"
+        },
+        {
           "name": "budgetBytes",
           "kind": "Field",
           "signature": "long budgetBytes"
@@ -908,6 +918,11 @@
           "name": "liveTextInput",
           "kind": "Field",
           "signature": "bool liveTextInput"
+        },
+        {
+          "name": "locationServices",
+          "kind": "Field",
+          "signature": "bool locationServices"
         },
         {
           "name": "managedPackages",
@@ -1008,6 +1023,11 @@
           "name": "textureLimit",
           "kind": "Field",
           "signature": "int textureLimit"
+        },
+        {
+          "name": "trackedMotion",
+          "kind": "Field",
+          "signature": "bool trackedMotion"
         },
         {
           "name": "transparentScreen",
@@ -1734,6 +1754,11 @@
           "signature": "static void Begin(bool includeBuildScenes = true, bool force = false)"
         },
         {
+          "name": "Begin",
+          "kind": "Method",
+          "signature": "static void Begin(BuildOptions options, bool force = false)"
+        },
+        {
           "name": "Busy",
           "kind": "Property",
           "signature": "static bool Busy { get; }"
@@ -1757,6 +1782,16 @@
           "name": "Errors",
           "kind": "Property",
           "signature": "static int Errors { get; }"
+        },
+        {
+          "name": "PrepareAsync",
+          "kind": "Method",
+          "signature": "static Task PrepareAsync(bool includeBuildScenes = true, bool force = false, CancellationToken cancellationToken = default)"
+        },
+        {
+          "name": "PrepareAsync",
+          "kind": "Method",
+          "signature": "static Task PrepareAsync(BuildOptions options, bool force = false, CancellationToken cancellationToken = default)"
         },
         {
           "name": "Status",

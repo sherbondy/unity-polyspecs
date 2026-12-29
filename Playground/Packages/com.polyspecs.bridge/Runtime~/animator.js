@@ -3,6 +3,7 @@
 function polyAnimation(M,S){
     const {vec,copy,v,q,color,angles,euler,qnorm,slerp,mix,clamp,mul,sub,add,scale,product,inv}=M;
     const humans=(S.doc.humanoid||S.doc.genericMotion)&&typeof polyHumanMotion!=='undefined'?polyHumanMotion(M,S):null;
+    const history=S.doc.animationHistory?polyAnimationHistory(M,S,{rest,assign,tween,reveal,recordedPose}):null;
     const listeners=S.doc.stateBehaviours?polyStateBehaviours(S,hash,high):null;
     const cues=S.doc.animationEvents?polyAnimationEvents(S):null;
     const legacy=typeof polyLegacyAnimation==='function'
@@ -293,6 +294,7 @@ function polyAnimation(M,S){
         return pose;
     }
     function prepare(c,remap,keep=false){
+        if(history)c.history=null;
         if(!keep&&c.implicit)S.playables.unbindController(c.implicit);
         const d=c.config;
         const local=id=>remap&&remap[id]||id;
@@ -605,13 +607,29 @@ function polyAnimation(M,S){
             applyLayer(c,l,a,b,fraction,c.hiddenPose,lower,weight);
         }
     }
-    function advance(c,l,item,dt,defer){
+    // Playback interpolates the controller clocks and weights before
+    // sampling the clips. Interpolating two already blended poses loses
+    // the curvature of a cross-fade, even when both clips are linear.
+    function recordedPose(c){
+        const result=Object.create(null),lower=c.layers.length>1?Object.create(null):null;
+        for(const l of c.layers){
+            if(!l.current)continue;
+            const sampleAt=entry=>advance(c,l,entry,0,false,true);
+            const transition=l.blend;
+            const a=transition?.frozen?{pose:transition.frozen}:sampleAt(l.current);
+            const b=transition?sampleAt(transition.target):null;
+            applyLayer(c,l,a,b,clamp(transition?.progress||0),result,lower,l.weight);
+        }
+        return result;
+    }
+    function advance(c,l,item,dt,defer,replay=false){
         const data=sample(c,item),state=item.state;
         let from=item.t;
         const pose=defer?null:Object.create(null);
-        if(item.seek){dt=0;item.seek=false}
+        const seek=item.seek,lead=seek&&item===l.blend?.target?dt:0;
+        if(seek){dt=0;item.seek=false}
         const rate=Math.fround(Math.fround(dt)*Math.fround(data.speed));
-        item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(rate/Math.fround(data.length)));
+        if(!replay)item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(rate/Math.fround(data.length)));
         const t=item.t+data.phase;
         let sum=0,delta=null;
         for(const k of data.clips){
@@ -622,13 +640,17 @@ function polyAnimation(M,S){
             if(defer){
                 k.sampleTime=normalized;k.flags=flags;k.share=k.weight/sum;
             }else blendClip(l,pose,k,normalized,flags,k.weight/sum,state.write);
-            if(c.motion){
-                const start=(from+data.phase)*(k.speed<0?-1:1)+k.offset;
+            if(c.motion&&!replay){
+                if(S.doc.motionTargets)k.flags=flags;
+                // A scripted transition seeks the target pose. Its contribution
+                // to root motion still has a previous sample one tick earlier.
+                const prior=lead&&k.clip.human?from-lead*data.speed/data.length:from;
+                const start=(prior+data.phase)*(k.speed<0?-1:1)+k.offset;
                 delta=humans.blend(delta,humans.step(k.clip,flags,start,u,data.loop),k.weight/sum);
             }
         }
         if(!defer)defaults(l,pose,state.write,data.influence);
-        if(c.fireEvents&&data.clips.some(k=>hasEvents(k.clip))){
+        if(!replay&&c.fireEvents&&data.clips.some(k=>hasEvents(k.clip))){
             const tr=item===l.current&&!l.blend?transition(c,l,{from,to:item.t,data}):null;
             // An immediate cut on entry skips the unseen source pose.
             const cut=tr&&tr.duration<=1e-7&&tr.threshold>0?tr.threshold:Infinity;
@@ -656,7 +678,7 @@ function polyAnimation(M,S){
             }
         }
         item.first=false;
-        return {pose,from,to:item.t,data,delta,write:state.write};
+        return {pose,from,to:item.t,data,delta,write:state.write,owner:item,seek};
     }
     function condition(c,op){
         const [name,mode,threshold]=op,value=get(c,name);
@@ -821,6 +843,7 @@ function polyAnimation(M,S){
         if(!l.current)return;
         if(c.listeners){l.messages=null;l.route=null}
         const departing=l.current;
+        if(history)l.fadeEnd=null;
         if(l.request){
             const request=l.request;l.request=null;
             fade(l,...request);
@@ -875,6 +898,11 @@ function polyAnimation(M,S){
                 }
             }
             if(fraction>=1&&l.blend){
+                // Retirement drops the outgoing clock. The recorder needs
+                // both clocks at this edge for seeks either side of it.
+                if(history&&c.history?.mode===2)l.fadeEnd={
+                    id:source.id,t:source.t,next:l.blend.target.id,progress:l.blend.progress
+                };
                 if(l.blend.frozen)l.interruptedEnd=a.data.clips;
                 else l.retired=a.data.clips.length;
                 l.current=l.blend.target;l.blend=null;
@@ -891,6 +919,7 @@ function polyAnimation(M,S){
     }
     function update(c,dt,out,culled=false,frame=false){
         if(!c.playing||!c.$enabled)return;
+        if(history&&history.playback(c,out,culled))return;
         const sink=culled?Object.create(null):out;
         if(c.config.legacy)return legacy.update(c,dt,sink);
         const lower=c.layers.length>1?Object.create(null):null;
@@ -910,6 +939,7 @@ function polyAnimation(M,S){
         }
         else if(c.listeners)listeners.flush(c,'OnStateMove');
         if(!out&&!culled&&c.$node?.poseRig)S.syncSockets(c.$node);
+        if(history)history.capture(c,dt,out,culled);
     }
     // A visibility result belongs to the previous render. Use each
     // camera's actual culling planes and layer mask. Never key on the
@@ -1089,6 +1119,10 @@ function polyAnimation(M,S){
         if(name==='set_updateMode'){c.mode=a;return}
         if(type==='Animation')return legacy.call(c,name,args);
         switch(name){
+            case 'StartRecording':case 'StopRecording':case 'StartPlayback':case 'StopPlayback':
+            case 'get_playbackTime':case 'set_playbackTime':case 'get_recorderMode':
+            case 'get_recorderStartTime':case 'set_recorderStartTime':case 'get_recorderStopTime':case 'set_recorderStopTime':
+                return history.call(c,name,a);
             case 'get_layerCount':return c.layers.length;
             case 'get_parameterCount':return c.config.parameters.length;
             case 'get_runtimeAnimatorController':return c.asset;

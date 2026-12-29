@@ -99,15 +99,33 @@ namespace PolySpecs.Editor
             }
             var parts=new JArray();
             int total=0;
+            int levelCount=m.lodCount;
+            var ranges=new JArray();
             for(int j=0;j<m.subMeshCount;j++){
                 var sub=m.GetSubMesh(j);
                 if(sub.indexCount>0&&sub.topology!=MeshTopology.Triangles&&sub.topology!=MeshTopology.Quads)
                     throw new InvalidOperationException("Use triangles or quads for editable mesh assets.");
                 total+=sub.indexCount;
                 if(total>1572864)throw new InvalidOperationException("Split the editable mesh into fewer than 524,288 triangles.");
-                using var indices=new NativeArray<int>(sub.indexCount,Allocator.Temp);
-                if(indices.Length>0)m.GetIndices(indices,j,false);
-                foreach(int index in indices)writer.Write(index);
+                // Mesh LOD ranges are relative to the submesh. Keep its whole
+                // index allocation, including gaps and overlapping levels.
+                if(m.indexFormat==IndexFormat.UInt32){
+                    var indices=m.GetIndexData<int>();
+                    for(int i=0;i<sub.indexCount;i++)writer.Write(indices[sub.indexStart+i]);
+                }else{
+                    var indices=m.GetIndexData<ushort>();
+                    for(int i=0;i<sub.indexCount;i++)writer.Write((int)indices[sub.indexStart+i]);
+                }
+                if(levelCount>1){
+                    var levels=new JArray();
+                    for(int i=0;i<levelCount;i++){
+                        var level=m.GetLod(j,i);
+                        if(level.indexStart<0||level.indexCount<0||level.indexStart>sub.indexCount-level.indexCount)
+                            throw new InvalidDataException("A mesh LOD references indices outside its submesh.");
+                        levels.Add(new JArray(level.indexStart,level.indexCount));
+                    }
+                    ranges.Add(levels);
+                }
                 var range=new JArray(sub.indexCount,sub.baseVertex,(int)sub.topology,sub.indexStart);
                 if(captureBounds){
                     range.Add(sub.firstVertex);range.Add(sub.vertexCount);
@@ -117,8 +135,14 @@ namespace PolySpecs.Editor
             }
             var bounds=mesh.bounds;
             payload=bytes.ToArray();
-            return new JObject{{"name",mesh.name},{"n",n},{"format",(int)m.indexFormat},{"flags",flags},{"layout",layout},
+            var result=new JObject{{"name",mesh.name},{"n",n},{"format",(int)m.indexFormat},{"flags",flags},{"layout",layout},
                 {"center",V(bounds.center)},{"size",V(bounds.size)},{"parts",parts}};
+            if(levelCount>1){
+                result["lods"]=ranges;
+                result["lodCount"]=levelCount;
+                result["lodCurve"]=new JArray(m.lodSelectionCurve.lodSlope,m.lodSelectionCurve.lodBias);
+            }
+            return result;
         }
     }
 }

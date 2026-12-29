@@ -412,6 +412,16 @@ function polyInputUsers(M,S,h,B){
         }
         const wanted=p.defaultControlScheme&&options.find(s=>s.name.toLowerCase()===p.defaultControlScheme.toLowerCase());
         let best=wanted&&schemes.best(available,[wanted]);
+        // Projected controls keep desktop-only games playable. Their
+        // synthetic mouse and keyboard must not outscore an actual
+        // device on startup just because that scheme names two devices.
+        if(!best){
+            const attached=available.filter(d=>d.$local||
+                d.device==='gamepad'&&h.sources.hasGamepad()||
+                d.device==='keyboard'&&h.sources.hasKeys()||
+                d.device==='mouse'&&h.sources.hasMouse());
+            if(attached.length)best=schemes.best(attached,options);
+        }
         if(!best)best=schemes.best(available,options);
         if(!best&&!force)return;
         if(!best&&wanted){activate(u,wanted);return}
@@ -586,14 +596,14 @@ function polyInputUsers(M,S,h,B){
         for(const u of records.slice())if(asset===u.asset)signal(u,12);
     }
     const rebindingLost=new Set();
-    let connected=[],previous=new Set();
-    function tick(){
-        const next=all();
-        for(const d of connected)if(!next.includes(d)){
+    // InputUser listens to Added/Removed synchronously. Coalescing to
+    // the final device list drops a loss followed by an immediate return.
+    const connected=new Set();
+    let previous=new Set();
+    function connection(d,on){
+        if(!on){
+            connected.delete(d);
             for(const u of records.slice())if(u.devices.includes(d)){
-                // Device removal clears bound controls before InputUser
-                // reports loss. Removing the now absent device from the
-                // pairing filter doesn't change the resolved controls again.
                 if(u.asset&&h.enabled(u.asset))signal(u,12);
                 u.lost.push(d);
                 signal(u,4,d);
@@ -601,24 +611,29 @@ function polyInputUsers(M,S,h,B){
                 rebindingLost.add(owner);
                 try{unpair(u,d)}finally{rebindingLost.delete(owner)}
             }
+            return;
         }
-        for(const d of next)if(!connected.includes(d)){
-            for(const u of records.slice()){
-                const i=u.lost.indexOf(d);
-                if(i<0)continue;
-                u.lost.splice(i,1);signal(u,5,d);
-                if(records.includes(u))add(u,d);
-            }
-            for(const p of players){
-                const u=find(p.user);
-                if(!u||u.devices.includes(d))continue;
-                if(!u.asset)continue;
-                if(!u.asset.schemes?.length){
-                    if(B.usable(u.asset,d)&&unpaired().includes(d))add(u,d);
-                }else if(!u.scheme||u.result.hasMissingRequiredDevices)configure(u,false);
-            }
+        if(connected.has(d))return;
+        connected.add(d);
+        for(const u of records.slice()){
+            const i=u.lost.indexOf(d);
+            if(i<0)continue;
+            u.lost.splice(i,1);signal(u,5,d);
+            if(records.includes(u))add(u,d);
         }
-        connected=next;
+        // Only single-player PlayerInput without control schemes picks
+        // up a new compatible device merely by connecting it. Joining
+        // users need an unpaired device until their button or action.
+        if(players.length===1&&!h.manager?.joining()){
+            const u=find(players[0].user);
+            if(u?.asset&&!u.asset.schemes?.length&&!u.devices.includes(d)&&B.usable(u.asset,d))add(u,d);
+        }
+    }
+    function tick(){
+        // Include implicit controls that don't pass through the event queue.
+        const next=all();
+        for(const d of connected)if(!next.includes(d))connection(d,false);
+        for(const d of next)if(!connected.has(d))connection(d,true);
         if(autoSwitch()){
             const active=new Set();
             for(const input of h.sources.candidates()){
@@ -639,5 +654,5 @@ function polyInputUsers(M,S,h,B){
         const choice=schemes.best(unpaired().concat(u.devices),B.schemes(u.asset),device);
         if(choice)player(u.player,'SwitchCurrentControlScheme',[choice.scheme.name,choice.result.devices]);
     }
-    return {call,connect,disconnect,player,controlsChanged,tick,used,watch,waiting,activity,usable,duplicate,spawn};
+    return {call,connect,disconnect,player,controlsChanged,connection,tick,used,watch,waiting,activity,usable,duplicate,spawn};
 }

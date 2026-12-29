@@ -43,6 +43,9 @@ test('all probes wait for the 60-frame checkpoint, send ordered bytes once and l
             complete:false,sections:[total],samples:Array.from({length:total},(_,i)=>i/4)};
         const scene={find:()=>({scripts:[t]}),apiUsage:{emit:()=>log.push('coverage')},
             legacy:{setKeys:keys=>buttons.push(Array.from(keys))}};
+        if(p.replay==='Markers'){
+            scene.adapter={environment:{images:{open:()=>({read(){},close(){}})}}};
+        }
         for(let frame=1;frame<=64;frame++){
             if(frame===30)t.complete=true;
             assert.equal(tick(scene).frameDelta,1/p.hz);
@@ -79,7 +82,7 @@ test('a failed or incomplete client never produces a measurement block',()=>{
 test('completion is independent of byte comparison, stage ordering and signed source',t=>{
     const title='Flare',n=probes[title].sections;
     const stages=Array.from({length:n},(_,i)=>['group '+i,24]);
-    const {capture,verify}=pairedValues({title,stages,checks:2,methods:1,
+    const {capture,verify,inspect}=pairedValues({title,stages,checks:2,methods:1,
         sources:['Players/Flare/Runtime/FlareTrial.cs'],accept:(a,b)=>a===b});
     const home=mkdtempSync(join(tmpdir(),'paired-'));
     t.after(()=>rmSync(home,{recursive:true,force:true}));
@@ -130,7 +133,19 @@ test('completion is independent of byte comparison, stage ordering and signed so
     assert.throws(()=>capture(reordered,record(),home),/expected next byte/);
     const incorrect=Buffer.from(data);
     incorrect.writeFloatLE(2,header+4*27);
-    assert.throws(()=>capture(lines(incorrect),record(),home),/group 1 at index 3/);
+    const mismatch=record();
+    assert.throws(()=>capture(lines(incorrect),mismatch,home),/group 1 at index 3/);
+    const diff=inspect(mismatch);
+    assert.deepEqual(diff[1].first,{offset:3,player:27.25,lens:2});
+    assert.equal(diff.reduce((sum,d)=>sum+d.missed,0),1);
+    assert.throws(()=>verify(mismatch),/out of range/);
+    assert.throws(()=>inspect({...mismatch,signatureVerified:false}));
+    assert.throws(()=>inspect({...mismatch,warningCount:1}));
+    const altered=structuredClone(mismatch);
+    altered.flare.summary[1].missed=0;
+    assert.throws(()=>inspect(altered));
+    assert.throws(()=>inspect({...mismatch,flare:ok.flare,checkpoints:[]}));
+    assert.throws(()=>inspect({...mismatch,flare:{...mismatch.flare,lens:ok.flare.lens}}));
     const duplicate=record();
     duplicate.checkpoints.push(marker);
     assert.throws(()=>capture(lines(data),duplicate,home));
@@ -182,4 +197,39 @@ test('the measured interval ends when gameplay completes, independent of the fix
     assert.equal(result.summary.p95,25);
     assert.equal(result.summary.worst,200);
     assert.equal(log.shift(),'Crosswire stages [1]');
+});
+
+test('image replay waits for both reference assets and polls their native handles',()=>{
+    const text=probeSources(root,'Marquee',probes.Marquee.sections).trace;
+    const run=()=>vm.runInNewContext(text+'\npolyExtension.beforeTick');
+    const t={sections:[],stage:0};
+    const scene={find:()=>({scripts:[t]}),adapter:{}};
+    assert.throws(()=>run()(scene),/Missing Lens image provider/);
+    const calls=[];
+    const images={open({ref:{m_Name:name}}){
+        calls.push('open '+name);
+        if(name==='missing')return null;
+        return {read(){calls.push('read '+name)},close(){calls.push('close '+name)}};
+    }};
+    scene.adapter.environment={images};
+    const tick=run();
+    const open=m_Name=>images.open({ref:{m_Name}});
+    tick(scene);
+    assert.equal(open('missing'),null);
+    const left=open('Copper');
+    t.stage=2;
+    tick(scene);
+    assert.equal(t.ready,undefined);
+    assert.equal(left.read().position.x,-10/32);
+    const right=open('Jade');
+    assert.equal(right.read(),null);
+    t.stage=7;
+    tick(scene);
+    assert.equal(t.ready,true);
+    assert.equal(left.read(),null);
+    assert.equal(right.read().position.y,.25);
+    left.close();
+    right.close();
+    assert.deepEqual(calls,['open missing','open Copper','read Copper','open Jade','read Jade',
+        'read Copper','read Jade','close Copper','close Jade']);
 });

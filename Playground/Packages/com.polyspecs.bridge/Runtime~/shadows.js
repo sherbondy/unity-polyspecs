@@ -159,7 +159,7 @@ function polyShadows(M,S){
         const n=c.$node,w=S.world(n);
         let source,box=null;
         if(c.sprite){
-            if(!n.sprite||!n.visible)return false;
+            if(!n.sprite||!n.visible||n.forceRenderingOff)return false;
             source=n.sprite;
         }else if(c.collider!==undefined){
             source=n.shapes?.filter(s=>s.d2)[c.collider];

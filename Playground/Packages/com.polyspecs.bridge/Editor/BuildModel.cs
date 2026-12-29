@@ -124,8 +124,16 @@ namespace PolySpecs.Editor
         public int webResponseBytes;
         /// <summary>Semicolon-separated local keys for computed Addressables lookups. An empty list includes all eligible entries for dynamic keys.</summary>
         public string addressableKeys = "";
-        /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
+        /// <summary>Opt into Snap's experimental Bluetooth game controller module for local gamepads and per-device rumble.</summary>
         public bool bluetoothGamepad;
+        /// <summary>Expose motion-capable Bluetooth gamepads as Input System gyroscopes and accelerometers. Off by default.</summary>
+        public bool bluetoothMotion;
+        /// <summary>Expose each Bluetooth gamepad touchpad as an independent Input System Touchscreen. Off by default.</summary>
+        public bool bluetoothTouchpad;
+        /// <summary>Expose SPECS position and north-aligned headings. Requests precise location permission.</summary>
+        public bool locationServices;
+        /// <summary>Derive motion sensor samples from the tracked headset pose. This is not a raw IMU stream.</summary>
+        public bool trackedMotion;
         /// <summary>Let Application.systemLanguage read the Lens device language. Off by default. Snap treats this as user data.</summary>
         public bool deviceLanguage;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>

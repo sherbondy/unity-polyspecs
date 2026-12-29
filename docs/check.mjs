@@ -296,7 +296,8 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/hands/#trace-a-poke" aria-label="Trace a poke in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/input/#follow-two-touches" aria-label="Follow two touches in Unity and Lens Studio"'));
+    assert(routes.get('/input/').has('follow-two-touches')&&get('/input/index.html').includes('data-touch-trace'));
     assert(routes.get('/hands/').has('trace-a-poke')&&get('/hands/index.html').includes('data-poke'));
     assert(routes.get('/animation/').has('compare-a-jump')&&get('/animation/index.html').includes('data-movement'));
     assert(routes.get('/playables/').has('inspect-a-timeline')&&get('/playables/index.html').includes('data-timeline'));
@@ -1174,13 +1175,21 @@ for(const [i,row] of exportsCompared.rows.entries()){
 const qualityProfiles=json('/reports/rendering-profiles.json').rows;
 assert.equal(qualityProfiles.length,samples.length*2);
 const xriSettings=new Set(['Beacon Atlas','Cloud Post','Field Notes','Glowbrook','Hand Lab','Pocket Rail']);
+for(const sample of samples.filter(s=>xriSettings.has(s.name))){
+    const {resources,assets}=JSON.parse(readFileSync(join('Examples',sample.slug,'scene.json')));
+    const key='one:Object/xrinteractionruntimesettings';
+    assert.deepEqual(Object.keys(resources),[key],sample.slug);
+    assert.equal(assets[resources[key].$asset].type,'XR.Interaction.Toolkit.XRInteractionRuntimeSettings');
+}
 const litSamples=new Set(['Beacon Atlas','Breakwater','Cloud Post','Hand Lab','Lantern Trail','Orbit Foundry',
     'Port Shift','Prism Relay','Signal Garden','Stride Sync','Updraft']);
 for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
-        const expected=[...(xriSettings.has(row.scene)?['PS325']:[]),...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),...(quality==='PC'?['PS329']:[])];
+        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),
+            ...(litSamples.has(row.scene)?['PS500']:[]),...(row.scene==='Breakwater'?['PS107']:[]),
+            ...(quality==='PC'?['PS329']:[])];
         if(litSamples.has(row.scene))expected.push('PS452');
         assert.deepEqual(row.warnings,expected);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);

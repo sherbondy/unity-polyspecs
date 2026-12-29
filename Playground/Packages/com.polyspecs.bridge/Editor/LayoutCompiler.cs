@@ -38,8 +38,9 @@ namespace PolySpecs.Editor
             if(type.IsInterface||!typeof(Component).IsAssignableFrom(type))return;
             var methods=new JObject();
             foreach(var contract in new[]{typeof(ILayoutElement),typeof(ILayoutIgnorer),typeof(ILayoutController)}){
-                if(!contract.IsAssignableFrom(type))continue;
-                var map=type.GetInterfaceMap(contract);
+                var actual=ResolveContract(type,contract);
+                if(actual==null)continue;
+                var map=type.GetInterfaceMap(actual);
                 for(int i=0;i<map.TargetMethods.Length;i++){
                     var target=map.TargetMethods[i];
                     if(scripts.Contains(target.DeclaringType.Assembly))
@@ -71,6 +72,9 @@ namespace PolySpecs.Editor
                 layout["element"]=new JObject{
                     {"enabled",e.enabled},{"ignoreLayout",e.ignoreLayout},{"layoutPriority",e.layoutPriority},
                     {"minWidth",e.minWidth},{"minHeight",e.minHeight},
+#if UNITY_6000_7_OR_NEWER
+                    {"maxWidth",e.maxWidth},{"maxHeight",e.maxHeight},
+#endif
                     {"preferredWidth",e.preferredWidth},{"preferredHeight",e.preferredHeight},
                     {"flexibleWidth",e.flexibleWidth},{"flexibleHeight",e.flexibleHeight}};
             }
@@ -118,6 +122,14 @@ namespace PolySpecs.Editor
                 try{
                     ui["intrinsic"]=new JArray(intrinsic.minWidth,intrinsic.preferredWidth,intrinsic.flexibleWidth,
                         intrinsic.minHeight,intrinsic.preferredHeight,intrinsic.flexibleHeight,intrinsic.layoutPriority);
+#if UNITY_6000_7_OR_NEWER
+                    float width=intrinsic.maxWidth,height=intrinsic.maxHeight;
+                    if(!float.IsPositiveInfinity(width)||!float.IsPositiveInfinity(height)){
+                        var bounds=(JArray)ui["intrinsic"];
+                        bounds.Add(float.IsFinite(width)?new JValue(width):JValue.CreateNull());
+                        bounds.Add(float.IsFinite(height)?new JValue(height):JValue.CreateNull());
+                    }
+#endif
                 }
                 catch(Exception ex){
                     report.Warn("PS230",path,"Graphic did not provide intrinsic size. Set a LayoutElement. "+ex.Message);

@@ -88,7 +88,7 @@ function polyPhysics(M,S) {
             else n.body.turnTo=null;
         }
         item.pose={...item.pose,[key]:canonical?value:key==='p'?M.copy(value):M.qnorm(value)};
-        if(!two&&S.spatialRead)moved(n);
+        if(S.spatialRead)moved(n);
     }
     // Position constraints refer to the centre of mass of the published
     // Transform. Direct body setters write the simulation pose first, so
@@ -695,6 +695,8 @@ function polyPhysics(M,S) {
             Object.assign(settings,simulation,{subStepCount,subStepLostTime});
         }
         busy=true;
+        const meter=S.host?.meters;
+        meter?.start('Planar');
         try{
             let count=1,elapsed=dt;
             if(simulation.useSubStepping&&simulation.simulationMode!==0){
@@ -709,7 +711,7 @@ function polyPhysics(M,S) {
             settings.subStepLostTime=Math.max(0,dt-elapsed);
             sync(true,true,key);
             local.world.step(elapsed,layers,settings);
-        }finally{busy=false}
+        }finally{busy=false;meter?.end('Planar')}
         return 1;
     }
     // Physics and Rigidbody APIs always use the authoritative pose. After
@@ -800,6 +802,8 @@ function polyPhysics(M,S) {
     function simulate3D(dt,key=0,stages=7,options=3){
         if(stepping3D||!stages||((stages&2)&&(!Number.isFinite(dt)||dt<=0||dt>1)))return;
         stepping3D=true;
+        const meter=S.host?.meters;
+        meter?.start('Spatial');
         const saved=previous;
         try{
             if(world3D){
@@ -818,7 +822,7 @@ function polyPhysics(M,S) {
             previous=spatialPairs;
             compact(dt,false,Object.create(null));
             spatialPairs=previous;
-        }finally{previous=saved;stepping3D=false}
+        }finally{previous=saved;stepping3D=false;meter?.end('Spatial')}
     }
     function compact(dt,dimension,current){
         if(dimension!==true)sync(false,true);
@@ -873,15 +877,15 @@ function polyPhysics(M,S) {
     // bounds record. Refit just its leaf and ancestors. Never cache hits,
     // trigger decisions, hierarchy state or the contents of an input ray.
     const querySets=[];
-    let batch=null;
-    function endRead(){batch=null}
+    let batch=null,batch2D=null;
+    function endRead(){batch=batch2D=null}
     function clearQueries(){endRead();querySets.length=0}
-    function queryTree(list,mask,key){
-        if(list.length<128||list.length>65536)return null;
-        let tree=querySets.find(e=>e.mask===mask&&e.key===key);
+    function queryTree(list,mask,key,planar=false){
+        if(list.length<(planar?32:128)||list.length>65536)return null;
+        let tree=querySets.find(e=>e.mask===mask&&e.key===key&&e.planar===planar);
         if(!tree){
             if(querySets.length>=4)querySets.shift();
-            querySets.push(tree={mask,key,source:[],leaves:[]});
+            querySets.push(tree={mask,key,planar,source:[],leaves:[]});
         }
         function extend(a,b){
             if(b.min.x<a.min.x)a.min.x=b.min.x;
@@ -897,6 +901,13 @@ function polyPhysics(M,S) {
             if(row.ids)for(const i of row.ids)extend(row,list[i]);
             else{extend(row,row.left);extend(row,row.right)}
             row.margin=2e-6*Math.max(-row.min.x,row.max.x,-row.min.y,row.max.y,-row.min.z,row.max.z);
+            if(planar){
+                if(!row.ids)row.margin=Math.max(row.margin,row.left.margin,row.right.margin);
+                else for(const i of row.ids){
+                    const c=list[i].source;
+                    row.margin=Math.max(row.margin,(c.skin2D??S.doc.skin2D??.01)+(c.edge||0));
+                }
+            }
         }
         function build(ids,parent){
             const row={ids,parent,min:v(),max:v()};
@@ -972,16 +983,52 @@ function polyPhysics(M,S) {
         if(S.spatialRead&&tree)batch=result;
         return result;
     }
+    // The mask and contact filter belong to a query, not its scene snapshot.
+    // A body cast can use one snapshot for both ends even when the caller
+    // is not in a compiler-checked interval. Keep the two dimensions separate.
+    function planarIndex(){
+        if(S.spatialRead&&batch2D&&batch2D.key===queryKey)return batch2D;
+        const list=all(true);
+        const tree=S.spatialRead?queryTree(list,-1,queryKey,true):null;
+        const result={tree,list:tree?.source||list,key:queryKey};
+        if(tree)batch2D=result;
+        return result;
+    }
+    function planarSources(index,node){
+        const {list,tree}=index;
+        if(!tree)return list.filter(b=>b.owner===node);
+        const ids=tree.compounds.get(node);
+        return ids?ids.map(i=>list[i]):[];
+    }
+    function planarCandidates(index,x,y,u,w){
+        const {list,tree}=index;
+        if(!tree||x>u||y>w)return list;
+        const ids=[];
+        function visit(row){
+            // A 2D contact may extend beyond the geometric bounds. Ignore Z
+            // here. Unity applies depth filtering to the original Transform.
+            const d=row.margin;
+            if(row.max.x+d<x||row.max.y+d<y||row.min.x-d>u||row.min.y-d>w)return;
+            if(row.ids)ids.push(...row.ids);
+            else{visit(row.left);visit(row.right)}
+        }
+        visit(tree.root);
+        // Equal-distance results must retain scene insertion order.
+        return ids.length*2>list.length?list:ids.sort((a,b)=>a-b).map(i=>list[i]);
+    }
     // A Warp or immediate Rigidbody pose edit can move a whole subtree.
     // Re-evaluate the same poses as a new all() call, including delayed
     // transform synchronization. Unknown membership changes end the batch.
     function moved(n){
-        if(!batch)return;
-        const {tree,list,key}=batch;
+        if(!batch&&!batch2D)return;
+        if(batch2D)refitMoved(n,batch2D,true);
+        if(batch)refitMoved(n,batch,false);
+    }
+    function refitMoved(n,{tree,list,key},two){
         function update(node){
-            if(node.shapes&&S.active(node)&&domain(node,false)===key){
+            if(node.shapes&&S.active(node)&&domain(node,two)===key){
                 for(const c of node.shapes){
-                    if(c.d2||!c.enabled||c.empty||c.merged)continue;
+                    if(!!c.d2!==two||!c.enabled||c.empty||c.merged)continue;
                     const i=tree.slots.get(c);
                     const box=shape(node,c);
                     if(i===undefined||list[i].owner!==box.owner||box.empty||
@@ -995,7 +1042,7 @@ function polyPhysics(M,S) {
                 }
             }
             for(const child of S.childNodes(node)){
-                if(!batch)break;
+                if(!(two?batch2D:batch))break;
                 update(child);
             }
         }
@@ -1050,6 +1097,19 @@ function polyPhysics(M,S) {
         if(ids.length*2>list.length)return list;
         return ids.sort((a,b)=>a-b).map(i=>list[i]);
     }
+    function planarRay(origin,dir,maxDistance,mask){
+        if(!S.spatialRead)return all(true,mask);
+        // Keep a zero component finite on an unbounded line.
+        const x=origin.x,y=origin.y;
+        const u=dir.x?x+dir.x*maxDistance:x,w=dir.y?y+dir.y*maxDistance:y;
+        return planarCandidates(planarIndex(),Math.min(x,u),Math.min(y,w),Math.max(x,u),Math.max(y,w));
+    }
+    function planarOverlap(query,skin,mask){
+        if(!S.spatialRead)return all(true,mask);
+        const {center,h,r}=query,x=h?h.x:r,y=h?h.y:r;
+        return planarCandidates(planarIndex(),center.x-x-skin,center.y-y-skin,
+            center.x+x+skin,center.y+y+skin);
+    }
     function rayCandidates(origin,dir,maxDistance,mask){
         return subset(indexed(mask),origin,dir,maxDistance);
     }
@@ -1073,7 +1133,7 @@ function polyPhysics(M,S) {
                 normal:two?v2(normal.x,normal.y):normal,collider:b.source.component,
                 transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,two?'Rigidbody2D':'Rigidbody')});
         }
-        for(const b of boxes||(two?all(true,mask):rayCandidates(origin,dir,maxDistance,mask))){
+        for(const b of boxes||(two?planarRay(origin,dir,maxDistance,mask):rayCandidates(origin,dir,maxDistance,mask))){
             if(!matches(b,two,mask,trigger,low,high))continue;
             if(!two&&faceLimit>1&&b.surface&&!b.surface.model.convex&&!b.surface.model.terrain){
                 const faces=[];
@@ -1103,7 +1163,7 @@ function polyPhysics(M,S) {
         const skin=two&&r!==0?simulation.defaultContactOffset:0;
         const half=two?null:query.h||v(Math.abs(query.a.x-query.b.x)*.5+query.r,
             Math.abs(query.a.y-query.b.y)*.5+query.r,Math.abs(query.a.z-query.b.z)*.5+query.r);
-        const boxes=two?all(true,mask):subset(indexed(mask),query.center,v(),0,half);
+        const boxes=two?planarOverlap(query,skin,mask):subset(indexed(mask),query.center,v(),0,half);
         const hits=boxes.filter(b=>{
             if(!matches(b,two,mask,trigger,low,high))return false;
             if(!two&&world3D){
@@ -1156,6 +1216,6 @@ function polyPhysics(M,S) {
         const live=c=>domain(c.n,true)===queryKey;
         return [...local.world.pairs()].filter(p=>live(p.a)&&live(p.b));
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,releaseResults,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,anchor,moments,angular,constrain,world3D,articulations,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,planarIndex,planarSources,planarCandidates,planarRay,layerPair,moved,domain,query,spatial,substeps,releaseResults,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,anchor,moments,angular,constrain,world3D,articulations,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

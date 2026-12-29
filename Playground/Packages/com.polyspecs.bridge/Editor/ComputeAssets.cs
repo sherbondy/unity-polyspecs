@@ -91,9 +91,9 @@ namespace PolySpecs.Editor
                         {"filter",(int)image.filterMode},{"anisoLevel",image.anisoLevel},{"mipMapBias",image.mipMapBias},
                         {"byteCount",raw.Length},{"data",Convert.ToBase64String(bytes)}};
                     if(array){
-                        row["mipmapLimitGroup"]=array.mipmapLimitGroup;
                         row["activeMipmapLimit"]=array.activeMipmapLimit;
                         row["ignoreMipmapLimit"]=array.ignoreMipmapLimit;
+                        if(!string.IsNullOrEmpty(array.mipmapLimitGroup))row["mipmapLimitGroup"]=array.mipmapLimitGroup;
                     }
                     items[entry.Value]=row;
                     report.assets["volumes/"+image.name+"/"+entry.Value]=bytes.Length;
@@ -116,12 +116,13 @@ namespace PolySpecs.Editor
             var list=new JObject();
             data["compute"]=new JObject{{"shaders",list}};
             ExportVolumes((JObject)data["compute"]);
-            if(kernels.Count==0&&textureKernels.Count==0)return;
+            if(kernels.Count==0&&textureKernels.Count==0&&drawPrograms.Count==0)return;
             if(!options.native){
                 report.Error("PS346","Compute","Compute kernels require native modules. Enable native modules and build the Lens again.");
                 return;
             }
             ExportTexturePrograms(list);
+            ExportVertexPrograms(list);
             foreach(var item in kernels){
                 try{
                     var value=KernelCompiler.Export(item.Key);
@@ -175,7 +176,7 @@ namespace PolySpecs.Editor
             if(!p.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.Ordinal))return null;
             return File.Exists(p)?p:null;
         }
-        static string Expand(string path,string root,HashSet<string> stack,ref int budget,bool customTexture=false)
+        static string Expand(string path,string root,HashSet<string> stack,ref int budget,bool customTexture=false,bool vertexProgram=false)
         {
             if(stack.Count>=32||!stack.Add(path))throw new NotSupportedException("Cyclic or deeply nested compute include "+Path.GetFileName(path));
             if(new FileInfo(path).Length>budget)throw new NotSupportedException("Expanded kernel source exceeds 8 MiB");
@@ -185,6 +186,14 @@ namespace PolySpecs.Editor
             var result=Include.Replace(code,m=>{
                 var file=m.Groups[1].Value.Replace('\\','/');
                 if(customTexture&&file is "UnityCustomRenderTexture.cginc" or "UnityCG.cginc")return "";
+                // Procedural programs run in a generated compute entry point.
+                // Its prelude owns the camera constants and transforms. Pulling
+                // in the renderer's own camera buffers would bind incompatible
+                // layouts. Other package and project includes expand normally.
+                if(vertexProgram&&file is
+                    "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl" or
+                    "Packages/com.unity.render-pipelines.core/ShaderLibrary/SpaceTransforms.hlsl")
+                    return "";
                 var dependency=LocalPath(file);
                 if(!Path.IsPathRooted(file)){
                     string absolute=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path),file));
@@ -199,7 +208,7 @@ namespace PolySpecs.Editor
                 if(file.StartsWith("Packages/",StringComparison.Ordinal))
                     next=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(file)?.resolvedPath??root;
                 else if(file.StartsWith("Assets/",StringComparison.Ordinal))next=Application.dataPath;
-                return "\n"+Expand(dependency,next,stack,ref left,customTexture)+"\n";
+                return "\n"+Expand(dependency,next,stack,ref left,customTexture,vertexProgram)+"\n";
             });
             stack.Remove(path);
             budget=left;
