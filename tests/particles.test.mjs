@@ -33,8 +33,10 @@ test('120 frames of bursts and continuous emission compared to Unity ParticleSys
         assert(part.vertices.every(Number.isFinite));
         const particle=pulse.fx.items[0];
         assert(Math.abs(particle.life-particle.age-d.remaining)<1e-6);
-        assert(Math.abs(255*part.vertices[11]-d.alpha)<=1,'burst alpha at '+sample.frame);
-        assert(Math.abs(part.vertices[11]-(1-.75*sample.frame/42))<1e-5);
+        // Vertex color follows the same byte quantization as GetCurrentColor.
+        // Match every alpha from Unity exactly, including rounding at ties.
+        assert.equal(d.alpha,Math.round(255*(1-.75*sample.frame/42)));
+        assert(Math.abs(part.vertices[11]-d.alpha/255)<1e-7,'burst alpha at '+sample.frame);
     }
     assert.equal(p.callbacks,1);
     assert.equal(p.playing,0);

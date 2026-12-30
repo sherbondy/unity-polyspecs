@@ -1,0 +1,7 @@
+{
+  "name": "Wallet",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

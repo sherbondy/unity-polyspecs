@@ -5,6 +5,14 @@ import {runInNewContext} from 'node:vm';
 import {play} from '../tools/runtime.mjs';
 
 const input=readFileSync('Validation/Interop/BreakwaterTrace.js','utf8');
+test('cloning the heightmap preserves Breakwater’s two-light budget',()=>{
+    const {doc,script}=play('breakwater');
+    const lights=doc.nodes.filter(n=>n.light);
+    assert.deepEqual(lights.map(n=>n.name).sort(),['Ice key','Warm edge']);
+    assert.equal(doc.forward.limit,lights.length);
+    assert.notEqual(script('Breakwater').waterway,script('Breakwater').original);
+});
+
 test('Breakwater clears three channels with rays and pokes at steady and irregular render rates',()=>{
     for(const rate of [15,30,60,90,120,0]){
         const sample=play('breakwater'),s=sample.state;

@@ -59,7 +59,7 @@ namespace PolySpecs.Editor
                     default:throw new NotSupportedException("Unsupported character representation "+asType);
                 }
             }
-            var (cpp,kind,size)=Type.GetTypeCode(type) switch{
+            var (cpp,kind,size)=StorageCode(type) switch{
                 TypeCode.Byte=>("uint8_t",UnmanagedType.U1,1),TypeCode.SByte=>("int8_t",UnmanagedType.I1,1),
                 TypeCode.Int16=>("int16_t",UnmanagedType.I2,2),TypeCode.UInt16=>("uint16_t",UnmanagedType.U2,2),
                 TypeCode.Int32=>("int32_t",UnmanagedType.I4,4),TypeCode.UInt32=>("uint32_t",UnmanagedType.U4,4),

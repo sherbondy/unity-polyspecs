@@ -14,7 +14,7 @@ namespace PolySpecs.Editor
             // Ports, declarations and temporaries receive fresh names. Includes,
             // loops, macros, references to global state and unknown ops fail at
             // export, before the generated program can reach the shader compiler.
-            sealed class InlineMath
+            sealed partial class InlineMath
             {
                 readonly Stage stage;
                 readonly Dictionary<string,Term> locals=new Dictionary<string,Term>(StringComparer.Ordinal);
@@ -188,7 +188,7 @@ namespace PolySpecs.Editor
                 void Require(string word){if(!Take(word))throw Error("expected "+word);}
                 static int Width(string word)
                 {
-                    foreach(string t in new[]{"float","half","$precision","int","uint"}){
+                    foreach(string t in new[]{"float","half","fixed","$precision","int","uint"}){
                         if(word==t)return 1;
                         if(word.Length==t.Length+1&&word.StartsWith(t,StringComparison.Ordinal)&&word.Last()>='1'&&word.Last()<='4')
                             return word.Last()-'0';
@@ -270,8 +270,30 @@ namespace PolySpecs.Editor
                     var x=new Expr(t+"(0)",n);
                     return new Term(stage.Declare(x,t),type);
                 }
+                readonly HashSet<string> constants=new HashSet<string>();
+                // Evaluate the angle once before writing either output.
+                // This matters when an output is also an input or a component
+                // of a vector from which the angle was calculated.
+                void SinCos()
+                {
+                    Require("(");
+                    var angle=stage.Temp(Value().Real());
+                    void Output(string function)
+                    {
+                        Require(",");
+                        if(!locals.TryGetValue(Read(),out var target)||target.kind!=Family.Real)
+                            throw Error("sincos output");
+                        string mask=Take(".")?Read():null;
+                        if((mask?.Length??target.width)!=angle.width)throw Error("sincos width");
+                        Store(target,mask,"=",new Expr(function+"("+angle+")",angle.width));
+                    }
+                    Output("sin");
+                    Output("cos");
+                    Require(")");Require(";");
+                }
                 void Store(Term target,string mask,string op,Term rhs)
                 {
+                    if(constants.Contains(target.code))throw Error("constant assignment");
                     string left=target.code;
                     int width=target.width;
                     if(mask!=null){
@@ -310,7 +332,7 @@ namespace PolySpecs.Editor
                 }
                 bool MainLight()
                 {
-                    if(!stage.graph.mesh)throw Error("main light requires a mesh");
+                    if(stage.graph==null||!stage.graph.mesh)throw Error("main light requires a mesh");
                     Require("(");
                     if(Take(")"))return false;
                     if(coordinates.Contains(token))Advance();else ShadowPosition();
@@ -366,9 +388,11 @@ namespace PolySpecs.Editor
                             stage.Emit("}");
                             assigned.IntersectWith(after);
                         }else if(Take("return")){
+                            if(filter!=null){FilterReturn();break;}
                             Require(";");CheckOutputs();
                             stage.Emit(stopped+" = 1.0;");
-                        }else if(Take("clip")){
+                        }else if(Take("sincos"))SinCos();
+                        else if(Take("clip")){
                             if(stage.vert)throw Error("vertex clip");
                             Require("(");var arg=Value().Real();Require(")");Require(";");
                             string condition=arg.width==1?"("+arg+") < 0.0":"any(lessThan("+arg+","+Type(arg.width)+"(0.0)))";
@@ -388,24 +412,27 @@ namespace PolySpecs.Editor
                                 if(single)break;
                                 continue;
                             }
-                            if(width>0){
-                                if(locals.ContainsKey(id))throw Error("duplicate variable");
-                                declarations.Add(id);
-                                locals[id]=Local(width,family);
-                            }else if(!locals.ContainsKey(id)||constant)throw Error("unknown local");
-                            var target=locals[id];
-                            string mask=width==0&&Take(".")?Read():null;
-                            if(width==0||token!=";"){
-                                string op=Read();
-                                if(op is not ("=" or "+=" or "-=" or "*=" or "/=" or "%=" or "^=" or "&=" or "|=" or "<<=" or ">>="))
-                                    throw Error("assignment");
-                                if(width==4&&family==Family.Real&&op=="="&&(token=="TransformWorldToShadowCoord"||token=="GetShadowCoord")){
-                                    ShadowPosition();coordinates.Add(id);Require(";");
-                                    if(single)break;
-                                    continue;
-                                }
-                                Store(target,mask,op,Value());
-                            }
+                            do{
+                                if(width>0){
+                                    if(!Name(id)||lights.ContainsKey(id)||coordinates.Contains(id)||locals.ContainsKey(id))
+                                        throw Error("invalid or duplicate local");
+                                    declarations.Add(id);
+                                    locals[id]=Local(width,family);
+                                }else if(!locals.ContainsKey(id)||constant)throw Error("unknown local");
+                                var target=locals[id];
+                                string mask=width==0&&Take(".")?Read():null;
+                                if(width==0||token!=";"&&token!=","){
+                                    string op=Read();
+                                    if(op is not ("=" or "+=" or "-=" or "*=" or "/=" or "%=" or "^=" or "&=" or "|=" or "<<=" or ">>="))
+                                        throw Error("assignment");
+                                    if(width==4&&family==Family.Real&&op=="="&&(token=="TransformWorldToShadowCoord"||token=="GetShadowCoord")){
+                                        ShadowPosition();coordinates.Add(id);
+                                    }else Store(target,mask,op,Value());
+                                }else if(constant)throw Error("missing constant initializer");
+                                if(constant)constants.Add(target.code);
+                                if(width==0||!Take(","))break;
+                                id=Read();
+                            }while(true);
                             Require(";");
                         }
                         if(single)break;
@@ -455,7 +482,10 @@ namespace PolySpecs.Editor
                     else if(Take("!"))x=new Expr("("+Value(11).Truth()+" ? 0.0 : 1.0)");
                     else{
                         string word=Read();
-                        if(word=="GetMainLight")x=LightField(MainLight());
+                        if(filter!=null&&(word==pixelIn||word is ("tex2D" or "mul" or "GetFilterUVRect" or
+                            "UIEGetFilterInputScaleOffset" or "UIEGetFilterInputUVRect" or "UIEClampToFilterSource")))
+                            x=FilterInput(word);
+                        else if(word=="GetMainLight")x=LightField(MainLight());
                         else if(lights.TryGetValue(word,out var shadows))x=LightField(shadows);
                         else if(Take("(")){
                             var args=new List<Term>();
@@ -468,6 +498,11 @@ namespace PolySpecs.Editor
                                 int size=Resolve(args.Select(a=>a.value).ToArray());
                                 var kind=args.Any(a=>a.kind==Family.Unsigned)?Family.Unsigned:Family.Integer;
                                 x=new Term(new Expr(word+"("+string.Join(",",args.Select(a=>a.As(size,kind)))+")",size),kind);
+                            }else if(word is "fwidth" or "ddx" or "ddy"){
+                                if(stage.vert||args.Count!=1)throw Error("fragment derivative");
+                                var value=stage.Result(args[0].Real());
+                                x=new Expr(word=="fwidth"?"(abs(dFdx("+value+"))+abs(dFdy("+value+")))":
+                                    (word=="ddx"?"dFdx(":"dFdy(")+value+")",value.width);
                             }else x=Call(word,args.Select(a=>a.Real()).ToArray());
                         }else if(locals.TryGetValue(word,out var variable)){
                             if(!assigned.Contains(variable.code))throw Error("uninitialized local");

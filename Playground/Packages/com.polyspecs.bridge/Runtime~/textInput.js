@@ -491,6 +491,7 @@ function polyTextInput(S,usable){
             check();
         }
     }
+    function activeKeyboard(c){return c&&focused(c)?session.driver?.keyboard||null:null}
     function call(c,name,a){
         const e=c.edit;
         if(c.$type==='UI.InputField'){
@@ -550,14 +551,14 @@ function polyTextInput(S,usable){
                 case 'OnUpdateSelected':return selectedKeys(c,a);
                 case 'ProcessEvent':process(c,a);return;
                 case 'Rebuild':
-                    if(a===3)paint(c);
+                    if(a===4)paint(c);
                     return;
                 case 'LayoutComplete':case 'GraphicUpdateComplete':return;
                 case 'get_onValidateInput':return c.validateInput||null;
                 case 'set_onValidateInput':c.validateInput=a;return;
                 case 'get_multiLine':return +(e.line!=='SingleLine');
                 case 'get_wasCanceled':return +!!c.wasCanceled;
-                case 'get_touchScreenKeyboard':return focused(c)?session.driver?.keyboard||null:null;
+                case 'get_touchScreenKeyboard':return activeKeyboard(c);
                 case 'CalculateLayoutInputHorizontal':case 'CalculateLayoutInputVertical':return;
                 case 'get_minWidth':return 5;
                 case 'get_minHeight':return 0;
@@ -614,7 +615,7 @@ function polyTextInput(S,usable){
         }
         throw Error('Unsupported text field API '+name);
     }
-    return {setup,open,selectionMesh,caret,call,tick,check,focused,push,boundary,get editing(){return !!session},get panelFocused(){return !!session?.owner.edit.panel},dispose:c=>close(c,false,true,true),
+    return {setup,open,selectionMesh,caret,call,tick,check,focused,activeKeyboard,push,boundary,get editing(){return !!session},get panelFocused(){return !!session?.owner.edit.panel},dispose:c=>close(c,false,true,true),
         blurExcept:c=>{if(session&&session.owner!==c)close(session.owner)},
         reset:(silent=false)=>{if(session)close(session.owner,false,true,silent)}};
 }

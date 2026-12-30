@@ -1,0 +1,7 @@
+{
+  "name": "Gesso",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

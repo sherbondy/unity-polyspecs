@@ -19,7 +19,7 @@ function polyFileStreams(S){
         const key=valid(path),node=openFiles.get(key);
         if(node)for(const h of node.handles)
             if((h.share&access)!==access||(share&h.access)!==h.access)fail('Sharing violation');
-        if((access&6)&&key.startsWith('stream/'))fail('StreamingAssets is read-only','UnauthorizedAccessException');
+        if((access&6)&&(key.startsWith('stream/')||key.startsWith('fonts/')))fail('Packaged files are read-only','UnauthorizedAccessException');
         return node;
     }
     function resize(node,n){

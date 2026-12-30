@@ -1,0 +1,7 @@
+{
+  "name": "Foil",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

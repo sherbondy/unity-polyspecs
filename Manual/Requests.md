@@ -294,6 +294,32 @@ Cookies visible to PolySpecs are scoped to the exact origin in the current playe
 
 Dispose requests with `using`. A request disposes its handlers unless you change the corresponding disposal flags. Yield the operation, attach `completed` or use a compatible async library. Check `result` before reading a response. HTTP 4xx and 5xx responses report `ProtocolError`. Decode failures and configured size overruns report `DataProcessingError`. Denied destinations, timeouts and `Abort()` report `ConnectionError`. Cancellation detaches the operation. The underlying platform transfer may finish in the background.
 
+### Cancel an in-flight request
+
+Call `Abort()` on the request you own. Wait for its operation to finish before reading the final result or disposing the request. The operation can still be pending immediately after cancellation. A download handler and its operation can finish at different times.
+
+```csharp
+static System.Collections.IEnumerator Fetch(string url, System.Threading.CancellationToken stop)
+{
+    using (var request = UnityEngine.Networking.UnityWebRequest.Get(url))
+    {
+        if (stop.IsCancellationRequested) yield break;
+        var operation = request.SendWebRequest();
+        while (!operation.isDone && !stop.IsCancellationRequested)
+            yield return null;
+        if (!operation.isDone) request.Abort();
+        yield return operation;
+        if (stop.IsCancellationRequested) yield break;
+        if (request.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
+            UnityEngine.Debug.Log(request.downloadedBytes);
+        else
+            UnityEngine.Debug.LogWarning(request.error);
+    }
+}
+```
+
+[Check the callback order](../Validation/Players/Mailroom/Runtime/MailroomTrial.cs) or [compare the download handlers](../Validation/Players/Packet/Runtime/PacketTrial.cs). If you use an async library, check whether cancellation stops the wait, the transfer or both.
+
 ## Set build options
 
 Set [BuildOptions.webOrigins](https://polyspecs.dev/api/buildoptions/#webOrigins) from code or use the [batch exporter](Build.md#automate-an-export). [PS197](https://polyspecs.dev/diagnostics/#PS197) identifies missing or invalid destinations.

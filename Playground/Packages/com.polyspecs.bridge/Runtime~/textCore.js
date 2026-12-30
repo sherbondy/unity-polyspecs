@@ -27,14 +27,16 @@ function polyTextFaces(S){
     }
     function source(f){
         const faces=doc.faces||[],imported=f.font||f.editor;
-        const direct=imported&&faces.find(t=>t.font===imported.id);
+        const direct=imported&&(imported.$sourceFace||faces.find(t=>t.font===imported.id));
         const name=f.path?.split(/[\\/]/).pop();
         if(direct)return direct;
+        const embedded=S.fontEngine?.resolve(f.path);
+        if(embedded)return embedded;
         if(name){
             const file=faces.find(t=>t.file===name);
             if(file)return file;
         }
-        return faces.find(t=>t.family===f.info.m_FamilyName&&t.style===f.info.m_StyleName);
+        return f.info.m_FamilyName&&faces.find(t=>t.family===f.info.m_FamilyName&&t.style===f.info.m_StyleName);
     }
     function stringArg(value){
         if(!value)return '';
@@ -139,7 +141,10 @@ function polyTextFaces(S){
             }
             i+=cp>=65536?2:1;
         }
-        uploadMetrics(f,run);
+        // Advanced UI uses design advances from the outline at the
+        // requested size. TextCore FontAssets instead use atlas metrics
+        // rounded at their own sampling size.
+        if(!f.info.panelSource)uploadMetrics(f,run);
         const input=message(8,s,size,flags);
         let out=new ArrayBuffer(32+24*s.length);
         let error=run('$native',[input,out]);
@@ -153,15 +158,7 @@ function polyTextFaces(S){
         if(error)bad('Could not shape font run ('+error+')');
         return new Int32Array(out,32,new Int32Array(out,0,1)[0]*6);
     }
-    const dirty=new Set(),fallbackFaces=new Map();
-    // An explicit order applies only to fallback queries. Font IDs and
-    // ordinary loads by family, file, handle or byte array stay unchanged.
-    const fallbackOrder=new Set();
-    for(const id of doc.fallbackFonts||[]){
-        const entry=(doc.faces||[]).find(x=>x.font===id);
-        if(entry)fallbackOrder.add(entry);
-    }
-    for(const entry of doc.faces||[])fallbackOrder.add(entry);
+    const dirty=new Set();
     function assetApi(name,x,args){
         const [a,b]=args;
         switch(name){
@@ -239,29 +236,13 @@ function polyTextFaces(S){
         if(field==='info'||field==='font'||field==='renderMode')invalidate(f);
         f[field]=b;revision++;
     }
-    function reference(cp,out){
-        // Lens only sees fonts embedded in the project. Never resolve an
-        // editor path or return an unrelated face for an absent character.
-        for(const entry of fallbackOrder){
-            let run=fallbackFaces.get(entry);
-            if(!run){
-                run=polyFontFace(S,{immediate:false});
-                if(run('LoadFontFace',[entry,16,0]))continue;
-                fallbackFaces.set(entry,run);
-            }
-            if(run('GetGlyphIndex',[cp])){
-                S.write(out,{$type:'TextCore.LowLevel.FontReference',$struct:true,faceIndex:0,
-                    familyName:entry.family,styleName:entry.style,filePath:entry.file,hashCode:hash(entry.file)});
-                return 1;
-            }
-        }
-        S.write(out,{$type:'TextCore.LowLevel.FontReference',$struct:true,faceIndex:0,
-            familyName:null,styleName:null,filePath:null,hashCode:0});
-        return 0;
-    }
     function settingsApi(name,x,a,b){
         switch(name){
-            case 'TryGetOSFallbackFontReference':return reference(a,b);
+            case 'TryGetOSFallbackFontReference':
+                if(S.fontEngine)return S.fontEngine.fallback(a,b);
+                S.write(b,{$type:'TextCore.LowLevel.FontReference',$struct:true,faceIndex:0,
+                    familyName:null,styleName:null,filePath:null});
+                return 0;
             case 'set_defaultStyleSheet':
                 x.m_DefaultStyleSheet=a;revision++;
                 return;

@@ -1,0 +1,7 @@
+{
+  "name": "Docket",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

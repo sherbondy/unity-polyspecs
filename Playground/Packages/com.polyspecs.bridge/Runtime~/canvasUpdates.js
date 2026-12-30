@@ -3,7 +3,41 @@
 // can be changed by SetMesh again without touching a MeshFilter on the node.
 function polyCanvasUpdates(M,S){
     const {color,copy,ar}=M;
-    const queues=[new Set(),new Set()],signals={},disabled=new Set(),noRay=new Set();
+    // A disabled item retains its index until the end of the phase. The
+    // enabled prefix is dense, with a swap on removal just like IndexedSet.
+    function queue(){
+        const rows=[],index=new Map();
+        let size=0;
+        function swap(i,j){
+            if(i===j)return;
+            const x=rows[i];rows[i]=rows[j];rows[j]=x;
+            index.set(rows[i],i);index.set(x,j);
+        }
+        function disable(x){
+            const i=index.get(x);
+            if(i<size)swap(i,--size);
+        }
+        function add(x){
+            const fresh=!index.has(x);
+            if(fresh){index.set(x,rows.length);rows.push(x)}
+            const i=index.get(x);
+            if(i>=size)swap(i,size++);
+            return +fresh;
+        }
+        function remove(x){
+            if(!index.has(x))return;
+            disable(x);
+            swap(index.get(x),rows.length-1);
+            rows.pop();index.delete(x);
+        }
+        function sort(compare){
+            rows.sort(compare);
+            for(let i=0;i<rows.length;i++)index.set(rows[i],i);
+        }
+        return {rows,add,disable,delete:remove,sort,get size(){return size},has:x=>index.has(x),
+            clear(){rows.length=size=0;index.clear()}};
+    }
+    const queues=[queue(),queue()],signals={},disabled=new Set(),noRay=new Set();
     const lists=new Map();
     let flushing=false,phase=-1,white;
     const alive=x=>x&&!x.$dead&&x.$node&&!x.$node.dead;
@@ -342,8 +376,24 @@ function polyCanvasUpdates(M,S){
             install();queues[1].add(x);
         }
     }
+    // Interface calls can target non-Unity objects and explicit managed
+    // implementations. A base Graphic call must still bypass the override.
+    function element(name,x,args){
+        const id=S.doc.types?.$canvasElements?.[x?.$type]?.[name]??hook(x,name);
+        if(Number.isInteger(id))return S.run(id,[x,...args]);
+        const n=x?.$node;
+        if(name==='IsDestroyed')return +!!(!x||x.$dead||n?.dead);
+        if(name==='get_transform')return n?S.component(n,'Transform'):null;
+        if(!n||name!=='Rebuild')return;
+        if(n.scroll===x||n.control===x&&x.$type==='UI.InputField')
+            return S.ui.call(x.$type,name,x,args);
+        // Toggle, Slider and Scrollbar have no player-side Rebuild work.
+        if(n.control===x)return;
+        if(n.ui?.customGraphic||x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text')
+            return graphic(name,x,args);
+    }
     function complete(x,i){
-        if(alive(x))invoke(x,i?'GraphicUpdateComplete':'LayoutComplete');
+        if(x)element(i?'GraphicUpdateComplete':'LayoutComplete',x,[]);
     }
     function registry(name,args){
         install();
@@ -351,12 +401,16 @@ function polyCanvasUpdates(M,S){
         if(name==='IsRebuildingLayout')return +(phase===0);
         if(name==='IsRebuildingGraphics')return +(phase===1);
         if(name==='UnRegisterCanvasElementForRebuild'||name==='DisableCanvasElementForRebuild'){
-            for(let i=0;i<2;i++)if(queues[i].delete(x))complete(x,i);
+            for(let i=0;i<2;i++)if(phase!==i){
+                complete(x,i);
+                if(name==='DisableCanvasElementForRebuild')queues[i].disable(x);
+                else queues[i].delete(x);
+            }
             return;
         }
         const i=name.includes('Layout')?0:1;
-        if(!x||phase===i||queues[i].has(x))return 0;
-        queues[i].add(x);return 1;
+        if(!x||i&&phase===1||!i&&queues[0].has(x))return 0;
+        return queues[i].add(x);
     }
     function flush(){
         if(flushing)return;
@@ -368,27 +422,39 @@ function polyCanvasUpdates(M,S){
         }finally{flushing=false}
     }
     function performUpdate(){
+        function depth(x){
+            let height=0;
+            const node=element('get_transform',x,[])?.$node;
+            for(let p=node&&S.map[node.parent];p;p=S.map[p.parent])height++;
+            return height;
+        }
+        // Check both queues before either phase. Destroyed managed
+        // entries still get completion so they can release their state.
+        for(let i=0;i<2;i++){
+            const q=queues[i];
+            for(let j=q.size-1;j>=0;j--){
+                const x=q.rows[j];
+                if(element('IsDestroyed',x,[])){q.delete(x);complete(x,i)}
+            }
+        }
         try{
             for(let i=0;i<2;i++){
                 phase=i;
-                const list=Array.from(queues[i]).filter(enabled);
-                queues[i].clear();
-                if(!i){
-                    const depth=x=>{let v=0;for(let p=x.$node;p;p=S.map[p.parent])v++;return v};
-                    list.sort((a,b)=>depth(a)-depth(b));
-                }
+                const q=queues[i];
+                if(!i)q.sort((a,b)=>depth(a)-depth(b));
                 for(let step=i?3:0;step<(i?5:3);step++){
                     if(step===1)S.layout?.flush();
-                    for(const x of list)if(enabled(x)){
-                        // A derived Graphic may inherit Rebuild but override
-                        // only one of its virtual pre-render operations.
-                        if(i&&hook(x,'Rebuild')==null&&(x.$node.ui?.customGraphic||
-                            x.$node.kind==='UI.Image'||x.$node.kind==='UI.RawImage'))
-                            graphic('Rebuild',x,[step]);
-                        else invoke(x,'Rebuild',step);
+                    // Layout callbacks can enqueue another element in the
+                    // same pass. Graphic re-entry is rejected by registry.
+                    for(let j=0;j<q.size;j++){
+                        const x=q.rows[j];
+                        if(x.$dead||x.$node?.dead)continue;
+                        try{element('Rebuild',x,[step])}
+                        catch(error){S.reportCallback(error,'Rebuild')}
                     }
                 }
-                for(const x of list)complete(x,i);
+                for(let j=0;j<q.size;j++)complete(q.rows[j],i);
+                q.clear();
                 if(!i){phase=-1;S.ui?.clipping?.refresh()}
             }
         }finally{phase=-1}
@@ -562,5 +628,5 @@ function polyCanvasUpdates(M,S){
             else dirty(x,'OnRectTransformDimensionsChange');
         }finally{u.measuring=false}
     }
-    return {install,renderer,graphic,registry,dirty,notify,parentChanged,inheritedParent,dirtyAll,submitted,defaultMaterial,etcMaterial,flush,cull,event,graphics,dispose,add,prepare,dimensions};
+    return {install,renderer,graphic,element,registry,dirty,notify,parentChanged,inheritedParent,dirtyAll,submitted,defaultMaterial,etcMaterial,flush,cull,event,graphics,dispose,add,prepare,dimensions};
 }

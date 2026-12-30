@@ -1,0 +1,7 @@
+{
+  "name": "Penmanship",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

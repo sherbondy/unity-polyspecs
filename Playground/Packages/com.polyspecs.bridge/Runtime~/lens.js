@@ -907,10 +907,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             (part.material?.values||part.values)?.['@_BumpMap']);
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
+        const ink=!custom&&!buffer&&n?.ui?.toolkit&&script.toolkitInk;
         const graphic=!line&&!custom&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const distance=part.distanceField&&script.distanceField;
         const sprite=n?.kind==='SpriteRenderer'&&(script.spriteColor||script.graphicLayer)&&part.texture&&!movie;
-        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line&&!litRibbon?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
+        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':ink?'toolkitInk':custom||(buffer?'litSprite':line&&!litRibbon?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&!spatial&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
@@ -942,6 +943,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
         const revision=part.texture?(state.pixels?.pool[part.texture]?.revision||
             (doc.textureInfo?.[part.texture]?state.visual.texture(part.texture)?.revision||0:0)):0;
+        if(variant==='toolkitInk'&&(swap||item.inkVertex!==line)){
+            item.inkVertex=line;
+            pass.useVertex=new vec4(+line,0,0,0);
+        }
         const source=doc.spriteColors&&n?.sprite&&!part.slice&&doc.meshes[part.mesh];
         const vertexTint=!!(source&&(source.color32||source.runtime?.color32));
         const tintChanged=!!item.vertexTint!==vertexTint;
@@ -988,7 +993,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 pass.blendMode=BlendMode.Disabled;
                 pass.layerTex=script.sceneColor;
             }
-            else if(variant==='fingers'||variant==='ribbon')pass.blendMode=BlendMode.PremultipliedAlphaHardware;
+            else if(variant==='fingers'||variant==='ribbon'||variant==='toolkitInk')pass.blendMode=BlendMode.PremultipliedAlphaHardware;
             else if(detailed&&item.alpha)pass.blendMode=part.blend===3?BlendMode.Multiply:BlendMode.PremultipliedAlphaHardware;
             else if(spatial)pass.blendMode=!item.alpha?BlendMode.Disabled:part.blend===2?BlendMode.Add:part.blend===3?BlendMode.Multiply:part.blend===1?BlendMode.PremultipliedAlphaHardware:BlendMode.Normal;
             else if(custom&&doc.panelShaders?.[custom]?.toolkit)pass.blendMode=BlendMode.PremultipliedAlphaHardware;
@@ -1097,26 +1102,30 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         planes=planes||noPlanes;
         const old=item.clip;
-        const changed=!old||old.mesh!==part.mesh||old.uv!==part.uv||old.picture!==part.picture;
+        const mask=!volume&&part.picture?doc.panelShaders?.[item.variant]?.panelUV||0:0;
+        const changed=!old||old.mask!==mask||old.mesh!==part.mesh||old.uv!==part.uv||old.picture!==part.picture;
         if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6&&
             old.planes.feather?.[i]===planes.feather?.[i]))
             return old.visible;
-        const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
+        let source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
+        if(changed&&mask)source=polyPanelStream(source,mask);
         if(volume&&changed&&(source.tangent||source.color32||source.uv1)){
             source.vertices=skinVertices(source);
             source.stride=8+(source.uv1?2:0)+(source.tangent?4:0)+(source.color32?4:0);
         }
         const clipped=planes.length?polyClipMesh(source,planes,volume):source;
         const stride=clipped?.stride||8;
-        const info=item.clip={source,stride,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
-            builder:old&&old.stride===stride&&!!old.source.tangent===!!source.tangent&&!!old.source.uv1===!!source.uv1?old.builder:null,visible:!!clipped?.indices.length};
+        const info=item.clip={source,stride,mask,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
+            builder:old&&old.mask===mask&&old.stride===stride&&!!old.source.tangent===!!source.tangent&&!!old.source.uv1===!!source.uv1?old.builder:null,visible:!!clipped?.indices.length};
         if(!info.visible)return false;
         if(!info.builder){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
             if(volume&&source.uv1)layout.push({name:'texture1',components:2});
             if(volume&&source.tangent)layout.push({name:'tangent',components:4});
-            if(volume?source.color32:stride>=12)layout.push({name:'color',components:4});
-            if(!volume&&stride===14)layout.push({name:'texture1',components:2});
+            const base=mask?source.base:stride;
+            if(volume?source.color32:base>=12)layout.push({name:'color',components:4});
+            if(!volume&&base===14)layout.push({name:'texture1',components:2});
+            if(mask)for(let i=1;i<=3;i++)if(mask&(1<<(i-1)))layout.push({name:'psChannel'+i,components:4});
             info.builder=new MeshBuilder(layout);
         }
         const b=info.builder;
@@ -1235,7 +1244,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             }
             const order=data.order??drawOrder(n);
             if(item.order!==order){item.order=order;item.visual.setRenderOrder(order)}
-            if(n.tilemap&&(n.maskInteraction||item.tested)){
+            if((n.tilemap||n.fx)&&(n.maskInteraction||item.tested)){
                 item.pass||=item.mat.mainPass;
                 stencil(item,n);
             }
@@ -1523,6 +1532,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                     e.text.layoutRect=Rect.create(r[0]/k,(r[0]+r[2])/k,r[1]/k,(r[1]+r[3])/k);
                     l[16]=r[2];l[17]=r[3];
                 }
+            }
+            if(n.ui?.toolkit&&e.textPlain!==!!n.ui.plain){
+                e.textPlain=!!n.ui.plain;
+                e.text.enableRichText=!e.textPlain;
             }
             let caption=n.label.text;
             if(n.ui?.toolkit&&!n.ui.plain&&caption){

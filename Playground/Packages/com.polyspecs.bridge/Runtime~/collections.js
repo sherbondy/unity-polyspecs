@@ -400,23 +400,66 @@ function polyCollections(M,S) {
         }
         throw Error('Unsupported pool operation '+name);
     }
-    // IList<T> can be implemented by an ordinary player class. Retain
-    // a live view for Count and indexing, including compiler-generated
-    // expression argument providers. The native array path stays direct.
-    function view(source,count,item){
-        if(source==null||!S.overridden(count,source)||!S.overridden(item,source))return source;
-        const get=i=>copy(S.run(S.method(item,source),[S.receiver(source),i]));
-        const size=()=>S.run(S.method(count,source),[S.receiver(source)]);
-        return {$managedList:source,get,size,$sequence(){
+    // Hold on to the original IList<T>, even for explicit interface
+    // implementations on subclasses of List<T>. The caller may define
+    // its own search behavior, copy rules or versioned enumerator.
+    function view(source,count,item,ops={}){
+        if(source==null)return source;
+        const has=slot=>Number.isInteger(slot)&&S.overridden(slot,source);
+        const overrides=has(count)&&has(item);
+        if(!overrides&&!['Contains','IndexOf','CopyTo','GetEnumerator','erased'].some(k=>has(ops[k])))return source;
+        const call=(slot,...args)=>S.run(S.method(slot,source),[S.receiver(source),...args]);
+        const get=has(item)?i=>copy(call(item,i)):i=>readList(source,i);
+        const size=has(count)?()=>call(count):()=>source.length;
+        const owner={$managedList:source,$shape:ops.shape,get,size,ops,$sequence(){
+            if(has(ops.GetEnumerator))return sequence(source,ops.GetEnumerator,ops.move,ops.current).$sequence();
             const n=size(),values=[];
             if(n<0||n>1000000)throw S.exception('Collection capacity exceeded');
-            for(let i=0;i<n;i++)values.push(get(i));
+            for(let i=0;i<n;i++){S.step();values.push(get(i))}
             return values;
         }};
+        return owner;
     }
     function readOnly(source){
         if(source==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
-        return {$readOnly:true,source:source.$readOnly?source.source:source};
+        // Keep the protected Items property bound to the exact IList
+        // supplied by the caller, including another read-only wrapper.
+        return {$readOnly:true,source:source.$readOnly?source.source:source,$items:source.$managedList??source};
+    }
+    // IList is the erased boundary used by UI Toolkit. Preserve the source
+    // object while accessing the current Count and individual items. Avoid
+    // materializing all rows when a view binds only a few of them.
+    const liveSources=new WeakMap();
+    function indexed(x){
+        if(!x||typeof x!=='object')return null;
+        const ops=S.doc.types?.$listAccess?.[x.$type];
+        if(!ops&&!x.$readOnly)return null;
+        if(liveSources.has(x))return liveSources.get(x);
+        const shape=ops?.element||x.source?.$shape||S.boxes?.elementShape(x.source);
+        const invoke=(name,...args)=>Number.isInteger(ops?.[name])?
+            S.run(ops[name],[S.receiver(x),...args]):
+            call(name==='get_Count'?'System.Collections.ICollection':'System.Collections.IList',name,x,args);
+        const missing=()=>shape?.[1]===1?S.boxes.toObject(S.boxes.fromObject(null,shape),shape):null;
+        const view={
+            get length(){
+                const n=invoke('get_Count');
+                if(!Number.isInteger(n)||n<0||n>1000000)throw S.exception('Invalid IList.Count','System.ArgumentOutOfRangeException');
+                return n;
+            },
+            get fixed(){return !!invoke('get_IsFixedSize')},
+            get readOnly(){return !!invoke('get_IsReadOnly')},
+            element:shape?.[0],
+            get(i,boxed=false){
+                const v=invoke('get_Item',i);
+                return !boxed&&v?.$box?copy(v.value):v;
+            },
+            set(i,v,boxed=false){invoke('set_Item',i,boxed||!shape?v:S.boxes.toObject(v,shape))},
+            add(){invoke('Add',missing())},
+            remove(i){invoke('RemoveAt',i)},
+            clear(){invoke('Clear')}
+        };
+        liveSources.set(x,view);
+        return view;
     }
     // Shared by directly compiled Dictionary lookups and interface dispatch.
     // Respect the dictionary's comparer and always write the out parameter.
@@ -653,6 +696,7 @@ function polyCollections(M,S) {
         }
         if(receiver?.$type==='System.ArraySegment`1'||receiver?.$type==='System.ArraySegment`1+Enumerator')
             return S.spans(receiver.$type,name,receiver,args,keyType);
+        if(name==='get_Items'&&x?.$readOnly)return x.$items;
         if(name==='AsReadOnly'||name==='.ctor'&&type==='System.Collections.ObjectModel.ReadOnlyCollection`1'){
             const view=readOnly(name==='AsReadOnly'&&type!=='System.Array'?x:a);
             return name==='.ctor'&&x!=null?Object.assign(x,view):view;
@@ -662,7 +706,7 @@ function polyCollections(M,S) {
             // An object-facing interface must convert at its boundary. A
             // List<T> always stores T even if a caller retained only IList.
             const owner=x?.$readOnly?x.source:x;
-            const shape=S.boxes?.elementShape(owner);
+            const shape=owner?.$shape||S.boxes?.elementShape(owner);
             if(name==='get_IsReadOnly')return +!!x?.$readOnly;
             if(name==='Clear'&&array){
                 for(let i=0;i<x.length;i++)x[i]=S.boxes.store(x,null);
@@ -704,7 +748,20 @@ function polyCollections(M,S) {
         if(x?.$managedList){
             if(name==='get_Item')return x.get(a);
             if(name==='get_Count')return x.size();
-            x=x.$sequence();
+            const list=x.$managedList;
+            const key=name==='GetEnumerator'&&type==='System.Collections.IEnumerable'?'erased':name;
+            const slot=x.ops?.[key];
+            if(Number.isInteger(slot)&&S.overridden(slot,list)&&
+                (name!=='CopyTo'||type!=='System.Collections.ICollection'||S.boxes?.name(a)===x.$shape[0]+'[]')){
+                const inputs=name==='Contains'||name==='IndexOf'?[copy(a)]:args;
+                return S.run(S.method(slot,list),[S.receiver(list),...inputs]);
+            }
+            if(Array.isArray(list))x=list;
+            else{
+                const values=x.$sequence();
+                if(x.$shape)values.$shape=x.$shape;
+                x=values;
+            }
         }
         if(concurrent&&kind==='Dictionary'&&
             (name==='.ctor'||name==='TryUpdate'||name==='TryRemove'||name==='AddOrUpdate'||name==='GetOrAdd'||
@@ -1105,5 +1162,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,isList:x=>lists.has(x),view,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
+    return {call,create,isList:x=>lists.has(x),view,indexed,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
 }

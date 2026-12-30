@@ -1,0 +1,7 @@
+{
+  "name": "Taglist",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "label": "nocturne",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.nocturne",
+  "packageSha256": "b562be6700549c9ed3c46a1074cb25fdd8a4eb4f8ea0ac915d93e7a2da7a79d2",
+  "scriptSha256": "b56195573b22fc2c48ac29c021f80700c8026bcc0bc3d54b2418870c5e074060",
+  "packageBytes": 1748191,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 103,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "NocturneClient ready | 2 objects | 0 meshes | 103 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Nocturne | 2 checks, 80 measurements PASS"
+  ],
+  "usage": {
+    "id": "13ffd628aa5446c030bb5adbc3b2bad4ae99e359374b0f451195e8701b60462a",
+    "slots": 112,
+    "methods": 103,
+    "bits": "/7///5/9/z8AAAAAAAD//gUAAAAAAAAAAAAA",
+    "siteDeclarations": 112,
+    "reached": 58,
+    "emittedMethods": 103,
+    "entered": 17,
+    "enteredPublicDeclarations": 3
+  },
+  "nocturne": {
+    "source": [
+      "1ca94c7b02e6a768613917149c26885c8fef6f4402980fde8734a14c7522ee20",
+      "d0f903ed2579d8227b255cef6a6f2c23b499ea605bfca0ba0227aadbc7235191",
+      "d1b3e16f4c5ec3db2422b2a00f67a53c775bf1094985846fac5400ac7ae8536e",
+      "bb8eedd565c01f6cef44a4a88c299bb1d3b9a9f323c7c5ce249c8ace5b4982aa",
+      "39e889e8412b425d167f81d952c5836b9484fdc6d3251b81e740f1952140cdb0",
+      "4a20a03c8b68aaf3e54e0b15a612964ef8bd87990232e142513e1536c974656a"
+    ],
+    "desktop": "BwAAAAIAAAACAAAADQAAABEAAAAXAAAAJQAAAEoAAABQAAAAAACAPwAAQEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAvwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAABBAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAAAAAAABBAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAQAAAgD8AAAAAAACAPwAAAEA=",
+    "desktopSha256": "3752aa428b8151a4eef8a93db60886d3a407605e970092012e7a6968868c2a42",
+    "lens": "BwAAAAIAAAACAAAADQAAABEAAAAXAAAAJQAAAEoAAABQAAAAAACAPwAAQEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAvwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAABBAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAAAAAAABBAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAQAAAgD8AAAAAAACAPwAAAEA=",
+    "lensSha256": "3752aa428b8151a4eef8a93db60886d3a407605e970092012e7a6968868c2a42",
+    "summary": [
+      {
+        "stage": "Thread",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Symbols",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scopes",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Exceptions",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Constructors",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Generic",
+        "count": 37,
+        "equal": 37,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reused",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

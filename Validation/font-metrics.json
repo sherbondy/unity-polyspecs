@@ -1,4 +1,11 @@
 {
+  "collection": {
+    "collections": 6,
+    "requests": 102,
+    "later": 9,
+    "rejected": 6,
+    "unchanged": 102
+  },
   "backend": "FreeType 2.14.3 host",
   "faces": 6,
   "flags": 8,
@@ -12,18 +19,20 @@
   "faceMeasurements": 612,
   "maxFaceError": 0.00000792968749863121,
   "sources": {
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "1f30bd61081896c8e4027c175cbd745f9a49f7c11c3b731af9f91c2d4c9dec2c",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "db268cfed8be25bd922e62532e7155a15012894dcd6c915936905ee6fd86229c",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "c71dbdb10bb3c0dca6ec25c39319ffa06fc6f81be12902837e125b1491fcf480",
     "Playground/Packages/com.polyspecs.bridge/Native~/build-text.py": "60f670a60550e0e64506084b6bf208e9646cdfa183a3dd4cac108a48ca991381",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/CMakeLists.txt": "2f9de71d557bd79b723c42325dea8b3d9c1627d570a536882c57e605dac9fcf6",
-    "Playground/Packages/com.polyspecs.bridge/Native~/text/face.cpp": "33c3487a3dbbe7d07a4a5078b502c82357328805e216b189cd6367ad1f54a5d9",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/face.cpp": "460431f7f94f6f3480048cdfad502b12fdb962606551807db03847b8cca79c8b",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/face.hpp": "d78ed13aae38aa6db5e5b69dc91bef621108c3f209da9e64c134bbfe2096b258",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/shape.hpp": "ed15c050f491fcbeaeaa56d135207c85a90a424c83566bd78b9b839ece2f5ec2",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/binding.cpp": "f0e5cc17e41145cc781da7c0f83d9c1487cd57bab2582c3590b3386a9d3c056b",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/node.cpp": "4315ba3f9c573f77dfa13122ba0bbfda7e03f1b1874fc57e545dc4740844819c",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/options.h": "02fd28188ce61b0ee52d3591c0f70f9e1b124fdeb6b4fa25693497cecd6b1d66",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/modules.h": "b51edbe742bdfca3b245c0ccb6e5e147f2e385f364493351e10b1c60126fa16b",
-    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.so": "cfb2807ed4eacbb20b164412a4897583f963bb81ed1bab298282f48c9c4f82d9",
-    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.dylib": "d5d03d323e4432df5bee62f128018e3dd399d60adaad7e90bcd0ead0d4e4452b",
-    "Validation/Editor/FontTrials.cs": "9a72d2adf3ae9ec0a63e9af3d8fd71149456348ee34c51aec73be93d539defd9"
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.so": "308b8378ff00e5ab06c74c8f861c5a5b62b57012205c94d95b8e10b08af63b51",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.dylib": "b66ee4da20fccf44054396df2b0e808a8b6ed76d67c21882334bba607db111a6",
+    "Validation/Editor/FontTrials.cs": "9a72d2adf3ae9ec0a63e9af3d8fd71149456348ee34c51aec73be93d539defd9",
+    "tools/font-metrics.mjs": "9f473652c7146f9102e420a092409f2f709ce9c7db8a3f2dc5535387918b8743"
   }
 }

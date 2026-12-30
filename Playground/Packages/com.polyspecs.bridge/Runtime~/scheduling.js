@@ -449,10 +449,12 @@ function polyScheduling(S){
         if(type==='System.Runtime.ExceptionServices.ExceptionDispatchInfo'){
             if(name==='Capture'){
                 if(!a)fail('Cannot capture a null exception','ArgumentNullException');
-                return {$type:type,error:a};
+                return {$type:type,error:a,trace:S.frames?.stackText(a)};
             }
             if(name==='get_SourceException')return x.error;
-            throw x?x.error:a;
+            const error=x?x.error:a;
+            if(error==null)fail('Cannot throw a null exception','ArgumentNullException');
+            throw S.frames?S.frames.dispatch(error,x?x.trace:S.frames.stackText(error)):error;
         }
         if(type==='System.Environment'){
             if(name==='get_CurrentManagedThreadId')return active.id;

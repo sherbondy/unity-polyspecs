@@ -1,0 +1,257 @@
+{
+  "label": "almanac",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.almanac",
+  "packageSha256": "e69937016a44b84dcf7242a8b54512f81a490e65a54c26746143ef614800fd47",
+  "scriptSha256": "8cca8ae833da3f267c99fde387a6ffb149562e3bb39aa2a1e2c33212b45e7ccf",
+  "packageBytes": 1123236,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AlmanacClient ready | 2 objects | 0 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Almanac | 29 checks, 435 measurements PASS"
+  ],
+  "usage": {
+    "id": "09496055d14174a03dc11e24b9a8118c6aaccd2b2adae41811b21f061e7f054a",
+    "slots": 28,
+    "methods": 29,
+    "bits": "//9//v///wA=",
+    "siteDeclarations": 28,
+    "reached": 26,
+    "emittedMethods": 29,
+    "entered": 28,
+    "enteredPublicDeclarations": 1
+  },
+  "almanac": {
+    "source": [
+      "f06133f79417b0f6a56c929bb62297c4a8faae2800d447f79b45f2269495d45c",
+      "8be4086e5c0d1e00095cf8ab24b1d5ade6e24a05db23780cf53f01202f83a750",
+      "e4c62242072cb932b4bfff5dbcd789ae8e8f8f17a230121131ced08d604f1bd6",
+      "beb9f59beca381646246aa6607c899f6e883ba49134441b31695ca18c91a3941",
+      "15dba9e709007ccbb2ed9dca096a36d181ea8ecf59e48b7ea861be41eb119dbb",
+      "a154d30e27e3911068fde05bca200d4d6fbbee80a9d40ce312a693defc158cf3"
+    ],
+    "desktop": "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",
+    "desktopSha256": "7f3497dd590f8c8164d0c99b0d13695f9bffc320dbcaf84bb552984136b8ac07",
+    "lens": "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",
+    "lensSha256": "7f3497dd590f8c8164d0c99b0d13695f9bffc320dbcaf84bb552984136b8ac07",
+    "summary": [
+      {
+        "stage": "Bytes",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Signed",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Chars",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Short",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unsigned",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Wide",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Flags",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Smalllong",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Large",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Full",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Yes",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reals",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Fnan",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dnans",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Doubles",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Samezero",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Enum",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Enumlong",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Time",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Before",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Day",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stamp",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Code",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Amount",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sum",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Optional",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Both",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blank",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Some",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

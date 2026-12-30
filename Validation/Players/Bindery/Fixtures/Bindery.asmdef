@@ -1,0 +1,7 @@
+{
+  "name": "Bindery",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

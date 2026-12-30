@@ -1,0 +1,99 @@
+{
+  "label": "postmark",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.postmark",
+  "packageSha256": "b06c585920acedec6e076191b579d3d0f286f53e18d471ab5ae3ced4933023a6",
+  "scriptSha256": "6df9e93549f13058436f3577cf434efba374d9db6cc18fcd36c2639a136d98aa",
+  "packageBytes": 2009728,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 552,
+  "diagnostics": [
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PostmarkClient ready | 2 objects | 0 meshes | 552 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Postmark | 9 checks, 28 measurements PASS"
+  ],
+  "usage": {
+    "id": "2696d68414e3f28a96f2a852236e2ec98f11496b4dd6e7aa5e7f9be9658fdc15",
+    "slots": 367,
+    "methods": 552,
+    "bits": "///f/r8/LOD//////7r3///8t/9/+rP/HiB//3MewAFA+FpgAAAgAIA///8wwf1/fl/c//+/MJn/f35ff/0zAGC0/6+f1gFA7wAE9/hvANABgI8FQIQBwIE/nEMCBAAAAAAAAAAA4PePX4EAAOgDAszmdg==",
+    "siteDeclarations": 367,
+    "reached": 235,
+    "emittedMethods": 552,
+    "entered": 244,
+    "enteredPublicDeclarations": 77
+  },
+  "postmark": {
+    "source": [
+      "a64ef5559c6d174770c4e7e85dd8de196e9dfbcc0bff3621e1c6cf8c989d5528",
+      "6371b9b763beb31c014004981cccaea2656c5ca5e8db7cb89a6ab78d8f382531",
+      "3ff95d9e5c2070487a9ece25e20fab026c1072b3b2aecd16cb9750543ba26cda",
+      "e5be9b5cf88a94206651a13f40fb5b0c5c7f646f0080d5fcd76f8e1d19521089",
+      "48c7c6c8bb601f2fc5ebc1602b090d0cf9a862e0ce9aac11dbf8096caefda148",
+      "e918f1c481371d76cca05450f888d21603f9c753bf7991c20f50e1e662144925"
+    ],
+    "desktop": "BgAAAAkAAAADAAAACgAAAA8AAAATAAAAGgAAABwAAAAAAIA/AACAPwAA+EEAAIA/AACAPwAAgD8AAEhDAAD4QQAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAA+EEAAIA/AABAQAAAykMAAIA/AACAPwAAgD8AAEBAAADKQwAAAAAAAAAA",
+    "desktopSha256": "44b8620a0c7a62e158142331d864eb18d47433ed3e3c8946c59bc65ca8e70fd8",
+    "lens": "BgAAAAkAAAADAAAACgAAAA8AAAATAAAAGgAAABwAAAAAAIA/AACAPwAA+EEAAIA/AACAPwAAgD8AAEhDAAD4QQAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAA+EEAAIA/AABAQAAAykMAAIA/AACAPwAAgD8AAEBAAADKQwAAAAAAAAAA",
+    "lensSha256": "44b8620a0c7a62e158142331d864eb18d47433ed3e3c8946c59bc65ca8e70fd8",
+    "summary": [
+      {
+        "stage": "Setup",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "First",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancel",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Next",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cleanup",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

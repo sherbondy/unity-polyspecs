@@ -116,6 +116,10 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         return true;
     }
     function set(e,k,x,clear=false){
+        if(e.panel?.resetItems?.size&&boxField(k)&&!same(e.underBox&&k in e.underBox?e.underBox[k]:e.style[k],x)){
+            e.panel.requestMeasure=true;
+            e.panel.dirty=true;
+        }
         if(clear)delete e.style[k];else e.style[k]=x;
         if(k.startsWith('padding'))e.repaint=true;
         dirty(e,k);
@@ -129,6 +133,8 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         if(!detach)signal(item,'Cancel',Math.max(0,Math.min(S.time.unscaledTime-item.start,item.duration)));
     }
     function detach(e){
+        if(e.boxCache)release(e);
+        e.inlineReset=null;
         if(e.transitions)for(const item of e.transitions.values()){
             cancel(item,true);set(e,item.k,item.target,item.clear);
         }
@@ -226,14 +232,105 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
     }
     function timeValue(value,unit=0){return {$type:api+'TimeValue',$struct:true,value,unit}}
     function functionValue(mode){return {$type:api+'EasingFunction',$struct:true,mode}}
+    // InlineStyleAccess.Clear restores the matched style immediately,
+    // but the layout getters still describe the last computed layout.
+    // Keep that result until the panel next measures a changed box.
+    const boxField=k=>/^(?:width|height|top|left|bottom|right|(?:min|max)(?:Width|Height)|border(?:Left|Right|Top|Bottom)Width|(?:padding|margin)(?:Top|Left|Right|Bottom))$/.test(k);
+    function save(e,keys){
+        if(!e.skin||!e.placement||!e.panel)return;
+        for(const k of keys)if(boxField(k)){
+            if(!e.boxCache){
+                e.boxCache=Object.create(null);
+                e.boxPanel=e.panel;
+                (e.panel.resetItems??=new Set()).add(e);
+            }
+            e.boxCache[k]=copy(e.style[k]);
+        }
+    }
+    function restore(e,target){
+        if(target&&e.underBox)for(const k in e.underBox){
+            const value=e.underBox[k];
+            if(value===undefined)delete target[k];else target[k]=value;
+        }
+    }
+    function release(e){
+        if(!e.boxCache)return;
+        e.boxPanel?.resetItems?.delete(e);
+        restore(e,e.skin);
+        delete e.boxPanel;
+        delete e.boxCache;
+        delete e.underBox;
+    }
+    function pin(e){
+        if(!e.boxCache)return;
+        e.underBox=Object.create(null);
+        for(const key in e.boxCache){
+            e.underBox[key]=e.skin[key];
+            e.skin[key]=e.boxCache[key];
+        }
+    }
+    function remeasure(e,before){
+        const panel=e.panel;
+        if(!before||!panel?.resetItems?.size)return;
+        for(const k of new Set([...Object.keys(before),...Object.keys(e.skin)])){
+            if(boxField(k)&&!same(before[k],e.skin[k])){
+                panel.requestMeasure=true;
+                return;
+            }
+        }
+    }
+    function unpin(panel){
+        if(!panel.requestMeasure)return;
+        panel.requestMeasure=false;
+        if(panel.resetItems)for(const e of panel.resetItems)release(e);
+    }
+    function clear(e,source){
+        // Keep the IStyle object itself alive. Scripts may hold it across a
+        // change of theme or recycle an item inside a collection view.
+        if(e.transitions)for(const item of e.transitions.values())cancel(item);
+        e.timing=null;
+        const keys=Object.keys(e.style).filter(k=>k!=='$owner');
+        const changed=!!e.raw.inline?.length&&(source||keys.some(k=>e.raw.inline.includes(k)));
+        restore(e,e.skin);
+        save(e,keys);
+        for(const key of keys)delete e.style[key];
+        if(source&&e.raw.inline?.length){
+            const baseline=e.raw.withoutInline;
+            const r=e.raw={...e.raw,inline:null,withoutInline:null};
+            if(baseline){
+                delete r.anchors;delete r.inset;delete r.origin;
+                delete r.transition;delete r.filter;delete r.backdropFilter;
+                delete r.backgroundPositionX;delete r.backgroundPositionY;
+                delete r.backgroundRepeat;delete r.backgroundSize;
+                Object.assign(r,baseline);
+            }
+        }
+        if(e.skin){
+            if(source)e.inlineReset=null;
+            else if(e.raw.inline?.length){
+                for(const k of keys)if(e.raw.inline.includes(k))(e.inlineReset??=new Set()).add(k);
+            }
+            if(changed)S.toolkit.styles.apply(e);
+            pin(e);
+        }
+        e.repaint=true;
+        dirty(e);
+    }
     function style(e,k,resolved){
         if(list(k)){
-            const values=options(e,k).map(copy);
-            return resolved?values:{$style:true,$type:api+'StyleList`1',$struct:true,value:values,keyword:0};
+            if(resolved)return options(e,k).map(copy);
+            const values=e.timing?.[listKeys[k]];
+            return {$style:true,$type:api+'StyleList`1',$struct:true,value:values?.map(copy)??null,keyword:values?0:1};
         }
         if(resolved)return copy(read(e,k));
-        const pending=e.transitions?.get(k),value=pending?pending.target:read(e,k);
-        return {$style:true,value:copy(value),keyword:pending?.clear?1:value?.keyword||0};
+        // IStyle exposes the inline declaration, even while a transition is
+        // running. Only IResolvedStyle sees inherited values or the theme.
+        const pending=e.transitions?.get(k);
+        const written=pending?!pending.sheet&&!pending.clear:Object.prototype.hasOwnProperty.call(e.style,k);
+        const value=written?(pending?pending.target:e.style[k]):null;
+        const keyword=written?value?.keyword||0:1;
+        const empty=k==='color'||k.endsWith('Color')?color(0,0,0,0):0;
+        return {$style:true,$struct:true,value:keyword?empty:copy(value),keyword};
     }
     const types=new Set(['TimeValue','EasingFunction','StyleList`1','StylePropertyName','StylePropertyNameCollection',
         'StylePropertyNameCollection+Enumerator','ITransitionEvent','TransitionEventBase`1']);
@@ -297,5 +394,5 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         if(name==='ToString')return modes[x.mode]||String(x.mode);
         return set(functionValue(a));
     }
-    return {tick,detach,write,style,types,call,cascade};
+    return {tick,detach,write,style,types,call,cascade,clear,pin,unpin,restore,remeasure};
 }

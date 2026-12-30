@@ -152,6 +152,8 @@ python3 -B tools/binding-evidence67.py --inventory Courier > .work/Unity67/Couri
 
 Each run writes `Builds/api-<project>.tsv` and a compilation summary. For the separate library project `CompatLab`, use [ApiInventory](Editor/ApiInventory.cs) with its reader path set to [ApiReader.cs](Metadata/ApiReader.cs). Set `LAB` to the library workspace and `UNITY67` to `.work/Unity67` when recording.
 
+To reclaim space after closing the Editor, run `python3 -B tools/compact-inventories.py Courier` with one or more completed project names under `.work/Unity67`. Review the dry run, then add `--apply`. The tool verifies that each gzip copy expands to the original bytes before removing the raw TSV. Both audit readers accept the compressed files directly and prefer a newly generated TSV. Keep the matching `.tsv.json` summary. If a new run produces different declarations, the tool preserves both versions for review.
+
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
 python3 -B tools/binding-evidence67.py
@@ -200,7 +202,9 @@ python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unit
 | Coronet | [Unity Royale](https://github.com/Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo/tree/9b5006d2580101b4d08d59d03d7dadc697d75311) | None | UI Toolkit assets |
 | Marquee | [AR Foundation Demos](https://github.com/Unity-Technologies/arfoundation-demos/tree/e2abd2e3f5f947b8ea202e8a3a8580d38105a26d) | None | Tracked image events |
 | Bubbles | [Gem Hunter Match](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) project directory | None | Pooled VFX Graph playback |
-| Other [recording profiles](Players/probes.json) | Included | None | XR interaction, navigation, 2D and 3D physics, animation and hands |
+| Orders, Wisp, Letterpress, Linotype, Slab, Typesetter | [Bagel Express](https://github.com/Unity-Technologies/BagelExpress/tree/4edba1ebcea3a424b98e88bdc59aceb19739e805) Git root | None | Game logic and localization, SeasonParticles material, Poppins text |
+| [Installed package controls](../tools/stage-package-control.py) | Private project with the [verified imports](#verify-original-library-files) | None | TextMesh Pro, Final IK, DOTween and Damage Numbers Pro |
+| Other [recording profiles](Players/probes.json) | Included or resolved by UPM | None | XR interaction, navigation, physics, UI, animation, managed code and hands |
 
 Roadster uses Cinemachine’s original help panel. Unity may report that `SamplesUIStyle.uss` moved. The UXML stores an older folder name. The [staging tool](../tools/stage-cinemachine-rig.py) checks the referenced GUID against the [pinned metadata](brain-mode.json) and copies the stylesheet with its original identity. If the warning names the new 6.7.0 path, leave the UXML unchanged.
 
@@ -241,6 +245,25 @@ With `$OUT/Project` open in Lens Studio, run the comparison below. This writes a
 node tools/accept.mjs "$OUT/Project" gauge "Gauge | 129 host checks PASS" "Gauge | 129 host checks PASS" 138000
 ```
 
+#### Share imports across comparisons
+
+For a single comparison, stage its name directly and omit `--shared`. For a series, use the `project` field in [the recording profiles](Players/probes.json) to select one of these projects. Set `BAGEL` to the pinned checkout and `LIBRARIES` to the private Unity project containing the installed packages.
+
+```sh
+python3 -B tools/stage-player.py PanelTrials --source "$BAGEL" --sdk Builds/Unity
+python3 -B tools/stage-player.py ManagedTrials --sdk Builds/Unity
+python3 -B tools/stage-player.py LibraryTrials --source "$LIBRARIES" --sdk Builds/Unity
+```
+
+Run each requested exporter in its own project as in step 2. For example, run `AgentScripts/OrdersExport.cs` in `PanelTrials`, close Unity, then record and verify the individual player.
+
+```sh
+node tools/record-player.mjs --run Orders --shared
+node tools/record-player.mjs --verify Orders --shared
+```
+
+Each comparison has its own scene, application, package, signature and recording. The shared project only saves repeated imports. Keep the staged player settings intact. Pinhole requires the Input System backend for touch picking. LibraryTrials enables both input backends. Wisp runs separately with the original URP profile and Gamma color space. The recorder checks the desktop marker and measurement layout. Compare every measurement with the corresponding Simulator run before accepting a result.
+
 ### Repeat the platformer run
 
 For [Pines](../Manual/Projects.md#run-the-2d-platformer), set `PLATFORMER` to an untouched checkout of the linked repository. The [staging script](../tools/stage-pines.py) checks 408 files, including 36 C# scripts, the input map, the scene and eight game sounds. It omits network tutorials and music. Leave `com.unity.learn.iet-framework` 5.0.4 installed for the source scene's tutorial references. The build uses a 1024 × 768 view, Cinemachine, URP and accelerated 2D physics.
@@ -273,6 +296,8 @@ For grouped test projects such as Stations, Hall and Playroom, use `python3 -B t
 After closing the staged Unity 6.7 clients, run `python3 -B tools/clean-validation.py --compact-imports --verbose`. This lists unused import databases in scratch projects whose artifact and package caches have already been retired. Add `--apply` to clear the listed databases and older successful build reports. The latest successful report, failed reports, assemblies, project sources and comparison results stay in place. Unity recreates the import databases the next time it opens the project. This mode skips projects active within the past hour. Use `--keep <project>` to exclude a client.
 
 To reclaim the macOS player build cache too, run `python3 -B tools/clean-validation.py --compact-player-cache --verbose` separately. Review the project paths and sizes before adding `--apply`. It only removes Unity’s generated `Library/PlayerDataCache/OSXUniversal2` intermediates in closed validation projects with retired import caches. Keep a project warm with `--keep <project>`. The original player, its measurements and the signed Lens stay available. Unity regenerates this cache on the next player build.
+
+To free Lens Studio preview caches without deleting the projects, close the validation windows and run `python3 -B tools/clean-validation.py --compact-preview-cache --verbose`. Review the list before adding `--apply`. This mode checks the signed package and script against a matching Simulator receipt. It only clears `Project/Cache` in staged Unity 6.7 clients. It requires `lsof` to check for open files and skips projects protected with `--keep` or a `.keep` marker. Lens Studio rebuilds the cache on the next open.
 
 ### Check input fields, request handlers and render targets
 
@@ -695,7 +720,23 @@ Use the path in `Builds/latest-play<mode>.txt` with the report label `music-<mod
 
 ## Check the project download
 
-Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene. The check requires PS146 for the measured layout in Ferry Desk, PS334 for the keyboard in Beacon Atlas and PS329 for the PC renderer’s ambient occlusion approximation. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
+Use a fresh extraction for testing. The starter includes the three SDK packages. It omits the Unity CLI transport used in the development checkout. Set `UNITY` to the Unity 6000.7.1f1 executable and `STARTER` to the absolute path of the extracted `PolySpecsArcade` directory. From the repository root, test the unmodified download first.
+
+```sh
+"$UNITY" -batchmode -noaudio -projectPath "$STARTER" -runTests \
+    -testPlatform EditMode -assemblyNames PolySpecs.Checks.Editor \
+    -testResults "$STARTER/../starter-tests.xml" -logFile "$STARTER/../starter-tests.log"
+```
+
+Compare all test names and results with [Edit Mode](edit-mode.json). Then add the Editor-only verification script to this disposable extraction. The script runs [CheckStarter](Editor/CheckStarter.cs) and [BuildArcade](Editor/BuildArcade.cs) without adding a package or changing a game script.
+
+```sh
+python3 -B tools/verify-arcade.py "$STARTER" --prepare
+"$UNITY" -batchmode -noaudio -quit -projectPath "$STARTER" \
+    -executeMethod VerifyPolySpecsStarter.Export -logFile "$STARTER/../starter-export.log"
+```
+
+Check `Builds/Starter/entry.json` for the embedded packages, serialized component references on active and inactive objects and each scene’s exact diagnostics. [Compare the generated files](#compare-clean-arcade-exports) before opening any output in Lens Studio. Then preview `Builds/Starter/Orbit/Project` and run `node tools/accept.mjs "$STARTER/Builds/Starter/Orbit/Project" kit-starter "world attachments"`. This checks the signed Lens separately from the Simulator replay.
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
 
@@ -909,7 +950,7 @@ node --test tests/match-game.test.mjs tests/rig-measures.test.mjs tests/node-mea
 1. Use a private, empty Unity 6000.7.1f1 project in `.work/Unity67/Accessors`. Install the bridge, the default runtime theme at `Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`, and the Unity Pipeline package. Use the standalone macOS target.
 2. Copy [Dial.cs](Panels/Dial.cs), [Counter.cs](Panels/Counter.cs) and the five UXML and USS files alongside them into `Assets/AccessorCases`. Keep their relative names. Copy [ToneGenerator](Runtime/ToneGenerator.cs), [BranchTrial](Runtime/BranchTrial.cs), [AccessorTrial](Runtime/AccessorTrial.cs) and [AccessorCapture](Runtime/AccessorCapture.cs) into the same folder.
 3. Place [AccessorTrace.js](Interop/AccessorTrace.js) under `Inputs` and [AccessorExport.cs](Editor/AccessorExport.cs) under `AgentScripts`. Run the export through Unity Pipeline in a clean batch Editor. Keep the temporary test paths free. The export makes an offline locale set and UI panel, builds the signed project and writes a separate macOS reference player.
-4. Run the player in batch mode with Metal. Compare its phase boundaries and values against the Lens Studio run. Wait for `Accessor | 1245 checks, 4188 measurements PASS`. [The verifier](../tools/accessor-measures.mjs) rejects a changed input, missing phase, truncated stream or any differing measurement. Keep the generated players, logs and scene assets private.
+4. Run the player in batch mode with Metal. Check the `Accessor DPI` line in `capture.log`. This physical panel uses the reference DPI as its fallback on displays without a density reading. The layout assertions expect one pixel per panel unit. Compare its phase boundaries and values against the Lens Studio run. Wait for `Accessor | 1245 checks, 4188 measurements PASS`. [The verifier](../tools/accessor-measures.mjs) rejects a changed input, missing phase, truncated stream or any differing measurement. Keep the generated players, logs and scene assets private.
 
 The [compression tests](../tests/compression.test.mjs) also exercise independent encoders, invalid input and output limits. The [property tests](../tests/property-binding.test.mjs) check method and property lookup. The [control tests](../tests/panel-ranges.test.mjs) exercise direct and ray selection separately from the exported client.
 
@@ -1110,7 +1151,7 @@ python3 -B tools/nav-lab.py --check
 
 ## Compare clean Arcade exports
 
-Run [BuildArcade.cs](Editor/BuildArcade.cs) in Playground and in a fresh extraction of the matching starter. Do this before opening any of those projects in Lens Studio. With the reviewed [Arcade results](arcade.json) and [starter receipt](starter.json) in place, run
+Run [BuildArcade.cs](Editor/BuildArcade.cs) in Playground and [verify the matching starter](#check-the-project-download). Do this before opening any of those projects in Lens Studio. With the reviewed [Arcade results](arcade.json) and [starter receipt](starter.json) in place, run
 
 ```sh
 python3 -B tools/verify-arcade.py /path/to/PolySpecsArcade

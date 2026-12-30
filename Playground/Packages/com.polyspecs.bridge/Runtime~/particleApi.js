@@ -296,6 +296,8 @@ function polyParticleApi(M,S){
     }
     const renderModes=['Billboard','Stretch','HorizontalBillboard','VerticalBillboard','Mesh','None'];
     const spaces=['View','World','Local','Facing','Velocity'];
+    const renderDefaults={allowRoll:true,applyActiveColorSpace:true,enableGPUInstancing:true,
+        cameraVelocityScale:0,minParticleSize:0,maxParticleSize:.5,shadowBias:0,sortingFudge:0};
     function renderer(n,name,args){
         const a=args[0];
         if(name==='BakeMesh'||name.includes('Trail')||name.endsWith('_trailMaterial')||name.includes('VertexStreams'))
@@ -303,6 +305,16 @@ function polyParticleApi(M,S){
         const c=n.fx.cfg,read=name.startsWith('get_'),k=name.slice(4);
         if(k==='mesh'||k==='meshDistribution'||name==='SetMeshes'||name==='GetMeshes'||
            name==='SetMeshWeightings'||name==='GetMeshWeightings')return fx.models.change(c,name,args);
+        if(k==='maskInteraction'){
+            if(S.spriteMasks)return S.spriteMasks.call(n,name,null,a);
+            if(read)return n.maskInteraction||0;
+            n.maskInteraction=a;return;
+        }
+        if(Object.prototype.hasOwnProperty.call(renderDefaults,k)){
+            const initial=renderDefaults[k];
+            if(read)return +(c[k]??initial);
+            c[k]=typeof initial==='boolean'?!!a:a;return;
+        }
         if(k==='normalDirection'){
             if(read)return c.normalDirection??1;
             c.normalDirection=a;return;
@@ -328,6 +340,7 @@ function polyParticleApi(M,S){
         }
         const values=c.stretchOptions||(c.stretchOptions=c.stretch||{length:2,velocity:0,free:false,rotate:true});
         const key={lengthScale:'length',velocityScale:'velocity',freeformStretching:'free',rotateWithStretchDirection:'rotate'}[k];
+        if(!key)throw S.exception('Unknown particle renderer operation '+name);
         if(read)return +values[key];
         values[key]=key==='free'||key==='rotate'?!!a:a;
     }
@@ -605,10 +618,12 @@ function polyParticleApi(M,S){
             if(k.endsWith('Multiplier')){
                 if(read)return typeof raw==='number'?raw:Array.isArray(raw)?raw[1]:raw.factor;
                 if(typeof raw==='number')settings[field]=a;
-                else if(Array.isArray(raw))settings[field]=[raw[1]?raw[0]*a/raw[1]:raw[0],a];
+                else if(Array.isArray(raw))settings[field]=[raw[0],a]; // TwoConstants exposes its maximum as the multiplier.
                 else raw.factor=a;
             }else if(read)return curve(raw);
             else settings[field]=pack(a);
+            if(field==='delay'&&!f.running&&!f.paused&&!f.elapsed)
+                f.wait=Math.max(0,fx.value(c.delay,0,.5));
             if(field==='startFrame'||field==='frame'){
                 const entry=settings[field],limit=x=>clamp(x,0,.9999);
                 if(typeof entry==='number')settings[field]=limit(entry);

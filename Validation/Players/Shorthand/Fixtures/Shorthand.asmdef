@@ -1,0 +1,7 @@
+{
+  "name": "Shorthand",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

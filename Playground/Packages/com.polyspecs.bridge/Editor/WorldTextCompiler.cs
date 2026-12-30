@@ -25,7 +25,7 @@ namespace PolySpecs.Editor
         // font alone does not replace an existing sharedMaterial in Unity.
         bool CollectWorldText(JArray nodes)
         {
-            bool world=scripts.UsesWorldText||worldFaces.Count>0;
+            bool world=scripts.UsesWorldText||data["panelCurves"]!=null||worldFaces.Count>0;
             worldStyles|=scripts.RestylesText||scripts.LiteralStyles;
             worldSizes.UnionWith(scripts.LiteralSizes);
             for(int i=0;i<nodes.Count;i++){
@@ -55,7 +55,7 @@ namespace PolySpecs.Editor
             if(!world)return false;
             data["worldText"]=true;
             if(scripts.UsesFontLookup)
-                report.Warn("PS327","Font.CreateDynamicFontFromOSFont","A Lens cannot enumerate desktop fonts. The first matching exported dynamic Font supplies glyphs. Unmatched names use LegacyRuntime. Per-character system fallback is unavailable. Reference a font asset that covers the characters your game displays.");
+                report.Warn("PS327","Font","Font names and paths resolve to faces in the Lens. Unmatched legacy requests use LegacyRuntime. Include a dynamic Font covering your game's characters.");
             data["mutableMeshes"]??=editableMeshes;
             data["legacyFont"]=Face(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             if(scripts.UsesWorldText||scripts.Creates("TextMesh"))worldFaces.UnionWith(typefaces);

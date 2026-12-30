@@ -1,0 +1,7 @@
+{
+  "name": "Parchment",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

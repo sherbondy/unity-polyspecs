@@ -123,7 +123,8 @@ namespace PolySpecs.Editor
         internal void RequirePlayerManager()
         {
             RequireUnpairedEvents();
-            UsesPlayers=UsesPlayerManager=copies=true;
+            UsesPlayers=UsesPlayerManager=true;
+            RecordCopy(typeof(GameObject));
         }
 
         internal void PlayerReceiver(Type type,string name,Type argument=null)

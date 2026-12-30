@@ -1,0 +1,7 @@
+{
+  "name": "Halation",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

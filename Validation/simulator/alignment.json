@@ -1,0 +1,152 @@
+{
+  "label": "alignment",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.alignment",
+  "packageSha256": "f1f1c5b6b830e6c699614b2ba716535400682caecbf26d718ae95ec4e01fd137",
+  "scriptSha256": "8d12597f78574bd64fc7e995e61e8d4a6afb6536c413bcc9a868b97ce6d75654",
+  "packageBytes": 1042402,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AlignmentClient ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Alignment | 1 checks, 127 measurements PASS"
+  ],
+  "usage": {
+    "id": "8d53c161ad81e6a504bd6bb75378bfb6d4fbbc7062edc40e2ca6b76129e4519d",
+    "slots": 22,
+    "methods": 8,
+    "bits": "///tPw==",
+    "siteDeclarations": 22,
+    "reached": 20,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "alignment": {
+    "source": [
+      "cedc1063d2c68301271f3e834bbeb9191ee58f76393d023674fe530af7edf049",
+      "dd053d06801ea6ba02054a4d8019152b2acf82e899a069f50e5012d7bff21776",
+      "7428bb27c3a9435bf60096f03cd64cb0c5775a2288fce709bccd049bfb5612fb",
+      "3359fabcb2b13cb5a66da80841b1590b9588ec70238ea6a1a165da1f85c94146",
+      "320e6c5d903e123b88f7cc2d9409983774b60ee3f3be1a5e612a9cfd78dc7716",
+      "822bd004a7aa1bb7ba3cf137f437ab0a88e3d5fb82ac859c992fb90e18abff96"
+    ],
+    "desktop": "DgAAAAEAAAAHAAAADgAAABUAAAAcAAAAIwAAACoAAAAxAAAAOAAAAD8AAABGAAAATQAAAFQAAABbAAAAfwAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACAQAAAwEAAAIA/AAAAAAAAgD8AAIC/AAAAAAAAwEAAAIBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIBAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAEAAAIA/AAAAAAAAAAAAAEjCAACAPwAAgEAAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAEAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAACxCAACAQQAAgD8AAAAAAACAPwAAgD8AAAAAAAAQQQAAAEEAAIA/AAAAAAAAAAAAAEjCAACAPwAAgEAAAABAAACAPwAAgD8AAIA/AAAAAAAAAAAAAEBAAABAQAAAgD8AAAAAAACAPwAAAMAAAAAAAABAQQAAQEEAAKBAAACgQAAAwEAAAOBAAAAAQQAAEEEAACBBAAAwQQAAQEEAAFBBAABgQQAAcEEAAIBBAACIQQAAkEEAAJhBAACgQQAAsEEAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBBAABAQQAAUEEAAGBBAABwQQAAgEEAAIhBAACQQQAAmEEAAKBBAACgQQAAsEE=",
+    "desktopSha256": "5866fb1627afa75a3bb14e0bf4ed028823727e25a8c92e2802e005487712d3bb",
+    "lens": "DgAAAAEAAAAHAAAADgAAABUAAAAcAAAAIwAAACoAAAAxAAAAOAAAAD8AAABGAAAATQAAAFQAAABbAAAAfwAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACAQAAAwEAAAIA/AAAAAAAAgD8AAIC/AAAAAAAAwEAAAIBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIBAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAEAAAIA/AAAAAAAAAAAAAEjCAACAPwAAgEAAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAEAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAACxCAACAQQAAgD8AAAAAAACAPwAAgD8AAAAAAAAQQQAAAEEAAIA/AAAAAAAAAAAAAEjCAACAPwAAgEAAAABAAACAPwAAgD8AAIA/AAAAAAAAAAAAAEBAAABAQAAAgD8AAAAAAACAPwAAAMAAAAAAAABAQQAAQEEAAKBAAACgQAAAwEAAAOBAAAAAQQAAEEEAACBBAAAwQQAAQEEAAFBBAABgQQAAcEEAAIBBAACIQQAAkEEAAJhBAACgQQAAsEEAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBBAABAQQAAUEEAAGBBAABwQQAAgEEAAIhBAACQQQAAmEEAAKBBAACgQQAAsEE=",
+    "lensSha256": "5866fb1627afa75a3bb14e0bf4ed028823727e25a8c92e2802e005487712d3bb",
+    "summary": [
+      {
+        "stage": "Arc",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Back",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Same",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Far",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Step",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Disjoint",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Touch",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Empty",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mixed",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pool",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Edge",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Realign",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Nested",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Swap",
+        "count": 36,
+        "equal": 36,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

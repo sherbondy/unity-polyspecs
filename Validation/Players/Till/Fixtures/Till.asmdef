@@ -1,0 +1,7 @@
+{
+  "name": "Till",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

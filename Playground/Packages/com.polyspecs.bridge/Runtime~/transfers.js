@@ -267,61 +267,183 @@ function polyTransfers(M,S){
         const first=eye===0?dst.height>>1:0,last=eye===1?dst.height>>1:dst.height;
         if(first===last)invalid('A stereo panorama needs at least two rows');
         rt.create(cube);
-        // Longitude converges at the poles. Use the angular distance
-        // between adjacent texel centres and the cube's major axis over
-        // a fragment quad. Both rows of a quad share its mip decision.
+        // Explicit cube lookups use four directions in a fragment quad,
+        // including helper lanes beyond the last odd row or column. Share
+        // their LOD across the four pixels, separately for each stereo eye.
         const h=last-first,maxMip=levels(cube)-1,linear=cube.filter===2;
-        const across=Math.sin(Math.PI/dst.width),up=Math.sin(.5*Math.PI/h);
-        const faces=[];
-        function sample(face,level,u,v){
+        const quality=!cube.filter?0:S.doc.host?.quality?.levels?.length?
+            S.host.quality('Texture','get_anisotropicFiltering',null,[]):S.doc.targets?.anisotropicFiltering||0;
+        const requested=cube.anisoLevel??1;
+        // A zero per-texture request stays off even in ForceEnable. Use a
+        // power-of-two tap budget for the desktop Metal reference profile.
+        const amount=quality&&requested?Math.min(16,Math.max(1,requested,quality===2?9:1)):1;
+        const limit=2**Math.ceil(Math.log2(amount));
+        const ray=new Float64Array(16),delta=new Float64Array(8);
+        function direction(offset,x,y,z){
+            const ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z);
+            const axis=ax>=ay&&ax>=az?0:ay>=az?1:2;
+            const size=axis===0?ax:axis===1?ay:az;
+            ray[offset]=x/size;ray[offset+1]=y/size;ray[offset+2]=z/size;
+            ray[offset+3]=axis;
+        }
+        // Unfold q onto the face of p before measuring a difference.
+        // Store it in that face's UV basis, as used for sampling below.
+        function span(p,q,out){
+            const a=ray[p+3],b=ray[q+3],u=(a+1)%3,v=(a+2)%3;
+            let x=ray[q+u]-ray[p+u],y=ray[q+v]-ray[p+v];
+            if(a!==b){
+                const seam=(2-ray[p+a]*ray[q+a]-ray[p+b]*ray[q+b])*ray[q+b];
+                if(b===u)x=seam;else y=seam;
+            }else if(ray[p+a]*ray[q+a]<0){
+                // Opposite faces require traversing one whole side.
+                const dx=ray[p+u]+ray[q+u],dy=ray[p+v]+ray[q+v];
+                if(Math.abs(dx)>=Math.abs(dy))x=(dx<0?-1:1)*(4-Math.abs(dx));
+                else y=(dy<0?-1:1)*(4-Math.abs(dy));
+            }
+            const sign=ray[p+a];
+            delta[out]=a===0?-sign*y:a===1?y:sign*x;
+            delta[out+1]=a===1?sign*x:a===0?-x:-y;
+            // Two linear segments approximate a hardware gradient length.
+            const hi=Math.max(Math.abs(x),Math.abs(y)),lo=Math.min(Math.abs(x),Math.abs(y));
+            return Math.max(hi+lo*(3/16),hi*(3/4)+lo*(43/64));
+        }
+        const faces=[],color={r:0,g:0,b:0,a:0};
+        function tap(face,level,u,v,weight){
+            if(weight<=0)return;
             const slot=level*6+face;
             if(!faces[slot]){
                 const src=surface(cube,level,face);
                 faces[slot]=sampler(src,src.levels[0],cube.filter===0);
             }
-            return faces[slot](u,v);
+            const c=faces[slot](u,v);
+            color.r+=c.r*weight;color.g+=c.g*weight;
+            color.b+=c.b*weight;color.a+=c.a*weight;
+        }
+        // Every neighboring edge has a well-defined orientation. Unproject a
+        // point on one face and address the same edge on its other face.
+        function adjacent(face,level,u,v,horizontal,weight){
+            const s=face&1?-1:1,axis=face>>1;
+            const x=axis===0?s:axis===1?u:s*u;
+            const y=axis===1?s:-v;
+            const z=axis===0?-s*u:axis===1?s*v:s;
+            const next=horizontal?(axis===0?2:0):(axis===1?2:1);
+            const positive=(next===0?x:next===1?y:z)>0;
+            const sign=positive?1:-1;
+            const a=next===0?-sign*z:next===1?x:sign*x;
+            const b=next===1?sign*z:-y;
+            tap(2*next+(positive?0:1),level,(a+1)*.5,(b+1)*.5,weight);
+        }
+        function edgeTexel(face,level,i,j,size,weight){
+            if(weight<=0)return;
+            const ox=i<0||i>=size,oy=j<0||j>=size;
+            const u=(Math.max(0,Math.min(size-1,i))+.5)/size;
+            const v=(Math.max(0,Math.min(size-1,j))+.5)/size;
+            // A corner belongs to three faces. Split the outside corner
+            // weight between their nearest texels to keep the seam symmetric.
+            if(ox&&oy)weight/=3;
+            if(ox===oy)tap(face,level,u,v,weight);
+            if(ox)adjacent(face,level,i<0?-1:1,2*v-1,true,weight);
+            if(oy)adjacent(face,level,2*u-1,j<0?-1:1,false,weight);
+        }
+        function sample(face,level,u,v,weight){
+            if(weight<=0)return;
+            const size=Math.max(1,cube.width>>level);
+            const x=u*size-.5,y=v*size-.5;
+            if(!cube.filter||x>=0&&x<=size-1&&y>=0&&y<=size-1){
+                tap(face,level,u,v,weight);
+                return;
+            }
+            const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+            edgeTexel(face,level,i,j,size,weight*(1-a)*(1-b));
+            edgeTexel(face,level,i+1,j,size,weight*a*(1-b));
+            edgeTexel(face,level,i,j+1,size,weight*(1-a)*b);
+            edgeTexel(face,level,i+1,j+1,size,weight*a*b);
+        }
+        function project(x,y,z,level,weight){
+            const ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z);
+            let face,u,v;
+            if(ax>=ay&&ax>=az){face=x>0?0:1;u=-z/x;v=-y/ax}
+            else if(ay>=az){face=y>0?2:3;u=x/ay;v=z/y}
+            else{face=z>0?4:5;u=x/z;v=-y/az}
+            const mip=Math.floor(level),mix=level-mip;
+            u=Math.fround((u+1)*.5);v=Math.fround((v+1)*.5);
+            sample(face,mip,u,v,weight*(1-mix));
+            if(mix)sample(face,mip+1,u,v,weight*mix);
         }
         const value=surface(dst,0,0,true,eye===2);
         const put=writer(value,value.levels[0]),w=value.width;
         const columns=w+(w&1),sx=new Float64Array(columns),sz=new Float64Array(columns);
-        const longitude=new Float64Array(columns),lods=new Float64Array(columns>>1);
+        // Reuse tap rotations for the same footprint size and orientation.
+        // Stepping on the sphere lets a long footprint cross a face or pole.
+        const strips=limit>1?new Uint8Array(columns>>1):null,patterns=[];
+        function pattern(key){
+            if(patterns[key])return patterns[key];
+            const axis=key&3,count=key>>2;
+            const tx=axis===1?0:axis===0?1:axis===2?Math.SQRT1_2:-Math.SQRT1_2;
+            const ty=axis===0?0:axis===1?1:Math.SQRT1_2;
+            const table=new Float64Array(count*4);
+            for(let k=0;k<count;k++){
+                const t=(k+.5)/count-.5,a=tx*t*2*Math.PI/w,b=ty*t*Math.PI/h;
+                table[k*4]=Math.cos(a);table[k*4+1]=Math.sin(a);
+                table[k*4+2]=Math.cos(b);table[k*4+3]=Math.sin(b);
+            }
+            return patterns[key]=table;
+        }
+        const lods=new Float64Array(columns>>1);
         for(let i=0;i<columns;i++){
             const angle=Math.fround(((i+.5)/w-.5)*Math.PI*2);
             // Use the same single-precision basis on both sides of
             // a face diagonal before breaking a tie by major axis.
             sx[i]=Math.fround(Math.sin(angle));sz[i]=Math.fround(Math.cos(angle));
-            longitude[i]=Math.max(Math.abs(sx[i]),Math.abs(sz[i]));
+
         }
         // Cube faces use the same basis as smoothing, capture and IBL.
         // Row 0 is the bottom row in script-visible texture storage.
         for(let j=first;j<last;j++){
             const angle=((j-first+.5)/(last-first)-.5)*Math.PI;
-            const scale=Math.fround(Math.cos(angle)),y=Math.fround(Math.sin(angle)),ay=Math.abs(y);
-            if(maxMip&&!((j-first)&1)){
-                const next=angle+Math.PI/h,ny=Math.abs(Math.sin(next)),nc=Math.abs(Math.cos(next));
-                const footprint=cube.width*Math.max(across*scale,up);
+            const scale=Math.fround(Math.cos(angle)),y=Math.fround(Math.sin(angle));
+            if((maxMip||strips)&&!((j-first)&1)){
+                const next=angle+Math.PI/h,ny=Math.fround(Math.sin(next)),nc=Math.fround(Math.cos(next));
                 for(let i=0;i<w;i+=2){
-                    const a=Math.min(longitude[i],longitude[i+1]);
-                    const major=Math.min(Math.max(ay,scale*a),Math.max(ny,nc*a));
-                    const lod=Math.min(maxMip,Math.max(0,Math.log2(footprint/major)+(cube.mipMapBias||0)));
-                    lods[i>>1]=linear?lod:Math.round(lod);
+                    direction(0,sx[i]*scale,y,sz[i]*scale);
+                    direction(4,sx[i+1]*scale,y,sz[i+1]*scale);
+                    direction(8,sx[i]*nc,ny,sz[i]*nc);
+                    direction(12,sx[i+1]*nc,ny,sz[i+1]*nc);
+                    const dx=span(0,4,0),dy=span(0,8,2);
+                    // The two diagonals can be longer at a cube corner.
+                    // Approximate 1/sqrt(2) with the fixed-point scale 11/16.
+                    const ac=span(0,12,4)*(11/16),bd=span(4,8,6)*(11/16);
+                    const major=Math.max(dx,dy,ac,bd);
+                    let rho=major;
+                    if(limit>1&&major>0){
+                        const area=.5*Math.abs(delta[4]*delta[7]-delta[5]*delta[6]);
+                        rho=Math.max(major/limit,area/major);
+                    }
+                    if(strips){
+                        const axis=major===dx?0:major===dy?1:major===ac?2:3;
+                        const count=Math.ceil(Math.min(limit,major/Math.max(rho,2/cube.width)));
+                        strips[i>>1]=count>1?4*count+axis:0;
+                    }
+                    // RenderTexture.ConvertToEquirect on the reference backend
+                    // uses implicit gradients and ignores the texture bias.
+                    const lod=Math.min(maxMip,Math.max(0,Math.log2(cube.width*.5*rho)));
+                    lods[i>>1]=linear?lod:Math.ceil(Math.round(lod*64)/64-.5);
                 }
             }
             for(let i=0;i<w;i++){
-                const x=sx[i]*scale,z=sz[i]*scale,ax=Math.abs(x),az=Math.abs(z);
-                let face,u,v;
-                if(ax>=ay&&ax>=az){face=x>0?0:1;u=-z/x;v=-y/ax}
-                else if(ay>=az){face=y>0?2:3;u=x/ay;v=z/y}
-                else{face=z>0?4:5;u=x/z;v=-y/az}
-                const level=maxMip?lods[i>>1]:0,mip=Math.floor(level),mix=level-mip;
-                u=Math.fround((u+1)*.5);v=Math.fround((v+1)*.5);
-                const c=sample(face,mip,u,v);
-                if(mix){
-                    const d=sample(face,mip+1,u,v);
-                    c.r+=(d.r-c.r)*mix;c.g+=(d.g-c.g)*mix;
-                    c.b+=(d.b-c.b)*mix;c.a+=(d.a-c.a)*mix;
+                const level=lods[i>>1],key=strips?.[i>>1];
+                color.r=color.g=color.b=color.a=0;
+                if(!key)project(sx[i]*scale,y,sz[i]*scale,level,1);
+                else{
+                    const table=pattern(key),weight=4/table.length;
+                    for(let k=0;k<table.length;k+=4){
+                        const x=sx[i]*table[k]+sz[i]*table[k+1];
+                        const z=sz[i]*table[k]-sx[i]*table[k+1];
+                        const s=scale*table[k+2]-y*table[k+3];
+                        project(x*s,y*table[k+2]+scale*table[k+3],z*s,level,weight);
+                    }
                 }
-                put(j*w+i,c);
+                put(j*w+i,color);
             }
         }
         store(dst,0,0,value,false);

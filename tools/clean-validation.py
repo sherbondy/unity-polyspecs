@@ -260,6 +260,7 @@ PLAYERS = {
     'Belfry': None, 'Kestrel': None, 'Thimble': None, 'Wicket': None, 'Rivet': None,
     'Sconce': None, 'Keycap': None, 'Prism': None, 'Iris': None, 'Bascule': None,
     'Keystone': None, 'Sightline': None,
+    'PanelTrials': None, 'ManagedTrials': None, 'LibraryTrials': None, 'Wisp': None,
     'Andante': None, 'Atrium': None, 'Bearing': None, 'Bubbles': None, 'Caliper': None,
     'Cartridge': None, 'Chalk': None, 'Coronet': None, 'Cutout': None, 'Daybreak': None,
     'Footing': None, 'Gauges': None, 'Glaze': None, 'Hearth': None, 'Imprint': None,
@@ -316,7 +317,7 @@ def compact_players(root, apply=False, keep=(), minutes=15, verbose=False):
     if catalog.get('schema') != 1:
         raise ValueError('Check Validation/players67.json')
     for group in catalog['groups']:
-        name = group['lab']
+        name = group.get('project', group['lab'])
         if name not in PLAYERS:
             continue
         base = root / '.work/Unity67' / name / 'Builds'
@@ -666,19 +667,108 @@ def retired_library(root, project, cutoff, keep):
             or any(os.path.lexists(lib / d) for d in ('.keep', 'Artifacts', 'Bee', 'PackageCache'))
             or os.path.lexists(project / '.keep') or lib.stat().st_mtime > cutoff):
         return None
+    return lib if pinned_player(root, project) else None
+
+
+def pinned_player(root, project):
     version = project / 'ProjectSettings/ProjectVersion.txt'
     manifest = metadata(project / 'Packages/manifest.json')
     if (not isinstance(manifest, dict) or not isinstance(manifest.get('dependencies'), dict)
             or not version.is_file() or not direct(version) or version.stat().st_size > 4096
             or not version.read_bytes().startswith(b'm_EditorVersion: 6000.7.')):
-        return None
+        return False
     bridge_path = manifest['dependencies'].get('com.polyspecs.bridge')
     if (not isinstance(bridge_path, str) or not re.fullmatch(
             re.escape('file:' + str(root)) + r'/(?:Builds/Unity|\.work/candidate-\d{3,5})/com\.polyspecs\.bridge-\d+\.\d+\.\d+\.tgz',
             bridge_path)):
-        return None
+        return False
 
-    return lib
+    return True
+
+
+def open_previews(space):
+    # Lens Studio can hold an asset in a background window without a Unity
+    # project lock. Never infer that a failed handle check means "closed".
+    import subprocess
+    try:
+        data = subprocess.check_output(['lsof', '-nP', '-Fn'], stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError('Cannot verify closed validation projects with lsof') from error
+    if not data.strip():
+        raise RuntimeError('Empty handle inventory')
+    prefix = b'n' + os.fsencode(space) + b'/'
+    return {Path(os.fsdecode(f[1:])) for f in data.splitlines() if f.startswith(prefix)}
+
+
+def preview_run(root, folder, keep, proofs, cutoff):
+    project, cache = folder / 'Project', folder / 'Project/Cache'
+    if (not direct(cache) or not cache.is_dir() or cache.is_mount()
+            or not direct(project) or not direct(folder) or protected(folder, keep)):
+        return None
+    run = folder if RUN.fullmatch(folder.name) else folder.parent
+    build = run.parent
+    lab = build.parent
+    if (not RUN.fullmatch(run.name) or build.name != 'Builds' or lab.parent != root / '.work/Unity67'
+            or not idle_project(build) or not pinned_player(root, lab)
+            or any(os.path.lexists(p / '.keep') for p in (lab, build, run, folder, project))
+            or os.path.lexists(project / '.git') or os.path.lexists(lab / '.git')):
+        return None
+    scene = project / 'PolySpecs.esproj'
+    editor = metadata(project / 'ls-live-instance.json')
+    if (not direct(scene) or not scene.is_file() or editor.get('projectPath') != str(scene)
+            or (project / 'ls-live-instance.json').stat().st_mtime > cutoff
+            or scene.stat().st_mtime > cutoff or not (cache / 'PreviewSimulator').is_dir()):
+        return None
+    for path in cache.iterdir():
+        if path.name == '.gitignore' and path.is_file() and direct(path):
+            continue
+        if not (path.is_dir() and direct(path) and (
+                path.name in {'Textures', 'PreviewSimulator', 'TypeScript', 'Shaders', 'StudioLib'}
+                or re.fullmatch('[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', path.name))):
+            return None
+    report = metadata(folder / 'report.json')
+    if (not str(report.get('packageId', '')).startswith('dev.polyspecs.')
+            or not str(report.get('unity', '')).startswith('6000.7.')
+            or not (folder / 'report.json').is_file()
+            or not recorded(folder, proofs)):
+        return None
+    stats = inventory(cache, cutoff)
+    if stats and stats[0]:
+        status = cache.stat()
+        return status.st_ino, status.st_mtime_ns, *stats
+    return None
+
+
+def compact_previews(root, apply=False, keep=(), minutes=15, verbose=False):
+    """Retire only generated caches for closed, signed and replayed 6.7 clients."""
+    result = Counter()
+    space = root / '.work/Unity67'
+    lock = root / '.work/switching-lens-editor'
+    if not direct(space) or not space.is_dir() or os.path.lexists(lock):
+        return result
+    proofs = receipts(root)
+    cutoff = time.time() - minutes * 60
+    plan = {}
+    for pattern in ('*/Builds/*/Project/Cache', '*/Builds/*/*/Project/Cache'):
+        for cache in space.glob(pattern):
+            entry = preview_run(root, cache.parent.parent, keep, proofs, cutoff)
+            if entry:
+                plan[cache] = entry
+    if apply and plan:
+        if not shutil.rmtree.avoids_symlink_attacks:
+            raise RuntimeError('Safe directory removal is not available on this platform')
+        keep = (*keep, *open_previews(space))
+        proofs = receipts(root)
+    for cache, entry in sorted(plan.items()):
+        if apply:
+            if (os.path.lexists(lock)
+                    or preview_run(root, cache.parent.parent, keep, proofs, cutoff) != entry):
+                continue
+            shutil.rmtree(cache)
+        if verbose:
+            print(cache.relative_to(root), *entry[-2:])
+        result.update(runs=1, files=entry[-2], bytes=entry[-1])
+    return result
 
 
 def retired_imports(root, project, cutoff, keep):
@@ -953,11 +1043,18 @@ if __name__ == '__main__':
                         help='Only retire superseded generated payloads for labs with newer signed Simulator replays.')
     parser.add_argument('--compact-player-cache', action='store_true',
                         help='Only clear generated macOS player caches from closed Unity 6.7 validation projects.')
+    parser.add_argument('--compact-preview-cache', action='store_true',
+                        help='Only clear Lens Studio caches backed by a signed Unity 6.7 Simulator replay.')
     opts = parser.parse_args()
     if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
         parser.error('Check the retention period and every --keep path.')
     keep = [p.resolve() for p in opts.keep]
-    if opts.compact_player_cache:
+    if opts.compact_preview_cache:
+        if (opts.finish or opts.playground or opts.compact_players or opts.compact_pacing or opts.compact_scenes
+                or opts.compact_payloads or opts.compact_imports or opts.compact_player_cache):
+            parser.error('Use --compact-preview-cache by itself.')
+        result = compact_previews(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_player_cache:
         if (opts.finish or opts.playground or opts.compact_players or opts.compact_pacing or opts.compact_scenes
                 or opts.compact_payloads or opts.compact_imports):
             parser.error('Use --compact-player-cache by itself.')

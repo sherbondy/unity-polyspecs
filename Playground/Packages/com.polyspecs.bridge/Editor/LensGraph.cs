@@ -64,6 +64,48 @@ namespace PolySpecs.Editor
                 extra.AppendLine("      TemplateID: node_function_util_sampleshadow");
                 extra.AppendLine("      Title1: Shadow Sample");
             }
+            // The MeshBuilder channels below are four-component attributes.
+            // Keep them separate from the two-component primary UV and from
+            // the material parameters. Interpolate only fragment inputs.
+            int Node(string kind,string title,string fields)
+            {
+                int id=nextId++,level=Level(id);
+                tags.AppendLine("  IsSubGraph"+id+": true");
+                extra.AppendLine("    Node"+id+":");
+                extra.AppendLine("      DependencyIndex: "+id);
+                extra.AppendLine("      LevelID: "+level);
+                extra.AppendLine("      NodeCount: 0");
+                extra.AppendLine("      NodeType: 1");
+                extra.AppendLine("      Ports:");
+                extra.Append(fields);
+                extra.AppendLine("      PositionX: -980");
+                extra.AppendLine("      PositionY: "+(-210*(id-2)));
+                extra.AppendLine("      TemplateID: "+kind);
+                extra.AppendLine("      Title1: "+title);
+                return level;
+            }
+            int Interpolate(int from,string port,bool flat)
+            {
+                return Node("nodes_main_interpolate","Interpolate",
+                    "        Flat:\n          Variable: "+(flat?"true":"false")+"\n"+
+                    "        Input0:\n          Connection0:\n            NodeLevelID: "+from+"\n            PortID: "+port+"\n"+
+                    "          Variable: [0.0, 0.0, 0.0, 0.0]\n"+
+                    "        Output:\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0, 0.0]\n"+
+                    "        Type0:\n          ItemIndex: 1\n          ItemList: \"auto : xyzw : rgba : xyz : rgb : xy : x\"\n");
+            }
+            var attributes=new int[4];
+            var interpolated=new int[4];
+            for(int i=1;i<=3;i++){
+                int bit=1<<(i-1);
+                if(((shader.vertexChannels|shader.pixelChannels)&bit)==0)continue;
+                string name="psChannel"+i;
+                attributes[i]=Node("node_effect_global_custom_vertex_attribute","Custom Vertex Attribute",
+                    "        Name:\n          String: "+name+"\n"+
+                    "        Type:\n          ItemIndex: 3\n          ItemList: \"float : vec2 : vec3 : vec4\"\n"+
+                    "        _Attribute:\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0, 0.0]\n");
+                if((shader.pixelChannels&bit)!=0)interpolated[i]=Interpolate(attributes[i],"_Attribute",false);
+            }
+            var varyings=new int[shader.varyings.Count];
             string Stage(bool vertex)
             {
                 var code=new StringBuilder();
@@ -85,7 +127,13 @@ namespace PolySpecs.Editor
                     var param=shader.inputs[i];
                     if(vertex?param.vertex:param.pixel)Connect(param.slot+"Input",Level(i+4),param.Sampler);
                 }
+                for(int i=1;i<=3;i++){
+                    int mask=vertex?shader.vertexChannels:shader.pixelChannels;
+                    if((mask&(1<<(i-1)))!=0)Connect("psUV"+i,vertex?attributes[i]:interpolated[i],false,vertex?"_Attribute":"Output");
+                }
+                if(!vertex)for(int i=0;i<varyings.Length;i++)Connect("psReceive"+i,varyings[i],false);
                 if(vertex){
+                    for(int i=0;i<varyings.Length;i++)code.AppendLine("            output_vec4 psSend"+i+";");
                     foreach(var outputPort in shader.vertexOutputs)
                         code.Append("            output_vec3 ").Append(outputPort.slot).AppendLine(";");
                 }else code.AppendLine("            output_vec4 result;");
@@ -100,14 +148,18 @@ namespace PolySpecs.Editor
                 var vertexPorts=new StringBuilder();
                 foreach(var entry in shader.vertexOutputs)
                     vertexPorts.Append("        ").Append(entry.slot).Append(":\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0]\n");
+                for(int i=0;i<varyings.Length;i++)
+                    vertexPorts.AppendLine("        psSend"+i+":\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0, 0.0]");
                 block=block.Substring(0,output)+vertexPorts+block.Substring(next);
                 return block.Replace("Stage:\n          ItemIndex: 1","Stage:\n          ItemIndex: 0")
                     .Replace("ID:\n          Variable: 0","ID:\n          Variable: 1").Replace("PositionY: 91","PositionY: -480");
             }
             string final=Range(d,flags);
             if(shader.Vertex.Length>0){
-                int id=nextId,level=Level(id);
+                int id=nextId++,level=Level(id);
                 extra.Append(NewNode(Stage(true),2,id,level));
+                for(int i=0;i<varyings.Length;i++)
+                    varyings[i]=Interpolate(level,"psSend"+i,(shader.flatChannels&(1<<i))!=0);
                 foreach(var entry in shader.vertexOutputs){
                     string slot="        "+entry.port+":\n";
                     if(!final.Contains(slot))throw new InvalidDataException("No vertex output in this Lens Studio preset.");

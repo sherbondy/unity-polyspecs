@@ -151,7 +151,7 @@ namespace PolySpecs.Editor
                             throw new NotSupportedException("Invalid array size parameter on "+p.Name);
                         var size=signature[length].ParameterType;
                         if(size.IsByRef)size=size.GetElementType();
-                        var code=Type.GetTypeCode(size);
+                        var code=StorageCode(size);
                         if(size!=typeof(UIntPtr)&&size!=typeof(IntPtr)&&(code<TypeCode.SByte||code>TypeCode.UInt64))
                             throw new NotSupportedException("Array size argument must be an integer on "+p.Name);
                         part.metadata["lengthArg"]=length;
@@ -243,6 +243,10 @@ namespace PolySpecs.Editor
         static bool NativeImport(MethodInfo method)=>(method.Attributes&MethodAttributes.PinvokeImpl)!=0;
         string ImportForwarder(MethodInfo method)
         {
+            if(HostPathImport(method)){
+                hostImports.Add(method);
+                return "function(R,a){R.step();throw R.exception(\"The host library cannot be loaded on this platform.\",\"System.DllNotFoundException\");}";
+            }
             UsesInt64=true;
             imports??=new NativeImportTable();
             int id=imports.Register(method);

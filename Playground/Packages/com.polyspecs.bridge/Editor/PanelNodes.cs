@@ -51,7 +51,9 @@ namespace PolySpecs.Editor
             Expr PanelRow()=>Binding("uiRender","uiRender",4);
             Expr ElementInk()
             {
-                var value=Binding("uiColor","uiColor",4);
+                var color=Binding("uiColor","uiColor",4);
+                var streamed=Binding("uiStream","uiStream",1);
+                var value=Result(new Expr("("+streamed+" > 0.5 ? system.getSurfaceColor() : "+color+")",4));
                 if(!graph.linear)return value;
                 library.Add("decode");
                 return new Expr("vec4(psLinear("+value+".rgb),"+value+".a)",4);
@@ -257,6 +259,7 @@ namespace PolySpecs.Editor
                     case "ScreenPosition":
                         if(vert||(int?)node["m_ScreenSpaceType"]>0)throw Gap("screen position mode");
                         return new Expr("vec4(system.getScreenUVCoord(), 0.0, 1.0)",4);
+                    case "CustomInterpolator":return Interpolator(node,port);
                     case "UV":return Uv((int?)node["m_OutputChannel"]??0,4);
                     case "Time":{
                         if(port<0||port>4)throw Gap("time port");
@@ -402,6 +405,8 @@ namespace PolySpecs.Editor
             Expr Position(int space)
             {
                 var p=new Expr("(system.getSurfacePositionObjectSpace() * vec3(1.0,1.0,-1.0))",3);
+                if(graph.toolkit&&space==0)
+                    return new Expr("(system.getSurfacePositionObjectSpace() * vec3(1.0,-1.0,-1.0) + vec3("+PanelRow()+".zw*0.5,0.0))",3);
                 return Transform(p,0,space,0,false);
             }
             Expr Transform(Expr expr,int from,int to,int kind,bool normalize)

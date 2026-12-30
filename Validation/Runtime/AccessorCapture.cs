@@ -15,6 +15,7 @@ public sealed class AccessorCapture : MonoBehaviour
         var target=new RenderTexture(800,640,24);
         target.Create();
         doc.panelSettings.targetTexture=target;
+        Debug.Log("Accessor DPI screen "+Screen.dpi+" reference "+doc.panelSettings.referenceDpi+" fallback "+doc.panelSettings.fallbackDpi);
         new GameObject("Recorder").AddComponent<AccessorCapture>();
     }
     void LateUpdate(){

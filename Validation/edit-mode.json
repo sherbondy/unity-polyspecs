@@ -155,6 +155,54 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ConstrainedCallsCheckTheObjectSlotOnly(DayOfWeek)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ConstrainedCallsCheckTheObjectSlotOnly(GenericOnly)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ConstrainedCallsCheckTheObjectSlotOnly(NullableStruct)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ConstrainedCallsCheckTheObjectSlotOnly(ObjectOnly)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ConstrainedCallsCheckTheObjectSlotOnly(SelectiveString)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.ObjectOverloadDoesNotBecomeTypedEquality",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.PlayerKeepsCollectionBodiesAndTheirNestedViews(ObservableCollection)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.PlayerKeepsCollectionBodiesAndTheirNestedViews(ReadOnlyDictionary)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.PlayerKeepsCollectionBodiesAndTheirNestedViews(ReadOnlyKeys)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.PlayerKeepsCollectionBodiesAndTheirNestedViews(ReadOnlyObservableCollection)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.PlayerKeepsCollectionBodiesAndTheirNestedViews(ReadOnlyValues)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CollectionContractChecks.TypedEqualityDoesNotReplaceObjectEquals",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.RecognizeDefaultAssemblyAndSourceReferences",
       "result": "Passed"
     },
@@ -200,6 +248,18 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.DeclarationSignatureChecks.ContinuationHasTheSameMetadataShapeInEveryInstantiation",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.DeclarationSignatureChecks.GenericSelfReturnIsNeverATypeWithoutArguments",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.DeclarationSignatureChecks.NestedSelfReferenceKeepsTheTypeSlotRatherThanClosedArguments",
       "result": "Passed"
     },
     {
@@ -455,6 +515,18 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.GeneratedTextureSizeFollowsThePackedPage(1024,1024)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.GeneratedTextureSizeFollowsThePackedPage(256,128)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.GeneratedTextureSizeFollowsThePackedPage(512,1024)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ImportedInlineRulesLockOnlyThePropertiesAuthoredOnEachElement",
       "result": "Passed"
     },
@@ -476,6 +548,14 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"world\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.LogicalWidthOverridesAutomaticCanvasSize(ScreenSpaceCamera)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.LogicalWidthOverridesAutomaticCanvasSize(ScreenSpaceOverlay)",
       "result": "Passed"
     },
     {
@@ -523,6 +603,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.RejectsInvalidLogicalScreenWidth(-1)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.RejectsInvalidLogicalScreenWidth(32769)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,False,True,False)",
       "result": "Passed"
     },
@@ -556,6 +644,22 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SceneSelectionIsStableDeduplicatedAndScopedToTheStandaloneWindow",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ScreenDocumentsShareOneLogicalGrid(1440,960,0,0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ScreenDocumentsShareOneLogicalGrid(960,1440,0,0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ScreenDocumentsShareOneLogicalGrid(960,960,0,960)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ScreenDocumentsShareOneLogicalGrid(960,960,720,720)",
       "result": "Passed"
     },
     {
@@ -635,6 +739,62 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.FragmentInputsAreBoundByIndexAndCoordinatesStayTyped",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.PassSelectionAndMatrixOrderAreIndependent",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.RegisteringAManagedFilterKeepsNativePanelBindings",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(ArbitraryCall)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(ConditionalClip)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(ConditionalReturn)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(CustomInclude)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(ExtraFunction)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(ExtraTexelDimension)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(MultipliedUv)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(TextureInsteadOfFloat)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(UnknownTexture)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(UnknownVariant)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FilterProgramChecks.UnsupportedFilterFeaturesAreDiagnosed(UnknownVarying)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.FontCoverageChecks.AtlasAndSpriteTablesBothCountWithoutMatchingByName",
       "result": "Passed"
     },
@@ -656,6 +816,46 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.FontCoverageChecks.ScalarsIncludeBothEscapedAndLiteralLabels",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.Behaviour,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.GameObject,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.Material,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.Object,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.ScriptableObject,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.TerrainData,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.AssetCopiesDoNotRaiseTheSceneLightBudget(UnityEngine.Transform,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.ClosedWrappersCanUseValueTypeLocalsAndAlreadyBoundCalls",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.EditorImageOnItsOwnIsInsufficient",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ForwardingChecks.ExplicitBindingsNativeCallsAndUserMethodsCannotBecomeWrappers",
       "result": "Passed"
     },
     {
@@ -779,6 +979,58 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.CatchDoesNotSubstituteForPortableNativeCode",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Both\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Filtered\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Mixed\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"NotPortable\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Rethrow\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Retries\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"ThroughDelegate\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Unguarded\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.IncompleteCoverageRemainsAnError(\"Wrong\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.ManagedHandlerReceivesLoadFailure(\"Indirect\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.ManagedHandlerReceivesLoadFailure(\"Protected\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GuardedImportChecks.ManagedHandlerReceivesLoadFailure(\"Windows\")",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.HttpClientChecks.LinksTheManagedClientAndTransportWithAnOptionalInflater(\"Decode\",True)",
       "result": "Passed"
     },
@@ -812,6 +1064,70 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.LiveTextChecks.UguiDelegateIsCalledOncePerCharacterByTheInstalledSetter",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(AbsoluteUnix)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(AbsoluteWindows)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(Newline)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(ParentDirectory)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(ParentName)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.FrameFileNamesDoNotExposeHostDirectories(UriWithQuery)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.OrdinaryProgramPaysNoFrameOrModuleCost",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.RequestsRetainPlayerModuleFacts(\"FromModule\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.RequestsRetainPlayerModuleFacts(\"Handle\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.RequestsRetainPlayerModuleFacts(\"Identity\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.RequestsRetainPlayerModuleFacts(\"Version\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"Current\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"EnvironmentTrace\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"Lines\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"Method\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"WithFilter\")",
       "result": "Passed"
     },
     {
@@ -903,6 +1219,70 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.AssignmentIndexPreservesContractEdges",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.ConstructedBaseInterfacesDelegatesAndArraysRespectVariance",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.DeclaredEdgesAreTransitiveAndDirectional",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.IndependentRecursiveParametersAreNotInterchangeable",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.NestedEnumLiteralsKeepUnsignedOrderWithoutAnArrayOfAnOpenType",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.TypeCodesCoverScalarAndNonScalarMetadata",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.ValueArgumentsDoNotGainReferenceCovariance",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ASharedVertexOutputUsesOnePortAndPreservesItsQualifier(1,\"\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ASharedVertexOutputUsesOnePortAndPreservesItsQualifier(2,\"linear\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ASharedVertexOutputUsesOnePortAndPreservesItsQualifier(3,\"nointerpolation\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.FragmentCoordinatesDoNotDependOnAConnectedVertexPosition",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.InvalidCoordinatesDescriptorsAndInterpolationModesStopExport",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ScalarGlobalsDoNotOccupySamplerOrKeywordFlags(False,-1,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ScalarGlobalsDoNotOccupySamplerOrKeywordFlags(False,2,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ScalarGlobalsDoNotOccupySamplerOrKeywordFlags(True,-1,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelChannelChecks.ScalarGlobalsDoNotOccupySamplerOrKeywordFlags(True,1,True)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PanelShaderChecks.BothSpriteOutputLayoutsBindTypedProperties(\"SurfaceDescription.BaseColor\")",
       "result": "Passed"
     },
@@ -936,6 +1316,42 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayableJobChecks.ExplicitAnimationJobRootsSurviveStripping",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.KeptEffectsAreEvaluatedEvenWhenTheResultIsKnown",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Conflicting\",False,True,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Escaped\",False,True,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Inverted\",False,False,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Inverted\",False,True,False,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Inverted\",True,True,True,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Joined\",False,True,False,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Joined\",True,True,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerBranchChecks.RetainsOnlyProvablyReachableBranches(\"Protected\",False,True,True,True)",
       "result": "Passed"
     },
     {
@@ -1067,6 +1483,90 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.ActualProviderWinsOverGuard",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Both\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Copied\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"DefaultMethod\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Early\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Nested\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Nullable\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.OptionalSourceStillChecksAndDispatchesAtRuntime(\"Stored\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Address\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"After\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Aliased\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Broken\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Delayed\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Different\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Direct\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Escaped\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Getter\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"NewArgument\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Sometimes\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"Swapped\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ReceiverProofChecks.UnprovedReferenceStillBlocksTheBuild(\"TwoSites\")",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.FieldHandlesReferToTheProjectedDeclaration",
       "result": "Passed"
     },
@@ -1180,6 +1680,30 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RequiresScenePathInAssets(\"Packages/example/Scene.unity\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Active,Android,Android)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Active,StandaloneOSX,StandaloneOSX)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Android,StandaloneOSX,Android)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Android,StandaloneWindows64,Android)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Linux64,Android,StandaloneLinux64)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.NoSyntheticPlatformDefines",
       "result": "Passed"
     },
     {

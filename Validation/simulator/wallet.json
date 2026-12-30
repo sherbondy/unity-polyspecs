@@ -1,0 +1,110 @@
+{
+  "label": "wallet",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.wallet",
+  "packageSha256": "ae0c712c8ed679ea96eebf23d01e5c8ed5fffbbf20f49c3524a738f3a39ff2a4",
+  "scriptSha256": "46a40955773ef330a6982cf8aece8e37b867a9371b3e1e87131648aa56d9f277",
+  "packageBytes": 1101482,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 84,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "WalletClient ready | 2 objects | 0 meshes | 84 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Wallet | 1 checks, 27 measurements PASS"
+  ],
+  "usage": {
+    "id": "e0620d49ed5633fdaa21646ce6a12af0a230f59495c5f40458b79c55c4863346",
+    "slots": 70,
+    "methods": 84,
+    "bits": "/////+99F3/v////Nd/+979/HAM=",
+    "siteDeclarations": 70,
+    "reached": 61,
+    "emittedMethods": 84,
+    "entered": 70,
+    "enteredPublicDeclarations": 15
+  },
+  "wallet": {
+    "source": [
+      "957c50d44b260203a7ece1e7890609da1ad5a0e9197142591aff2638f4f5ce16",
+      "1991806319d72046e3d81ff720723caf064dac9f26521c8ef4557edee710f76c",
+      "11a25d2ef2b0b15205e83ffe4cb332b827ac3f189fa02086db4f0d8c8c9dd272",
+      "699ff502dde4e7639b216f77c088d3e57f0954ab0abe6ae436c2efc70b6bb1de",
+      "17757ac78e42285e6c849f9a34976506cca94a324e4d6c1ead8c2cd383e6a9a7",
+      "2bad35a4d05882a102fe4869e82b1f29b714fc350457b10fb752dcde00cc5d04"
+    ],
+    "desktop": "CAAAAAEAAAAFAAAACQAAAA0AAAAQAAAAFAAAABcAAAAYAAAAGwAAAAAAAEAAALhBAACAPwAAAAAAAAAAAAAAQAAAAEAAAIA/AACAPwAAQEAAAEBAAACOQgAAgD8AAIA/AACgQAAAgD8AAKBAAABAQAAAoEAAAMZCAACgQAAAOEIAAFVDAABAQAAAAEAAAABAAAAAQA==",
+    "desktopSha256": "c8f8b6728df696d89fd0eda88ea80e050db27c39277fb5e1634a7f5240cfd281",
+    "lens": "CAAAAAEAAAAFAAAACQAAAA0AAAAQAAAAFAAAABcAAAAYAAAAGwAAAAAAAEAAALhBAACAPwAAAAAAAAAAAAAAQAAAAEAAAIA/AACAPwAAQEAAAEBAAACOQgAAgD8AAIA/AACgQAAAgD8AAKBAAABAQAAAoEAAAMZCAACgQAAAOEIAAFVDAABAQAAAAEAAAABAAAAAQA==",
+    "lensSha256": "c8f8b6728df696d89fd0eda88ea80e050db27c39277fb5e1634a7f5240cfd281",
+    "summary": [
+      {
+        "stage": "Set",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Views",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Change",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Key",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Enumerate",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Order",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reject",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Erase",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

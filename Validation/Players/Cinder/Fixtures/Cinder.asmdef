@@ -1,0 +1,7 @@
+{
+  "name": "Cinder",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

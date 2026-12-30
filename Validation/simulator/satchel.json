@@ -1,0 +1,138 @@
+{
+  "label": "satchel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.satchel",
+  "packageSha256": "f0d68696800d739cfc7105d07ac4fad3421fa31b1ef307f81af3e7be11e43bf7",
+  "scriptSha256": "876d961b632930d871a0e89e1a4d7b22dfc033b294058ed76f9afb71083c7147",
+  "packageBytes": 1081803,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 19,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SatchelClient ready | 2 objects | 0 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Satchel | 9 checks, 204 measurements PASS"
+  ],
+  "usage": {
+    "id": "7973d195a7f9cb2acaf2991790511a75796476ff1d9c8f74652eeec66b63bdcd",
+    "slots": 39,
+    "methods": 19,
+    "bits": "//////P/vwM=",
+    "siteDeclarations": 39,
+    "reached": 37,
+    "emittedMethods": 19,
+    "entered": 18,
+    "enteredPublicDeclarations": 2
+  },
+  "satchel": {
+    "source": [
+      "574019f5df99d18c20b53d199b90b3a98d0f73870f7702e295faa4db382a8e50",
+      "cf365c6c67a8868dc2e7b3300c3a09aee422b1b817412aac2b6978ae77b96f35",
+      "34739dc2bfada0a622a41f21e016351f49a44a859e2b97903b5b787bdc849951",
+      "7184cd9f0b88177759694a439777023cc8d84cc175129108c148e5cda4d6c990",
+      "9a8bcfb4ab5a4ac73d67e40a6637fbed335c72fd63658888e9ea0eb623fbd92c",
+      "58ad9841268454c300da31ad21e651de16c0db18996cd8dcd5ac674521cd60a6"
+    ],
+    "desktop": "DAAAAAkAAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAwEEAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEE=",
+    "desktopSha256": "fdeab55fc8589b8547b63ec9105348ce6c2b5ee45f7e1ce9cf4006e077b5decd",
+    "lens": "DAAAAAkAAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAwEEAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAMBBAADAQQAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AAAAAAAAgD8AAABAAAAAQAAAFEIAAMBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AADAQQAAwEE=",
+    "lensSha256": "fdeab55fc8589b8547b63ec9105348ce6c2b5ee45f7e1ce9cf4006e077b5decd",
+    "summary": [
+      {
+        "stage": "Ray",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Rays",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Offset",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Wrapped",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Identity",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Copy",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Nested",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Conflict",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Weakly",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Boxed",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Record",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Carried",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

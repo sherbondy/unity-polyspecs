@@ -58,17 +58,33 @@ function polyPanelQuery(S,api,short,enabled,read,styleText,scrollers,hasState){
     // allocating all matches for First, AtIndex and Q.
     function scan(q,fn){
         if(!q?.root)S.nullCall();
+        // The viewport precedes the scroll bars in a ScrollView. Finish
+        // visiting its content before enumerating the bar buttons. Those
+        // buttons are TextElements too, so ordering matters for Q<T>().
         const stack=[q.root],steps=q.steps;
         let extras=null;
         while(stack.length){
             const e=stack.pop();
-            if(!extras?.has(e)&&matches(e,steps,steps.length-1)&&fn(e))return;
-            if(scrollers&&(e.bar||e.scrolling||e.scrollOwner)){
-                extras??=new Set();
-                for(const z of scrollers.controls(e.scrollOwner||e))if(z!==e&&!extras.has(z)){
+            if(Array.isArray(e)){
+                for(const z of e)if(!extras.has(z)){
                     extras.add(z);
                     if(matches(z,steps,steps.length-1)&&fn(z))return;
                 }
+                continue;
+            }
+            if(extras?.has(e))continue;
+            if(matches(e,steps,steps.length-1)&&fn(e))return;
+            if(scrollers&&(e.bar||e.scrolling||e.scrollOwner)){
+                extras??=new Set();
+                const behind=[];
+                for(const z of scrollers.controls(e.scrollOwner||e))if(z!==e&&!extras.has(z)){
+                    if(z.bar||behind.length)behind.push(z);
+                    else{
+                        extras.add(z);
+                        if(matches(z,steps,steps.length-1)&&fn(z))return;
+                    }
+                }
+                if(behind.length)stack.push(behind);
             }
             for(let i=e.children.length-1;i>=0;i--)stack.push(e.children[i]);
         }

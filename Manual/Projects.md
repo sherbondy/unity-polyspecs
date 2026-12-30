@@ -26,9 +26,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.93 | 36.34 ms | 1008.05 ms | 52 / 646 |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 28.44 | 28.90 ms | 1000.99 ms | 29 / 694 |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 44.67 | 29.10 ms | 507.48 ms | 19 / 925 |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.54 | 35.36 ms | 964.00 ms | 58 / 646 |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 28.71 | 28.21 ms | 993.02 ms | 25 / 694 |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.37 | 31.47 ms | 548.96 ms | 25 / 925 |
 
 Start with **Glass with hands** to test aiming and dragging. The last column counts frames that took longer than the 30 fps budget. Watch the slowest frame as well as the average. A pause during a swap can disrupt play even when the average exceeds 30 fps.
 
@@ -69,11 +69,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.45 MB | 28.98 | 42.16 ms | 92 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.58 MB | 29.08 | 37.81 ms | 109 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.40 MB | 27.43 | 41.54 ms | 114 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 1.07 MB | 29.18 | 37.45 ms | 92 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.47 MB | 29.47 | 38.38 ms | 797 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.45 MB | 28.85 | 40.36 ms | 100 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.63 MB | 29.06 | 37.71 ms | 125 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.41 MB | 28.04 | 41.39 ms | 87 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 1.07 MB | 29.14 | 38.42 ms | 87 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.55 MB | 29.62 | 39.92 ms | 751 / 2,124 |
 
 ### Check the preview limit
 
@@ -83,11 +83,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.56 fps | 22.50 ms | 3 / 216 | 129.36 ms |
-| Palette Swap | 57.23 fps | 18.48 ms | 3 / 216 | 109.44 ms |
-| Destructible | 50.17 fps | 22.96 ms | 6 / 216 | 227.60 ms |
-| Animated Tile | 57.40 fps | 18.39 ms | 2 / 180 | 78.41 ms |
-| Design patterns | 53.08 fps | 23.09 ms | 29 / 2,124 | 607.15 ms |
+| Brick | 55.90 fps | 22.87 ms | 3 / 216 | 137.06 ms |
+| Palette Swap | 57.07 fps | 18.95 ms | 3 / 216 | 112.12 ms |
+| Destructible | 49.43 fps | 23.68 ms | 6 / 216 | 246.56 ms |
+| Animated Tile | 57.28 fps | 19.02 ms | 2 / 180 | 78.91 ms |
+| Design patterns | 50.32 fps | 26.48 ms | 41 / 2,124 | 601.59 ms |
 
 The next table adds [Warriors](Animation.md#test-an-optimized-character), [Prefab Workflows](#try-a-card-carousel), [six XR stations](Stations.md), [three Gem Hunter Match runs](#gem-hunter-match) and [three Input System scenes](Input.md#follow-two-touches). Look at both the average and the slowest frame. A long pause during a grab or a scene change can disrupt play even at a high average.
 
@@ -95,20 +95,20 @@ The next table adds [Warriors](Animation.md#test-an-optimized-character), [Prefa
 
 | Interaction | 30 fps limit | 60 fps limit | p95 at 60 | Late at 60 | Slowest at 60 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Warriors](../Validation/simulator/warriors.json) | 24.78 fps | 45.75 fps | 19.18 ms | 3 / 144 | 480.25 ms |
-| [Prefab Workflows](../Validation/simulator/carousel.json) | 20.86 fps | 27.58 fps | 51.95 ms | 15 / 192 | 1461.57 ms |
-| [01 · Controls](../Validation/simulator/station01.json) | 22.36 fps | 27.41 fps | 41.58 ms | 36 / 154 | 993.44 ms |
-| [02 · Grabs](../Validation/simulator/station02.json) | 27.65 fps | 30.73 fps | 35.80 ms | 19 / 204 | 257.44 ms |
-| [03 · Two hands](../Validation/simulator/station03.json) | 23.65 fps | 26.73 fps | 47.97 ms | 27 / 67 | 213.81 ms |
-| [04 · Pegboard](../Validation/simulator/station04.json) | 23.07 fps | 22.70 fps | 64.78 ms | 79 / 80 | 266.33 ms |
-| [08 · Claw](../Validation/simulator/station08.json) | 26.27 fps | 25.77 fps | 43.65 ms | 300 / 354 | 244.87 ms |
-| [09 · Door](../Validation/simulator/station09.json) | 28.14 fps | 34.72 fps | 35.69 ms | 10 / 159 | 187.36 ms |
-| [Score](../Validation/simulator/matchmoves.json) | 24.72 fps | 31.93 fps | 36.34 ms | 52 / 646 | 1008.05 ms |
-| [Glass](../Validation/simulator/matchglass.json) | 21.32 fps | 28.44 fps | 28.90 ms | 29 / 694 | 1000.99 ms |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 29.35 fps | 44.67 fps | 29.10 ms | 19 / 925 | 507.48 ms |
-| [Local multiplayer](../Validation/simulator/tandem.json) | 28.01 fps | 54.18 fps | 23.34 ms | 3 / 96 | 106.36 ms |
-| [Two touches](../Validation/simulator/touchpad.json) | 27.98 fps | 54.28 fps | 23.81 ms | 3 / 96 | 115.02 ms |
-| [UI and game input](../Validation/simulator/turnstile.json) | 27.58 fps | 53.00 fps | 25.26 ms | 2 / 96 | 138.24 ms |
+| [Warriors](../Validation/simulator/warriors.json) | 26.50 fps | 43.32 fps | 20.05 ms | 3 / 144 | 577.17 ms |
+| [Prefab Workflows](../Validation/simulator/carousel.json) | 20.11 fps | 25.80 fps | 59.12 ms | 19 / 192 | 1636.01 ms |
+| [01 · Controls](../Validation/simulator/station01.json) | 23.58 fps | 25.12 fps | 45.45 ms | 39 / 154 | 1086.43 ms |
+| [02 · Grabs](../Validation/simulator/station02.json) | 27.67 fps | 29.19 fps | 37.77 ms | 53 / 204 | 257.97 ms |
+| [03 · Two hands](../Validation/simulator/station03.json) | 24.09 fps | 24.24 fps | 50.30 ms | 39 / 67 | 246.11 ms |
+| [04 · Pegboard](../Validation/simulator/station04.json) | 21.75 fps | 22.22 fps | 68.53 ms | 79 / 80 | 262.81 ms |
+| [08 · Claw](../Validation/simulator/station08.json) | 24.63 fps | 25.69 fps | 44.32 ms | 294 / 354 | 235.59 ms |
+| [09 · Door](../Validation/simulator/station09.json) | 27.95 fps | 32.26 fps | 38.91 ms | 12 / 159 | 241.17 ms |
+| [Score](../Validation/simulator/matchmoves.json) | 24.80 fps | 31.54 fps | 35.36 ms | 58 / 646 | 964.00 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 21.21 fps | 28.71 fps | 28.21 ms | 25 / 694 | 993.02 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 29.50 fps | 43.37 fps | 31.47 ms | 25 / 925 | 548.96 ms |
+| [Local multiplayer](../Validation/simulator/tandem.json) | 28.19 fps | 53.05 fps | 24.68 ms | 3 / 96 | 115.07 ms |
+| [Two touches](../Validation/simulator/touchpad.json) | 27.97 fps | 53.55 fps | 26.35 ms | 3 / 96 | 119.35 ms |
+| [UI and game input](../Validation/simulator/turnstile.json) | 27.88 fps | 51.93 fps | 24.92 ms | 2 / 96 | 126.86 ms |
 
 ## Prepare a baseline
 
@@ -251,6 +251,24 @@ The [UI Toolkit walkthrough](Toolkit.md) uses a game with two hand-driven contro
 
 In the [five frame comparisons](../Validation/painting.json), the visible shapes had 99.79% pixel overlap and the graph had at least 99.86%. Overlap is the intersection of marked pixels divided by their union. The [Simulator checks](../Validation/simulator/paint.json) cover logic and framing. Pixel comparisons use a software renderer. The harness supplies data and a test scene. The complete project, device colors, frame rate and graphics driver behavior remain outside this result.
 
+### Test a shop and a particle material
+
+Use the same [Bagel Express checkout](https://github.com/Unity-Technologies/BagelExpress/tree/4edba1ebcea3a424b98e88bdc59aceb19739e805) to isolate gameplay and drawing. From the PolySpecs repository root, set `BAGEL` to that checkout and unpack the [Unity package bundle](Install.md) in `Builds/Unity`.
+
+```sh
+python3 -B tools/stage-player.py Orders --source "$BAGEL" --sdk Builds/Unity
+python3 -B tools/stage-player.py Wisp --source "$BAGEL" --sdk Builds/Unity
+```
+
+Open each generated project under `.work/Unity67` in Unity 6.7 batch mode. Run its exporter using the [paired player instructions](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test). After closing the Editor, record the desktop player with `node tools/record-player.mjs --run Orders` or `--run Wisp`. In Lens Studio, run the signed export from the same directory.
+
+| Exporter | What to compare |
+| --- | --- |
+| `OrdersExport.cs` | Collect from the register twice. The second collection should be empty. Upgrade the first shop, unlock another, save and recreate the game object. Check the balance, shop levels, localized labels and restored player name. |
+| `WispExport.cs` | Draw a quad with the original SeasonParticles graph, material and HLSL. Change the global clock, override it on a material instance, then add and remove the stylesheet. Compare layout, material identity and 63 RGBA samples per stage. |
+
+Wisp uses the game's URP asset, renderer and Gamma color space. Confirm the initial quad is visible before interpreting transparent pixels in the [15-stage comparison](../Validation/simulator/wisp.json). These tests isolate selected parts of the game. They don’t establish a frame rate or a match for the complete shop interface.
+
 ## Change a control during play
 
 For a complete sample, [open Rebinding UI in Unity 6.7](InputMenus.md#try-the-unity-sample). Change movement and firing, save and restore the bindings, then play with the new controls.
@@ -325,7 +343,7 @@ Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/Prefab
 
 | [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| 5.11 MB | 702 / 702 | 20.86 | 73.89 ms | 69 / 192 |
+| 5.37 MB | 702 / 702 | 20.11 | 72.02 ms | 87 / 192 |
 
 The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
 

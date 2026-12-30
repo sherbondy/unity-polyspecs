@@ -82,6 +82,7 @@ describe('BuildMode',{
     Standalone:'Compile supported gameplay and referenced content into a Lens that runs without the Unity host.'
 });
 describe('ScriptTarget',{
+    Android:'Compile the UNITY_ANDROID branch of game and package scripts. Install Android Build Support for this Editor version. Asset preparation uses the active target. Choose the Mobile player profile if the script also checks Application.platform.',
     Active:'Compile with the player defines for the active build target. Use this for the same C# branches as the current project.',
     Linux64:'Compile the StandaloneLinux64 branches without changing the active target. Check platform-specific asset preparation when PS463 appears.'
 });

@@ -1,0 +1,7 @@
+{
+  "name": "Letterpress",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

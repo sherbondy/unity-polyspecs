@@ -1,0 +1,8 @@
+{
+  "name": "Broadside",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

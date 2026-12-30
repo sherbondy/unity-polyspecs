@@ -1,0 +1,96 @@
+{
+  "label": "baskets",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.baskets",
+  "packageSha256": "6569c4bc00cd8327a062f6d85521782c7527595ce5c5c128cc78a3799c074531",
+  "scriptSha256": "b4de2591a45816577596a2b7c6520479d1e457a1483f9a21744e64509c19b4f9",
+  "packageBytes": 1402645,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BasketsClient ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Baskets | 1 checks, 35 measurements PASS"
+  ],
+  "usage": {
+    "id": "da49245f9375e1cce5e4994a2ad6a7c7c04ed34638426dde2afffa73e8628ca3",
+    "slots": 36,
+    "methods": 8,
+    "bits": "////f/4P",
+    "siteDeclarations": 36,
+    "reached": 34,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "baskets": {
+    "source": [
+      "5d26c65657ede8993df8833f5c9ac0d50d3119b4ce4cb78c2ea8cb27bad5ccea",
+      "c2472c182312202041bc28b57bce2894d745a4e7e5c2644a0c27bda418bbdee8",
+      "a368ab2b0ad6f7a7cbf5a2e38af032d37cf14db2dbd6fe68fd05f7b8698c9cf7",
+      "46fadd74df141cb6535c2d0dc9015aba0dcb467df9849bade251ac545d5cd45c",
+      "60b07a7c8b60f921ca56108a28cbac0311abf36481778fb9519ec6639dde022d",
+      "20206bfdee57fcdc238a29045f936bdd7481d74d8cf75c71413907fc80ebb7c7"
+    ],
+    "desktop": "BgAAAAEAAAAGAAAADAAAABQAAAAYAAAAHAAAACMAAAAAAIA/AADgQAAAAAAAAAAAAACAPwAAgD8AAIA/AADCQgAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAEhDAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPw==",
+    "desktopSha256": "84252dc7e415b26d9f182075c851e55d99235d313bcb37ba6a71103e95e0fdde",
+    "lens": "BgAAAAEAAAAGAAAADAAAABQAAAAYAAAAHAAAACMAAAAAAIA/AADgQAAAAAAAAAAAAACAPwAAgD8AAIA/AADCQgAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAEhDAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPw==",
+    "lensSha256": "84252dc7e415b26d9f182075c851e55d99235d313bcb37ba6a71103e95e0fdde",
+    "summary": [
+      {
+        "stage": "Nested",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Traversal",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pair",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Changes",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reference",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Typed key",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

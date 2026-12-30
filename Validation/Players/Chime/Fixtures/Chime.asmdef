@@ -1,0 +1,7 @@
+{
+  "name": "Chime",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

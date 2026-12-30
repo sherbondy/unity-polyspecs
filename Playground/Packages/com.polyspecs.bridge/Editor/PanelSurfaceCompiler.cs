@@ -19,6 +19,7 @@ namespace PolySpecs.Editor
             if(AssetImporter.GetAtPath(path) is TrueTypeFontImporter source&&!source.includeFontData)return -1;
             data["panelSurfaces"]=true;
             data["painter"]=true;
+            data["panelMetrics"]=data["panelSelection"]=true;
             worldFaces.Add(font);
             return Face(font);
         }
@@ -48,26 +49,44 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        void CapturePanelText(UIE.TextElement label,JObject node)
+        {
+            var style=label.resolvedStyle;
+            var face=style.unityFontDefinition;
+            var font=face.font?face.font:face.fontAsset?PanelSource(face.fontAsset):style.unityFont;
+            if(Standalone&&face.fontAsset&&face.fontAsset.GetType()==typeof(UnityEngine.TextCore.Text.FontAsset)&&
+                AssetDatabase.Contains(face.fontAsset)&&AssetDatabase.GetAssetPath(face.fontAsset).StartsWith("Assets/",StringComparison.Ordinal))
+                node["panelFontAsset"]=Reference(face.fontAsset,label.name+"/font");
+            var index=PanelTypeface(font);
+            if(index>=0){
+                node["panelFont"]=index;
+                if(style.fontSize>0&&style.fontSize<=256)worldSizes.Add(Mathf.RoundToInt(style.fontSize));
+                worldStyles|=style.unityFontStyleAndWeight!=FontStyle.Normal;
+                foreach(char c in label.text??string.Empty)
+                    if(c>=127&&!char.IsSurrogate(c)&&worldLetters.Count<1024)worldLetters.Add(c);
+            }
+            if(float.IsFinite(style.letterSpacing)&&style.letterSpacing!=0)node["letterSpacing"]=style.letterSpacing;
+            if(float.IsFinite(style.wordSpacing)&&style.wordSpacing!=0)node["wordSpacing"]=style.wordSpacing;
+            if(float.IsFinite(style.unityParagraphSpacing)&&style.unityParagraphSpacing!=0)node["unityParagraphSpacing"]=style.unityParagraphSpacing;
+        }
+
+        void EnablePanelCurves()
+        {
+            data["panelCurves"]=data["panelMeshes"]=data["painter"]=data["buffers"]=true;
+        }
+#if UNITY_6000_7_OR_NEWER
+        static JArray SavedCurvature(UIE.Curvature curve)=>curve==UIE.Curvature.None()?new JArray():
+            new JArray(curve.x.value,(int)curve.x.unit,curve.y.value,(int)curve.y.unit);
+#endif
         void CaptureSurface(UIE.VisualElement element,JObject node)
         {
             var style=element.resolvedStyle;
-            if(element is UIE.TextElement label){
-                var face=style.unityFontDefinition;
-                var font=face.font?face.font:face.fontAsset?PanelSource(face.fontAsset):style.unityFont;
-                if(Standalone&&face.fontAsset&&face.fontAsset.GetType()==typeof(UnityEngine.TextCore.Text.FontAsset)&&
-                    AssetDatabase.Contains(face.fontAsset)&&AssetDatabase.GetAssetPath(face.fontAsset).StartsWith("Assets/",StringComparison.Ordinal))
-                    node["panelFontAsset"]=Reference(face.fontAsset,element.name+"/font");
-                var index=PanelTypeface(font);
-                if(index>=0){
-                    node["panelFont"]=index;
-                    if(style.fontSize>0&&style.fontSize<=256)worldSizes.Add(Mathf.RoundToInt(style.fontSize));
-                    worldStyles|=style.unityFontStyleAndWeight!=FontStyle.Normal;
-                    foreach(char c in label.text??string.Empty)
-                        if(c>=127&&!char.IsSurrogate(c)&&worldLetters.Count<1024)worldLetters.Add(c);
-                }
-                if(float.IsFinite(style.letterSpacing)&&style.letterSpacing!=0)node["letterSpacing"]=style.letterSpacing;
-            }
+            if(element is UIE.TextElement label)CapturePanelText(label,node);
 #if UNITY_6000_7_OR_NEWER
+            if(style.unityCurvature!=UIE.Curvature.None()){
+                EnablePanelCurves();
+                node["unityCurvature"]=SavedCurvature(style.unityCurvature);
+            }
             var gradient=style.backgroundImage.gradient;
             if(!gradient.IsEmpty()){
                 data["panelSurfaces"]=true;

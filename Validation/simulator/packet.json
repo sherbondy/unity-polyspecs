@@ -1,0 +1,109 @@
+{
+  "label": "packet",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.packet",
+  "packageSha256": "c314bfc5851a53284074ea3039af65adad4af254d66bb2bc68880d48bad8a6e7",
+  "scriptSha256": "d66bfc909207b87ae6caab8b48baf1b7b2238552b66e005793178a2cea2715ae",
+  "packageBytes": 2209798,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 322136,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 154,
+  "diagnostics": [
+    "PS355",
+    "PS153",
+    "PS333",
+    "PS337",
+    "PS322"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PacketClient ready | 2 objects | 0 meshes | 154 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Packet | 18 checks, 98 measurements PASS"
+  ],
+  "usage": {
+    "id": "1c16d5cc9978424f1de1993377b2b32d72554bbad6aee1d10accf4a4b3314f75",
+    "slots": 170,
+    "methods": 154,
+    "bits": "////f//b/v1vu78/AggAAAAAAAAA/O7////fAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 170,
+    "reached": 86,
+    "emittedMethods": 154,
+    "entered": 43,
+    "enteredPublicDeclarations": 24
+  },
+  "packet": {
+    "source": [
+      "1869054e383ae8a46f578d167c41f9fc1dc38248ec6c196430e6dc93e163c8bb",
+      "d24c78d6c887a828b115e867a45d15481a6990a6d28e6861d8223a41d0b55bb1",
+      "508124534169408f1361b90943df2fe440a0cd0ee7803de2b89e001ba1a0446b",
+      "ab88e8e1028c0cdd11bb07ceaeb50597ce1692c260ddac0cf0a492870a87c6f1",
+      "92ca8c445b86309baae03d64dd3c19547e82ae310a3c09b644f3da626154cc9b",
+      "00d07049231ba1983b1696b46399e316f174142db19f670f51ae803a82931efe"
+    ],
+    "desktop": "BwAAABIAAAAPAAAAJAAAADMAAABCAAAAUQAAAGEAAABiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAA=",
+    "desktopSha256": "dd7c12bb038b0ed6462ea1b3d47f27fbd751056266588f1ac2a50ae02440247d",
+    "lens": "BwAAABIAAAAPAAAAJAAAADMAAABCAAAAUQAAAGEAAABiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAA=",
+    "lensSha256": "dd7c12bb038b0ed6462ea1b3d47f27fbd751056266588f1ac2a50ae02440247d",
+    "summary": [
+      {
+        "stage": "Buffer",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cache",
+        "count": 21,
+        "equal": 21,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Disk",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Picture",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Clip",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reader",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "End",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

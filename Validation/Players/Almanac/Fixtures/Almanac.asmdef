@@ -1,0 +1,7 @@
+{
+  "name": "Almanac",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

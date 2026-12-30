@@ -8,6 +8,7 @@ is evidence of compilation, never evidence that a branch ran or was correct.
 from argparse import ArgumentParser
 from base64 import b64decode
 from collections import Counter, defaultdict
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -171,6 +172,20 @@ def group(assembly, namespace):
         return 'Unity packages'
 
 
+def inventory_rows(path, size):
+    """Stream a fresh Unity inventory or its lossless, size-checked archive."""
+    check(type(size) is int and size > 0, 'Invalid inventory size')
+    if path.exists():
+        check(path.stat().st_size == size, 'Incomplete survey of ' + path.name)
+        handle = path.open(encoding='utf-8-sig')
+    else:
+        handle = gzip.open(path.with_suffix('.tsv.gz'), 'rt', encoding='utf-8-sig')
+    with handle:
+        yield from handle
+        # Compare byte counts after UTF-8 BOM handling and newline conversion.
+        check(handle.buffer.tell() == size, 'Incomplete survey of ' + path.name)
+
+
 def inventory(labs=LABS, workspace=ROOT/'.work', *, projects=None):
     public, dependencies, inputs = {}, defaultdict(set), {}
     ambiguities = set()
@@ -178,28 +193,27 @@ def inventory(labs=LABS, workspace=ROOT/'.work', *, projects=None):
         project = projects[lab] if projects is not None else workspace / lab
         path = project / 'Builds' / ('api-'+lab+'.tsv')
         info = read(path.with_suffix('.tsv.json'))
-        check(info['lab'] == lab and info['size'] == path.stat().st_size, 'Incomplete survey of '+lab)
+        check(info['lab'] == lab, 'Unexpected survey of '+lab)
         check(info['compiled'] == info['sources'] and info['sources'] > 0, 'Player compilation missing assemblies')
         assemblies = 0
-        with path.open(encoding='utf-8-sig') as rows:
-            for row in rows:
-                cols = row.rstrip('\r\n').split('\t')
-                kind, owner, namespace = cols[:3]
-                if kind == 'A':
-                    assemblies += 1
-                    continue
-                family = group(owner, namespace)
-                if not family:
-                    continue
-                if kind == 'R':
-                    if family in PLUGINS:
-                        dependencies[family].add(cols[3])
-                    continue
-                check(kind in ('M', 'F') and len(cols) == 5, 'Invalid metadata row')
-                key = cols[3]+'::'+cols[4]
-                if key in public and public[key] != (family,kind):
-                    ambiguities.add(key)
-                public[key] = (family,kind)
+        for row in inventory_rows(path, info['size']):
+            cols = row.rstrip('\r\n').split('\t')
+            kind, owner, namespace = cols[:3]
+            if kind == 'A':
+                assemblies += 1
+                continue
+            family = group(owner, namespace)
+            if not family:
+                continue
+            if kind == 'R':
+                if family in PLUGINS:
+                    dependencies[family].add(cols[3])
+                continue
+            check(kind in ('M', 'F') and len(cols) == 5, 'Invalid metadata row')
+            key = cols[3]+'::'+cols[4]
+            if key in public and public[key] != (family,kind):
+                ambiguities.add(key)
+            public[key] = (family,kind)
         check(assemblies == info['assemblies'], 'Incomplete module list')
         inputs[lab] = {k:info[k] for k in ('unity','target','assemblies','compiled')}
     for key in ambiguities:

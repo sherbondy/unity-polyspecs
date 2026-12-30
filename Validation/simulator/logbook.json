@@ -1,0 +1,117 @@
+{
+  "label": "logbook",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.logbook",
+  "packageSha256": "58c55a6992a3a0e83667a0dba35846be1c2b9ecff3c71cc47538edb3605e8e6f",
+  "scriptSha256": "8101e0bfff982aa2820dbb96bca56dab197fefc12dd350eef661fea015cd4ab1",
+  "packageBytes": 1078207,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 24,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "LogbookClient ready | 2 objects | 0 meshes | 24 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Logbook | 7 checks, 217 measurements PASS"
+  ],
+  "usage": {
+    "id": "550d07c18ac9ae9378299e5da9a4f5d761822ae1be84dfa7ffe429fba68f1481",
+    "slots": 63,
+    "methods": 24,
+    "bits": "/////P///////38=",
+    "siteDeclarations": 63,
+    "reached": 61,
+    "emittedMethods": 24,
+    "entered": 24,
+    "enteredPublicDeclarations": 1
+  },
+  "logbook": {
+    "source": [
+      "b43d26e2b812cd82b218d84d7632064a2a461c653a52e94f4812dcfb370ccfd7",
+      "5951080667f1fd4ed866ad5af49ebd0050ae603822863b87131e398e463420bf",
+      "eff322d948a364a58064775c267673d02c10d80d341a3af2ef774ab11af6e028",
+      "4e6906db46cf9c153e62e2f94a2c4cf499159bd044303ce54d2673b8151e2ca7",
+      "576bfe659de27b6ce531a5a81f8549f7b4d8d1328fc0a92e0811bf687c97b28a",
+      "6fd529cc97987b2fff2fae8e138e7354928c339770188e6aa5ecd94741807211"
+    ],
+    "desktop": "CQAAAAcAAAAmAAAAZQAAAHkAAACYAAAAuQAAAMsAAADQAAAA0wAAANkAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAOBAAAAAAAAAgD8AAKBBAABAQAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAEEEAABxCAAAAQAAAgD8AAAAAAAAAAAAAAEAAAAAA",
+    "desktopSha256": "d33773748df91c2afcb824bd361644cd42d8b237fb688e06e075fc676f2eb7fc",
+    "lens": "CQAAAAcAAAAmAAAAZQAAAHkAAACYAAAAuQAAAMsAAADQAAAA0wAAANkAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAOBAAAAAAAAAgD8AAKBBAABAQAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAEEEAABxCAAAAQAAAgD8AAAAAAAAAAAAAAEAAAAAA",
+    "lensSha256": "d33773748df91c2afcb824bd361644cd42d8b237fb688e06e075fc676f2eb7fc",
+    "summary": [
+      {
+        "stage": "Calls",
+        "count": 38,
+        "equal": 38,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Skip",
+        "count": 63,
+        "equal": 63,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Single",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Errors",
+        "count": 31,
+        "equal": 31,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Nested",
+        "count": 33,
+        "equal": 33,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Rethrow",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispatch",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Recursion",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Arguments",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

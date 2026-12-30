@@ -1,0 +1,110 @@
+{
+  "label": "daybook",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.daybook",
+  "packageSha256": "1b72495f2a65e72d83ea32404fec2b6c175f4a1c0ae2fd7ace43972fa03e2525",
+  "scriptSha256": "974fbbec2181504aa778179973616109ed1d6f6620bb26cadfe4920e8c7a51c8",
+  "packageBytes": 1611635,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 103,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "DaybookClient ready | 2 objects | 0 meshes | 103 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Daybook | 8 checks, 115 measurements PASS"
+  ],
+  "usage": {
+    "id": "d60ff6b0b94a9776583e8645e4643be859c526eed89f809a9e7d36445e220b28",
+    "slots": 96,
+    "methods": 103,
+    "bits": "//////////+//f8g////v7MzMwASAAgABA==",
+    "siteDeclarations": 96,
+    "reached": 87,
+    "emittedMethods": 103,
+    "entered": 48,
+    "enteredPublicDeclarations": 14
+  },
+  "daybook": {
+    "source": [
+      "b0284d2504d64c9237c8b1e12b222d5a41d4f05ae5fcfde142801ce2a2d69e6b",
+      "9948a96347ae581e56727148800fafc531de46964138cb2afc06962e76f034ab",
+      "871793eaf9e74693f8cb2b0d30c4d580bc6b58853f0dc2c3b744a6b0bf15a060",
+      "438383971c7bf5c18117f2f9021615467a3a928f0c884a2c54514b3ea8684e0b",
+      "55950f74679e7a75a503455863cdcea6f5babf7b58a6bc93b9d3e491bb766ae9",
+      "24fc9c3a40ca82201c05dd29f0e8843e5bb457f2eeea87dd48f6244cc17d4886"
+    ],
+    "desktop": "CAAAAAgAAAAPAAAAFAAAACMAAAA9AAAATgAAAFoAAABoAAAAcwAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACQQQAAsEEAALBBAAAAAAAAAAAAAIA/AAB4QgAAAEAAACBCAACgQgAAcEEAAPBBAADIQQAASEIAAMhCAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwEAAAChCAACAPwAAgD8AAAAAAACAPwAAAAAAAABAAABwQQAAgD8AAIA/AAAAAAAAgEAAAIhBAAAAQAAAgD8AAAAAAAAAQQAAqEEAAAAAAAAAQAAAAAAAAEBAAAAAAAAA4EAAAIA/AAAAQAAAQEAAAIA/AAAAQAAAAAAAAIA/AACAPwAAgEAAAAAAAACAPwAAgD8AAKBAAACgQAAAgD8AAABBAAAAQQAAgD8AADBBAAAwQQAAAAAAAIA/AAAAAAAAgD8AAIA/AACIQQAASEIAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAJpCAACAPwAAgD8AAAAAAACAPwAAnEIAAIA/AAAAAAAAMEEAAABAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAEEEAAIA/AAB4QgAAgD8=",
+    "desktopSha256": "4252fde881f57cb042f97ba3c3b03bdaf5ffc3949357f7a034356fb3da9d3a41",
+    "lens": "CAAAAAgAAAAPAAAAFAAAACMAAAA9AAAATgAAAFoAAABoAAAAcwAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACQQQAAsEEAALBBAAAAAAAAAAAAAIA/AAB4QgAAAEAAACBCAACgQgAAcEEAAPBBAADIQQAASEIAAMhCAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwEAAAChCAACAPwAAgD8AAAAAAACAPwAAAAAAAABAAABwQQAAgD8AAIA/AAAAAAAAgEAAAIhBAAAAQAAAgD8AAAAAAAAAQQAAqEEAAAAAAAAAQAAAAAAAAEBAAAAAAAAA4EAAAIA/AAAAQAAAQEAAAIA/AAAAQAAAAAAAAIA/AACAPwAAgEAAAAAAAACAPwAAgD8AAKBAAACgQAAAgD8AAABBAAAAQQAAgD8AADBBAAAwQQAAAAAAAIA/AAAAAAAAgD8AAIA/AACIQQAASEIAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAJpCAACAPwAAgD8AAAAAAACAPwAAnEIAAIA/AAAAAAAAMEEAAABAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAEEEAAIA/AAB4QgAAgD8=",
+    "lensSha256": "4252fde881f57cb042f97ba3c3b03bdaf5ffc3949357f7a034356fb3da9d3a41",
+    "summary": [
+      {
+        "stage": "Accessors",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Structures",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Automatic",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sequences",
+        "count": 26,
+        "equal": 26,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Collections",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Indices",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keys",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Generated",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

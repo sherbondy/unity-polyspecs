@@ -478,7 +478,7 @@ function polyParticleTrails(M,S,fx){
         if(!mesh||mesh.$type!=='Mesh')throw S.exception('Expected a writable mesh','System.ArgumentNullException');
         const camera=(args.length===3?args[1]:S.cameras.main())?.$node;
         if(!camera)throw S.exception('Expected a camera for particle baking','System.ArgumentNullException');
-        const flags=args[args.length-1]|0,w=S.particles.space(n.fx),view=S.world(camera);
+        const flags=args[args.length-1]|0,w=S.particles.space(n.fx),view=S.cameras.motion(camera);
         S.meshes.call('Mesh','Clear',mesh,[0]);
         const right=rotate(view.q,v(1)),up=rotate(view.q,v(0,1));
         const c=n.fx.cfg,t=c.trails;
@@ -491,7 +491,7 @@ function polyParticleTrails(M,S,fx){
         const tangents=streams?streams.includes(2):trails&&t?.generateLightingData;
         const extra=streams?.some(x=>x>4);
         const indices=extra?new Map(n.fx.items.map((p,i)=>[trails?p.trailId:p,{p,index:i}])):null;
-        const request={flags,eye:view.p,place,indices,tangents};
+        const request={flags,eye:view.p,camera,place,indices,tangents};
         const map=trails?new Map():S.particles.faces(n,right,up,request);
         if(trails)append(n,right,up,map,request);
         mesh.layout=[];
@@ -502,7 +502,7 @@ function polyParticleTrails(M,S,fx){
             if(colors)mesh.layout.push([3,2,4,0]);
             if(!extra&&coords)mesh.layout.push([4,0,2,0]);
         }
-        const linear=S.doc.linearPasses||S.doc.host?.quality?.activeColorSpace===1;
+        const linear=c.applyActiveColorSpace!==false&&(S.doc.linearPasses||S.doc.host?.quality?.activeColorSpace===1);
         const channel=(a,alpha=false)=>{
             const x=Math.round(255*clamp(a))/255;
             return linear&&!alpha?Math.round(255*M.scalar('GammaToLinearSpace',[x]))/255:x;

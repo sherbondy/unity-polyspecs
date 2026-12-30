@@ -84,6 +84,8 @@ def context(page, code):
                         args="PlayableGraph graph, Light lamp" if "ScriptPlayable" in code
                         else "PlayableDirector director, Animator next")
     if page == "Requests":
+        if code.lstrip().startswith("static System.Collections.IEnumerator "):
+            return fragment(code, members=True)
         return fragment(code, imports="System.Collections.Generic UnityEngine.Networking", args="string url",
                         result="System.Collections.IEnumerator")
     if page == "Rig":

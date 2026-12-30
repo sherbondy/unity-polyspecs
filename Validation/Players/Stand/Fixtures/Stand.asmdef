@@ -1,0 +1,7 @@
+{
+  "name": "Stand",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

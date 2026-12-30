@@ -35,7 +35,11 @@ export function probeSources(root,title,sections){
     const keys=input?render(title+'/Interop/'+input+'.js').trim():'const keys=null;';
     const before=replay?'        replay'+replay+'(s,t);\n':'';
     const trace=render('Trace.js.in').replace('@BeforeFrame@',()=>before).replace('@Controls@',()=>keys);
-    const capture=render('Capture.cs.in');
+    const group=profile.project;
+    if(group!==undefined)assert.match(group,/^[A-Z][A-Za-z0-9]+$/);
+    const capture=render('Capture.cs.in')
+        .replace('@Pacing@',profile.realtime?'\n        System.Threading.Thread.Sleep(2);':'')
+        .replace('@OtherProject@',group?'&&!dest.Contains("/'+group+'/Builds/'+title+'-")':'');
     return {trace,capture};
 }
 
@@ -108,7 +112,8 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
     const identity=root=>{
         const identities=new Set(sources);
         if(shared){
-            identities.add('Players/'+title+'/Fixtures/'+title+'.asmdef');
+            const profile=JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title];
+            if(!profile.defaultAssembly)identities.add('Players/'+title+'/Fixtures/'+title+'.asmdef');
             identities.add('Players/'+title+'/Editor/'+title+'Export.cs');
         }
         const hashes=[...identities].map(file=>digest(readFileSync(join(root,file))));

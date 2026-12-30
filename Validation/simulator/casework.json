@@ -1,0 +1,110 @@
+{
+  "label": "casework",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.casework",
+  "packageSha256": "555d568054c73f948e71ae6d63a5b7c99ae3e2b8c14fbae815d6b9d5259d2334",
+  "scriptSha256": "e44ba836224722a0f202d723f2803573fea192a62cbe76aae67d43c667b2c9ef",
+  "packageBytes": 1537158,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 164,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CaseworkClient ready | 2 objects | 0 meshes | 164 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Casework | 1 checks, 35 measurements PASS"
+  ],
+  "usage": {
+    "id": "a26db958e9b2834135abcad0ae0e44d4ee3a67fcb65121f225fa87090d1c25e8",
+    "slots": 62,
+    "methods": 164,
+    "bits": "////76eYRfH//595zcf3+L/T7XQAinucOW76LwI=",
+    "siteDeclarations": 62,
+    "reached": 45,
+    "emittedMethods": 164,
+    "entered": 107,
+    "enteredPublicDeclarations": 15
+  },
+  "casework": {
+    "source": [
+      "a7df362e3f6e76dfba78dc635e5ea12080d46efb2fb37d17fc10b98bf5a58f9b",
+      "ea8d9b5becf8fe6de6bab1136dfd1a2ce00981391fb9dbfe72233f021657beae",
+      "4b3309dcf2c19746959f05b497c8d6b360c4aeb760fa7f5f90f3fc9c3d47dc7d",
+      "4dd04dc923fba25f20bf74badaa7e2eefd914da38f5554eb39dc9ce3490fc4b5",
+      "75913a8a7a1f5fac68a545338b05eb71c72d2052c17695b42ec9144c8b438648",
+      "2bad35a4d05882a102fe4869e82b1f29b714fc350457b10fb752dcde00cc5d04"
+    ],
+    "desktop": "CAAAAAEAAAAJAAAAEQAAABYAAAAYAAAAGgAAAB0AAAAfAAAAIwAAAAAAoEAAAIA/AAAAAAAAwEAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAwEAAAAAAAABAQAAAgD8AAAAAAABAQAAAAAAAAABAAACAPwAAgD8AABBBAACgQAAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAgD8AAAAA",
+    "desktopSha256": "85a6b95c97071cd9e11fa065470cfb605aa2225cd9e172be84d9b712f67e1fdf",
+    "lens": "CAAAAAEAAAAJAAAAEQAAABYAAAAYAAAAGgAAAB0AAAAfAAAAIwAAAAAAoEAAAIA/AAAAAAAAwEAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAwEAAAAAAAABAQAAAgD8AAAAAAABAQAAAAAAAAABAAACAPwAAgD8AABBBAACgQAAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAgD8AAAAA",
+    "lensSha256": "85a6b95c97071cd9e11fa065470cfb605aa2225cd9e172be84d9b712f67e1fdf",
+    "summary": [
+      {
+        "stage": "Workshop",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reset",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Item",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Bundle",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Null",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Change",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Group",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

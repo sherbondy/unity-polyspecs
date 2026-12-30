@@ -1,0 +1,7 @@
+{
+  "name": "Fusebox",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

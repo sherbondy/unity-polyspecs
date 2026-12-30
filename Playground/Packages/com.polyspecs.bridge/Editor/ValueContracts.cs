@@ -19,14 +19,25 @@ namespace PolySpecs.Editor
         static string RuntimeKey(Type t)=>t.IsByRef?RuntimeKey(t.GetElementType()):t.IsArray?RuntimeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]":
             t.IsGenericType&&!t.ContainsGenericParameters&&TypeKey(t)==TypeKey(t.GetGenericTypeDefinition())?
                 TypeKey(t.GetGenericTypeDefinition())+"<"+string.Join(",",t.GetGenericArguments().Select(RuntimeKey))+">":TypeKey(t);
+        // Mono can read literal fields of a nested generic enum but
+        // cannot allocate an array of the open type. GetNames preserves
+        // the unsigned storage order including aliases and negative flags.
+        internal static object[] EnumConstants(Type t,string[] names=null)
+        {
+            if(!t.ContainsGenericParameters)return Enum.GetValues(t).Cast<object>().ToArray();
+            const BindingFlags literal=BindingFlags.Public|BindingFlags.Static;
+            return (names??Enum.GetNames(t)).Select(key=>t.GetField(key,literal).GetRawConstantValue()).ToArray();
+        }
         string EnumTable(Type t)
         {
             var key=TypeKey(t);
             types["$enums"]??=new JObject();
             if(types["$enums"][key]==null){
                 var table=new JObject();
-                foreach(var value in Enum.GetValues(t))
-                    table[Convert.ToDecimal(value,CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)]=value.ToString();
+                var constants=EnumConstants(t);
+                string Render(object value)=>t.ContainsGenericParameters?Enum.GetName(t,value):value.ToString();
+                foreach(var value in constants)
+                    table[Convert.ToDecimal(value,CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)]=Render(value);
                 types["$enums"][key]=table;
                 types["$enumStorage"]??=new JObject();
                 types["$enumStorage"][key]=TypeKey(Enum.GetUnderlyingType(t));
@@ -36,9 +47,9 @@ namespace PolySpecs.Editor
                 if(t.IsDefined(typeof(FlagsAttribute),false)){
                     types["$flags"]??=new JObject();
                     var masks=new JArray();
-                    foreach(var value in Enum.GetValues(t).Cast<object>().Reverse()){
+                    foreach(var value in constants.Reverse()){
                         ulong bits=Enum.GetUnderlyingType(t)==typeof(ulong)?Convert.ToUInt64(value):unchecked((ulong)Convert.ToInt64(value));
-                        if(bits!=0)masks.Add(new JArray((uint)bits,(uint)(bits>>32),value.ToString()));
+                        if(bits!=0)masks.Add(new JArray((uint)bits,(uint)(bits>>32),Render(value)));
                     }
                     types["$flags"][key]=masks;
                 }
@@ -51,6 +62,98 @@ namespace PolySpecs.Editor
         internal static readonly bool WideEntityIds =
             EntityType?.GetField("m_rawData",BindingFlags.NonPublic|BindingFlags.Instance)?.FieldType==typeof(ulong);
 
+        // Constrained calls, comparisons and boxing must all resolve the
+        // same CLR slot. The default binder can admit wider parameters or
+        // an unrelated generic overload such as GetHashCode<T>().
+        static MethodInfo ValueMethod(Type t,string name,Type[] signature,bool requireObjectOverride)
+        {
+            foreach(var method in t.GetMethods(BindingFlags.DeclaredOnly|BindingFlags.Instance|BindingFlags.Public)){
+                if(method.Name!=name||method.IsGenericMethod)continue;
+                if(requireObjectOverride&&(!method.IsVirtual||method.GetBaseDefinition().DeclaringType!=typeof(object)))continue;
+                var args=method.GetParameters();
+                if(args.Length==signature.Length&&args.Select(p=>p.ParameterType).SequenceEqual(signature))
+                    return method;
+            }
+            return null;
+        }
+        static bool ValueTypeDefault(Type t,string name)
+        {
+            if(!t.IsValueType||t.IsEnum||Nullable.GetUnderlyingType(t)!=null)return false;
+            var signature=name=="GetHashCode"?Type.EmptyTypes:new[]{typeof(object)};
+            return ValueMethod(t,name,signature,true)==null;
+        }
+        // Many Unity structs override ValueType through ordinary player IL.
+        // Discover the closed override even when the only call is indirect
+        // through a collection or an object reference. Use the same slot for
+        // a native binding, without introducing a managed method or proxy.
+        void RetainUnityComparer(Type value,string name)
+        {
+            if(value==null||!value.IsValueType||value.IsEnum||value.IsGenericType||
+                value.Assembly!=typeof(UnityEngine.Vector3).Assembly)return;
+            var key=RuntimeKey(value);
+            string op=name=="GetHashCode"?"hash":name=="CompareTo"?"order":"equal";
+            if(types["$valueOps"]?[key]?[op]!=null)return;
+            var parameter=op=="hash"?Type.EmptyTypes:new[]{value};
+            var method=ValueMethod(value,name,parameter,op=="hash");
+            if(method==null)return;
+            bool il=EngineValueBody(method);
+            if(!il){
+                // Scalar math structs have a direct runtime representation.
+                // Methods that require an optional module use the module's
+                // own typed route, registered alongside that module.
+                if(value!=typeof(UnityEngine.Vector2)&&value!=typeof(UnityEngine.Vector3)&&
+                    value!=typeof(UnityEngine.Quaternion)&&value!=typeof(UnityEngine.Vector4)&&
+                    value!=typeof(UnityEngine.Color)&&value!=typeof(UnityEngine.Color32)&&
+                    value!=typeof(UnityEngine.Pose))return;
+                if(!bindings.TryGetValue(TypeKey(value),out var names)||!names.Split(' ').Contains(name))return;
+                if(value==typeof(UnityEngine.Vector4))UsesValues=true;
+            }
+            types["$valueOps"]??=new JObject();
+            types["$valueOps"][key]??=new JObject();
+            types["$valueOps"][key][op]=il?Id(method):-1;
+        }
+        // ValueType follows instance fields, including private fields.
+        // Store only layouts whose default equality or hashing is reachable.
+        // Nested references dispatch through Object, never IEquatable<T>.
+        readonly HashSet<Type> recordedEquality=new HashSet<Type>();
+        void RetainRecordFields(Type t)
+        {
+            if(!t.IsValueType||t.IsPrimitive||t.IsEnum||t.ContainsGenericParameters||t.IsByRefLike||
+                !Compiles(t)||!recordedEquality.Add(t))return;
+            if(!ValueTypeDefault(t,"Equals")&&!ValueTypeDefault(t,"GetHashCode"))return;
+            var values=new JArray();
+            foreach(var field in t.GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)
+                .OrderBy(f=>f.MetadataToken)){
+                string member=ValueMember(field);
+                var value=Nullable.GetUnderlyingType(field.FieldType)??field.FieldType;
+                if(!value.IsValueType){
+                    values.Add(new JArray(member));
+                    continue;
+                }
+                var key=RuntimeKey(value);
+                int tag=field.FieldType!=value?0:value.IsPrimitive||value.IsEnum?1:2;
+                values.Add(new JArray(member,key,tag));
+                if(value.IsEnum)EnumTable(value);
+                if(value==typeof(long)||value==typeof(ulong))UsesInt64=true;
+                if(value==typeof(decimal))UsesDecimal=UsesInt64=true;
+                if(!value.IsPrimitive&&!value.IsEnum){
+                    TrackValue(value);
+                    Observe(value);
+                    RetainUnityComparer(value,"GetHashCode");
+                    RetainUnityComparer(value,"Equals");
+                    RetainRecordFields(value);
+                }
+            }
+            types["$valueFields"]??=new JObject();
+            types["$valueFields"][RuntimeKey(t)]=values;
+        }
+        void RetainBoxedComparers(Type value)
+        {
+            if(types["$objectSlots"]?["Equals"]!=null||types["$objectSlots"]?["GetHashCode"]!=null)
+                RetainRecordFields(value);
+            if(types["$objectSlots"]?["Equals"]!=null)RetainUnityComparer(value,"Equals");
+            if(types["$objectSlots"]?["GetHashCode"]!=null)RetainUnityComparer(value,"GetHashCode");
+        }
         void ObjectSlot(string name)
         {
             UsesValueContracts=true;
@@ -58,6 +161,12 @@ namespace PolySpecs.Editor
             if(types["$objectSlots"][name]!=null)return;
             var method=typeof(object).GetMethod(name,name=="Equals"?new[]{typeof(object)}:Type.EmptyTypes);
             types["$objectSlots"][name]=VirtualSlot(method);
+            if(name=="Equals"||name=="GetHashCode")
+                foreach(var type in runtimeSources.OrderBy(RuntimeKey,StringComparer.Ordinal).ToArray())
+                {
+                    RetainUnityComparer(type,name);
+                    RetainRecordFields(type);
+                }
             if(name=="GetHashCode"&&WideEntityIds){
                 // Object hashes use the Editor's own EntityId implementation,
                 // including its version bits, even through System.Object slots.
@@ -116,6 +225,7 @@ namespace PolySpecs.Editor
                 Observe(target);
                 if(op=="box"){
                     runtimeSources.Add(target);
+                    RetainBoxedComparers(target);
                     if(NumericData(target))Observe(target);
                     return "R.boxes.wrap("+key+","+source+")";
                 }
@@ -159,11 +269,11 @@ namespace PolySpecs.Editor
             var names=new JObject();
             var delegates=runtimeTargets.Where(t=>typeof(Delegate).IsAssignableFrom(t)).Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
             if(delegates.Length>0)types["$delegates"]=new JArray(delegates);
-            var tests=ContractForms(runtimeTargets).Where(t=>t!=typeof(object)).ToArray();
+            var tests=new ContractIndex(ContractForms(runtimeTargets).Where(t=>t!=typeof(object)));
             foreach(var type in runtimeSources.Concat(receivers).Concat(sceneTypes).Append(typeof(string)).Distinct().OrderBy(RuntimeKey,StringComparer.Ordinal)){
                 var id=RuntimeKey(type);
                 if(TypeKey(type)!=id)names[id]=TypeKey(type);
-                var targets=tests.Where(t=>t!=type&&t.IsAssignableFrom(type))
+                var targets=tests.Matches(type)
                     .Select(RuntimeKey).Where(target=>target!=id)
                     .Concat(links[id]?.Values<string>()??Enumerable.Empty<string>())
                     .Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();

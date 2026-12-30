@@ -54,6 +54,29 @@ test('a retained panel moves between displays, resizes with its attachment and f
     prop('targetDisplay',1);tick();assert.equal(p.shown,false);
     prop('targetDisplay',0);tick();assert.equal(p.shown,true);
 });
+test('physical UI panels snap edges on their own display grid and recover on a DPI change',()=>{
+    const {s,doc,tick,rt,prop,map}=fixture(1,{scaleMode:1,referenceDpi:255,fallbackDpi:96});
+    const p=doc().panel;
+    prop('targetTexture',rt(800,640));
+    tick();
+    const card=p.root.children[0];
+    const style=s.call(VE,'get_style',card,[]);
+    const width=()=>s.call(VE,'get_layout',card,[]).width;
+    s.call(U+'IStyle','set_width',style,[s.call(U+'StyleLength','op_Implicit',null,[210])]);
+    tick();
+    assert.equal(s.call('Screen','get_dpi',null,[]),0);
+    near(p.density,96/255);
+    near(map(p,96,0).x,255);
+    near(width(),79*255/96);
+    prop('fallbackDpi',prop('referenceDpi'));tick();
+    near(p.density,1);
+    near(map(p,96,0).x,96);
+    near(width(),210);
+    s.adapter.dpi=510;tick();
+    near(p.density,2);
+    near(map(p,96,0).x,48);
+    near(width(),210);
+});
 test('panel scale uses the physical DPI, fallback or matching axis, and routes callbacks in pixels',()=>{
     const {s,doc,tick,rt,prop,map,fn}=fixture(1,{scaleMode:1,referenceDpi:100,fallbackDpi:180},{dpi:220}),p=doc().panel;
     prop('targetTexture',rt(600,360));tick();

@@ -31,6 +31,7 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
         e.scrolling={view,viewport,bars:[make(0),make(1)],last:[0,0],gutter:0,
             horizontalScrollerVisibility:0,verticalScrollerVisibility:0,
             horizontalPageSize:-1,verticalPageSize:-1,mouseWheelScrollSize:18,
+            nestedInteractionKind:0,touchScrollDirection:0,elasticAnimationIntervalMs:16,
             scrollDecelerationRate:.135,elasticity:.1,touchScrollBehavior:2,...raw.scroll};
     }
     function controls(e){
@@ -176,7 +177,7 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
     function layout(e,w,h,cw,ch,alpha,order){
         const s=e.scrolling,c=e.node.scroll,{view,viewport,bars}=s;
         config(e);
-        const rail=breadth(w,h);
+        const rail=e.editGutter!=null?Math.min(w,e.editGutter):breadth(w,h);
         const overlay=s.overlays||[],show=[];
         let width=w,height=h;
         // A visible bar can cause overflow on the perpendicular axis.
@@ -236,6 +237,85 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
             if(last[0]!==-e.body.p.x||last[1]!==e.body.p.y)dirty(e);
         }
     }
+    // Unity dispatches Wheel on the ScrollView during bubbling. An
+    // observer inside the view can cancel it. A clamped edge can give
+    // the same event to an enclosing view, without scrolling both.
+    function wheel(e,event){
+        if(!e.scrolling||event.defaultPrevented||event.immediate||!enabled(e))return;
+        // Reserving the primary action key leaves the other modifier
+        // available to applications. Lens player profiles are non-Mac.
+        const platform=S.doc.host?.platform??39;
+        if(platform===0||platform===1?event.commandKey||event.modifiers&8:event.ctrlKey||event.modifiers&2)return;
+        const s=e.scrolling,[h,v]=s.bars,mode=e.mode??e.raw.mode??0;
+        const canY=mode!==1&&v.high>v.low,canX=mode!==0&&h.high>h.low;
+        const stop=s.nestedInteractionKind===1;
+        const step=s.inlineWheel?s.mouseWheelScrollSize:(s.view.scrollStep??e.scrollStep??s.mouseWheelScrollSize);
+        const delta=event.delta||v2();
+        let dx=delta.x;
+        if(canX&&!canY&&Math.abs(delta.y)>Math.abs(dx)){
+            let parent=e.parent;
+            while(parent&&!((parent.mode??parent.raw.mode??0)!==1&&parent.scrolling?.bars[1].high>0))parent=parent.parent;
+            if(stop||!parent)dx=delta.y;
+        }
+        let moved=false;
+        function apply(bar,by){
+            const before=bar.value;
+            set(bar,before+by*step*(bar.low<bar.high?1:-1));
+            moved=moved||stop||Math.abs(bar.value-before)>1e-6*Math.max(Math.abs(bar.value),Math.abs(before));
+        }
+        if(canY)apply(v,delta.y);
+        if(canX)apply(h,dx);
+        if(moved){
+            event.stopped=true;
+            const scroll=e.node?.scroll;
+            if(scroll){scroll.panelElapsed=0;scroll.panelSpring=null}
+        }
+    }
+
+    // Inertia advances in the small time steps used by ScrollView.
+    // The animation interval throttles scheduling, not its travel speed.
+    const baseTime=.004167;
+    function travel(c,dt,ranges){
+        const e=c.$node.element,s=e.scrolling,body=e.body;
+        if(!body)return;
+        const v=c.velocity,dpi=e.panel?.density||1;
+        const spring=c.panelSpring??(c.panelSpring=v2());
+        const duration=S.i64?S.i64.value(s.elasticAnimationIntervalMs):s.elasticAnimationIntervalMs;
+        let elapsed=(c.panelElapsed||0)+dt;
+        if(elapsed*1000+.0001<duration){c.panelElapsed=elapsed;return}
+        c.panelElapsed=0;
+        const drag=c.decelerationRate;
+        // A geometric sum avoids iterating through a potentially very
+        // long suspension. The first step also receives the decay.
+        const count=Math.ceil(elapsed/baseTime);
+        const ratio=Math.pow(drag,baseTime),decay=Math.pow(ratio,count);
+        const scale=ratio===1?count:ratio*(1-decay)/(1-ratio);
+        for(let i=0;i<2;i++){
+            const k=i?'y':'x',key=i?'vertical':'horizontal';
+            if(!c[key]){v[k]=spring[k]=0;continue}
+            const b=ranges(c,i),p=body.p;
+            if(c.inertia&&v[k]){
+                const dest=p[k]+v[k]*scale*baseTime;
+                p[k]=c.movementType===2?clamp(dest,b.low,b.high):dest;
+                v[k]*=decay;
+                if(Math.abs(v[k])<=dpi*10||p[k]!==dest||c.movementType===1&&(p[k]<b.low||p[k]>b.high))v[k]=0;
+            }else v[k]=0;
+            const edge=clamp(p[k],b.low,b.high);
+            if(c.movementType!==1||p[k]===edge){spring[k]=0;continue}
+            const omega=2/Math.max(.0001,c.elasticity),n=omega*elapsed;
+            const exp=1/(1+n+.48*n*n+.235*n*n*n);
+            const change=p[k]-edge,step=(spring[k]+omega*change)*elapsed;
+            spring[k]=(spring[k]-omega*step)*exp;
+            const next=(change+step)*exp;
+            if(change*next<0||Math.abs(spring[k])<dpi){p[k]=edge;spring[k]=0}
+            else p[k]=edge+next;
+        }
+    }
+    function glide(c,dt,ranges){
+        if(!dt)return;
+        if(!c.velocity.x&&!c.velocity.y&&!c.panelSpring&&c.movementType!==1){c.panelElapsed=0;return}
+        travel(c,dt,ranges);
+    }
     function request(e,p){
         if(!e.scrolled){
             e.pendingScroll=v2(p.x,p.y);
@@ -263,7 +343,10 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
         if(name.startsWith('get_'))return s[k];
         if(name.startsWith('set_')){
             if(k==='elasticity'||k==='scrollDecelerationRate')a=Math.max(0,a);
+            if(s[k]===a)return;
+            if(k==='mouseWheelScrollSize')s.inlineWheel=true;
             s[k]=a;config(e);dirty(e);
+            S.panelData?.changed(e,k);
         }
     }
     function barCall(e,name,a){
@@ -284,5 +367,5 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
             default:return b[name.slice(4)];
         }
     }
-    return {setup,attach,detach,controls,construct,signal,paint,clip,layout,gutter,tick,request,viewCall,barCall,set};
+    return {setup,attach,detach,controls,construct,signal,paint,clip,layout,gutter,tick,request,viewCall,barCall,set,wheel,glide};
 }

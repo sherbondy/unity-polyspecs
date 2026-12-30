@@ -101,3 +101,130 @@ test('Authored overrides preserve float and vector data when an inline style is 
     assert.equal(get(a).m_Material,old.m_Material);
     assert.equal(s.visual.property(a.node.paint,'_Size').x,19);
 });
+
+const shaderContext=()=>{
+    const env={vec4:class{constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}},
+        TextureFormat:{RGBA8Unorm:0},ProceduralTextureProvider:{createWithFormat:()=>({control:{setPixels(){}}})}};
+    const source=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/panelPass.js','utf8');
+    const {polyPanelPass,polyPanelStream}=runInNewContext(source+';({polyPanelPass,polyPanelStream})',env);
+    return {pass:polyPanelPass(polyMath(),'white',(_,id,item,k)=>{item.pass[k]=id}),stream:polyPanelStream};
+};
+
+test('UI shader globals are live, typed, scoped to external ports and overridden per draw',()=>{
+    const parameters=[
+        ['u0','_State','value',1,null,null,null,1],['u1','_Icon','texture',0,0,null,null,1],
+        ['u2','_Highlight','color',4,null,null,null,1],['u3','_State','value',1],
+        ['u4','_Mode','value',1,null,null,null,1]
+    ];
+    const {s,a,b,set,get,tick}=view({panelShaders:{sg0:{parameters}}});
+    const {pass}=shaderContext();
+    const u={samplers:{u1:{}}},item={pass:u};
+    const draw=(v=a,swap=false)=>pass(s,item,v.node,null,null,null,swap);
+    const setGlobal=(kind,name,x)=>s.call('Shader','SetGlobal'+kind,null,[name,x]);
+    draw(a,true);assert.equal(u.u0.x,2);assert.equal(u.u1,'white');
+    assert.deepEqual(u.samplers.u1,{});
+    setGlobal('Vector','_State',{x:77,y:2,z:5,w:8});
+    setGlobal('Float','_State',0);
+    setGlobal('Integer','_Mode',4);
+    setGlobal('Texture','_Icon',{$type:'Texture2D',id:'icon'});
+    setGlobal('Color','_Highlight',{r:.5,g:.5,b:.25,a:1});
+    draw();
+    assert.equal(u.u0.x,0);assert.equal(u.u1,'icon');assert.equal(u.u3.x,2);
+    assert.deepEqual(Object.values(u.u2),[.5,.5,.25,1]);assert.equal(u.u4.x,4);
+    const def=get(a);
+    def.propertyValues=[{name:'_State',type:0,packedValue:{x:5}},{name:'_Icon',type:3,textureValue:null}];
+    set(a,def);tick();setGlobal('Float','_State',3);draw();
+    assert.equal(u.u0.x,5);assert.equal(u.u1,'white');
+    draw(b);assert.equal(u.u0.x,3);assert.equal(u.u1,'icon');
+    setGlobal('Texture','_Icon',null);draw(b);
+    assert.equal(u.u1,'white');
+    const material=b.node.paint.material;
+    s.call('Material','SetFloat',material,['_State',0]);
+    setGlobal('Float','_State',2);
+    draw(b);assert.equal(u.u0.x,0);
+    s.call('Material','SetFloat',material,['_State',9]);
+    draw(b);assert.equal(u.u0.x,9);
+    draw(a);assert.equal(u.u0.x,5);
+});
+
+test('modified UI batches carry vertex colors, independent UV streams and the live material',()=>{
+    const {s,a,set,get,tick}=view({panelMeshes:true,painter:true,buffers:true,
+        panelShaders:{sg0:{...graph,panelUV:5,parameters:[...graph.parameters,['u8','uiStream','uiStream',1]]}}});
+    const {pass,stream}=shaderContext();
+    a.panel.extra=224;
+    function write({ctx}){
+        const entry=ctx.entries[0];
+        for(let i=1;i<=3;i++){
+            const buffer=s.call(api+'DrawData','GetUv'+i,{ctx,entry},[true]);
+            for(let j=0;j<buffer.size;j++)s.buffers.put(buffer,j,{x:i,y:2*i,z:i+1,w:i+2});
+        }
+    }
+    const original=get(a).m_Material;
+    s.call(api+'VisualElement','AddMeshModifier',a,[{$nativeDelegate:write},false,5]);
+    tick();
+    const n=a.paint.nodes[0],source=n.parts[0].picture;
+    assert.equal(original.users.size,2);
+    assert.equal(n.paint.view.shader,'sg0');
+    assert.equal(stream(source,0),source);
+    const packed=stream(source,5);
+    assert.equal(packed.base,12);assert.equal(packed.stride,20);
+    assert.equal(packed.indices,source.indices);
+    assert.deepEqual(Array.from(packed.vertices.slice(12,20)),[1,2,2,3,3,6,4,5]);
+    const item={pass:{}};
+    const draw=()=>pass(s,item,n,null,null,null,false);
+    draw();assert.equal(item.pass.u8.x,1);
+    assert.deepEqual(Object.values(item.pass.u0),[0,.8,140,38]);
+    s.call('Material','SetFloat',original,['_State',7]);draw();assert.equal(item.pass.u2.x,7);
+    set(a,null,3);tick();
+    assert.equal(n.paint,null);assert.equal(original.users.size,1);
+    set(a,null,1);tick();assert.equal(n.paint.material,original);
+    assert.equal(original.users.size,2);
+});
+
+test('clipped UI quads reserve color before extra channels and interpolate all four components',()=>{
+    const {stream}=shaderContext();
+    const clip=runInNewContext(readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/clipping.js','utf8')+
+        ';polyClipMesh');
+    const v=[[-1,-1],[1,-1],[1,1],[-1,1]],planes=[1,0,0];
+    planes.feather=[.5];
+    const raw={vertices:v.flatMap(([x,y])=>[x,y,0,0,0,1,x,y]),indices:[0,1,2,0,2,3],
+        channels:{uv1:v.map(([x,y])=>({x,y,z:2*x+3*y,w:42}))}};
+    const packed=stream(raw,3),out=clip(packed,planes);
+    assert.equal(out.stride,20);assert.ok(out.indices.length>0);
+    for(let i=0;i<out.vertices.length;i+=out.stride){
+        const t=out.vertices.slice(i,i+out.stride),[x,y]=t;
+        assert.ok(x>=0);assert.equal(t[11],Math.min(1,2*x));
+        assert.deepEqual(Array.from(t.slice(12)),[x,y,2*x+3*y,42,0,0,0,0]);
+    }
+});
+
+test('USS material tokens retain shared references across attachment and selector changes',()=>{
+    const plan=[['unityMaterial',[[6,{$material:{materialId:1}}]]]];
+    const {s,a,b,get,inline,tick}=view({assets:[{name:'particles',type:api+'StyleSheet',
+        fields:{declarations:[{$plan:plan}],rules:[{index:0,specificity:11,parts:[[0,'.live']]}]}}]},
+        {unityMaterial:null});
+    const sheet=s.decode({$asset:0});
+    const material=get(b).m_Material;
+    const classes=(name)=>s.call(api+'VisualElement',name,a,['live']);
+    assert.equal(material.users.size,1);
+    assert.equal(get(a).m_Material,null);
+    classes('AddToClassList');
+    const sheets=s.call(api+'VisualElement','get_styleSheets',a,[]);
+    s.call(api+'VisualElementStyleSheetSet','Add',sheets,[sheet]);tick();
+    assert.equal(get(a).m_Material,material);
+    assert.equal(inline(a).m_Keyword,1);
+    assert.equal(material.users.size,2);
+    assert.equal(a.node.paint.material,material);
+    assert.equal(a.node.paint.view.shader,'sg0');
+    s.call('Material','SetFloat',material,['_State',9]);tick();
+    assert.equal(s.visual.property(a.node.paint,'_State'),9);
+    classes('RemoveFromClassList');tick();
+    assert.equal(a.node.paint,null);
+    assert.equal(material.users.size,1);
+    classes('AddToClassList');tick();
+    assert.equal(a.node.paint.material,material);
+    assert.equal(material.users.size,2);
+    s.call(api+'VisualElementStyleSheetSet','Remove',sheets,[sheet]);tick();
+    assert.equal(a.node.paint,null);
+    assert.equal(material.users.size,1);
+});

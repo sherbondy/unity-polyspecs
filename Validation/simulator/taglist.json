@@ -1,0 +1,103 @@
+{
+  "label": "taglist",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.taglist",
+  "packageSha256": "8429b7a67dc6beb9ef23f846893a171a747f9224c740b0600ef92c1b2d05a786",
+  "scriptSha256": "2cdadd9f0601e9438de3c88bfcd8b3170b6eb4c9ee561188a6952c40588f3f25",
+  "packageBytes": 1383088,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TaglistClient ready | 2 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Taglist | 1 checks, 28 measurements PASS"
+  ],
+  "usage": {
+    "id": "341c737ce72112ed439998371988e765e7f922bfdf6d741b9d39bb1eb0121737",
+    "slots": 32,
+    "methods": 9,
+    "bits": "////X/8B",
+    "siteDeclarations": 32,
+    "reached": 30,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "taglist": {
+    "source": [
+      "aaf9be9206a6d02a6a7a6466887532561f799f78aeeb65312c4e9a511eb69e8f",
+      "e29096daa569dc62aaa1cf6baeb26ad4c4c3581a364b891c0d4e3f6be7c617e7",
+      "da2af8704be8fa0bb6effbdfb18e008bbbfe67d7463e9f8038cd0f0d934796c6",
+      "3468c637dddc670ec71541578b4f720a1e12118a8265eca246abbe4fc1aead0f",
+      "cfd9c25ed57cc8919699fab7bce678b9495cd07b479949b13775aa48c9af87e5",
+      "4a20a03c8b68aaf3e54e0b15a612964ef8bd87990232e142513e1536c974656a"
+    ],
+    "desktop": "BwAAAAEAAAADAAAABwAAAA0AAAAQAAAAEwAAABgAAAAcAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAFBBAACAPwAAcEEAAABAAACIQQAAgD8AAKBCAACAPwAAtEIAALRCAACgQgAAgD8AAFBBAACAPwAAcEEAAABAAAAAAAAAgD8AAAAAAACAPw==",
+    "desktopSha256": "677f18b6f62b5c6f4f5164a5b6dde3e1a557ab758740a8c8e78e2d63813e633d",
+    "lens": "BwAAAAEAAAADAAAABwAAAA0AAAAQAAAAEwAAABgAAAAcAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAFBBAACAPwAAcEEAAABAAACIQQAAgD8AAKBCAACAPwAAtEIAALRCAACgQgAAgD8AAFBBAACAPwAAcEEAAABAAAAAAAAAgD8AAAAAAACAPw==",
+    "lensSha256": "677f18b6f62b5c6f4f5164a5b6dde3e1a557ab758740a8c8e78e2d63813e633d",
+    "summary": [
+      {
+        "stage": "Blank",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Before",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Read",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Write",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Path",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Invalid",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

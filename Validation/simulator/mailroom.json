@@ -1,0 +1,106 @@
+{
+  "label": "mailroom",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.mailroom",
+  "packageSha256": "b8178c9224decb83799d0fe184d0b14e84a389a733b61ad5169eda0a96a897c2",
+  "scriptSha256": "5a4124c3c200ca65bc0fae7dc06d7ac24759ad31decd261f0283272783c3d1f5",
+  "packageBytes": 1873344,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 154,
+  "diagnostics": [
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MailroomClient ready | 2 objects | 0 meshes | 154 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Mailroom | 4 checks, 50 measurements PASS"
+  ],
+  "usage": {
+    "id": "03a9dc02c3743aabe9cb6e17aef0bc84f35eb4eaaf91431a42be997e234eea00",
+    "slots": 166,
+    "methods": 154,
+    "bits": "///////b3//t//X/AA54UgAGAADA7/////+rAQd/OIcECAAAAAAAAA==",
+    "siteDeclarations": 166,
+    "reached": 101,
+    "emittedMethods": 154,
+    "entered": 66,
+    "enteredPublicDeclarations": 29
+  },
+  "mailroom": {
+    "source": [
+      "465d344a80dc9c519bbab88c36fc5793d065973420eeb5aaaf78ad0d1a0c696d",
+      "d4dfecf8ebf171f49d586002b1e44ed7623120ebdd8f1ea347aa92c6bd3921b0",
+      "7879cb848a466e776630e379645848567d310be3fa1adcf6779753098d232952",
+      "307264cb04928262e34f5eea3f224b8174bac8988330fb636c49126fcc1fa819",
+      "b18ae33bc97646c6ab6144f3d3baaf40c3be6799a4dbe364abf223d3f0c48f1c",
+      "00d07049231ba1983b1696b46399e316f174142db19f670f51ae803a82931efe"
+    ],
+    "desktop": "BwAAAAQAAAAJAAAAEgAAAB0AAAAiAAAAKAAAACwAAAAyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAABAAAAAAAAAgD8AAIA/AABAQAAA4EAAAABAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAQEAAAMpDAAAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8=",
+    "desktopSha256": "835f92fa6edb6fb0beb0ca6c625c320def340a6d6348f3079bb91608a883660b",
+    "lens": "BwAAAAQAAAAJAAAAEgAAAB0AAAAiAAAAKAAAACwAAAAyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAABAAAAAAAAAgD8AAIA/AABAQAAA4EAAAABAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAQEAAAMpDAAAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8=",
+    "lensSha256": "835f92fa6edb6fb0beb0ca6c625c320def340a6d6348f3079bb91608a883660b",
+    "summary": [
+      {
+        "stage": "Ready",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Deadline",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callbacks",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Disposal",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Fault",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Handlers",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

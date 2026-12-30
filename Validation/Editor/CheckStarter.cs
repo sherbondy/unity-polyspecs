@@ -45,8 +45,7 @@ try
         if(scene.name is "Beacon Atlas" or "Breakwater" or "Cloud Post" or "Hand Lab" or "Lantern Trail" or
             "Orbit Foundry" or "Port Shift" or "Prism Relay" or "Signal Garden" or "Stride Sync" or "Updraft")
             expected.Add("warning PS500");
-        // Breakwater clones its terrain at runtime. The light budget accounts for possible clones.
-        if(scene.name=="Breakwater")expected.Add("warning PS107");
+        // The Breakwater TerrainData copy cannot duplicate lights. An extra PS107 here fails the exact check.
         if(report.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",System.StringComparison.Ordinal)))
             expected.Add("warning PS329");
         if(report.assets.TryGetValue("environment/Default-Skybox-Cubemap",out var bytes))

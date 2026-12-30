@@ -9,14 +9,14 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,500);
+    assert.equal(Object.keys(latest.programs).length,620);
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
     const labels=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(labels.length,138);
+    assert.equal(labels.length,263);
     assert.equal(new Set(labels).size,labels.length,'Every player label must be unique');
     const open=new Set(comparisons.open.map(e=>e.id));
     const clients=labels.filter(k=>!open.has(k));
-    assert.equal(clients.length,135);
+    assert.equal(clients.length,255);
     for(const id of open){
         assert(labels.includes(id));
         assert(!Object.hasOwn(latest.programs,id),'A divergent run contributed to the call inventory');
@@ -24,6 +24,7 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const profiles=JSON.parse(readFileSync('Validation/Players/probes.json'));
     for(const lab of Object.keys(profiles)){
         const key=lab.toLowerCase(),group=catalog.groups.find(g=>g.lab===lab);
+        assert.equal(group?.project,profiles[lab].project,'Wrong source project for '+lab);
         assert.equal(group?.clients[key],lab,lab+' is missing from the release inventory');
         assert.equal(group.reader,lab);
         assert.equal(group.format,'inline');
@@ -237,6 +238,102 @@ rejects(lambda x: x['inputs']['SampleLab'].update(unity='6000.2.6f2'))
 rejects(lambda x: x['bindingUsage']['Vector3'].update(totals=[91,40,92]))
 rejects(lambda x: x['bindingUsage']['Networking.UnityWebRequest']['members'].update(set_method=[1,0,1]))
 `]);
+});
+
+test('a virtual call counts as an invocation without claiming the abstract body ran',()=>{
+    execFileSync('python3',['-B','-c',String.raw`
+from runpy import run_path
+from copy import deepcopy
+from base64 import b64encode
+a=run_path('tools/binding-evidence67.py')
+libraries=list(a['libraries']['libraries'])
+# Include a shared declaration, an abstract getter, the receiver body,
+# a field read, an unvisited overload and a call in a separate project.
+keys=['Tests.Engine::'+s for s in ('get_A()', 'get_B()', '@C', 'D()', 'D(int)', 'E()')]
+K,V,F,U,B,X=keys
+targets={name:set(keys[:i+2]) for i,name in enumerate(libraries)}
+def baseline(scope):
+    return dict(declarations=len(scope),declarationsSha256=a['digest'](scope),
+                compiled=len(scope & {K,V,F,B}),observed=len(scope & {K,V,F}))
+installed='pkg-example'
+external=a['PROBES'][0]
+source=dict(platformDependencies={lib:baseline(scope) for lib,scope in targets.items()},
+            unique=baseline(set(keys)),packages={installed:{}})
+captures={installed:(3,4,b'\x0f'),external:(3,3,b'\x05')}
+uses={}
+def observe(name,slots,emitted,refs,reached,entered):
+    proof=dict(usage=dict(bits=b64encode(captures[name][2]).decode()))
+    report=dict(apiUsageSlots=slots,apiReferences=refs,emittedDeclarations=emitted)
+    a['remember_dependencies'](set(keys),uses,name,report,proof,set(refs),reached,entered)
+observe(external,[X,B,F],{}, {X:'binding',B:'binding',F:'field'}, {X,F},set())
+observe(installed,[K,F,'Other::A()'],{V:[0]}, {K:'managed',V:'managed',F:'field',B:'binding'}, {K,F},{V})
+index=a['dependency_index'](targets,uses)
+rows={row[0]:row[1:] for row in index['entries']}
+assert rows[K][1:]==[installed,[installed,0],None]
+assert rows[V][1:]==[installed,[installed,3],[installed,3]]
+assert rows[F][1:]==[installed,[installed,1],[installed,1]]
+assert rows[X][1:]==[external,None,[external,0]]
+assert rows[U][1:]==[None,None,None] and rows[B][1:]==[external,None,None]
+engine=({X,V,K,B},{X,V,K,B},{X,V},{(installed,3):V,(external,0):X})
+summary=a['dependency_summary'](index,source,captures,engine)
+assert summary['unique']==dict(declarations=6,installed=3,installedRun=2,compiled=5,observed=3,unobserved=3)
+def reject(change):
+    d=deepcopy(index)
+    rows={r[0]:r for r in d['entries']}
+    change(d,rows)
+    try: a['dependency_summary'](d,source,captures,engine)
+    except ValueError: return
+    raise AssertionError('Invalid package dependency accepted')
+reject(lambda d,r:d.update(schema=True))
+reject(lambda d,r:d['packages'].reverse())
+reject(lambda d,r:d['entries'].append(list(r[X])))
+reject(lambda d,r:d['entries'].remove(r[U]))
+reject(lambda d,r:r[V][1].append(2))
+reject(lambda d,r:r[F][1].__setitem__(0,True))
+reject(lambda d,r:r[B].__setitem__(2,'stale'))
+reject(lambda d,r:r[U].__setitem__(4,[installed,3]))
+reject(lambda d,r:r[V].__setitem__(4,[installed,1]))
+reject(lambda d,r:r[K].__setitem__(4,[installed,0]))
+reject(lambda d,r:r[X].__setitem__(4,[external,1]))
+reject(lambda d,r:r[X].__setitem__(4,[external,8]))
+reject(lambda d,r:r[X].__setitem__(4,[external,False]))
+reject(lambda d,r:r[X].__setitem__(4,None))
+reject(lambda d,r:r[X].__setitem__(3,[external,0]))
+reject(lambda d,r:r[F].__setitem__(3,None))
+`]);
+});
+
+test('each package dependency has distinct owners and only verified replay examples',()=>{
+    const raw=readFileSync('Validation/package-api67.json','utf8');
+    assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
+    const {entries,packages}=JSON.parse(raw);
+    const survey=JSON.parse(readFileSync('Validation/unity67-library/declarations.json'));
+    const {programs}=JSON.parse(readFileSync('Validation/bindings67.json'));
+    assert.deepEqual(packages,Object.keys(survey.platformDependencies));
+    assert.equal(entries.length,survey.unique.declarations);
+    const unique=new Set(),bits=new Map(),reports=new Map();
+    for(const [key,owners,program,call,run] of entries){
+        assert(key.includes('::')&&!unique.has(key));
+        unique.add(key);
+        assert(owners.length>0&&owners.every(n=>Number.isSafeInteger(n)&&packages[n]));
+        assert.deepEqual(owners,[...new Set(owners)].sort((a,b)=>a-b));
+        if(program!==null)assert(programs[program]);
+        if(call)assert(survey.packages[call[0]]);
+        if(run)assert.equal(program,run[0]);
+        for(const [id,bit] of [call,run].filter(Boolean)){
+            assert(program&&Number.isSafeInteger(bit)&&bit>=0);
+            const prefix=survey.packages[id]?'unity67-library/':'';
+            if(!reports.has(id))reports.set(id,JSON.parse(readFileSync('Validation/'+prefix+'simulator/'+id+'.json')));
+            const replay=reports.get(id),usage=replay.usage;
+            assert.equal(replay.packageSha256,programs[id].packageSha256);
+            assert(bit<usage.slots+usage.methods&&Buffer.from(usage.bits,'base64')[bit>>>3]&(1<<(bit%8)),key);
+            const slot=id+'@'+bit;
+            assert(!bits.has(slot)||bits.get(slot)===key);
+            bits.set(slot,key);
+        }
+    }
+    assert.equal(entries.filter(r=>r[3]).length,survey.unique.observed);
+    assert(entries.some(r=>r[4]&&!r[3]),'An independent replay must exercise at least one additional declaration');
 });
 
 test('the generated batch reader is limited to the selected 6.7 project',()=>{

@@ -74,8 +74,7 @@ void Export(string label,string extension=null){
     var strict=LensBuild.Analyze(options);
     if(label is "kit-install" or "kit-beacon" or "kit-port" or "kit-hands" or "kit-updraft" or "kit-breakwater" or "kit-stride")
         expected.Add("warning PS500");
-    // Breakwater clones its terrain at runtime. The light budget accounts for possible clones.
-    if(label=="kit-breakwater")expected.Add("warning PS107");
+    // The Breakwater TerrainData copy cannot duplicate lights. An extra PS107 here fails the exact check.
     if(strict.assets.TryGetValue(environment,out var atlas)){
         if(atlas!=32*64*64)throw new InvalidDataException("Check default skybox allocation for "+label);
         expected.Add("warning PS452");

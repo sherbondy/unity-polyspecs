@@ -1,0 +1,7 @@
+{
+  "name": "Inset",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

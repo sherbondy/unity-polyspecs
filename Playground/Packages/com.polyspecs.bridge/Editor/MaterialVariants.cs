@@ -19,6 +19,26 @@ namespace PolySpecs.Editor
                 if(m.HasProperty(name))values["@"+name]=V(m.GetColor(name));
             return values;
         }
+        JArray TexelSize(Material material,int id,string key)
+        {
+            int width,height;
+            if(packedSurfaces.TryGetValue(id,out var surface)&&
+               key==(material.HasProperty("_BaseMap")?"_BaseMap":"_MainTex")){
+                // A failed packing attempt falls back to native text and
+                // has no exported texture to expose through the material.
+                if(surface["texture"]?.Value<string>() is not string image)return null;
+                var packed=textureInfo[image];
+                width=packed["width"].Value<int>();
+                height=packed["height"].Value<int>();
+            }else{
+                var texture=material.GetTexture(key);
+                if(!texture)return null;
+                width=texture.width;
+                height=texture.height;
+            }
+            return width>0&&height>0?new JArray(1f/width,1f/height,width,height):null;
+        }
+
         // Keep disabled textures out of static builds. A C# program that
         // switches shader variants can turn a previously unused map on.
         internal void VariantInputs(JObject doc,bool change,bool info,bool lookup,bool readValues,bool readTextures,bool checksum,Shader[] lookups=null)
@@ -92,8 +112,7 @@ namespace PolySpecs.Editor
                                     values[id]=TextureId(tex);
                                 var offset=m.GetTextureOffset(key);var scale=m.GetTextureScale(key);
                                 values[id+"_ST"]=new JArray(scale.x,scale.y,offset.x,offset.y);
-                                if(m.GetTexture(key) is Texture t&&t.width>0&&t.height>0)
-                                    values[id+"_TexelSize"]=new JArray(1f/t.width,1f/t.height,t.width,t.height);
+                                if(TexelSize(m,pair.Value,key) is JArray dimensions)values[id+"_TexelSize"]=dimensions;
                                 break;
                             case ShaderPropertyType.Color:values[id]=V(m.GetColor(key));break;
                             case ShaderPropertyType.Vector:

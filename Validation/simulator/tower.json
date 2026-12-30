@@ -1,0 +1,103 @@
+{
+  "label": "tower",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tower",
+  "packageSha256": "682ea276f2eb3dd10e4ed56e32d7723c161c6f0540e5de60f4a79d850a53163b",
+  "scriptSha256": "492155229d3cb788c82949eb77e63665b733da03fde7ebb353cc7c95e6e46603",
+  "packageBytes": 2099305,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 127584,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 605,
+  "diagnostics": [
+    "PS338",
+    "PS355",
+    "PS153",
+    "PS356",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TowerClient ready | 2 objects | 0 meshes | 605 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Tower | 4 checks, 35 measurements PASS"
+  ],
+  "usage": {
+    "id": "807d011e3f26b65b2f67ae1a8a63bba5cd93f5b02cdb72e652ae1332cc4089d0",
+    "slots": 305,
+    "methods": 605,
+    "bits": "//////5/9e7kMRsE+A8Ah/88U8AAx/878/8P+B/APxAAAAAAAAD+3//WXIfyOAgACoAH+GDs4OTvAZN57sgN/8J3zwAAAIB/AQAA4BkAHvFLEAAA9YIAN+8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 305,
+    "reached": 156,
+    "emittedMethods": 605,
+    "entered": 171,
+    "enteredPublicDeclarations": 25
+  },
+  "tower": {
+    "source": [
+      "3c54b389bc4b4b65bd0339eb77668fc13842f7a2e408ad47e07d9ffa5415879a",
+      "76764446aa7e2365efc07bfede743d0e5876619e7ac6030cba3fedcf8ed30de7",
+      "6ef060b6a891def25b42ea246ac6338a6e52b77b8c1ab85dcf0ca2ba7b1da076",
+      "f4dd8516fcab5a1d826bb83f34995a33ba737059b36c3bf98681875f7b6caaa6",
+      "7fadb566560b612d632b95ee67b75606cdb9ca096ef57900cc527b47c1bf257e",
+      "8c3c8ba2e8af48299c2be016e531ac3452d2e670055f4b068386df394a02e433"
+    ],
+    "desktop": "BgAAAAQAAAALAAAADwAAABIAAAAcAAAAHwAAACMAAAAAAIA/AAAAQAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIBAAADgQAAAEEEAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPw==",
+    "desktopSha256": "09074a6f7f36a7447e3bf04d1ba648ae79560ae2c09524d4d140eea33077b416",
+    "lens": "BgAAAAQAAAALAAAADwAAABIAAAAcAAAAHwAAACMAAAAAAIA/AAAAQAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIBAAADgQAAAEEEAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPw==",
+    "lensSha256": "09074a6f7f36a7447e3bf04d1ba648ae79560ae2c09524d4d140eea33077b416",
+    "summary": [
+      {
+        "stage": "Call",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Names",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Lookup",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Errors",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sources",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

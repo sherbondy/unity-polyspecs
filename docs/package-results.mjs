@@ -1,3 +1,4 @@
+import {dependencyStats} from './web/dependency-index.js';
 import {esc,icon} from './design.mjs';
 import {bytes,format,table} from './render.mjs';
 
@@ -153,12 +154,59 @@ export function clients(data){
     return `<div class="trial-clients"><p>${data.clients.length} clients · ${format(checks)} checks · ${format(values)} recorded values</p>${tests.join('')}</div>`;
 }
 
-export function references(api){
-    const rows=[...Object.entries(api.platformDependencies),['Distinct dependencies',api.unique]].map(([name,r])=>[
-        esc(name),format(r.declarations),format(r.compiled),format(r.clients),
-        format(r.scenes),format(r.observed),format(r.unseen)
-    ]);
-    return table(['Library','Required','Compiled','Clients','Scenes','Observed','Unseen'],rows);
+export function references(api,index){
+    const labels=[...index.packages,'Distinct dependencies'];
+    const rows=labels.map((name,i)=>{
+        const installed=i===index.packages.length?api.unique:api.platformDependencies[name];
+        const entries=installed===api.unique?index.entries:index.entries.filter(r=>r[1].includes(i));
+        const s=dependencyStats(entries,api.packages);
+        if(s.required!==installed.declarations || s.calls!==installed.observed || s.built<installed.compiled ||
+            s.original>s.calls || s.original>s.total || s.total>s.built)
+            throw Error('Inconsistent package coverage for '+name);
+        return [esc(name), ...[s.required,s.built,s.original,s.total,s.unseen].map(format)];
+    });
+    const details=labels.map(name=>{
+        const s=name==='Distinct dependencies'?api.unique:api.platformDependencies[name];
+        return [esc(name),...[s.compiled,s.clients,s.scenes,s.observed].map(format)];
+    });
+    return table(['Library','Required','Compiled','Package runs','All runs','Unseen'],rows)+
+        '<details class="dependency-survey"><summary>Calls in installed packages and original scenes</summary>'+
+        '<p>The installed-package survey also counts attempts that dispatch to another method. An abstract getter can receive a call even when only its override runs. These columns count each signature once within their group.</p>'+
+        table(['Library','Compiled','Test clients','Scenes','Either'],details)+'</details>';
+}
+
+export function dependencyLookup(api,index,links,version){
+    const select=index.packages.map(s=>`<option>${esc(s)}</option>`).join('');
+    const docs={};
+    for(const [key] of index.entries){
+        const [owner,signature]=key.split('::');
+        const target=links[owner];
+        if(!target)continue;
+        const member=signature.split(/[(#]/,1)[0].replace(/^(get|set|add|remove)_/,'');
+        const suffix=target[1][member];
+        if(!Object.hasOwn(docs,owner))docs[owner]=[target[0],{}];
+        if(suffix)docs[owner][1][member]=/^[.-]/.test(suffix)?target[0]+suffix:suffix;
+    }
+    const pack=data=>esc(JSON.stringify(data));
+    return `<div class="trial-browser dependency-browser" data-dependency="${esc(version)}" data-installed="${pack(Object.keys(api.packages))}" data-doc-links="${pack(docs)}" data-total="${index.entries.length}">
+        <form hidden>
+            <div class="trial-filter">
+                <label>Method or field<input type="search" name="member" autocomplete="off" placeholder="Try Transform.position" maxlength="240" spellcheck="false"></label>
+                <label>Required by<select name="package"><option value="">All libraries</option>${select}</select></label>
+                <label>Evidence<select name="evidence">
+                    <option value="">All evidence</option><option value="installed">Package runs</option><option value="other">Other runs only</option>
+                    <option value="unseen">All unseen</option><option value="invoked">Call only</option><option value="built">Compiled only</option><option value="missing">No build</option>
+                </select></label>
+            </div>
+            <div class="trial-key"><span role="status"></span><button type="button" data-clear>Clear filters</button></div>
+            <div data-results></div>
+            <div class="dependency-pages">
+                <button type="button" data-prev>Previous</button><span data-range></span><button type="button" data-next>Next</button>
+            </div>
+        </form>
+        <div data-load role="status"></div>
+        <p class="dependency-source"><a href="/reports/package-api67.json" download>Download the signature index</a> · ${format(index.entries.length)} declarations</p>
+    </div>`;
 }
 export function trialNote(data){
     const p=data.player.totals,t=data.editor.totals;

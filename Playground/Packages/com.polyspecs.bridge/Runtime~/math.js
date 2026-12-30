@@ -35,7 +35,9 @@ function polyMath(native=null,version=0) {
     const vec=a=>a.length===2?v2(...a):a.length===4?q(...a):v(...a);
     const ar=a=>a.r!==undefined?[a.r,a.g,a.b,a.a]:a.w!==undefined?[a.x,a.y,a.z,a.w]:a.z!==undefined?[a.x,a.y,a.z]:[a.x,a.y];
     const copy=a=>{
-        if(!a||typeof a!=='object'||a.$node||a.$asset)return a;
+        // A box is one managed object, even when its payload is a struct.
+        // Copy the payload only on boxing or unboxing, never on a reference load.
+        if(!a||typeof a!=='object'||a.$node||a.$asset||a.$box)return a;
         if(!a.$type&&!a.$struct){
             if(a.x!==undefined&&a.y!==undefined&&a.width===undefined){
                 if(a.w!==undefined)return {x:a.x,y:a.y,z:a.z,w:a.w};
@@ -493,6 +495,34 @@ function polyMath(native=null,version=0) {
         const round=(1<<(shift-1))-(scalarMode?0:1-((value>>shift)&1));
         return sign|(out+((value+round)>>>shift));
     }
+    // Keep typed, boxed and generic comparisons on the same Mono scalar
+    // rules. The small signed types replicate bits across the hash word.
+    const realBits=new DataView(new ArrayBuffer(8));
+    function numberHash(type,x){
+        switch(type){
+            case 'System.Boolean':return +!!x;
+            case 'System.Char':case 'System.Int16':return (x&65535)|(x<<16);
+            case 'System.SByte':return x^(x<<8);
+            case 'System.Int64':case 'System.UInt64':return x?.$i64?x.hi^x.lo:Math.floor(x/4294967296)^x;
+            case 'System.Single':return floatHash(x);
+            case 'System.Double':
+                if(Number.isNaN(x))return 0x7ff00000;
+                if(x===0)return 0;
+                realBits.setFloat64(0,x,true);
+                return realBits.getInt32(0,true)^realBits.getInt32(4,true);
+            default:return x|0;
+        }
+    }
+    function numberCompare(type,x,y,wide){
+        switch(type){
+            case 'System.Int64':case 'System.UInt64':return wide.compare(x,y,type==='System.UInt64');
+            case 'System.Boolean':return +!!x- +!!y;
+            case 'System.SByte':case 'System.Byte':case 'System.Char':
+            case 'System.Int16':case 'System.UInt16':return x-y;
+            case 'System.UInt32':x>>>=0;y>>>=0;break;
+        }
+        return x===y?0:Number.isNaN(x)?Number.isNaN(y)?0:-1:Number.isNaN(y)?1:x<y?-1:1;
+    }
     function floatHash(f){
         if(Number.isNaN(f))return 0x7f800000;
         if(!f)return 0;
@@ -819,5 +849,5 @@ function polyMath(native=null,version=0) {
         if(orientation===2)return v(0-a.x,0-a.y,a.z);
         return (orientation===3)!==reverse?v(0-a.y,a.x,a.z):v(a.y,0-a.x,a.z);
     }
-    return {orientSensor,gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
+    return {orientSensor,gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,numberHash,numberCompare,scalar,half,unhalf};
 }

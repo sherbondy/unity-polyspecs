@@ -17,6 +17,18 @@ namespace PolySpecs.Editor
             emit(alpha+"+=behind.a*(1.0-"+alpha+");");
         }
 
+        // Source-over for UI Toolkit. Alpha blends with One in Unity,
+        // even on an otherwise empty target. Fold texture, element and
+        // vertex opacity into RGB here before the hardware blend.
+        static void ToolkitSurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"toolkitInk",9500,(texture,emit)=>{
+                emit("vec4 ink=baseTexture.sample(system.getSurfaceUVCoord0())*colorInput1;");
+                emit("if(useVertexInput.x>0.5)ink*=system.getSurfaceColor();");
+                emit("result=vec4(ink.rgb*ink.a,ink.a);");
+            },parameters:new[]{"useVertex"});
+        }
+
         // Signed distance in the alpha channel, normalized around 0.5.
         // Screen derivatives keep the transition width stable through
         // scaling, perspective and the different resolutions of both eyes.

@@ -1,0 +1,105 @@
+{
+  "label": "heliograph",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.heliograph",
+  "packageSha256": "67d2eb51367e7d7a28381f05d75761e79b5e4aa0f88b975f77101fae327c248d",
+  "scriptSha256": "955167030c00144d8c2de83321d5c35bbd9a7518ce6d531b28adcae22df4370a",
+  "packageBytes": 1905365,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 496,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "HeliographClient ready | 2 objects | 0 meshes | 496 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Heliograph | 2 checks, 33 measurements PASS"
+  ],
+  "usage": {
+    "id": "09a2cc4832b21083f26ada5d6b1028b992d8651c26a745a5e8345695b24ff741",
+    "slots": 301,
+    "methods": 496,
+    "bits": "////////A2D3///Hu6Me8GvVBT+4FsKA8aMt88+HYP7//f9DQOD3v///Rv/1/zjgq/f/BwAQg/8FDoFguIMPABmEoduGOVjvfM5f9B/zf4Dn+/33L78CAQBQHxCgMTl4EAACAA==",
+    "siteDeclarations": 301,
+    "reached": 192,
+    "emittedMethods": 496,
+    "entered": 254,
+    "enteredPublicDeclarations": 64
+  },
+  "heliograph": {
+    "source": [
+      "418a60ff1fa55a8a51b527fbf9cbac3fad062052f7ebde6aa69d16ce1ea4eabf",
+      "699104f2b4aa4be4ac768d60338f846cfdc354adc668fa49d54cbf717e88598a",
+      "72e12dca38e2f530a011b063d56726a3f40078565a2c9098af2a6f2146be9ce5",
+      "b1bf9941fded463297087dbc4bd6e031394decb05ed3201266585ea66e5e5101",
+      "f95b94e9e205b5dc57a0a04a01c5501bfc4d4938fb159a8ecfb4bbb735d81b0d",
+      "56814ab2f6cb32a963647b782405696f8f0005ff25ef03ead230536dc509c507"
+    ],
+    "desktop": "BwAAAAIAAAAEAAAACQAAAA8AAAAVAAAAGwAAAB4AAAAhAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACYQQAAQEAAAIA/AACAPwAAoEAAAIA/AACYQQAAQEAAAMBBAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AAD4QQAAgD8AAIA/AAAAAAAAAAAAAEBA",
+    "desktopSha256": "22d0c9855c843fd8e15a6410d58d3b39b569f39cb714d7cfc7cd5ec845ee662f",
+    "lens": "BwAAAAIAAAAEAAAACQAAAA8AAAAVAAAAGwAAAB4AAAAhAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACYQQAAQEAAAIA/AACAPwAAoEAAAIA/AACYQQAAQEAAAMBBAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAwQQAAAAAAAIA/AAD4QQAAgD8AAIA/AAAAAAAAAAAAAEBA",
+    "lensSha256": "22d0c9855c843fd8e15a6410d58d3b39b569f39cb714d7cfc7cd5ec845ee662f",
+    "summary": [
+      {
+        "stage": "Inspect",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Subscribe",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancel",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Restore",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Weak",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Label",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Diagnostics",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

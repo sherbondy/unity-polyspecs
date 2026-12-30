@@ -18,7 +18,20 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
     // tabIndex < 0 excludes sequential navigation, not programmatic focus.
     const canFocus=e=>!!e?.focusable&&enabled(e)&&displayed(e);
-    const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
+    const display=panel=>panel?.display||panel;
+    const same=(a,b)=>display(a)===display(b);
+    // The local selection and the last selection are distinct. A document
+    // can leave a panel, be inserted elsewhere, then return to the same
+    // controller without dispatching a new Focus event.
+    let activePanel=null;
+    const controller=panel=>panel&&(panel.focus||(panel.focus={
+        $type:api+'FocusController',selection:null,
+        get focusedElement(){
+            const e=this.selection;
+            return e&&!e.released&&e.panel?.focus===this?e:null;
+        },
+        set focusedElement(e){this.selection=e}
+    }));
     const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',MinMaxSlider:'Vector2',DropdownField:'System.String',EnumField:'System.Enum',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
         UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
@@ -68,7 +81,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         if(synthetic&&event.$event!=='Click'&&(event.position||event.mousePosition))
             return synthetic.post(panel,event);
         const target=event.target||controller(panel)?.focusedElement||panel.root;
-        if(!target||target.panel!==panel)return;
+        if(!target||!same(target.panel,panel))return;
         // BaseField delegates focus to its visual input. The enclosing
         // field remains the public focus owner while observers of the
         // navigation event see the element the action actually targeted.
@@ -116,6 +129,10 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             }
         }
         function invoke(p,trickle){
+            if(!trickle&&event==='Wheel'&&p.scrolling&&!data.immediate){
+                data.scrollView=true;
+                S.toolkit.scrollers.wheel(p,data);
+            }
             dispatch(p,trickle,event,data);
             if(mouse&&!data.immediate){
                 dispatch(p,trickle,mouse.$event,mouse);
@@ -173,20 +190,29 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
                 const old=c.focusedElement;
                 let next=c.pending;
                 c.pending=undefined;
-                if(next&&(next.panel!==panel||!canFocus(next)))next=null;
+                if(next&&(!same(next.panel,panel)||!canFocus(next)))next=null;
                 if(next===old)continue;
                 c.outgoing=old;
                 if(old?.entry)S.toolkit.fields.leave(old);
                 if(old)emit(old,'FocusOut',{relatedTarget:next},true);
-                if(next&&next.panel===panel&&canFocus(next))emit(next,'FocusIn',{relatedTarget:old},true);
-                if(next&&(next.panel!==panel||!canFocus(next)))next=null;
+                if(next&&same(next.panel,panel)&&canFocus(next))emit(next,'FocusIn',{relatedTarget:old},true);
+                if(next&&(!same(next.panel,panel)||!canFocus(next)))next=null;
                 c.focusedElement=next;
+                if(old)old.focusState=false;
+                if(next)next.focusState=true;
                 if(navigation)navigation.changed(old,next);
                 if(old)emit(old,'Blur',{relatedTarget:next});
                 if(old?.entry)S.toolkit.fields.finish(old);
-                if(next&&(next.panel!==panel||!canFocus(next))){c.focusedElement=null;continue}
+                if(next&&(!same(next.panel,panel)||!canFocus(next))){c.focusedElement=null;continue}
                 if(next?.entry)S.toolkit.fields.enter(next);
                 if(next)emit(next,'Focus',{relatedTarget:old});
+                if(panel.display&&next&&c.focusedElement===next&&activePanel!==c){
+                    // The runtime event system blurs the previous panel's
+                    // last element on a panel switch, at its current owner.
+                    const last=activePanel?.selection;
+                    activePanel=c;
+                    if(last?.panel&&!last.released)focus(last,false);
+                }else if(!next&&activePanel===c)activePanel=null;
             }
         }finally{
             c.pending=undefined;c.outgoing=null;c.switching=false;
@@ -205,9 +231,14 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             if(!id)emit(next,'MouseCapture',{relatedTarget:old},true);
         }
     }
-    function detach(e){
+    function detach(e,leavingPanel=false){
         if(synthetic)synthetic.detach(e);
-        if(e.panel?.focus?.focusedElement===e)focus(e,false);
+        if(e.panel?.focus?.focusedElement===e){
+            // A disabled or hidden element blurs. Tree detach by itself
+            // only hides the selection. Always close an editing session.
+            if(!leavingPanel||!e.panel.display||e.entry)focus(e,false);
+            else if(navigation)navigation.changed(e,null);
+        }
         for(const [id,owner] of captures)if(owner===e)capture(id,null);
         for(const [id,owner] of held)if(owner===e)forget(id);
         for(const item of clickables(e))repeat.delete(item);
@@ -267,7 +298,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         const delta=v(data.scrollDelta.x*scale,-data.scrollDelta.y*scale);
         const result=emit(e,'Wheel',{...detail,mousePosition,localMousePosition:mousePosition,
             originalMousePosition:mousePosition,mouseDelta:v2(),button:0,delta,ignoreDisabledElements:true},true);
-        return result.stopped||result.defaultPrevented;
+        return result.stopped||result.defaultPrevented||!!result.scrollView;
     }
     function move(e,data){
         const cap=captures.get(pointerId(data));
@@ -466,9 +497,9 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         if(kind==='PointerCaptureHelper'){
             const cap=captures.get(b);
             if(name==='CapturePointer')return capture(b,a);
-            if(name==='ReleasePointer'){if(cap===a||cap?.panel===a)capture(b,null);return}
+            if(name==='ReleasePointer'){if(cap===a||same(cap?.panel,a))capture(b,null);return}
             if(name==='HasPointerCapture')return +(cap===a);
-            return cap?.panel===a?cap:null;
+            return same(cap?.panel,a)?cap:null;
         }
         if(kind==='FocusController'){
             if(name==='IgnoreEvent'){a.focusIgnored=true;return}

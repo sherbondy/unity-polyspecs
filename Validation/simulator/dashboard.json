@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.dashboard",
-  "packageSha256": "dc686b1893fc5eaa1346d8129c2bec1fb24793c25b88c8d4e96022b71e7ad37d",
-  "scriptSha256": "1f3b30344ffc1830c828e98300e080d568cef89831dbe1930d4e6ebde684e14c",
-  "packageBytes": 1643858,
+  "packageSha256": "e3d526a288d253547099cae087bf81c11c1cdca260303720bf1f4e7b490f3508",
+  "scriptSha256": "b991db453ccc43300803fe9a75aaf3d18406ada4e7e6a8646fa3351671785d26",
+  "packageBytes": 1689740,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -23,11 +23,11 @@
   "checkpoints": [
     "dashboard ready | 2 objects | 1 meshes | 21 methods | NDK | 2 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 23 objects",
+    "60 frames | 21 objects",
     "Dashboard | 27 checks, 626 measurements PASS"
   ],
   "usage": {
-    "id": "41b1ea17f6a0a17e9f34cb2aef4f191e754357807f43ef8f261a2770f7d30420",
+    "id": "e08d3e3e4d04b77ee041ed9fb4088c020c0bcde78c1562d19c367980a83a0a11",
     "slots": 115,
     "methods": 21,
     "bits": "////////////x/Pn////t/8=",

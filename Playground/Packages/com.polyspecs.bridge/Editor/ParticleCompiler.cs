@@ -273,6 +273,22 @@ namespace PolySpecs.Editor
                 em["mode"]=renderer.renderMode.ToString();
                 em["pivot"]=V(renderer.pivot);
                 if(renderer.normalDirection!=1)em["normalDirection"]=renderer.normalDirection;
+                if(!renderer.allowRoll)em["allowRoll"]=false;
+                if(!renderer.applyActiveColorSpace)em["applyActiveColorSpace"]=false;
+                if(renderer.cameraVelocityScale!=0){
+                    em["cameraVelocityScale"]=renderer.cameraVelocityScale;
+                    if(Standalone)scripts.RequireViewHistory();
+                }
+                if(!renderer.enableGPUInstancing)em["enableGPUInstancing"]=false;
+                if(renderer.minParticleSize!=0)em["minParticleSize"]=renderer.minParticleSize;
+                if(renderer.maxParticleSize!=.5f)em["maxParticleSize"]=renderer.maxParticleSize;
+                if(renderer.shadowBias!=0)em["shadowBias"]=renderer.shadowBias;
+                if(renderer.sortingFudge!=0)em["sortingFudge"]=renderer.sortingFudge;
+                if(renderer.maskInteraction!=SpriteMaskInteraction.None){
+                    SortingCatalog();
+                    data["spriteMasks"]=true;
+                    node["maskInteraction"]=(int)renderer.maskInteraction;
+                }
                 ParticleStreams(em,renderer,false);
                 if(em.Value<bool>("customStreams")&&((JArray)em["streams"]).Any(x=>(int)x>4))
                     gaps.Add("extra vertex channels are available to BakeMesh, not custom GPU shaders");
@@ -281,7 +297,7 @@ namespace PolySpecs.Editor
                 if(renderer.renderMode==ParticleSystemRenderMode.Mesh)ParticleModels(em,renderer,gaps);
                 else if(renderer.renderMode==ParticleSystemRenderMode.Stretch){
                     em["stretch"]=StretchSettings(renderer);
-                    if(renderer.cameraVelocityScale!=0)gaps.Add("stretch from camera motion");
+                    if(!Standalone&&renderer.cameraVelocityScale!=0)gaps.Add("stretch from editor camera motion");
                 }
                 else if(renderer.renderMode!=ParticleSystemRenderMode.Billboard&&renderer.renderMode!=ParticleSystemRenderMode.HorizontalBillboard&&
                    renderer.renderMode!=ParticleSystemRenderMode.VerticalBillboard&&renderer.renderMode!=ParticleSystemRenderMode.None)

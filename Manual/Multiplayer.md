@@ -71,7 +71,7 @@ Each scene starts with the same scripted clock and no gameplay input. A camera c
 
 **Continuous player run.** The [20-level comparison](../Validation/simulator/relay.json) loads all 20 scenes in order. It uses the frame schedule from a Unity 6.7 macOS player and records enabled cameras in `Camera.allCameras` order. This matters when two cameras have the same depth. The independent Editor runs above start each scene separately.
 
-Camera selection matched at all 69 views in the player comparison. 68 met every limit. At frame 60 of **Brain Update Modes**, the Late Update Brain differed by 14.05 mm, beyond the 10 mm limit. Check both the update phase and Rigidbody interpolation when following a moving target. Each of the 60 image samples contained visible content. Pixel matching and interactive control still need separate checks.
+All 69 views matched camera selection and stayed within the pose, lens and viewport limits. The largest position and rotation differences were 3.91 mm and 0.035°. All 60 image samples contained visible content. Check the update phase and Rigidbody interpolation when following a moving target.
 
 For a motion test, open **CameraMagnets**. Close the help panel and toggle each of the four controls. The character should stay put. Leave all four on. Drag right from the lower left part of the game while pressing the lower right to jump. Check the camera as the character passes through the colored regions. See the [control and movement replay](../Validation/simulator/magnets.json).
 
@@ -106,3 +106,9 @@ public sealed class DriveWheel : MonoBehaviour
 Feed normalized actions into the public fields. Apply drive torque only to driven wheels and steering only to steering wheels. Check ground contact with `GetGroundHit` before reading force and slip.
 
 PolySpecs selects the PhysX vehicle library for builds that use wheels. PS371 means that native physics is disabled or the compact backend is selected. A vehicle can have up to 20 wheels. The suspension, sprung masses and tire curves use the authored settings. The force response is an approximation. A [controlled drive](../Validation/simulator/axle.json) compares acceleration, turning, braking, contacts and 60 traction cases with Unity. Check your own wheel scale, road, grip and stopping distance before tuning a game for glasses. For a side-scrolling 2D vehicle, use [WheelJoint2D](Physics.md#wire-a-wheel-motor).
+
+### Check wheel behavior separately from camera tracking
+
+In the [60-frame Roadster comparison](../Validation/observations/roadster.json), both chassis stayed within 10 mm of the Unity player. All 240 ground-contact flags matched. Wheel speed differed by 22.8 rpm on average and by up to 245.3 rpm. Suspension force and tire slip also differed. The camera test above can pass while a vehicle still handles differently.
+
+For a driving game, compare the wheels at the same fixed steps. Start with throttle, braking and steering, then check contact and sprung mass. Finally plot rpm, slip and braking distance. Check these values before using a wheel speed threshold to trigger a gear change or a skid effect.

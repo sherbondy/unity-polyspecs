@@ -1,0 +1,7 @@
+{
+  "name": "Typesetter",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

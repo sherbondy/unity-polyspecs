@@ -1,0 +1,147 @@
+{
+  "label": "estuary",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.estuary",
+  "packageSha256": "7ddc620b97629e35eb3f908eabea1c5e791a43a9d1330fb7cff55dc9c015c7e0",
+  "scriptSha256": "98645495acb943c541383b548fc8ad3eb353c853eaebd98a212840ae925d2668",
+  "packageBytes": 1469594,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 30,
+  "nativeBytes": 25064,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "EstuaryClient ready | 3 objects | 1 meshes | 15 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 13 objects",
+    "Estuary | 13 checks, 192 measurements PASS"
+  ],
+  "usage": {
+    "id": "0cb7606af986cd2021a96c4a5ae47af3b5c3b10461520d4620c1801667196f77",
+    "slots": 55,
+    "methods": 15,
+    "bits": "////////2/8/",
+    "siteDeclarations": 55,
+    "reached": 53,
+    "emittedMethods": 15,
+    "entered": 15,
+    "enteredPublicDeclarations": 1
+  },
+  "estuary": {
+    "source": [
+      "f477ba8d0be4c02b2596f51cd411be526dcb8a3301b5030a8b32aaf99eba8d62",
+      "026d0f84a461141d5b58bde21215bb363f4c3eb341b020abb5df94ec58d2c152",
+      "5eb7a78376fd0ccc10470106637ebb2b3142de857318800810e7759a4f3b7d08",
+      "057266a56a8e327d6e671e676c9549892a7ffe56567d0b4339e3e528ac0ba2a9",
+      "f8f49de8404e50be8a8c68df934a74711fb37133c11e26bc9f5fffd16c93c325",
+      "01496c54c67f143366472b787f847d3bf92795f8b45fe00061a27e0fff3738e8"
+    ],
+    "desktop": "DQAAAA0AAAAMAAAAGwAAACoAAAA5AAAASAAAAFcAAABmAAAAdQAAAIQAAACTAAAAogAAALEAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAADAPwAAgD8AAAAAAACQQQAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAABIQgAAgD8AAAAAAABEQwAAAAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABEQwAAEEIAAEBAAABAQAAAgD8AAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABEQwAAEEIAAIBAAACAQAAAgD8AAAAAAACAPwAAAAAAAIBBAAAAQAAAREMAANFDAACgvwAAgD8AAAAAAAA1QwAAEEIAAKBAAACgQAAAgD8AAAAAAACAPwAAAAAAAIBBAAAAQAAAREMAANFDAAAAPwAAgD8AAAAAAABEQwAAWEIAAMBAAADAQAAAAEAAAAAAAAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAACAvwAAAAAAAAAAAABEQwAAWEIAAOBAAADgQAAAQEAAAIA/AAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAACAvwAAgD8AAAAAAAA4QwAAWEIAAABBAAAAQQAAQEAAAIA/AAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAAAAvwAAgD8AAAAAAAAyQwAAWEIAABBBAAAQQQAAQEAAAIA/AAAAQAAAgD8AANBBAAAAQAAAREMAANFDAACAvwAAAAAAAAAAAAAAAAAAAAAAACBBAAAgQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFDAAAAQAAAgD8AAAAAAAAAAAAAAAAAADBBAAAgQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABAQQAAAAAAAEBBAAAwQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFD",
+    "desktopSha256": "bcb8a2cb3f3736e906b73b63bb9250339419d985382e8c815536f8a580117741",
+    "lens": "DQAAAA0AAAAMAAAAGwAAACoAAAA5AAAASAAAAFcAAABmAAAAdQAAAIQAAACTAAAAogAAALEAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAADAPwAAgD8AAAAAAACQQQAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAABIQgAAgD8AAAAAAABEQwAAAAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABEQwAAEEIAAEBAAABAQAAAgD8AAAAAAAAAAAAAAAAAAIBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABEQwAAEEIAAIBAAACAQAAAgD8AAAAAAACAPwAAAAAAAIBBAAAAQAAAREMAANFDAACgvwAAgD8AAAAAAAA1QwAAEEIAAKBAAACgQAAAgD8AAAAAAACAPwAAAAAAAIBBAAAAQAAAREMAANFDAAAAPwAAgD8AAAAAAABEQwAAWEIAAMBAAADAQAAAAEAAAAAAAAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAACAvwAAAAAAAAAAAABEQwAAWEIAAOBAAADgQAAAQEAAAIA/AAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAACAvwAAgD8AAAAAAAA4QwAAWEIAAABBAAAAQQAAQEAAAIA/AAAAQAAAAAAAAIBBAAAAQAAAREMAANFDAAAAvwAAgD8AAAAAAAAyQwAAWEIAABBBAAAQQQAAQEAAAIA/AAAAQAAAgD8AANBBAAAAQAAAREMAANFDAACAvwAAAAAAAAAAAAAAAAAAAAAAACBBAAAgQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFDAAAAQAAAgD8AAAAAAAAAAAAAAAAAADBBAAAgQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFDAACAPwAAgD8AAAAAAABAQQAAAAAAAEBBAAAwQQAAgEAAAABAAAAAAAAAgD8AANBBAAAAQAAAREMAANFD",
+    "lensSha256": "bcb8a2cb3f3736e906b73b63bb9250339419d985382e8c815536f8a580117741",
+    "summary": [
+      {
+        "stage": "Mounted",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "First",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Last",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Forward",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stop",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Back",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "NoTravel",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Zoom",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Other",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Custom",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reset",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Child",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Clean",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

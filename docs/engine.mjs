@@ -36,6 +36,27 @@ export function enginePage(page,index,kit,numbers){
             <div class="ea-bar" aria-hidden="true"><i style="width:${totals.observed*100/totals.methods}%"></i><b style="width:${(totals.compiled-totals.observed)*100/totals.methods}%"></b></div>
             <div class="ea-meta">${ratio(totals.observed,totals.methods)} of ${count(totals.methods)} methods ran at least once. <a href="#interpret-a-result">What does that prove?</a></div>
         </div>
+        <div class="ea-build" aria-label="Local comparison" role="region" hidden>
+            <div class="ea-file">
+                <div><strong>Compare your build</strong>
+                    <p>Open a Unity 6.7 <code>report.json</code>. The file stays in this tab.</p>
+                </div>
+                <input type="file" accept=".json,application/json" hidden aria-label="PolySpecs build report">
+                <button type="button" class="ea-open">Open report</button>
+                <button type="button" class="ea-remove" hidden>Remove</button>
+            </div>
+            <div role="status" class="ea-notice"></div>
+            <div class="ea-filters" hidden>
+                <div role="group" aria-label="Your build">
+                    <button type="button" data-outcome="">All methods <b></b></button>
+                    <button type="button" data-outcome="match">Same path ran <b></b></button>
+                    <button type="button" data-outcome="test">Needs a test <b></b></button>
+                    <button type="button" data-outcome="inspect">Check report <b></b></button>
+                </div>
+                <p class="ea-help"></p>
+                <p class="ea-outside"></p>
+            </div>
+        </div>
         <form class="ea-controls" name="engine" role="search" aria-label="Search engine methods" hidden>
             <input aria-label="Type, method or signature" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Try Camera.Render or PhysicsWorld">
             <div>
@@ -53,7 +74,8 @@ export function enginePage(page,index,kit,numbers){
     </section>
     <h2>Interpret a result</h2>
     <p>For <a href="/numerics/">numeric methods</a>, choose <strong>Compare inputs</strong> to inspect recorded Unity and Lens values. Try <a href="/engine/?q=Vector3.Slerp">Vector3.Slerp</a> or <a href="/engine/?q=math.normalize">math.normalize</a>.</p>
-    <p>These results combine signed replays across SDK releases. Each replay identifies the Unity version and the package hash. The same 44,396-method inventory applied to the 359 replays through PolySpecs 0.65 found 5,394 observed methods (12.1%).</p>
+    <p>Choose <strong>Open report</strong> and select <code>report.json</code> from your Lens export. The browser matches exact Unity 6.7 overloads and keeps your file and filters local. <strong>Needs a test</strong> lists compiled calls without a public replay on the same path. <strong>Check report</strong> lists calls that lack a compiled path in this build. Read the issues in the report, then <a href="/usage/#record-calls-in-a-running-lens">record your own build</a>.</p>
+    <p>These results combine signed replays across SDK releases. Each replay identifies the Unity version and the package hash.</p>
     <p><strong>Observed</strong> means a signed Simulator replay reached a bound call site or entered a translated C# method. Open a replay to inspect its measurements. Reaching a call does not prove the result was correct for every input.</p>
     <p><strong>Compiled only</strong> means the build included that declaration and none of the recorded runs reached it. <strong>No evidence</strong> means these builds did not include it. Test your own project before drawing conclusions about support.</p>
     <p>The denominator covers the public method declarations in ${rows.length} UnityEngine player modules on macOS. Overloads and property accessors count separately. A method with two implementation paths counts once. Fields, individual generic specializations and separately installed packages are outside this count.</p>

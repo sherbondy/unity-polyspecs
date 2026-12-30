@@ -71,3 +71,15 @@ test('Skin and bone overlays toggle independently, restore after Reset and follo
     assert(!show(right)&&!show(left));
     assert(!g.logs.some(line=>line.includes('FAULT')));
 });
+
+test('the exported font material describes the same glyph atlas returned through Unity APIs',()=>{
+    const {state:s,doc}=play('hand-lab');
+    const material=s.visual.asset(doc.fonts[doc.legacyFont].world.material);
+    const image=s.call('Material','get_mainTexture',material,[]);
+    const lanes=s.call('Material','GetVector',material,['_MainTex_TexelSize']);
+    assert.ok(image.width>0&&image.height>0);
+    assert.equal(lanes.z,image.width);
+    assert.equal(lanes.w,image.height);
+    assert.ok(Math.abs(lanes.x*image.width-1)<1e-6);
+    assert.ok(Math.abs(lanes.y*image.height-1)<1e-6);
+});

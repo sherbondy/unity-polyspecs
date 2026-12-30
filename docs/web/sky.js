@@ -1,4 +1,5 @@
 import {polyScene,polyScreenMapping,doc,program,rehearsal} from 'polyspecs:sky';
+import './panel-samples.js';
 import {panelPaths} from './panel-paths.js';
 import {panelInput} from './sky-input.js';
 

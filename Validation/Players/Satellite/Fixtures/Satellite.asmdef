@@ -1,0 +1,8 @@
+{
+  "name": "Satellite",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

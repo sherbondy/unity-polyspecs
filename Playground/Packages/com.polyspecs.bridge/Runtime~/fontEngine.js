@@ -16,18 +16,107 @@ function polyFontEngine(S){
     const vacant=polyFontFace(S,shared);
     let serial=sources.length,current=handle();
     for(let i=0;i<sources.length;i++)indices.set(sources[i],i+1);
+    // The catalog contains only bytes shipped by this Lens. Unique virtual
+    // names round trip even for two imported families named Regular.ttf.
+    const files=new Map(),catalog=new WeakMap(),paths=new WeakMap();
+    for(let i=0;i<sources.length;i++){
+        const entry=sources[i];
+        if(!entry.file||!entry.bytes)continue;
+        const clean=entry.file.replace(/[\x00-\x1f\\/:]/g,'_');
+        const path='/data/Fonts/'+i+'-'+clean;
+        files.set(path,entry);paths.set(entry,path);
+    }
+    const label=(family,style)=>(family||'')+' - '+(style||'');
+    function faces(entry){
+        let rows=catalog.get(entry);
+        if(!rows){
+            const names=entry.faces?.length?entry.faces:[label(entry.family,entry.style)];
+            rows=names.map((name,index)=>{
+                const at=name.indexOf(' - ');
+                const family=at<0?name:name.slice(0,at),style=at<0?'':name.slice(at+3);
+                return {name,index,family,style,entry};
+            });
+            catalog.set(entry,rows);
+        }
+        return rows;
+    }
+    function strings(rows){
+        return S.boxes?S.boxes.tag(rows,'System.String[]'):rows;
+    }
+    function named(family,style){
+        if(!family)return null;
+        const f=family.toLowerCase(),s=style?.toLowerCase();
+        for(const entry of sources){
+            for(const row of faces(entry)){
+                if(row.family.toLowerCase()===f&&(!s||row.style.toLowerCase()===s))return row;
+            }
+        }
+        return null;
+    }
+    function resolve(path){
+        if(!path)return null;
+        if(files.has(path))return files.get(path);
+        if(path.startsWith('/')||path.split(/[\\/]/).includes('..'))return null;
+        const name=path.split(/[\\/]/).pop().toLowerCase();
+        return sources.find(x=>x.file?.toLowerCase()===name);
+    }
+    function fromDisk(path){
+        if(!S.storage||!S.storage.file('Exists',[path]))return null;
+        return {buffer:S.storage.file('ReadAllBytes',[path])};
+    }
+    const referenceKind='TextCore.LowLevel.FontReference';
+    function reference(row){
+        return {$type:referenceKind,$struct:true,familyName:row?.family??null,styleName:row?.style??null,
+            faceIndex:row?.index??0,filePath:row?paths.get(row.entry)||row.entry.file:null};
+    }
+    // OS fallback on a Lens is limited to the packaged sources. Keep the
+    // preferred files first without changing either font IDs or named loads.
+    const fallbacks=new Map(),order=new Set();
+    for(const id of S.doc.fontEngine.fallbackFonts||[]){
+        const entry=sources.find(x=>x.font===id);
+        if(entry)order.add(entry);
+    }
+    for(const entry of sources)order.add(entry);
+    function fallback(cp,out){
+        for(const entry of order){
+            const rows=faces(entry);
+            let run=fallbacks.get(entry)||live.get(indices.get(entry)+':0');
+            if(!run){
+                run=polyFontFace(S,{immediate:false});
+                if(run('LoadFontFace',[entry,16,0]))continue;
+                fallbacks.set(entry,run);
+            }
+            const index=rows.length===1?(run('GetGlyphIndex',[cp])?0:-1):run('$fallback',[cp,rows.length]);
+            if(rows[index]){
+                S.write(out,reference(rows[index]));
+                return 1;
+            }
+        }
+        S.write(out,reference(null));
+        return 0;
+    }
+    function listing(byFamily){
+        const keys=new Set();
+        for(const entry of sources){
+            for(const row of faces(entry)){
+                if(row.family)keys.add(byFamily?row.family:row.name);
+            }
+        }
+        return strings(Array.from(keys));
+    }
     function load(args){
         const [a,b,c]=args;
         const output=args[args.length-1]?.$ref?args[args.length-1]:null;
         if(output)S.write(output,handle());
         if(a==null)return 35;
         let entry,size=b,index=c??0;
-        if(a.$type==='Font')entry=sources.find(x=>x.font===a.id);
+        if(a.$type==='Font')entry=a.$sourceFace||sources.find(x=>x.font===a.id);
         else if(typeof a==='string'){
-            if(typeof b==='string'){
-                size=c;index=0;
-                entry=sources.find(x=>x.family?.toLowerCase()===a.toLowerCase()&&(!b||x.style?.toLowerCase()===b.toLowerCase()));
-            }else entry=sources.find(x=>x.file?.toLowerCase()===a.split(/[\\/]/).pop().toLowerCase());
+            if(typeof b==='string'||b==null&&args.length>=2){
+                const row=named(a,b);
+                if(row){entry=row.entry;index=row.index}
+                size=c;
+            }else entry=resolve(a)||fromDisk(a);
         }else if(Array.isArray(a)||ArrayBuffer.isView(a)){
             entry=buffers.get(a);
             if(!entry){entry={buffer:a};buffers.set(a,entry)}
@@ -50,11 +139,25 @@ function polyFontEngine(S){
     }
     function api(name,args,param){
         switch(name){
+            case 'GetPathsToOSFonts':return strings(Array.from(files.keys()));
+            case 'GetOSInstalledFontNames':return listing(true);
+            case 'GetSystemFontNames':return listing(false);
+            case 'GetSystemFontReferences':{
+                const rows=[];
+                for(const entry of sources)for(const row of faces(entry))rows.push(reference(row));
+                return S.boxes?S.boxes.tag(rows,referenceKind+'[]'):rows;
+            }
+            case 'TryGetSystemFontReference':{
+                const row=named(args[0],args[1]);
+                S.write(args[2],reference(row));
+                return +!!row;
+            }
             case 'LoadFontFace':return load(args);
             case 'SetTextureUploadMode':shared.immediate=!!args[0];return;
             case 'DestroyFontEngine':
                 for(const run of live.values())run('UnloadFontFace',[]);
-                live.clear();buffers=new WeakMap();current=handle();shared.immediate=true;return 0;
+                for(const run of fallbacks.values())run('UnloadFontFace',[]);
+                fallbacks.clear();live.clear();buffers=new WeakMap();current=handle();shared.immediate=true;return 0;
         }
         const a=args[0],h=S.get(a);
         const explicit=h?.$type===kind||(typeof param==='string'&&param.includes('FontFaceHandle'));
@@ -78,12 +181,15 @@ function polyFontEngine(S){
         }
         if(active&&run('SetFaceSize',[ref.pointSize]))
             throw S.exception('Invalid text face size','System.InvalidOperationException');
-        return run(name,rest);
+        const result=run(name,rest);
+        return name==='GetFontFaces'&&result?strings(result):result;
     }
+    api.files=files;
+    api.resolve=resolve;
+    api.fallback=fallback;
     return api;
 }
 function polyFontFace(S,shared){
-    const faces=S.doc.fontEngine.faces||[];
     const query=S.adapter.openFace?.();
     const request=new Int32Array(8);
     let out=new ArrayBuffer(65536),words=new Int32Array(out),source=null,point=0,face=0,design=null,info=null;
@@ -107,8 +213,8 @@ function polyFontFace(S,shared){
         return {$type:'TextCore.Glyph',m_Index:id,m_Metrics:metrics,m_GlyphRect:bounds,
             m_Scale:1,m_AtlasIndex:0,m_ClassDefinitionType:0};
     }
-    function text(offset){
-        const bytes=new Uint8Array(out,offset,128);
+    function text(offset,buffer=out){
+        const bytes=new Uint8Array(buffer,offset,128);
         let name='';
         for(let i=0;i<bytes.length&&bytes[i];i++)name+=String.fromCharCode(bytes[i]);
         try{return decodeURIComponent(Array.from(name,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))}
@@ -286,11 +392,42 @@ function polyFontFace(S,shared){
         }
         return found.length?found:null;
     }
+    // Exported names come from Unity's handle-specific GetFontFaces.
+    // Font bytes supplied at runtime have no export metadata. Read their
+    // other faces on a scratch handle, without disturbing glyph or size state.
+    function names(){
+        if(!source)return null;
+        if(source.faces?.length)return source.faces.slice();
+        const n=design[6],result=[];
+        const format=(family,style)=>family+' - '+style;
+        if(n===1)return [format(info.m_FamilyName,info.m_StyleName)];
+        const inspect=S.adapter.openFace?.();
+        if(!inspect)return null;
+        const bytes=new Uint8Array(source.buffer||S.adapter.bytes(source.bytes));
+        const header=new Uint8Array(bytes.length+32),command=new Int32Array(header.buffer,0,8);
+        header.set(bytes,32);
+        const snapshot=new ArrayBuffer(320);
+        try{
+            for(let i=0;i<n;i++){
+                if(i===face){
+                    result.push(format(info.m_FamilyName,info.m_StyleName));
+                    continue;
+                }
+                command.set([1,i,0]);
+                if(inspect(header.buffer,snapshot))return null;
+                result.push(format(text(64,snapshot),text(192,snapshot)));
+            }
+        }finally{
+            inspect(new Int32Array([2,0,0,0,0,0,0,0]).buffer,snapshot);
+        }
+        return result;
+    }
     return function fontOperation(name,args,param){
         const [a,b,c,d,e,f,g,h]=args;
         if(name.endsWith('Records'))return records(name,a);
         switch(name){
             case '$native':return query(a,b);
+            case '$fallback':return source&&!call(11,a,b)?words[0]:-1;
             case 'InitializeFontEngine':return query||!S.doc.fontEngine.native?0:33;
             case 'UnloadFontFace':case 'DestroyFontEngine':
                 source=null;info=null;design=null;
@@ -304,8 +441,7 @@ function polyFontFace(S,shared){
                 return +!!index;
             }
             case 'GetFaceInfo':return info?{...info}:empty();
-            case 'GetFontFaces':return source?[info.m_StyleName]:null;
-            case 'GetSystemFontNames':return Array.from(new Set(faces.map(x=>x.family)));
+            case 'GetFontFaces':return names();
             case 'GetGlyphIndex':return glyphIndex(a);
             case 'GetVariantGlyphIndex':return glyphIndex(a,b);
             case 'TryGetGlyphWithUnicodeValue':case 'TryGetGlyphWithIndexValue':{

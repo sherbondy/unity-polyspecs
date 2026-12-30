@@ -127,7 +127,7 @@ Standalone forward lighting uses up to **nine lights per draw**. Play to Lens us
 
 In URP Forward, the main directional light gets a slot and the pipeline asset limits additional lights. Per-vertex lights contribute diffuse lighting. Deferred and clustered projects also use a forward shader on SPECS. When you see **PS500**, check highlights and moving lights in the primary camera. In the Built-in pipeline, lights set to **Important** have priority for per-pixel shading.
 
-**PS107** reports the draw limit when the scene can exceed it or scripts can create or clone objects in a lit scene. It can appear before any lights overlap. For example, Breakwater clones terrain data and the exporter reserves capacity for possible copies. Move a point or spot light across a long object in Preview. If the wrong light wins, narrow the culling masks or split the object so each part has its own origin for estimating light strength.
+**PS107** reports the draw limit when the scene can exceed it or a script can add lights or duplicate a hierarchy that contains them. It can appear before any lights overlap. Copying terrain data, a material or another asset leaves the light budget unchanged. Move a point or spot light across a long object in Preview. If the wrong light wins, narrow the culling masks or split the object so each part has its own origin for estimating light strength.
 
 **PS340** marks a shadow approximation. The Lens picks one eligible directional or spot light. Check contact and shadow strength on moving receivers. Point shadows and Unity’s cascade, bias and resolution settings do not carry over exactly. Color temperature uses a sampled Unity curve when the project enables it.
 
@@ -246,7 +246,9 @@ Use [AcquireReadOnlyMeshData](https://docs.unity3d.com/6000.7/Documentation/Scri
 2. Fill the views from C# or schedule a job and complete its dependency. Set the submesh ranges and bounds. Replacing a stream invalidates views into that stream.
 3. Pass the matching set of destinations to [ApplyAndDisposeWritableMeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.ApplyAndDisposeWritableMeshData.html). Discard the borrowed views after applying. Dispose the array yourself if you abandon it before applying.
 
-The [43-check mesh trial](../Validation/simulator/streamdata.json) covers multiple streams, jobs, snapshots, indices and LOD range data. The Lens draws the base mesh level. For camera-dependent switches between renderers, use an LODGroup. Check [bounds and resets](../Validation/simulator/extent.json) when a moving object disappears at the edge of the image. A custom [world bounds](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Renderer-bounds.html) override must track the object or be reset with `ResetBounds`.
+The [43-check mesh trial](../Validation/simulator/streamdata.json) covers multiple streams, jobs, snapshots, indices and LOD range data. For a mesh with several index ranges, each renderer can draw a different level. Set `Renderer.forceMeshLod` to a level starting at 0, or use −1 for automatic selection. The Lens estimates the level from the projected bounds, mesh selection curve, quality threshold and renderer bias. Compare near and far views when the switch distance matters. To switch between separate renderers, use an [LODGroup](Performance.md#change-detail-with-distance).
+
+The [Portico comparison](../Validation/simulator/portico.json) checks authored levels, forced selection and index ranges. Check [bounds and resets](../Validation/simulator/extent.json) when a moving object disappears at the edge of the image. A custom [world bounds](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Renderer-bounds.html) override must track the object or be reset with `ResetBounds`.
 
 ## Draw lines and rays
 

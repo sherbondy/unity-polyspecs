@@ -1,0 +1,169 @@
+{
+  "label": "shore",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shore",
+  "packageSha256": "418eda2a7d379f3f2a2f50fea7da050858d4b7968ce09b6b3aecd2dae54a1056",
+  "scriptSha256": "9ca0799845413d1200d57cc374f2375866c30c22ca8678f465e15753f7a6964c",
+  "packageBytes": 1769943,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 463,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ShoreClient ready | 2 objects | 0 meshes | 463 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Shore | 32 checks, 144 measurements PASS"
+  ],
+  "usage": {
+    "id": "46a424c6b72c2ea045e8a42762f5c1460c1d7bfa6cb294ad1e724612830abc84",
+    "slots": 231,
+    "methods": 463,
+    "bits": "////f/7/f//////+H/zvPxg0CAAAAAAAAAAAAID///a91tpl2d3du7u7u3Z39//////////7/vErEAAAfUCAzTkAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 231,
+    "reached": 122,
+    "emittedMethods": 463,
+    "entered": 199,
+    "enteredPublicDeclarations": 6
+  },
+  "shore": {
+    "source": [
+      "c942088646077273803dfe961b8c4adbc20495cf35438e0338f2d6ae2476520d",
+      "09aca843a98b5c459f76c112587ece341211d75b45b800fce56d82162e077da7",
+      "54b1c9c3db57dd07a0cf1d6c807a32be048142eff8e561d20d4bc3073f215c56",
+      "30cf32cc9862bf358429fe56d00bfbc627ce1e25401ff7e5ffb4741adbbdb138",
+      "69115f9e1e177190957b67a0a394f19f47647ba31bff0d179653d34e1df3567f",
+      "df5e477465db00ebce6ad3f15224a5978b74421f4b539e5909ead6a289775e86"
+    ],
+    "desktop": "EAAAACAAAAAJAAAAEgAAABsAAAAkAAAALQAAADYAAAA/AAAASAAAAFEAAABaAAAAYwAAAGwAAAB1AAAAfgAAAIcAAACQAAAAAAAAAAAAgD8AAAAAAFR4RgCsqkYAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AE6pxgBlE0cAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAALiAxQCZGUcAAABAAABQQQAAUEIAAFBCAAAAAAAAgD8AAAAAADBHRgDMTEcAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AOgwxgDMzEYAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAACANUQAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AIBOxQAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AHDYRgAAAAAAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAAAALEMAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AAAAAAAAQEAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AACAvwDhf0cAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AAAAAAAA/kIAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAAAAukIAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AMDgRgAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AADyxQAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AAB6xgAAAAAAAIA/AABQQgAAUEIAAFBC",
+    "desktopSha256": "5a60c70fe4e6e3975a37cab39f60283731ae962689233951047ba159d57abfbb",
+    "lens": "EAAAACAAAAAJAAAAEgAAABsAAAAkAAAALQAAADYAAAA/AAAASAAAAFEAAABaAAAAYwAAAGwAAAB1AAAAfgAAAIcAAACQAAAAAAAAAAAAgD8AAAAAAFR4RgCsqkYAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AE6pxgBlE0cAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAALiAxQCZGUcAAABAAABQQQAAUEIAAFBCAAAAAAAAgD8AAAAAADBHRgDMTEcAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AOgwxgDMzEYAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAACANUQAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AIBOxQAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AHDYRgAAAAAAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAAAALEMAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AAAAAAAAQEAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AACAvwDhf0cAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AAAAAAAA/kIAAIA/AABQQgAAUEIAAFBCAAAAAAAAgD8AAAAAAAAAAAAAukIAAABAAABQQQAAUEIAAFBCAACAPwAAgD8AAIA/AMDgRgAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AADyxQAAAAAAAIA/AABQQgAAUEIAAFBCAACAPwAAgD8AAIA/AAB6xgAAAAAAAIA/AABQQgAAUEIAAFBC",
+    "lensSha256": "5a60c70fe4e6e3975a37cab39f60283731ae962689233951047ba159d57abfbb",
+    "summary": [
+      {
+        "stage": "Point",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Arrow",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Vector",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Direction",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Ink",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Paint",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Spread",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Wide",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Column",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Seat",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Block",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Bin",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Window",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Invalid",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Negative",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unit",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

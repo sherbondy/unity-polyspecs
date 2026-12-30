@@ -1,0 +1,7 @@
+{
+  "name": "Nimbus",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

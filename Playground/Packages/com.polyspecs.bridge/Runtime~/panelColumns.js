@@ -161,7 +161,7 @@ function polyPanelColumns(M,S,{element,template,insert,remove,send,invalidate,di
                 trees.sort(e,ordered?compare:null);
             }else{
                 if(ordered&&l.itemsSource){
-                    const order=Array.from({length:l.itemsSource.length},(_,i)=>i);
+                    const order=Array.from({length:l.access?l.access.length:l.itemsSource.length},(_,i)=>i);
                     order.sort(compare);
                     const inverse=new Array(order.length);
                     order.forEach((source,i)=>{inverse[source]=i});
@@ -255,7 +255,7 @@ function polyPanelColumns(M,S,{element,template,insert,remove,send,invalidate,di
         return item;
     }
     function bind(e,item,index){
-        const l=e.list,id=actual(l,index),value=l.itemsSource?.[id];
+        const l=e.list,id=actual(l,index),value=l.access?l.access.get(id):l.itemsSource?.[id];
         for(const cell of item.parts){
             const c=cell.col,z=cell.item;
             cell.index=id;cell.unbind=c.unbindCell;

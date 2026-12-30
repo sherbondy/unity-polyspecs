@@ -143,6 +143,101 @@ namespace PolySpecs.Editor
             foreach(var p in StyleEdges)Capture(p);
             if(anchors!=null)node["anchors"]=anchors;
         }
+        // Keep authored units for backgrounds that need to reflow. The
+        // generated layout can change size when a player resizes its panel.
+        // Keep inline values apart from the sheet cascade. The render path
+        // consumes the same rows as a runtime write through IStyle.
+#if UNITY_6000_7_OR_NEWER
+        static readonly FieldInfo FilterUnit=typeof(UIE.FilterParameter).GetField("m_Unit",BindingFlags.Instance|BindingFlags.NonPublic);
+        static JArray FilterArgument(UIE.FilterParameter p)
+        {
+            var unit=FilterUnit==null?0:Convert.ToInt32(FilterUnit.GetValue(p));
+            if(p.type==UIE.FilterParameterType.Color)return new JArray(1,V(p.colorValue),unit);
+            if(float.IsFinite(p.floatValue))return new JArray(0,p.floatValue,unit);
+            throw new NotSupportedException("UI filter parameters must be finite.");
+        }
+        // Unity's initial value for an omitted argument need not be the
+        // neutral value used when interpolating a transition from none.
+        // Capture the installed version's declarations without its materials.
+        static JObject FilterDefinitions()
+        {
+            var table=new JObject();
+            const BindingFlags members=BindingFlags.Public|BindingFlags.NonPublic;
+            var def=typeof(UIE.FilterFunction).Assembly.GetType("UnityEngine.UIElements.FilterFunctionDefinitionUtils",true);
+            var get=def.GetMethod("GetBuiltinDefinition",members|BindingFlags.Static,null,new[]{typeof(UIE.FilterFunctionType)},null);
+            var field=typeof(UIE.FilterParameterDeclaration).GetField("defaultValue",members|BindingFlags.Instance);
+            if(get==null||field==null)throw new NotSupportedException("Unsupported UI Toolkit filter declaration format.");
+            for(var i=(int)UIE.FilterFunctionType.Tint;i<=(int)UIE.FilterFunctionType.DropShadow;i++){
+                var filter=(UIE.FilterFunctionDefinition)get.Invoke(null,new object[]{(UIE.FilterFunctionType)i});
+                if(!filter)throw new NotSupportedException("Missing UI Toolkit filter definition for "+(UIE.FilterFunctionType)i);
+                var parameters=new JArray();
+                foreach(var p in filter.parameters)
+                    parameters.Add(new JArray(p.name,FilterArgument(p.interpolationDefaultValue),
+                        FilterArgument((UIE.FilterParameter)field.GetValue(p))));
+                table[i.ToString()]=new JArray(filter.filterName,parameters);
+            }
+            return table;
+        }
+        void CaptureFilters(UIE.VisualElement element,JObject node,string path)
+        {
+            JArray Rows(IEnumerable<UIE.FilterFunction> filters)
+            {
+                var rows=new JArray();
+                if(filters==null)return rows;
+                foreach(var f in filters){
+                    var inputs=new JArray();
+                    for(var i=0;i<f.parameterCount;i++)inputs.Add(FilterArgument(f.GetParameter(i)));
+                    var definition=f.customDefinition?Reference(f.customDefinition,path+"/filter"):JValue.CreateNull();
+                    rows.Add(new JArray((int)f.type,inputs,definition));
+                }
+                return rows;
+            }
+            void Record(string key,UIE.StyleList<UIE.FilterFunction> inline,IEnumerable<UIE.FilterFunction> resolved)
+            {
+                if(inline.keyword!=UIE.StyleKeyword.Null){
+                    node[key+"Inline"]=inline.keyword==UIE.StyleKeyword.Undefined?
+                        (JToken)Rows(inline.value):new JObject{{"keyword",(int)inline.keyword}};
+                    data["panelFilters"]=true;
+                    return;
+                }
+                var list=Rows(resolved);
+                if(list.Count==0)return;
+                node[key]=list;
+                data["panelFilters"]=true;
+            }
+            Record("filter",element.style.filter,element.resolvedStyle.filter);
+            Record("backdropFilter",element.style.backdropFilter,element.resolvedStyle.backdropFilter);
+        }
+#endif
+
+        void CaptureBackground(UIE.VisualElement e,JObject node)
+        {
+            if(!string.IsNullOrEmpty(e.viewDataKey))node["viewKey"]=e.viewDataKey;
+            if(e.languageDirection!=UIE.LanguageDirection.Inherit)node["languageDirection"]=(int)e.languageDirection;
+#if UNITY_6000_7_OR_NEWER
+            var s=e.resolvedStyle;
+            float ratio=s.aspectRatio.value;
+            if(float.IsFinite(ratio)&&ratio>0)node["aspectRatio"]=ratio;
+            var x=s.backgroundPositionX;
+            var y=s.backgroundPositionY;
+            var repeat=s.backgroundRepeat;
+            var dim=s.backgroundSize;
+            if(x.keyword==UIE.BackgroundPositionKeyword.Center&&y.keyword==UIE.BackgroundPositionKeyword.Center&&
+                x.offset.value==0&&y.offset.value==0&&repeat.x==UIE.Repeat.NoRepeat&&repeat.y==UIE.Repeat.NoRepeat&&
+                s.unitySliceType==UIE.SliceType.Sliced&&dim.sizeType==UIE.BackgroundSizeType.Length&&
+                dim.x==UIE.Length.Percent(100)&&dim.y==UIE.Length.Percent(100))return;
+            data["panelBackgrounds"]=true;
+            static JObject Length(UIE.Length n)=>new JObject{
+                {"value",n.value},{"unit",n.IsAuto()?2:n.IsNone()?3:(int)n.unit}
+            };
+            node["backgroundPositionX"]=new JArray((int)x.keyword,Length(x.offset));
+            node["backgroundPositionY"]=new JArray((int)y.keyword,Length(y.offset));
+            node["backgroundRepeat"]=new JArray((int)repeat.x,(int)repeat.y);
+            node["backgroundSize"]=new JArray((int)dim.sizeType,Length(dim.x),Length(dim.y));
+            if(s.unitySliceType!=UIE.SliceType.Sliced)node["unitySliceType"]=(int)s.unitySliceType;
+#endif
+        }
+
         static JObject OverlayScroller(UIE.Scroller bar,bool vertical)
         {
             var style=bar.resolvedStyle;
@@ -176,7 +271,14 @@ namespace PolySpecs.Editor
                 {"verticalScrollerVisibility",(int)view.verticalScrollerVisibility},
                 {"verticalPageSize",view.verticalPageSize},{"horizontalPageSize",view.horizontalPageSize},
                 {"touchScrollBehavior",(int)view.touchScrollBehavior},
+                {"nestedInteractionKind",(int)view.nestedInteractionKind},
+                {"elasticAnimationIntervalMs",view.elasticAnimationIntervalMs},
+#if UNITY_6000_7_OR_NEWER
+                {"touchScrollDirection",(int)view.touchScrollDirection},
+#endif
                 {"mouseWheelScrollSize",view.mouseWheelScrollSize},
+                {"inlineWheel",typeof(UIE.ScrollView).GetField("m_MouseWheelScrollSizeIsInline",StyleMembers)?.GetValue(view) as bool?
+                    ??view.mouseWheelScrollSize!=18f},
                 {"scrollDecelerationRate",view.scrollDecelerationRate},{"elasticity",view.elasticity}
             };
         }
@@ -267,11 +369,17 @@ namespace PolySpecs.Editor
                 {"maxLength",field.maxLength},{"isPasswordField",field.isPasswordField},
                 {"maskChar",(int)field.maskChar},{"isReadOnly",field.isReadOnly},{"isDelayed",field.isDelayed},
                 {"selectAllOnFocus",field.selectAllOnFocus},{"selectAllOnMouseUp",field.selectAllOnMouseUp},
+                {"doubleClickSelectsWord",selection.doubleClickSelectsWord},{"tripleClickSelectsLine",selection.tripleClickSelectsLine},
+                {"hideSoftKeyboard",edit.hideSoftKeyboard},{"emojiFallbackSupport",field.emojiFallbackSupport},
                 {"isSelectable",selection.isSelectable},{"placeholder",edit.placeholder??""},
                 {"hidePlaceholderOnFocus",edit.hidePlaceholderOnFocus},{"keyboardType",(int)field.keyboardType},
                 {"hideMobileInput",field.hideMobileInput},{"autoCorrection",field.autoCorrection},
                 {"multiline",(object)field is UIE.TextField text&&text.multiline}
             };
+            if(field.verticalScrollerVisibility!=UIE.ScrollerVisibility.Hidden){
+                options["verticalScrollerVisibility"]=(int)field.verticalScrollerVisibility;
+                data["scrollers"]=true;
+            }
             if(format!=null)options["formatString"]=format;
             node["entry"]=options;
             // Measure the text inside the control, keeping the caption and
@@ -283,6 +391,8 @@ namespace PolySpecs.Editor
                 .LastOrDefault(t=>t!=caption);
             if(body!=null){
                 var resolved=body.resolvedStyle;
+                CapturePanelText(body,node);
+                node["whiteSpace"]=(int)resolved.whiteSpace;
                 node["color"]=V(resolved.color);
                 node["align"]=(int)resolved.unityTextAlign;
                 if(resolved.fontSize>0&&float.IsFinite(resolved.fontSize))node["fontSize"]=resolved.fontSize;
@@ -430,7 +540,19 @@ namespace PolySpecs.Editor
                     entry["layout"]=PanelLayout(tree,panel,path,null,doc);
                     if(mode==0||nested)
                         report.Warn("PS162",path,"Check dynamic sizing or nested world-space documents. Bounds use the measured layout.");
-                }else if(!tree||panel!=defaultPanel)entry["layout"]=PanelLayout(tree,panel,path);
+                }else{
+                    // Snap rendered edges and pointer positions on the grid
+                    // used to measure the document. Offscreen targets, world
+                    // panels and prefab templates cannot size the display.
+                    if(Standalone&&options.viewportWidth==0&&enabled&&!nested&&doc.gameObject.activeInHierarchy&&
+                       !templates.Contains(doc.transform)&&panel.targetDisplay==0&&
+                       panel.referenceResolution.x>0&&panel.referenceResolution.y>0&&
+                       ScreenPanelSize(panel,out var screenSize)){
+                        int w=screenSize.x;
+                        panelViewportWidth=panelViewportWidth==0||panelViewportWidth==w?w:-1;
+                    }
+                    if(!tree||panel!=defaultPanel)entry["layout"]=PanelLayout(tree,panel,path);
+                }
             }
             // This diagnostic concerns the UXML/USS snapshot. A script-only
             // document has no template to flatten or stylesheet to resolve.
@@ -483,6 +605,15 @@ namespace PolySpecs.Editor
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
             if(CapturePanelFont(asset,fields,path))return true;
+#if UNITY_6000_7_OR_NEWER
+            if(asset is UIE.FilterFunctionDefinition definition){
+                CaptureFilterPrograms(definition,path);
+                scripts.Register(asset.GetType());
+                fields.Merge(CaptureFields(asset,typeof(ScriptableObject),path));
+                data["panelFilters"]=true;
+                return true;
+            }
+#endif
             if(asset is UIE.VectorImage vector){
                 CaptureVectorImage(vector,fields,path);
                 return true;
@@ -591,6 +722,25 @@ namespace PolySpecs.Editor
             foreach(var text in affected)text.style.unityTextGenerator=TextGeneratorType.Standard;
         }
 #endif
+        bool ScreenPanelSize(UIE.PanelSettings settings,out Vector2Int size)
+        {
+            size=default;
+            bool explicitWidth=Standalone&&options.viewportWidth>0;
+            if(volume||settings.targetTexture||!explicitWidth&&settings.scaleMode!=UIE.PanelScaleMode.ScaleWithScreenSize)
+                return false;
+            var view=sceneCameras.Values.FirstOrDefault(cam=>cam&&!cam.targetTexture);
+            if(!options.gameView&&(!view||!view.orthographic&&
+               !(view.TryGetComponent<PolyScreen>(out var screen)&&screen.isActiveAndEnabled)))return false;
+            float aspect=ScreenAspect(view);
+            if(!float.IsFinite(aspect)||aspect<=0)return false;
+            // Retain the intended aspect if a dimension would hit the
+            // measurement texture limit.
+            int width=explicitWidth?options.viewportWidth:settings.referenceResolution.x;
+            if(width<=0)width=1080;
+            size.x=Mathf.Clamp(width,64,Mathf.Max(64,Mathf.Min(4096,Mathf.FloorToInt(aspect*4096))));
+            size.y=Mathf.Clamp(Mathf.RoundToInt(size.x/aspect),64,4096);
+            return true;
+        }
         // Ask Unity's own style and layout system to resolve templates, class
         // selectors, inherited values, image assets and flex geometry. The
         // transient panel never shares a render target with the authored panel.
@@ -601,21 +751,7 @@ namespace PolySpecs.Editor
             var size=!world&&settings.targetTexture?
                 new Vector2Int(settings.targetTexture.width,settings.targetTexture.height):settings.referenceResolution;
             if(!original||size.x<=0||size.y<=0)size=new Vector2Int(1080,720);
-            // The panel and its pointer share the full display. Perspective
-            // cameras can also present a game screen or change at runtime.
-            // Keep authored world panels and texture targets independent.
-            var view=sceneCameras.Values.FirstOrDefault(cam=>cam&&!cam.targetTexture);
-            if(!world&&!volume&&!settings.targetTexture&&settings.scaleMode==UIE.PanelScaleMode.ScaleWithScreenSize&&
-               (options.gameView||view&&(view.orthographic||
-                view.TryGetComponent<PolyScreen>(out var screen)&&screen.isActiveAndEnabled))){
-                float aspect=ScreenAspect(view);
-                if(float.IsFinite(aspect)&&aspect>0){
-                    // Retain the intended aspect if a dimension would hit
-                    // the 4096 measurement-target limit.
-                    size.x=Mathf.Clamp(size.x,64,Mathf.Min(4096,Mathf.FloorToInt(aspect*4096)));
-                    size.y=Mathf.RoundToInt(size.x/aspect);
-                }
-            }
+            if(!world&&ScreenPanelSize(settings,out var screenSize))size=screenSize;
             var target=new RenderTexture(Mathf.Clamp(size.x,64,4096),Mathf.Clamp(size.y,64,4096),0){hideFlags=HideFlags.HideAndDontSave};
             var go=new GameObject("PolySpecs measurement panel"){hideFlags=HideFlags.HideAndDontSave};
             try{
@@ -712,6 +848,10 @@ namespace PolySpecs.Editor
                     CaptureSizing(element,node);
 #if UNITY_6000_7_OR_NEWER
                     CaptureGrid(element,node);
+                    CaptureBackground(element,node);
+#if UNITY_6000_7_OR_NEWER
+                    CaptureFilters(element,node,path);
+#endif
 #endif
                     if(element is UIE.TextElement){
                         node["whiteSpace"]=(int)s.whiteSpace;
@@ -835,9 +975,34 @@ namespace PolySpecs.Editor
                     if(image.renderTexture||texture&&!(texture is Texture2D))warnings.Add("render textures");
                     if(element is UIE.TextElement text){
                         node["text"]=text.text;node["fontSize"]=Finite(s.fontSize,14);node["color"]=V(s.color);
+                        if(text is UIE.Button button&&button.ClassListContains("unity-button--with-icon")){
+                            data["panelIcons"]=true;
+                            var icon=button.iconImage;
+                            if(icon.vectorImage)node["buttonIcon"]=ScriptableReference(icon.vectorImage,path+"/iconImage");
+                            else if(icon.GetSelectedImage() is Object asset)node["buttonIcon"]=Reference(asset,path+"/iconImage");
+#if UNITY_6000_7_OR_NEWER
+                            else if(!icon.gradient.IsEmpty()){
+                                node["buttonGradient"]=SavedGradient(icon.gradient);
+                                data["panelSurfaces"]=true;
+                            }
+#endif
+                            var baseCaption=((UIE.INotifyValueChanged<string>)text).value;
+                            if(!string.IsNullOrEmpty(baseCaption))node["displayText"]=baseCaption;
+                        }
                         node["align"]=(int)s.unityTextAlign;
                         if(s.unityFontStyleAndWeight!=FontStyle.Normal)node["fontStyle"]=(int)s.unityFontStyleAndWeight;
                         if(!text.enableRichText)node["plain"]=true;
+                        var mark=text.selection;
+                        if(mark.isSelectable||mark.selectAllOnFocus||mark.selectAllOnMouseUp||!mark.doubleClickSelectsWord||
+                           !mark.tripleClickSelectsLine||text.parseEscapeSequences||!text.emojiFallbackSupport||!text.displayTooltipWhenElided){
+                            node["textOptions"]=new JObject{
+                                {"isSelectable",mark.isSelectable},{"selectAllOnFocus",mark.selectAllOnFocus},
+                                {"selectAllOnMouseUp",mark.selectAllOnMouseUp},{"doubleClickSelectsWord",mark.doubleClickSelectsWord},
+                                {"tripleClickSelectsLine",mark.tripleClickSelectsLine},{"parseEscapeSequences",text.parseEscapeSequences},
+                                {"emojiFallbackSupport",text.emojiFallbackSupport},{"displayTooltipWhenElided",text.displayTooltipWhenElided}
+                            };
+                            data["panelSelection"]=true;
+                        }
                     }
                     if(element is UIE.MinMaxSlider range){
                         data["panelRanges"]=true;

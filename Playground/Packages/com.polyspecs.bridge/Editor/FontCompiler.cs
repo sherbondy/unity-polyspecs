@@ -14,7 +14,7 @@ namespace PolySpecs.Editor
         // FontEngine works on the original face, independent of a Font
         // component, a SpriteAtlas or the author of the calling assembly.
         // Unity's import setting is authoritative. Never read system fonts.
-        void CaptureFontEngine()
+        void CaptureFontEngine(bool panelOnly=false)
         {
             var faces=new JArray();
             var engine=new JObject{{"faces",faces}};
@@ -22,10 +22,11 @@ namespace PolySpecs.Editor
             if(fallbackFaces.Count>0)engine["fallbackFonts"]=new JArray(fallbackFaces);
             var coverage=new FontCoverage((JArray)data["nodes"],data["assets"] as JArray);
             for(int i=0;i<typefaces.Count;i++){
+                if(panelOnly&&data["fonts"]?[i]?["panelMetrics"]==null)continue;
                 var font=typefaces[i];
                 var path=AssetDatabase.GetAssetPath(font);
                 if(!(AssetImporter.GetAtPath(path) is TrueTypeFontImporter importer)||!importer.includeFontData){
-                    report.Warn("PS327",font.name,"Font data is not embedded. Only existing atlases and authored metrics are available for this face.");
+                    if(!panelOnly)report.Warn("PS327",font.name,"Font data is not embedded. Only existing atlases and authored metrics are available for this face.");
                     continue;
                 }
                 var extension=Path.GetExtension(path).ToLowerInvariant();
@@ -52,13 +53,12 @@ namespace PolySpecs.Editor
                 }
                 catch(Exception ex){report.Error("PS327",font.name,ex.GetBaseException().Message);}
             }
-            AddPortableFace(engine,faces,coverage);
-            coverage.Report(report);
-            if(fallbackFaces.Count>0){
-                // FontReference.filePath must reopen exactly the selected face.
-                var names=faces.OfType<JObject>().GroupBy(f=>(string)f["file"],StringComparer.OrdinalIgnoreCase);
-                foreach(var group in names.Where(g=>g.Count()>1&&g.Any(f=>fallbackFaces.Contains((int)f["font"]))))
-                    report.Error("PS483",group.Key,"Two embedded fonts have the same filename. Choose a fallback font with a distinct filename.");
+            if(!panelOnly){
+                AddPortableFace(engine,faces,coverage);
+                coverage.Report(report);
+            }else if(faces.Count==0){
+                data.Remove("fontEngine");
+                return;
             }
             if(faces.Count>0||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.LoadFontFace(System.Byte[]",StringComparison.Ordinal))){
                 engine["native"]=true;
@@ -251,6 +251,11 @@ namespace PolySpecs.Editor
                 var info=(UnityEngine.TextCore.FaceInfo)details.Invoke(null,arguments);
                 face["family"]=info.familyName;
                 face["style"]=info.styleName;
+                // Keep Unity's face order and family/style labels for collections.
+                // Do not change the active editor face or enumerate host fonts.
+                var names=typeof(FontEngine).GetMethod("GetFontFaces",FaceMethods,null,types,null);
+                if(names?.Invoke(null,arguments) is string[] labels&&labels.Length>0)
+                    face["faces"]=new JArray(labels);
                 if(characters)face["coverage"]=CompressedGlyphRanges(FaceCharacters(types,arguments));
                 coverage?.Inspect(types,arguments);
                 if(needsRecords)CaptureFeatures(face,types,arguments);

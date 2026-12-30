@@ -83,6 +83,17 @@ namespace PolySpecs.Editor
         }
 
         bool copies;
+        internal bool CopiesHierarchy { get; private set; }
+
+        // Object.Instantiate returns the same kind of object as its argument.
+        // Cloning a Component also copies its GameObject and children. A
+        // typed asset copy cannot add lights, colliders or other scene nodes.
+        internal void RecordCopy(Type result)
+        {
+            copies=true;
+            CopiesHierarchy|=result==null||result.ContainsGenericParameters||result.IsInterface||
+                result.IsAssignableFrom(typeof(GameObject))||typeof(Component).IsAssignableFrom(result);
+        }
         readonly HashSet<Type> registering=new HashSet<Type>();
         readonly HashSet<Type> copyTypes=new HashSet<Type>();
         readonly HashSet<string> sent=new HashSet<string>(StringComparer.Ordinal);
@@ -178,12 +189,17 @@ namespace PolySpecs.Editor
                 orders=new Dictionary<Type,int>();
                 foreach(var source in MonoImporter.GetAllRuntimeMonoScripts()){
                     var t=source?source.GetClass():null;
-                    if(t==null||!scripts.Contains(t.Assembly)||!typeof(MonoBehaviour).IsAssignableFrom(t))continue;
+                    // More player modules can join this build after the first
+                    // AddComponent. Keep nonzero ranks for every imported script.
+                    if(t==null||!typeof(MonoBehaviour).IsAssignableFrom(t))continue;
                     var order=MonoImporter.GetExecutionOrder(source);
                     if(order!=0)orders[t]=order;
                 }
             }
-            return orders.TryGetValue(type,out var rank)?rank:type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
+            // MonoImporter keys belong to the Editor domain. A factory in a
+            // linked player image has a different Type identity for the same
+            // script. Only the import lookup crosses that boundary.
+            return orders.TryGetValue(EditorType(type),out var rank)?rank:type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
         }
 
         internal static readonly string[] GraphicOverrides={

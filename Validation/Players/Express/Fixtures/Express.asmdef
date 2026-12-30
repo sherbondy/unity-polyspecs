@@ -1,0 +1,7 @@
+{
+  "name": "Express",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

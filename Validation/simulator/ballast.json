@@ -1,0 +1,81 @@
+{
+  "label": "ballast",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ballast",
+  "packageSha256": "a64986aa3a9faf5bcf481b75348f5b0224161f480e1238fbd97bc035188fe3aa",
+  "scriptSha256": "013f8b9b59e0e028929c6fbc7c42885272a86ca4d700e848d062460d2c29709f",
+  "packageBytes": 2892720,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 562,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BallastClient ready | 2 objects | 0 meshes | 562 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Ballast | 2 checks, 30 measurements PASS"
+  ],
+  "usage": {
+    "id": "f4988e77fdfceb5cc3dd1c74ea66067d8004660ea445b17eb9ba7bea0ddc34de",
+    "slots": 466,
+    "methods": 562,
+    "bits": "/+8Pi/D///+/nP////9fgf///+f/4bHvd//9DmCHX/C7HeDBD4DZDwXguwD4AQAgAADgj2MA8L8/8P6f74v//68wmf////+/DzmwGiu+t339D/0HfEO/bfkAutMB0AH8DxsWAEuAX6ChADQYAAAAwAHQAPAA8A/8CgQAQB8Q4OcO",
+    "siteDeclarations": 466,
+    "reached": 277,
+    "emittedMethods": 562,
+    "entered": 272,
+    "enteredPublicDeclarations": 76
+  },
+  "ballast": {
+    "source": [
+      "c1fc51f50415e34daf9b9b05b1ca1f712991a608238691e39c9b10a711b0d746",
+      "17f54fd1e901d53b27ff03ec34d9b5557fe54f6495121dd07d731cf8e9258920",
+      "c1e5fc33a19663f3dec9ffb88321b90613a6a216947839f6420d7d7e1aa69cd5",
+      "2bd043a26c0793778839edeaed109a2f66e5d4207205b2f26fec49249c54a6fe",
+      "b35df8306544ec40edac374f35034a275d151eceabb756be60e95f184dbc0185"
+    ],
+    "desktop": "BAAAAAIAAAACAAAAGgAAABwAAAAeAAAAAACAPwAAgD8AAGtCAACgQAAAgD8AAHpCAACgQAAAgD8AgIRCAACgQAAAgD8AAIxCAACgQAAAgD8AgJNCAACgQAAAgD8AAJtCAACgQAAAgD8AgKJCAACgQAAAgD8AAKpCAACgQAAAgD8AAIA/AACqQgAAgD8AAIA/",
+    "desktopSha256": "b856559f7e1590d2541417a400d2546f9315c4c8bb30d7c520e3fb11800e11e9",
+    "lens": "BAAAAAIAAAACAAAAGgAAABwAAAAeAAAAAACAPwAAgD8AAGtCAACgQAAAgD8AAHpCAACgQAAAgD8AgIRCAACgQAAAgD8AAIxCAACgQAAAgD8AgJNCAACgQAAAgD8AAJtCAACgQAAAgD8AgKJCAACgQAAAgD8AAKpCAACgQAAAgD8AAIA/AACqQgAAgD8AAIA/",
+    "lensSha256": "b856559f7e1590d2541417a400d2546f9315c4c8bb30d7c520e3fb11800e11e9",
+    "summary": [
+      {
+        "stage": "Setup",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Frames",
+        "count": 24,
+        "equal": 24,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Finish",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispose",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

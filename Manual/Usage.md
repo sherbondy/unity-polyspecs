@@ -35,17 +35,17 @@ Select an example to inspect a name with no recorded call. Examples come from th
 
 | Area | Observed | Share | Example without a recorded call |
 | --- | ---: | ---: | --- |
-| UI Toolkit | 297 / 400 | 74.3% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
+| UI Toolkit | 314 / 400 | 78.5% | [UIElements.Button.set_text](https://polyspecs.dev/usage/?replay=none&member=UIElements.Button.set_text#explore-member-names) |
 | Input System | 272 / 320 | 85.0% | [InputSystem.InputSystem.remove_onActionChange](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputSystem.remove_onActionChange#explore-member-names) |
 | XR | 165 / 202 | 81.7% | [XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions](https://polyspecs.dev/usage/?replay=none&member=XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions#explore-member-names) |
 | Unity Mathematics | 176 / 176 | 100.0% | All observed |
 | Collections and jobs | 178 / 212 | 84.0% | [Jobs.TransformAccess.set_rotation](https://polyspecs.dev/usage/?replay=none&member=Jobs.TransformAccess.set_rotation#explore-member-names) |
 | Rendering | 74 / 152 | 48.7% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
-| uGUI and events | 130 / 138 | 94.2% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
+| uGUI and events | 131 / 138 | 94.9% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
 | Navigation | 70 / 83 | 84.3% | [AI.NavMeshLinkInstance.Remove](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshLinkInstance.Remove#explore-member-names) |
-| Playables and Timeline | 50 / 66 | 75.8% | [Playables.ScriptPlayable.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=Playables.ScriptPlayable%601.op_Implicit#explore-member-names) |
+| Playables and Timeline | 53 / 66 | 80.3% | [Playables.PlayableExtensions.GetGraph](https://polyspecs.dev/usage/?replay=none&member=Playables.PlayableExtensions.GetGraph#explore-member-names) |
 | TextMesh Pro | 38 / 40 | 95.0% | [TMPro.TMP_Text.ForceMeshUpdate](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.ForceMeshUpdate#explore-member-names) |
-| Core and other APIs | 1,404 / 1,747 | 80.4% | [Gizmos.set_color](https://polyspecs.dev/usage/?replay=none&member=Gizmos.set_color#explore-member-names) |
+| Core and other APIs | 1,422 / 1,747 | 81.4% | [Gizmos.set_color](https://polyspecs.dev/usage/?replay=none&member=Gizmos.set_color#explore-member-names) |
 
 ## Follow a compiled call
 
@@ -69,9 +69,17 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 306 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 426 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
+
+### Compare an export with the public replays
+
+1. Open [Unity engine API coverage](https://polyspecs.dev/engine/). Choose **Open report** and select `report.json` from your Unity 6.7 export. The browser reads the file locally.
+2. Select **Needs a test**. For example, a replay may reach a bound overload while your build uses a compiled C# body. The replay shows evidence for that binding. Your C# path still needs its own test.
+3. Select **Check report** for overloads marked `seen`, `blocked` or `unavailable`. Read the build issues to distinguish an unresolved call from one handled elsewhere. **Remove** restores the public view.
+
+Only exact signatures from the public method inventory appear here. Fields, package code and methods outside the inventory stay out of these totals. A matching path tells you which public replay to inspect. Use a recording to see which calls your own game made.
 
 ## Record calls in a running Lens
 

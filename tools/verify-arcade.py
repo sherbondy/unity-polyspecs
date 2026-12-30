@@ -49,6 +49,66 @@ def inspect(folder, row):
     return files, report
 
 
+def driver():
+    """Run the same two Editor checks without installing the CLI transport."""
+    imports, methods = [], []
+    for name, function in (('BuildArcade', 'All'), ('CheckStarter', 'Check')):
+        source = (ROOT / 'Validation/Editor' / (name + '.cs')).read_text()
+        header, marker, body = source.partition('\nif(')
+        require(marker and 'return new' in body, 'Review Editor script ' + name)
+        for line in header.splitlines():
+            if line.startswith('using ') and line not in imports:
+                imports.append(line)
+            elif line and not line.startswith(('//', 'using ')):
+                raise ValueError('Unexpected statements in Editor script header')
+        methods.append('    static object ' + function + '()\n    {\nif(' + body + '\n    }')
+    return '\n'.join(imports) + """
+public static class VerifyPolySpecsStarter
+{
+""" + '\n'.join(reversed(methods)) + """
+    public static void Export()
+    {
+        if(!Application.isBatchMode || Application.productName!="Playground" || EditorApplication.isPlaying ||
+            EditorApplication.isCompiling || SceneManager.GetActiveScene().isDirty ||
+            UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p=>p.name=="com.unity.pipeline"))
+            throw new InvalidOperationException("Run the direct verification in the clean standalone starter.");
+        var startup="Assets/PolySpecs Arcade/Orbit Foundry/Orbit Foundry.unity";
+        var dir=Path.GetFullPath("Builds/Starter");
+        if(Directory.Exists(dir))throw new IOException("Use a fresh extraction of PolySpecsArcade.");
+        Directory.CreateDirectory(dir);
+        EditorSceneManager.OpenScene(startup,OpenSceneMode.Single);
+        var receipt=Check();
+        File.WriteAllText(Path.Combine(dir,"entry.json"),Newtonsoft.Json.JsonConvert.SerializeObject(receipt));
+        EditorSceneManager.OpenScene(startup,OpenSceneMode.Single);
+        var report=LensBuild.Build(Path.Combine(dir,"Orbit"),new BuildOptions{packageId="dev.polyspecs.starter"});
+        if(!report.accepted||!report.signatureVerified||report.packageBytes>BuildOptions.MaximumBytes)
+            throw new InvalidDataException(report.ToJson());
+        File.WriteAllText(Path.Combine(dir,"catalog.json"),Newtonsoft.Json.JsonConvert.SerializeObject(All()));
+        Debug.Log("PolySpecs signed starter complete");
+    }
+}
+"""
+
+
+def prepare(starter):
+    """Add a standalone Editor check to a fresh, closed test extraction."""
+    require(starter.resolve() == starter.absolute() and starter.name == 'PolySpecsArcade' and
+            not (starter / 'Temp/UnityLockfile').exists(), 'Close the unpacked PolySpecsArcade project first')
+    assets = starter / 'Assets'
+    require(assets.is_dir() and not assets.is_symlink() and (assets / 'PolySpecs Arcade').is_dir(),
+            'Expected the Arcade sample project')
+    for file in ('manifest.json', 'packages-lock.json'):
+        packages = json.loads((starter / 'Packages' / file).read_bytes())['dependencies']
+        require('com.unity.pipeline' not in packages, 'Check the published starter manifests')
+    folder = assets / 'Editor'
+    require(not folder.exists() and not folder.is_symlink() and not folder.with_suffix('.meta').exists(),
+            'Use a fresh copy without an existing Assets/Editor folder')
+    program = driver()
+    folder.mkdir()
+    with (folder / 'VerifyPolySpecsStarter.cs').open('x') as out:
+        out.write(program)
+
+
 def compare(starter):
     base = output(ROOT / 'Playground')
     other = output(starter)
@@ -84,8 +144,14 @@ def compare(starter):
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('starter', type=Path, help='Extracted PolySpecsArcade Unity project')
-    parser.add_argument('--write', action='store_true', help='Record only after every comparison passes')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--prepare', action='store_true', help='Add Editor checks to a clean test extraction')
+    mode.add_argument('--write', action='store_true', help='Record only after every comparison passes')
     args = parser.parse_args()
+    if args.prepare:
+        prepare(args.starter)
+        print('Ready to run VerifyPolySpecsStarter.Export')
+        raise SystemExit
     proof = compare(args.starter)
     print(len(proof['rows']), 'signed starter builds,', sum(r['matchedFiles'] for r in proof['rows']),
           'generated files match Playground')

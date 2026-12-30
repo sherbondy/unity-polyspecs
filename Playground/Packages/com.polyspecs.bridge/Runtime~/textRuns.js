@@ -293,7 +293,7 @@ function polyTextRuns(M,S,faces){
     function flow(c,items,initial){
         const rows=[];
         const max=c.screenWidth>=0?c.screenWidth:Infinity;
-        const wrap=c.wordWrapEnabled&&max>0&&Number.isFinite(max);
+        const wrap=c.wordWrapEnabled&&(max>0||c.panel)&&Number.isFinite(max);
         let total=0,width=0;
         for(let a=0;a<items.length;){
             let cursor=0,stop=a,soft=-1;
@@ -392,6 +392,7 @@ function polyTextRuns(M,S,faces){
             isElided:truncated,hasMultipleColors:parsed.tinted});
         if(measure)return {info};
         const meshes=info.m_MeshInfosPtr,byFont=new Map(),glyphs=[],carets=new Array(text.length+1);
+        const visual=c.panel?[]:null;
         let dy=0;
         switch(c.verticalAlignment){
             case 1:dy=int((c.screenHeight-flow.total)/2);break;
@@ -414,6 +415,11 @@ function polyTextRuns(M,S,faces){
         }
         function draw(t,g,pen,baseline){
             const {font,style,box}=t;
+            if(visual){
+                if(!t.blank)visual.push({text:t.start==null?'…':text.slice(t.start,t.end),
+                    x:(pen+g.dx)/64,y:(baseline-g.dy-style.shift)/64,style});
+                return [-1,-1];
+            }
             const sprite=g.sprite;
             const glyph=sprite?null:faces.glyph(font,g.id);
             const metrics=sprite?.metrics||glyph?.m_Metrics;
@@ -544,7 +550,7 @@ function polyTextRuns(M,S,faces){
                 }
                 pen=next;
             }
-            if(regions.length)decorations(l,regions);
+            if(regions.length&&!visual)decorations(l,regions);
             if(c.languageDirection===1&&!l.terminal){
                 mark(l.start,start+l.width);
                 if(l.final&&!l.units[l.units.length-1]?.hard)mark(l.after,start);
@@ -567,7 +573,7 @@ function polyTextRuns(M,S,faces){
             }
         }
         info.meshInfoCount=meshes.length;
-        return {text,bounds,glyphs,lines,carets,info};
+        return {text,bounds,glyphs,lines,carets,info,visual};
     }
     return function layout(c,raw,measure){
         const primary=faces.byPointer.get(c.fontAsset);

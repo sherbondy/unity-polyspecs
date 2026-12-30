@@ -87,11 +87,15 @@ function polyLayout(M,S){
         n.layout={};
         for(const role of Object.keys(u.layout))configure(n,role,u.layout[role]);
     }
-    function mark(n){
-        if(!n?.ui||n.dead)return;
+    function layoutRoot(n){
+        if(!n?.ui||n.dead)return null;
         let root=n;
         while(group(parent(root)))root=parent(root);
-        if(!refreshing&&(root!==n||members(root,'Controller').some(on))){
+        return root!==n||members(root,'Controller').some(on)?root:null;
+    }
+    function mark(n){
+        const root=layoutRoot(n);
+        if(!refreshing&&root){
             pending.add(root);
             S.canvasUpdates?.install();
         }
@@ -596,6 +600,10 @@ function polyLayout(M,S){
             x[k]=a;mark(x.owner);return;
         }
         if(type==='UI.LayoutRebuilder'){
+            if(name==='IsLayoutRebuildPending'){
+                const root=layoutRoot(a?.$node);
+                return +(pending.has(root)||building.has(root));
+            }
             if(name==='ForceRebuildLayoutImmediate')rebuild(a?.$node);
             else mark(a?.$node);
             return;

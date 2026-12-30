@@ -12,19 +12,21 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
-    /// <summary>Choose Unity's player defines for managed standalone scripts. Neither choice changes the open project.</summary>
+    /// <summary>Choose Unity's compilation target for managed standalone scripts without switching the project's active target.</summary>
     public enum ScriptTarget
     {
         /// <summary>Compile for the current Unity build target.</summary>
         Active,
         /// <summary>Use Unity's StandaloneLinux64 C# branch, including UNITY_STANDALONE_LINUX.</summary>
-        Linux64
+        Linux64,
+        /// <summary>Compile managed player code with Unity's Android target and its mobile preprocessor symbols. Requires Android Build Support.</summary>
+        Android
     }
 
     /// <summary>Compatibility value for Application.platform. Affects player logic, never the target ABI.</summary>
     public enum PlayerProfile
     {
-        /// <summary>Android branches, including the touch keyboard and mobile UI.</summary>
+        /// <summary>Return RuntimePlatform.Android for Application.platform checks. Select ScriptTarget.Android to also compile code inside UNITY_ANDROID.</summary>
         Mobile,
         /// <summary>EmbeddedLinuxArm64 branches for projects that expect desktop-style input.</summary>
         Embedded
@@ -146,10 +148,12 @@ namespace PolySpecs.Editor
         public string assetBundleManifestPath="";
         /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
         public string[] additionalScenes=Array.Empty<string>();
-        /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
+        /// <summary>Include SPECS keyboard support in private Play to Lens sessions. Use non-sensitive development text. Standalone builds detect keyboard APIs automatically.</summary>
         public bool liveTextInput;
         /// <summary>Define ENABLE_PROFILER for player source and show delivery rate, tick time and script work in a private standalone preview.</summary>
         public bool profileFrames;
+        /// <summary>Include source filenames, lines and columns in managed stack frames when portable symbols are available. Does not include absolute paths or the PDB.</summary>
+        public bool includeSourceLocations;
         /// <summary>Log consecutive wall time and bridge durations for Tools~/frame-times.mjs without adding a display overlay.</summary>
         public bool recordFrameIntervals;
         /// <summary>Public application arguments baked into the Lens, after the package ID. Never include credentials.</summary>
@@ -180,6 +184,8 @@ namespace PolySpecs.Editor
         public bool gameView;
         /// <summary>Width divided by height for a game screen. Zero follows the camera or player defaults.</summary>
         public float displayAspect;
+        /// <summary>Initial standalone Screen.width in logical pixels. Zero uses the canvas width, a shared UI Toolkit screen reference width or 1280, in that order. Screen.height follows the display aspect.</summary>
+        public int viewportWidth;
         /// <summary>Physical distance to the game screen, in metres. Zero uses 1.12 m.</summary>
         public float screenDistance;
         /// <summary>Physical screen width, in metres. Zero fits the panel at the selected distance.</summary>
@@ -401,6 +407,23 @@ namespace PolySpecs.Editor
             return type.GetInterfaces().Any(t=>t.IsGenericType&&
                 (t.GetGenericTypeDefinition()==typeof(IObserver<>)||t.GetGenericTypeDefinition()==typeof(IObservable<>)));
         }
+        // Mono aborts the Editor when GetTypeCode reaches a function
+        // pointer signature, even if it is only a field in a reflected
+        // framework type. Query the player scalar types once. All other
+        // managed signatures have the Object code, including pointers.
+        static readonly Dictionary<Type,TypeCode> scalarCodes=new[]{
+            typeof(bool),typeof(char),typeof(sbyte),typeof(byte),typeof(short),typeof(ushort),
+            typeof(int),typeof(uint),typeof(long),typeof(ulong),typeof(float),typeof(double),
+            typeof(decimal),typeof(DateTime),typeof(string),typeof(DBNull)
+        }.ToDictionary(t=>t,t=>Type.GetTypeCode(t));
+
+        internal static TypeCode StorageCode(Type t)
+        {
+            if(t==null)return TypeCode.Empty;
+            if(t.IsEnum)t=Enum.GetUnderlyingType(t);
+            return scalarCodes.TryGetValue(t,out var code)?code:TypeCode.Object;
+        }
+
         public static string TypeKey(Type t)
         {
             if(t.IsByRef)return TypeKey(t.GetElementType());

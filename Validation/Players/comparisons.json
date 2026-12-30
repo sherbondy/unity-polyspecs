@@ -2,6 +2,6141 @@
   "schema": 1,
   "topics": [
     {
+      "title": "Shop progression and saved state",
+      "intro": "Follow a purchase from the counter to the saved balance. Compare the original Bagel Express economy separately from its interface.",
+      "labs": {
+        "Orders": {
+          "summary": "Bagel Express recipes, shop upgrades, milestones, rewards and saved games",
+          "stages": [
+            [
+              "Template",
+              96
+            ],
+            [
+              "Register",
+              98
+            ],
+            [
+              "Milestone",
+              96
+            ],
+            [
+              "Business",
+              96
+            ],
+            [
+              "Recipes",
+              98
+            ],
+            [
+              "Save",
+              96
+            ],
+            [
+              "Reload",
+              96
+            ],
+            [
+              "Rewards",
+              5
+            ],
+            [
+              "Reset",
+              96
+            ],
+            [
+              "Language",
+              1229
+            ]
+          ],
+          "checks": 109,
+          "methods": 196,
+          "calls": 240
+        },
+        "Pantry": {
+          "summary": "PlayerPrefs value types, defaults and reloading serialized inventory",
+          "stages": [
+            [
+              "Empty",
+              24
+            ],
+            [
+              "Types",
+              35
+            ],
+            [
+              "Words",
+              123
+            ],
+            [
+              "Scores",
+              12
+            ],
+            [
+              "Options",
+              60
+            ],
+            [
+              "Save",
+              13
+            ],
+            [
+              "Resume",
+              28
+            ],
+            [
+              "Clear",
+              60
+            ]
+          ],
+          "checks": 24,
+          "methods": 12,
+          "calls": 47
+        },
+        "Lading": {
+          "summary": "AssetBundle type filters, subassets, deferred loading and unloading",
+          "stages": [
+            [
+              "Load",
+              3
+            ],
+            [
+              "Type",
+              8
+            ],
+            [
+              "Children",
+              7
+            ],
+            [
+              "Deferred",
+              6
+            ],
+            [
+              "Keys",
+              5
+            ],
+            [
+              "Reject",
+              1
+            ],
+            [
+              "Unload",
+              2
+            ]
+          ],
+          "checks": 8,
+          "methods": 26,
+          "calls": 43
+        }
+      }
+    },
+    {
+      "title": "Particle systems",
+      "intro": "Replay deterministic emitters, sample the living particles and inspect billboard geometry as the camera moves.",
+      "labs": {
+        "Firework": {
+          "summary": "Particle lifetime, motion, color, recycling and replay",
+          "stages": [
+            [
+              "Emit",
+              522
+            ],
+            [
+              "Rise",
+              522
+            ],
+            [
+              "Coast",
+              522
+            ],
+            [
+              "Tail",
+              522
+            ],
+            [
+              "Recycle",
+              438
+            ],
+            [
+              "Restore",
+              270
+            ],
+            [
+              "Replay",
+              186
+            ],
+            [
+              "Clear",
+              18
+            ]
+          ],
+          "checks": 24,
+          "methods": 10,
+          "calls": 129,
+          "tolerances": [
+            {
+              "stride": 261,
+              "ranges": [
+                [
+                  6,
+                  8
+                ],
+                [
+                  10,
+                  32
+                ],
+                [
+                  40,
+                  51
+                ],
+                [
+                  52,
+                  74
+                ],
+                [
+                  82,
+                  93
+                ],
+                [
+                  94,
+                  116
+                ],
+                [
+                  124,
+                  135
+                ],
+                [
+                  136,
+                  158
+                ],
+                [
+                  166,
+                  177
+                ],
+                [
+                  178,
+                  200
+                ],
+                [
+                  208,
+                  219
+                ],
+                [
+                  220,
+                  242
+                ],
+                [
+                  250,
+                  261
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "stride": 219,
+              "ranges": [
+                [
+                  6,
+                  8
+                ],
+                [
+                  10,
+                  32
+                ],
+                [
+                  40,
+                  51
+                ],
+                [
+                  52,
+                  74
+                ],
+                [
+                  82,
+                  93
+                ],
+                [
+                  94,
+                  116
+                ],
+                [
+                  124,
+                  135
+                ],
+                [
+                  136,
+                  158
+                ],
+                [
+                  166,
+                  177
+                ],
+                [
+                  178,
+                  200
+                ],
+                [
+                  208,
+                  219
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                4
+              ]
+            },
+            {
+              "stride": 135,
+              "ranges": [
+                [
+                  6,
+                  8
+                ],
+                [
+                  10,
+                  32
+                ],
+                [
+                  40,
+                  51
+                ],
+                [
+                  52,
+                  74
+                ],
+                [
+                  82,
+                  93
+                ],
+                [
+                  94,
+                  116
+                ],
+                [
+                  124,
+                  135
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                5
+              ]
+            },
+            {
+              "stride": 93,
+              "ranges": [
+                [
+                  6,
+                  8
+                ],
+                [
+                  10,
+                  32
+                ],
+                [
+                  40,
+                  51
+                ],
+                [
+                  52,
+                  74
+                ],
+                [
+                  82,
+                  93
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                6
+              ]
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  6,
+                  8
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                7
+              ]
+            }
+          ]
+        },
+        "Halation": {
+          "summary": "Billboard dimensions, camera alignment, roll and stretch",
+          "stages": [
+            [
+              "Defaults",
+              18
+            ],
+            [
+              "Square",
+              608
+            ],
+            [
+              "Wide",
+              1216
+            ],
+            [
+              "Aligned",
+              740
+            ],
+            [
+              "Roll",
+              740
+            ],
+            [
+              "Stretch",
+              1216
+            ],
+            [
+              "Plane",
+              1216
+            ],
+            [
+              "Clamp",
+              36
+            ]
+          ],
+          "checks": 76,
+          "methods": 11,
+          "calls": 67,
+          "tolerances": [
+            {
+              "stride": 76,
+              "ranges": [
+                [
+                  4,
+                  76
+                ]
+              ],
+              "below": 0.000002,
+              "phases": [
+                1,
+                2,
+                5,
+                6
+              ]
+            },
+            {
+              "stride": 74,
+              "ranges": [
+                [
+                  2,
+                  74
+                ]
+              ],
+              "below": 0.000002,
+              "phases": [
+                3,
+                4
+              ]
+            }
+          ]
+        },
+        "Spool": {
+          "summary": "Legacy particle and line properties alongside current module settings",
+          "stages": [
+            [
+              "Emitter",
+              68
+            ],
+            [
+              "Particle",
+              14
+            ],
+            [
+              "Modules",
+              36
+            ],
+            [
+              "Tint",
+              34
+            ],
+            [
+              "Line",
+              13
+            ],
+            [
+              "Curves",
+              39
+            ],
+            [
+              "Restored",
+              34
+            ]
+          ],
+          "checks": 2,
+          "methods": 63,
+          "calls": 166
+        },
+        "Nimbus": {
+          "summary": "Baked vertices, color and bounds after camera motion",
+          "stages": [
+            [
+              "Idle",
+              102
+            ],
+            [
+              "Pan",
+              102
+            ],
+            [
+              "Depth",
+              102
+            ],
+            [
+              "Lift",
+              102
+            ],
+            [
+              "Stop",
+              102
+            ],
+            [
+              "Color",
+              225
+            ],
+            [
+              "Bounds",
+              288
+            ]
+          ],
+          "checks": 72,
+          "methods": 8,
+          "calls": 58,
+          "tolerances": [
+            {
+              "stride": 102,
+              "ranges": [
+                [
+                  6,
+                  102
+                ]
+              ],
+              "below": 0.000002,
+              "phases": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "stride": 225,
+              "ranges": [
+                [
+                  1,
+                  13
+                ],
+                [
+                  29,
+                  41
+                ],
+                [
+                  57,
+                  69
+                ],
+                [
+                  85,
+                  97
+                ],
+                [
+                  113,
+                  125
+                ],
+                [
+                  141,
+                  153
+                ],
+                [
+                  169,
+                  181
+                ],
+                [
+                  197,
+                  209
+                ]
+              ],
+              "below": 0.000002,
+              "phases": [
+                5
+              ]
+            },
+            {
+              "stride": 288,
+              "ranges": [
+                [
+                  0,
+                  288
+                ]
+              ],
+              "below": 0.000002,
+              "phases": [
+                6
+              ]
+            }
+          ]
+        },
+        "Cinder": {
+          "summary": "Pause, delay, drain and stop across a particle lifetime",
+          "stages": [
+            [
+              "Empty",
+              70
+            ],
+            [
+              "Paused",
+              70
+            ],
+            [
+              "Delayed",
+              110
+            ],
+            [
+              "Draining",
+              80
+            ],
+            [
+              "Finished",
+              100
+            ],
+            [
+              "Short",
+              60
+            ],
+            [
+              "Edited",
+              70
+            ],
+            [
+              "Zero",
+              70
+            ],
+            [
+              "Loop",
+              80
+            ],
+            [
+              "Reset",
+              60
+            ]
+          ],
+          "checks": 77,
+          "methods": 10,
+          "calls": 48,
+          "tolerances": [
+            {
+              "stride": 10,
+              "ranges": [
+                [
+                  4,
+                  6
+                ],
+                [
+                  8,
+                  10
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Bellows": {
+          "summary": "Silent, repeating and single bursts with delayed emission",
+          "stages": [
+            [
+              "Loop",
+              220
+            ],
+            [
+              "Delay",
+              220
+            ],
+            [
+              "Once",
+              220
+            ],
+            [
+              "Once delayed",
+              220
+            ],
+            [
+              "Silent",
+              220
+            ],
+            [
+              "Silent delayed",
+              220
+            ],
+            [
+              "Single",
+              220
+            ],
+            [
+              "Single delayed",
+              220
+            ],
+            [
+              "Manual",
+              110
+            ],
+            [
+              "Manual delayed",
+              110
+            ],
+            [
+              "One burst",
+              110
+            ],
+            [
+              "One delayed",
+              110
+            ],
+            [
+              "Short",
+              60
+            ],
+            [
+              "Medium",
+              60
+            ],
+            [
+              "Long",
+              60
+            ]
+          ],
+          "checks": 238,
+          "methods": 11,
+          "calls": 46,
+          "tolerances": [
+            {
+              "stride": 10,
+              "ranges": [
+                [
+                  4,
+                  6
+                ],
+                [
+                  8,
+                  10
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Fusebox": {
+          "summary": "Simulation and playback rates across child emitters",
+          "stages": [
+            [
+              "Linked",
+              126
+            ],
+            [
+              "Child",
+              126
+            ],
+            [
+              "Local",
+              126
+            ],
+            [
+              "Alone",
+              126
+            ],
+            [
+              "Linked rate",
+              126
+            ],
+            [
+              "Child rate",
+              126
+            ]
+          ],
+          "checks": 84,
+          "methods": 9,
+          "calls": 45,
+          "tolerances": [
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  4,
+                  6
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Primer": {
+          "summary": "Manual and automatic simulation with startup delays",
+          "stages": [
+            [
+              "Manual delay",
+              140
+            ],
+            [
+              "Timed delay",
+              140
+            ],
+            [
+              "Auto delay",
+              140
+            ],
+            [
+              "Auto time",
+              140
+            ],
+            [
+              "Manual",
+              140
+            ],
+            [
+              "Timed",
+              140
+            ],
+            [
+              "Playing",
+              140
+            ],
+            [
+              "Restart",
+              140
+            ]
+          ],
+          "checks": 112,
+          "methods": 11,
+          "calls": 42,
+          "tolerances": [
+            {
+              "stride": 10,
+              "ranges": [
+                [
+                  4,
+                  6
+                ],
+                [
+                  8,
+                  10
+                ]
+              ],
+              "below": 0.000001
+            }
+          ]
+        },
+        "Vellum": {
+          "summary": "Color over lifetime compared with the source gradient",
+          "stages": [
+            [
+              "White",
+              2056
+            ],
+            [
+              "Blue",
+              1832
+            ],
+            [
+              "Partial",
+              1032
+            ],
+            [
+              "Transparent",
+              520
+            ],
+            [
+              "Ramp",
+              1808
+            ],
+            [
+              "Constant",
+              1024
+            ],
+            [
+              "Steps",
+              1040
+            ],
+            [
+              "Perceptual",
+              1040
+            ]
+          ],
+          "checks": 1,
+          "methods": 7,
+          "calls": 38,
+          "difference": {
+            "missed": 40,
+            "reason": "Color-over-lifetime and a directly sampled gradient can round an 8-bit channel differently."
+          }
+        },
+        "Gouache": {
+          "summary": "Gradient keys, fixed interpolation, perceptual blending and color space",
+          "stages": [
+            [
+              "Endpoints",
+              1415
+            ],
+            [
+              "Stops",
+              1423
+            ],
+            [
+              "Step",
+              1423
+            ],
+            [
+              "OKLab",
+              1423
+            ],
+            [
+              "Linear",
+              1423
+            ],
+            [
+              "Gamma",
+              1423
+            ],
+            [
+              "Blend",
+              1423
+            ],
+            [
+              "Blend linear",
+              1423
+            ]
+          ],
+          "checks": 8,
+          "methods": 7,
+          "calls": 34,
+          "difference": {
+            "missed": 1880,
+            "reason": "Gradient interpolation and conversion to an 8-bit color produce different values at some stops."
+          }
+        }
+      }
+    },
+    {
+      "title": "Render targets and panel filters",
+      "intro": "Compare individual pixels and the settings used to produce them. Open comparisons retain the full measured difference.",
+      "labs": {
+        "Horizon": {
+          "summary": "Cubemap sampling across rectangular, square and odd-sized targets",
+          "stages": [
+            [
+              "Sample 8 by 4",
+              130
+            ],
+            [
+              "Sample 12 by 6",
+              290
+            ],
+            [
+              "Sample 9 by 9",
+              326
+            ],
+            [
+              "Sample 7 by 10",
+              282
+            ],
+            [
+              "Sample 18 by 4",
+              290
+            ],
+            [
+              "Sample 8 by 12",
+              386
+            ],
+            [
+              "Sample 12 by 12",
+              578
+            ],
+            [
+              "Sample 20 by 10",
+              802
+            ],
+            [
+              "Sample 20 by 6",
+              482
+            ],
+            [
+              "Sample 6 by 12",
+              290
+            ],
+            [
+              "Sample 16 by 5",
+              322
+            ],
+            [
+              "Sample 5 by 4",
+              82
+            ],
+            [
+              "Sample 32 by 4",
+              514
+            ],
+            [
+              "Sample 10 by 10",
+              402
+            ],
+            [
+              "Sample 4 by 6",
+              98
+            ],
+            [
+              "Sample 4 by 4",
+              66
+            ],
+            [
+              "Sample 6 by 10",
+              242
+            ],
+            [
+              "Sample 14 by 6",
+              338
+            ],
+            [
+              "Sample 8 by 8",
+              258
+            ],
+            [
+              "Sample 16 by 8",
+              514
+            ],
+            [
+              "Sample 24 by 12",
+              1154
+            ],
+            [
+              "Sample 6 by 6",
+              146
+            ],
+            [
+              "Sample 13 by 8",
+              418
+            ],
+            [
+              "Sample 13 by 7",
+              366
+            ],
+            [
+              "Sample 20 by 9",
+              722
+            ],
+            [
+              "Sample 22 by 7",
+              618
+            ],
+            [
+              "Sample 14 by 10",
+              562
+            ],
+            [
+              "Sample 32 by 16",
+              2050
+            ],
+            [
+              "Sample 19 by 12",
+              914
+            ],
+            [
+              "Sample 23 by 11",
+              1014
+            ],
+            [
+              "Sample 11 by 4",
+              178
+            ],
+            [
+              "Sample 17 by 9",
+              614
+            ],
+            [
+              "Sample 9 by 6",
+              218
+            ],
+            [
+              "Sample 8 by 5",
+              162
+            ],
+            [
+              "Sample 5 by 8",
+              162
+            ],
+            [
+              "Sample 18 by 7",
+              506
+            ],
+            [
+              "Sample 6 by 14",
+              338
+            ],
+            [
+              "Sample 18 by 10",
+              722
+            ],
+            [
+              "Sample 23 by 4",
+              370
+            ],
+            [
+              "Sample 6 by 16",
+              386
+            ]
+          ],
+          "checks": 320,
+          "methods": 9,
+          "calls": 36,
+          "difference": {
+            "missed": 2218,
+            "reason": "At some target sizes, equirectangular conversion rounds colors differently and selects a different mip near the edge."
+          }
+        },
+        "Solstice": {
+          "summary": "Cubemap sampling with point and filtered mip levels",
+          "stages": [
+            [
+              "Compact",
+              948
+            ],
+            [
+              "Compact filtered",
+              948
+            ],
+            [
+              "Wide",
+              2028
+            ],
+            [
+              "Wide filtered",
+              2028
+            ],
+            [
+              "High",
+              5484
+            ],
+            [
+              "High filtered",
+              5484
+            ],
+            [
+              "Uneven",
+              4701
+            ],
+            [
+              "Uneven filtered",
+              4701
+            ]
+          ],
+          "checks": 432,
+          "methods": 9,
+          "calls": 41,
+          "difference": {
+            "missed": 1440,
+            "reason": "Filtering and mip selection differ near the lower edge of the wide equirectangular target."
+          }
+        },
+        "Vitrine": {
+          "summary": "Inline filter parameters and mutations after assignment",
+          "stages": [
+            [
+              "Filter parameters",
+              118
+            ],
+            [
+              "Initial state",
+              8
+            ],
+            [
+              "Apply",
+              100
+            ],
+            [
+              "Resolved",
+              100
+            ],
+            [
+              "Mutate original",
+              100
+            ],
+            [
+              "Reset",
+              8
+            ],
+            [
+              "Empty",
+              9
+            ],
+            [
+              "Null",
+              8
+            ]
+          ],
+          "checks": 9,
+          "methods": 39,
+          "calls": 87
+        },
+        "Frit": {
+          "summary": "Stacked shadow and hue filters through stylesheet changes",
+          "stages": [
+            [
+              "Shadow stack",
+              53
+            ],
+            [
+              "Hue stack",
+              35
+            ],
+            [
+              "Inline and clear list",
+              27
+            ],
+            [
+              "Remove class",
+              36
+            ],
+            [
+              "Reveal",
+              53
+            ],
+            [
+              "Three filters",
+              53
+            ],
+            [
+              "Detach",
+              8
+            ],
+            [
+              "Attach",
+              53
+            ],
+            [
+              "Clear classes",
+              8
+            ]
+          ],
+          "checks": 9,
+          "methods": 24,
+          "calls": 65
+        },
+        "Damask": {
+          "summary": "Custom filter materials, parameter order and nested backdrops",
+          "stages": [
+            [
+              "Plain",
+              1572
+            ],
+            [
+              "Mismatched parameters",
+              1572
+            ],
+            [
+              "Material defaults",
+              1572
+            ],
+            [
+              "Repeated defaults",
+              1572
+            ],
+            [
+              "Two passes",
+              1572
+            ],
+            [
+              "Opacity",
+              1572
+            ],
+            [
+              "Backdrop",
+              1572
+            ],
+            [
+              "Nested",
+              1572
+            ],
+            [
+              "Removed",
+              1572
+            ],
+            [
+              "Identity",
+              1572
+            ],
+            [
+              "Dye",
+              1572
+            ],
+            [
+              "Swizzle",
+              1572
+            ],
+            [
+              "Reassigned",
+              1572
+            ],
+            [
+              "Clear",
+              1572
+            ]
+          ],
+          "checks": 42,
+          "methods": 26,
+          "calls": 70,
+          "difference": {
+            "missed": 140,
+            "reason": "Custom material and backdrop composition differ by a single level in some 8-bit color channels."
+          }
+        },
+        "Scrim": {
+          "summary": "Tint, opacity, hue, blur and shadows on an offscreen panel",
+          "stages": [
+            [
+              "Normal",
+              1568
+            ],
+            [
+              "Tint",
+              1568
+            ],
+            [
+              "Opacity",
+              1568
+            ],
+            [
+              "Invert",
+              1568
+            ],
+            [
+              "Grayscale",
+              1568
+            ],
+            [
+              "Sepia",
+              1568
+            ],
+            [
+              "Contrast",
+              1568
+            ],
+            [
+              "Hue",
+              1568
+            ],
+            [
+              "Blur",
+              1568
+            ],
+            [
+              "Shadow",
+              1568
+            ],
+            [
+              "Stack",
+              1568
+            ],
+            [
+              "Backdrop",
+              1568
+            ],
+            [
+              "Backdrop and content",
+              1568
+            ],
+            [
+              "Move",
+              1568
+            ],
+            [
+              "Clear",
+              1568
+            ]
+          ],
+          "checks": 15,
+          "methods": 15,
+          "calls": 54,
+          "difference": {
+            "missed": 556,
+            "reason": "Intermediate render targets, blur and shadow composition differ by up to two levels in an 8-bit color channel."
+          }
+        },
+        "Wisp": {
+          "summary": "Bagel Express particle shader, material overrides, USS and three UV channels",
+          "stages": [
+            [
+              "Rest",
+              256
+            ],
+            [
+              "Global zero",
+              256
+            ],
+            [
+              "Peak",
+              256
+            ],
+            [
+              "Decay",
+              256
+            ],
+            [
+              "Dark",
+              256
+            ],
+            [
+              "Pinned",
+              256
+            ],
+            [
+              "Redraw",
+              256
+            ],
+            [
+              "Removed",
+              256
+            ],
+            [
+              "Restored",
+              256
+            ],
+            [
+              "Override",
+              256
+            ],
+            [
+              "Conflict",
+              256
+            ],
+            [
+              "USS",
+              258
+            ],
+            [
+              "Selector off",
+              258
+            ],
+            [
+              "Selector on",
+              258
+            ],
+            [
+              "Detached",
+              258
+            ]
+          ],
+          "checks": 21,
+          "methods": 23,
+          "calls": 96
+        }
+      }
+    },
+    {
+      "title": "Document lifecycle and input",
+      "intro": "Move elements between live documents, change focus and follow pointer routing through transformed controls.",
+      "labs": {
+        "Bindery": {
+          "summary": "Panel ownership, sorting, reparenting and attachment callbacks",
+          "stages": [
+            [
+              "Shared",
+              30
+            ],
+            [
+              "First",
+              30
+            ],
+            [
+              "Second",
+              30
+            ],
+            [
+              "Sort",
+              30
+            ],
+            [
+              "Migrate",
+              30
+            ],
+            [
+              "Return",
+              30
+            ],
+            [
+              "Remove",
+              30
+            ],
+            [
+              "Reinsert",
+              30
+            ]
+          ],
+          "checks": 8,
+          "methods": 11,
+          "calls": 53
+        },
+        "Galleys": {
+          "summary": "Focus and blur as controls move between documents",
+          "stages": [
+            [
+              "Ready",
+              13
+            ],
+            [
+              "Transfer",
+              13
+            ],
+            [
+              "Other",
+              13
+            ],
+            [
+              "Restore",
+              13
+            ],
+            [
+              "Leave",
+              13
+            ],
+            [
+              "Both",
+              13
+            ],
+            [
+              "Title",
+              13
+            ],
+            [
+              "Shared",
+              13
+            ],
+            [
+              "Counter",
+              13
+            ],
+            [
+              "Removed",
+              13
+            ],
+            [
+              "Added",
+              13
+            ],
+            [
+              "Selected",
+              13
+            ],
+            [
+              "Disabled",
+              13
+            ],
+            [
+              "Recreate",
+              13
+            ]
+          ],
+          "checks": 14,
+          "methods": 12,
+          "calls": 42
+        },
+        "Frieze": {
+          "summary": "Offscreen drawing during removal, restoration and visibility changes",
+          "stages": [
+            [
+              "Attached",
+              96
+            ],
+            [
+              "Draw",
+              96
+            ],
+            [
+              "Repaint",
+              96
+            ],
+            [
+              "Rebuild",
+              96
+            ],
+            [
+              "Detach",
+              96
+            ],
+            [
+              "Restore",
+              96
+            ],
+            [
+              "Hide",
+              96
+            ],
+            [
+              "Show",
+              96
+            ]
+          ],
+          "checks": 8,
+          "methods": 10,
+          "calls": 46
+        },
+        "Gesso": {
+          "summary": "Repaint scheduling, sorting and geometry during consecutive updates",
+          "stages": [
+            [
+              "Start",
+              96
+            ],
+            [
+              "Frame 1",
+              96
+            ],
+            [
+              "Frame 2",
+              96
+            ],
+            [
+              "Frame 3",
+              96
+            ],
+            [
+              "Frame 4",
+              96
+            ],
+            [
+              "Frame 5",
+              96
+            ],
+            [
+              "Frame 6",
+              96
+            ],
+            [
+              "Frame 7",
+              96
+            ],
+            [
+              "Frame 8",
+              96
+            ],
+            [
+              "Frame 9",
+              96
+            ],
+            [
+              "Frame 10",
+              96
+            ],
+            [
+              "Frame 11",
+              96
+            ],
+            [
+              "Frame 12",
+              96
+            ],
+            [
+              "Frame 13",
+              96
+            ],
+            [
+              "Frame 14",
+              96
+            ],
+            [
+              "Frame 15",
+              96
+            ],
+            [
+              "Frame 16",
+              96
+            ],
+            [
+              "Frame 17",
+              96
+            ],
+            [
+              "Frame 18",
+              96
+            ],
+            [
+              "Frame 19",
+              96
+            ],
+            [
+              "Frame 20",
+              96
+            ],
+            [
+              "Frame 21",
+              96
+            ],
+            [
+              "Frame 22",
+              96
+            ],
+            [
+              "Frame 23",
+              96
+            ],
+            [
+              "Frame 24",
+              96
+            ],
+            [
+              "Frame 25",
+              96
+            ],
+            [
+              "Frame 26",
+              96
+            ],
+            [
+              "Frame 27",
+              96
+            ],
+            [
+              "Frame 28",
+              96
+            ],
+            [
+              "Frame 29",
+              96
+            ],
+            [
+              "Frame 30",
+              96
+            ],
+            [
+              "Frame 31",
+              96
+            ],
+            [
+              "Frame 32",
+              96
+            ],
+            [
+              "Frame 33",
+              96
+            ],
+            [
+              "Frame 34",
+              96
+            ],
+            [
+              "Frame 35",
+              96
+            ],
+            [
+              "Frame 36",
+              96
+            ]
+          ],
+          "checks": 37,
+          "methods": 10,
+          "calls": 51
+        },
+        "Palisade": {
+          "summary": "Focus, input states and transformed bounds across the hierarchy",
+          "stages": [
+            [
+              "Detached",
+              86
+            ],
+            [
+              "Linked",
+              86
+            ],
+            [
+              "Panel",
+              320
+            ],
+            [
+              "Nested transform",
+              301
+            ],
+            [
+              "Input state",
+              86
+            ],
+            [
+              "Focus",
+              172
+            ],
+            [
+              "Disable",
+              108
+            ],
+            [
+              "Move",
+              157
+            ],
+            [
+              "Release",
+              107
+            ]
+          ],
+          "checks": 5,
+          "methods": 17,
+          "calls": 123,
+          "tolerances": [
+            {
+              "stride": 301,
+              "ranges": [
+                [
+                  86,
+                  118
+                ],
+                [
+                  118,
+                  125
+                ],
+                [
+                  127,
+                  134
+                ],
+                [
+                  136,
+                  143
+                ],
+                [
+                  145,
+                  152
+                ],
+                [
+                  157,
+                  189
+                ],
+                [
+                  189,
+                  196
+                ],
+                [
+                  198,
+                  205
+                ],
+                [
+                  207,
+                  214
+                ],
+                [
+                  216,
+                  223
+                ],
+                [
+                  228,
+                  260
+                ],
+                [
+                  260,
+                  267
+                ],
+                [
+                  269,
+                  276
+                ],
+                [
+                  278,
+                  285
+                ],
+                [
+                  287,
+                  294
+                ],
+                [
+                  299,
+                  301
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                3
+              ]
+            },
+            {
+              "stride": 157,
+              "ranges": [
+                [
+                  86,
+                  118
+                ],
+                [
+                  118,
+                  125
+                ],
+                [
+                  127,
+                  134
+                ],
+                [
+                  136,
+                  143
+                ],
+                [
+                  145,
+                  152
+                ]
+              ],
+              "below": 0.00004,
+              "phases": [
+                7
+              ]
+            }
+          ]
+        },
+        "Estuary": {
+          "summary": "Nested scroll views and wheel event propagation at the limits",
+          "stages": [
+            [
+              "Mounted",
+              12
+            ],
+            [
+              "First",
+              15
+            ],
+            [
+              "Last",
+              15
+            ],
+            [
+              "Forward",
+              15
+            ],
+            [
+              "Stop",
+              15
+            ],
+            [
+              "Back",
+              15
+            ],
+            [
+              "NoTravel",
+              15
+            ],
+            [
+              "Zoom",
+              15
+            ],
+            [
+              "Other",
+              15
+            ],
+            [
+              "Custom",
+              15
+            ],
+            [
+              "Reset",
+              15
+            ],
+            [
+              "Child",
+              15
+            ],
+            [
+              "Clean",
+              15
+            ]
+          ],
+          "checks": 13,
+          "methods": 15,
+          "calls": 53
+        },
+        "Pinhole": {
+          "summary": "Custom ContainsPoint overrides, touch cancellation and picking through controls",
+          "stages": [
+            [
+              "Mounted",
+              39
+            ],
+            [
+              "Through",
+              39
+            ],
+            [
+              "Release",
+              39
+            ],
+            [
+              "Edge",
+              39
+            ],
+            [
+              "Cancel",
+              39
+            ],
+            [
+              "Move",
+              39
+            ],
+            [
+              "Roundtrip",
+              39
+            ],
+            [
+              "Sealed",
+              39
+            ],
+            [
+              "Hidden",
+              14
+            ],
+            [
+              "Enabling",
+              14
+            ],
+            [
+              "Displayed",
+              14
+            ],
+            [
+              "Disabling",
+              14
+            ],
+            [
+              "Rehidden",
+              14
+            ],
+            [
+              "Translate",
+              14
+            ],
+            [
+              "Deferred",
+              14
+            ]
+          ],
+          "checks": 43,
+          "methods": 22,
+          "calls": 64
+        },
+        "Strobe": {
+          "summary": "uGUI color transitions, interruptions and forced canvas updates",
+          "stages": [
+            [
+              "Setup",
+              4
+            ],
+            [
+              "Render",
+              36
+            ],
+            [
+              "Interrupt",
+              24
+            ],
+            [
+              "Scale",
+              48
+            ],
+            [
+              "Advance",
+              12
+            ],
+            [
+              "Deactivate",
+              24
+            ],
+            [
+              "Recover",
+              12
+            ],
+            [
+              "Finish",
+              12
+            ]
+          ],
+          "checks": 5,
+          "methods": 10,
+          "calls": 37
+        }
+      }
+    },
+    {
+      "title": "UI Toolkit layout and painting",
+      "intro": "Measure content, border geometry and panel vertices after layout, transform and paint changes.",
+      "labs": {
+        "Collage": {
+          "summary": "Background anchors, repeats, cover and contain on changing aspect ratios",
+          "stages": [
+            [
+              "Unset",
+              30
+            ],
+            [
+              "Position",
+              30
+            ],
+            [
+              "Sizing",
+              59
+            ],
+            [
+              "Repeat",
+              124
+            ],
+            [
+              "Cover",
+              124
+            ],
+            [
+              "Contain",
+              124
+            ],
+            [
+              "Wide",
+              124
+            ],
+            [
+              "Tall",
+              124
+            ],
+            [
+              "Cleared",
+              124
+            ],
+            [
+              "Unset again",
+              124
+            ]
+          ],
+          "checks": 2,
+          "methods": 59,
+          "calls": 117
+        },
+        "Aspect": {
+          "summary": "Aspect ratios through flex growth, shrink, constraints and absolute positioning",
+          "stages": [
+            [
+              "Row",
+              96
+            ],
+            [
+              "Column",
+              96
+            ],
+            [
+              "Absolute",
+              96
+            ],
+            [
+              "Stretch",
+              96
+            ],
+            [
+              "Constrain",
+              96
+            ],
+            [
+              "Shrink",
+              96
+            ],
+            [
+              "Grow",
+              96
+            ],
+            [
+              "Clear",
+              96
+            ],
+            [
+              "Change",
+              96
+            ]
+          ],
+          "checks": 72,
+          "methods": 18,
+          "calls": 55
+        },
+        "Overprint": {
+          "summary": "Restoring stylesheet values after changing or resetting inline styles",
+          "stages": [
+            [
+              "Initial",
+              105
+            ],
+            [
+              "Override",
+              105
+            ],
+            [
+              "Revert",
+              105
+            ],
+            [
+              "Reset",
+              105
+            ],
+            [
+              "Source",
+              105
+            ],
+            [
+              "Restyled",
+              105
+            ],
+            [
+              "Twice",
+              105
+            ],
+            [
+              "Direct",
+              105
+            ],
+            [
+              "ClearAll",
+              105
+            ],
+            [
+              "Write",
+              105
+            ],
+            [
+              "Class",
+              105
+            ],
+            [
+              "Matching",
+              105
+            ]
+          ],
+          "checks": 36,
+          "methods": 11,
+          "calls": 86
+        },
+        "Foil": {
+          "summary": "Paint and layout invalidation after direct edits and style resets",
+          "stages": [
+            [
+              "Before",
+              54
+            ],
+            [
+              "Direct",
+              54
+            ],
+            [
+              "After",
+              54
+            ],
+            [
+              "Tint",
+              54
+            ],
+            [
+              "Paint",
+              54
+            ],
+            [
+              "Immediate",
+              54
+            ],
+            [
+              "Sized",
+              54
+            ],
+            [
+              "Repaint",
+              54
+            ],
+            [
+              "Recast",
+              54
+            ],
+            [
+              "Cascade",
+              54
+            ],
+            [
+              "Local",
+              54
+            ],
+            [
+              "Restore",
+              54
+            ],
+            [
+              "Source",
+              54
+            ]
+          ],
+          "checks": 39,
+          "methods": 10,
+          "calls": 63
+        },
+        "Cameo": {
+          "summary": "Button icon, label and action as images change size or disappear",
+          "stages": [
+            [
+              "Plain",
+              62
+            ],
+            [
+              "Icon",
+              62
+            ],
+            [
+              "Caption",
+              64
+            ],
+            [
+              "Resized",
+              35
+            ],
+            [
+              "Clear",
+              64
+            ],
+            [
+              "Action",
+              33
+            ],
+            [
+              "Final",
+              63
+            ]
+          ],
+          "checks": 16,
+          "methods": 8,
+          "calls": 44
+        },
+        "Bowsprit": {
+          "summary": "Curved panel vertices and nested element transforms",
+          "stages": [
+            [
+              "Flat",
+              29
+            ],
+            [
+              "Positive",
+              29
+            ],
+            [
+              "Negative",
+              29
+            ],
+            [
+              "Cross",
+              29
+            ],
+            [
+              "Dome",
+              29
+            ],
+            [
+              "Saddle",
+              29
+            ],
+            [
+              "Child",
+              29
+            ],
+            [
+              "Move",
+              29
+            ],
+            [
+              "Nested",
+              29
+            ],
+            [
+              "Clear",
+              29
+            ]
+          ],
+          "checks": 20,
+          "methods": 26,
+          "calls": 71,
+          "tolerances": [
+            {
+              "stride": 29,
+              "ranges": [
+                [
+                  0,
+                  2
+                ],
+                [
+                  7,
+                  9
+                ],
+                [
+                  25,
+                  29
+                ]
+              ],
+              "below": 1e-7
+            },
+            {
+              "stride": 29,
+              "ranges": [
+                [
+                  21,
+                  25
+                ]
+              ],
+              "below": 0.00004
+            }
+          ]
+        },
+        "Deckle": {
+          "summary": "World-space mesh data at different sizes and scales",
+          "stages": [
+            [
+              "Flat",
+              182
+            ],
+            [
+              "Size",
+              182
+            ],
+            [
+              "Half",
+              182
+            ],
+            [
+              "Zoom",
+              182
+            ],
+            [
+              "Tiny",
+              128
+            ],
+            [
+              "Line",
+              98
+            ],
+            [
+              "Row",
+              98
+            ],
+            [
+              "Thin",
+              98
+            ],
+            [
+              "Compact",
+              128
+            ],
+            [
+              "SmallWide",
+              98
+            ],
+            [
+              "Square",
+              128
+            ],
+            [
+              "Medium",
+              128
+            ],
+            [
+              "Tall",
+              98
+            ],
+            [
+              "TallNarrow",
+              98
+            ]
+          ],
+          "checks": 14,
+          "methods": 10,
+          "calls": 58
+        },
+        "Facing": {
+          "summary": "Screen-space mesh data at different sizes and scales",
+          "stages": [
+            [
+              "Flat",
+              182
+            ],
+            [
+              "Size",
+              182
+            ],
+            [
+              "Half",
+              182
+            ],
+            [
+              "Zoom",
+              182
+            ],
+            [
+              "Tiny",
+              128
+            ],
+            [
+              "Line",
+              98
+            ],
+            [
+              "Row",
+              98
+            ],
+            [
+              "Thin",
+              98
+            ],
+            [
+              "Compact",
+              128
+            ],
+            [
+              "SmallWide",
+              98
+            ],
+            [
+              "Square",
+              128
+            ],
+            [
+              "Medium",
+              128
+            ],
+            [
+              "Tall",
+              98
+            ],
+            [
+              "TallNarrow",
+              98
+            ]
+          ],
+          "checks": 14,
+          "methods": 10,
+          "calls": 58
+        },
+        "Inset": {
+          "summary": "Pixel alignment and transforms at fractional panel scales",
+          "stages": [
+            [
+              "Single",
+              65
+            ],
+            [
+              "Dense",
+              65
+            ],
+            [
+              "Small",
+              65
+            ],
+            [
+              "Aspect",
+              65
+            ],
+            [
+              "Shift",
+              65
+            ],
+            [
+              "Vary",
+              65
+            ],
+            [
+              "Fraction",
+              65
+            ],
+            [
+              "Reset",
+              65
+            ]
+          ],
+          "checks": 8,
+          "methods": 9,
+          "calls": 44,
+          "tolerances": [
+            {
+              "stride": 65,
+              "ranges": [
+                [
+                  5,
+                  17
+                ],
+                [
+                  17,
+                  29
+                ],
+                [
+                  29,
+                  41
+                ],
+                [
+                  41,
+                  53
+                ],
+                [
+                  53,
+                  65
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Hatch": {
+          "summary": "Margins, padding, borders and content bounds after pixel alignment",
+          "stages": [
+            [
+              "Single",
+              125
+            ],
+            [
+              "Dense",
+              125
+            ],
+            [
+              "Small",
+              125
+            ],
+            [
+              "Aspect",
+              125
+            ],
+            [
+              "Shift",
+              125
+            ],
+            [
+              "Vary",
+              125
+            ],
+            [
+              "Fraction",
+              125
+            ],
+            [
+              "Reset",
+              125
+            ]
+          ],
+          "checks": 8,
+          "methods": 9,
+          "calls": 64,
+          "tolerances": [
+            {
+              "stride": 125,
+              "ranges": [
+                [
+                  5,
+                  9
+                ],
+                [
+                  13,
+                  29
+                ],
+                [
+                  29,
+                  33
+                ],
+                [
+                  37,
+                  53
+                ],
+                [
+                  53,
+                  57
+                ],
+                [
+                  61,
+                  77
+                ],
+                [
+                  77,
+                  81
+                ],
+                [
+                  85,
+                  101
+                ],
+                [
+                  101,
+                  105
+                ],
+                [
+                  109,
+                  125
+                ]
+              ],
+              "below": 0.00001
+            },
+            {
+              "stride": 125,
+              "ranges": [
+                [
+                  9,
+                  13
+                ],
+                [
+                  33,
+                  37
+                ],
+                [
+                  57,
+                  61
+                ],
+                [
+                  81,
+                  85
+                ],
+                [
+                  105,
+                  109
+                ]
+              ],
+              "below": 0.00002
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Panel text and selection",
+      "intro": "Inspect line breaks and selection with the same text and font on each runtime.",
+      "labs": {
+        "Penmanship": {
+          "summary": "TextField cursor ranges, Unicode and paragraph selection",
+          "stages": [
+            [
+              "Selection",
+              28
+            ],
+            [
+              "Ranges",
+              40
+            ],
+            [
+              "Paragraphs",
+              1125
+            ],
+            [
+              "Unicode",
+              720
+            ],
+            [
+              "Empty",
+              45
+            ],
+            [
+              "Clamp",
+              16
+            ]
+          ],
+          "checks": 44,
+          "methods": 10,
+          "calls": 59
+        },
+        "Leaflet": {
+          "summary": "Label selection, rendered text overrides and visibility",
+          "stages": [
+            [
+              "Detached",
+              23
+            ],
+            [
+              "Attached",
+              21
+            ],
+            [
+              "Selection",
+              32
+            ],
+            [
+              "Caption",
+              23
+            ],
+            [
+              "Hidden",
+              47
+            ],
+            [
+              "Move",
+              21
+            ],
+            [
+              "Limited",
+              27
+            ]
+          ],
+          "checks": 5,
+          "methods": 10,
+          "calls": 60
+        },
+        "Letterpress": {
+          "summary": "Label measurement, wrapping, alignment and truncation with the sample font",
+          "stages": [
+            [
+              "Unassigned",
+              8
+            ],
+            [
+              "Basic",
+              57
+            ],
+            [
+              "Resize",
+              81
+            ],
+            [
+              "Breaks",
+              69
+            ],
+            [
+              "Center",
+              69
+            ],
+            [
+              "Wrap",
+              101
+            ],
+            [
+              "Truncate",
+              61
+            ],
+            [
+              "Recover",
+              101
+            ],
+            [
+              "Rich",
+              65
+            ],
+            [
+              "Finish",
+              57
+            ]
+          ],
+          "checks": 9,
+          "methods": 10,
+          "calls": 52
+        },
+        "Linotype": {
+          "summary": "Caret positions, wrapping, scrolling and password text",
+          "stages": [
+            [
+              "Default",
+              51
+            ],
+            [
+              "Choose",
+              51
+            ],
+            [
+              "Caret",
+              51
+            ],
+            [
+              "Stretch",
+              51
+            ],
+            [
+              "Wrap",
+              51
+            ],
+            [
+              "Lines",
+              51
+            ],
+            [
+              "Long",
+              51
+            ],
+            [
+              "ReadOnly",
+              51
+            ],
+            [
+              "Secret",
+              51
+            ],
+            [
+              "Swap",
+              51
+            ],
+            [
+              "Scroller",
+              51
+            ],
+            [
+              "Hidden",
+              51
+            ]
+          ],
+          "checks": 12,
+          "methods": 9,
+          "calls": 53
+        },
+        "Typesetter": {
+          "summary": "Editable text, viewport, nested layout and padding",
+          "stages": [
+            [
+              "Default",
+              132
+            ],
+            [
+              "Choose",
+              132
+            ],
+            [
+              "Caret",
+              132
+            ],
+            [
+              "Stretch",
+              132
+            ],
+            [
+              "Wrap",
+              132
+            ],
+            [
+              "Lines",
+              132
+            ],
+            [
+              "Long",
+              132
+            ],
+            [
+              "ReadOnly",
+              132
+            ],
+            [
+              "Secret",
+              132
+            ],
+            [
+              "Swap",
+              132
+            ],
+            [
+              "Scroller",
+              132
+            ],
+            [
+              "Hidden",
+              132
+            ]
+          ],
+          "checks": 12,
+          "methods": 12,
+          "calls": 74
+        },
+        "Slab": {
+          "summary": "Best-fit font constraints and text measurement across sizes",
+          "stages": [
+            [
+              "Detached",
+              21
+            ],
+            [
+              "Attached",
+              74
+            ],
+            [
+              "Best fit",
+              74
+            ],
+            [
+              "Clamp",
+              74
+            ],
+            [
+              "Break",
+              74
+            ],
+            [
+              "Grow",
+              74
+            ],
+            [
+              "Standard",
+              74
+            ],
+            [
+              "Off",
+              74
+            ],
+            [
+              "Restore",
+              74
+            ]
+          ],
+          "checks": 9,
+          "methods": 22,
+          "calls": 63
+        }
+      }
+    },
+    {
+      "title": "Properties and compiled calls",
+      "intro": "Read typed values and check control flow, reflection metadata and guarded native calls.",
+      "labs": {
+        "Daybook": {
+          "summary": "Property accessors, custom attributes, indices and nested structures",
+          "stages": [
+            [
+              "Accessors",
+              15
+            ],
+            [
+              "Structures",
+              5
+            ],
+            [
+              "Automatic",
+              15
+            ],
+            [
+              "Sequences",
+              26
+            ],
+            [
+              "Collections",
+              17
+            ],
+            [
+              "Indices",
+              12
+            ],
+            [
+              "Keys",
+              14
+            ],
+            [
+              "Generated",
+              11
+            ]
+          ],
+          "checks": 8,
+          "methods": 48,
+          "calls": 87
+        },
+        "Journal": {
+          "summary": "Property bags for lists, dictionaries, sets and boxed values",
+          "stages": [
+            [
+              "Discovery",
+              10
+            ],
+            [
+              "Lists",
+              10
+            ],
+            [
+              "Boxes",
+              12
+            ],
+            [
+              "Conversion",
+              6
+            ],
+            [
+              "Dictionaries",
+              9
+            ],
+            [
+              "Changes",
+              14
+            ],
+            [
+              "Sets",
+              8
+            ],
+            [
+              "Arrays",
+              8
+            ]
+          ],
+          "checks": 8,
+          "methods": 7,
+          "calls": 39
+        },
+        "Shorthand": {
+          "summary": "Property conversion of enums, nullable values and custom types",
+          "stages": [
+            [
+              "Integers",
+              9
+            ],
+            [
+              "Text",
+              54
+            ],
+            [
+              "Flags",
+              21
+            ],
+            [
+              "Numbers",
+              32
+            ],
+            [
+              "Enums",
+              22
+            ],
+            [
+              "Nullable",
+              10
+            ],
+            [
+              "Boxes",
+              13
+            ],
+            [
+              "Custom",
+              6
+            ]
+          ],
+          "checks": 8,
+          "methods": 7,
+          "calls": 16
+        },
+        "Nominal": {
+          "summary": "Primitive TypeConversion limits and boxed property containers",
+          "stages": [
+            [
+              "Booleans",
+              58
+            ],
+            [
+              "Bytes",
+              58
+            ],
+            [
+              "Shorts",
+              58
+            ],
+            [
+              "Words",
+              58
+            ],
+            [
+              "Wide",
+              58
+            ],
+            [
+              "Floating",
+              58
+            ],
+            [
+              "Text",
+              116
+            ],
+            [
+              "Limits",
+              87
+            ],
+            [
+              "Container",
+              12
+            ]
+          ],
+          "checks": 1,
+          "methods": 20,
+          "calls": 15
+        },
+        "Widening": {
+          "summary": "Signed and unsigned arithmetic, promotion and branch comparisons",
+          "stages": [
+            [
+              "Single",
+              24
+            ],
+            [
+              "Double",
+              24
+            ],
+            [
+              "Long",
+              30
+            ],
+            [
+              "Promotion",
+              24
+            ],
+            [
+              "Branch",
+              30
+            ],
+            [
+              "Float",
+              54
+            ],
+            [
+              "Narrow",
+              24
+            ]
+          ],
+          "checks": 7,
+          "methods": 6,
+          "calls": 9
+        },
+        "Parchment": {
+          "summary": "Generic parameters, recursive constraints and variance",
+          "stages": [
+            [
+              "Parameters",
+              46
+            ],
+            [
+              "Recursive",
+              12
+            ],
+            [
+              "Inheritance",
+              9
+            ],
+            [
+              "Variance",
+              64
+            ],
+            [
+              "Closed",
+              10
+            ]
+          ],
+          "checks": 7,
+          "methods": 7,
+          "calls": 24
+        },
+        "Polaris": {
+          "summary": "Conditional branches, evaluation order, loops and finally blocks",
+          "stages": [
+            [
+              "Branches",
+              5
+            ],
+            [
+              "Decisions",
+              8
+            ],
+            [
+              "Loops",
+              8
+            ],
+            [
+              "Edges",
+              8
+            ]
+          ],
+          "checks": 7,
+          "methods": 12,
+          "calls": 11
+        },
+        "Barograph": {
+          "summary": "Exception filters and side effects around unavailable native imports",
+          "stages": [
+            [
+              "Filter type",
+              1
+            ],
+            [
+              "Two wrappers",
+              2
+            ],
+            [
+              "Nested catch",
+              1
+            ],
+            [
+              "Preserve argument effects",
+              2
+            ],
+            [
+              "Release cleanup",
+              2
+            ],
+            [
+              "Recover through a parent",
+              1
+            ]
+          ],
+          "checks": 6,
+          "methods": 10,
+          "calls": 8
+        }
+      }
+    },
+    {
+      "title": "Tasks, cancellation and ownership",
+      "intro": "Compare the same async code across subscription, cancellation, failure, destruction and reuse.",
+      "labs": {
+        "Broadside": {
+          "summary": "UniTask completion, races, failure recovery and cancellation",
+          "stages": [
+            [
+              "Collect",
+              7
+            ],
+            [
+              "Launch",
+              14
+            ],
+            [
+              "Race",
+              10
+            ],
+            [
+              "Recover",
+              4
+            ],
+            [
+              "Abort",
+              5
+            ],
+            [
+              "Review",
+              3
+            ]
+          ],
+          "checks": 6,
+          "methods": 368,
+          "calls": 173
+        },
+        "Drizzle": {
+          "summary": "Asynchronous LINQ over changing offers, groups and joins",
+          "stages": [
+            [
+              "Offer",
+              17
+            ],
+            [
+              "Reprice",
+              20
+            ],
+            [
+              "Rank",
+              13
+            ],
+            [
+              "Combine",
+              10
+            ],
+            [
+              "Groups",
+              22
+            ],
+            [
+              "Expire",
+              4
+            ],
+            [
+              "Interrupt",
+              2
+            ],
+            [
+              "Recover",
+              9
+            ]
+          ],
+          "checks": 8,
+          "methods": 555,
+          "calls": 214
+        },
+        "Turbine": {
+          "summary": "Lazy task creation, completions, interlocked state and scheduler callbacks",
+          "stages": [
+            [
+              "Factory",
+              7
+            ],
+            [
+              "Callbacks",
+              6
+            ],
+            [
+              "Lock",
+              3
+            ],
+            [
+              "ThreadPool",
+              4
+            ],
+            [
+              "Scheduler",
+              3
+            ],
+            [
+              "Context",
+              1
+            ],
+            [
+              "Faults",
+              3
+            ]
+          ],
+          "checks": 6,
+          "methods": 174,
+          "calls": 180
+        },
+        "Heliograph": {
+          "summary": "Subscriptions, cancellation, disposal and task tracking",
+          "stages": [
+            [
+              "Inspect",
+              4
+            ],
+            [
+              "Subscribe",
+              5
+            ],
+            [
+              "Cancel",
+              6
+            ],
+            [
+              "Restore",
+              6
+            ],
+            [
+              "Weak",
+              6
+            ],
+            [
+              "Label",
+              3
+            ],
+            [
+              "Diagnostics",
+              3
+            ]
+          ],
+          "checks": 2,
+          "methods": 254,
+          "calls": 192
+        },
+        "Telegraph": {
+          "summary": "Completion sources and asynchronous enumeration through errors and closure",
+          "stages": [
+            [
+              "Reader",
+              3
+            ],
+            [
+              "Single",
+              6
+            ],
+            [
+              "Fault",
+              5
+            ],
+            [
+              "Close",
+              3
+            ],
+            [
+              "Mixed",
+              2
+            ]
+          ],
+          "checks": 2,
+          "methods": 230,
+          "calls": 156
+        },
+        "Operators": {
+          "summary": "Reflection over UniTask state machines and compiler-generated callbacks",
+          "stages": [
+            [
+              "Discover",
+              2
+            ],
+            [
+              "Subclass",
+              4
+            ],
+            [
+              "Overwrite",
+              5
+            ],
+            [
+              "Finish",
+              3
+            ]
+          ],
+          "checks": 1,
+          "methods": 173,
+          "calls": 143
+        },
+        "Concert": {
+          "summary": "Scheduled work, frame delays, timeouts and cancellation",
+          "stages": [
+            [
+              "Setup",
+              2
+            ],
+            [
+              "Frame",
+              3
+            ],
+            [
+              "Timeout",
+              2
+            ],
+            [
+              "Clock",
+              2
+            ]
+          ],
+          "checks": 3,
+          "methods": 348,
+          "calls": 195
+        },
+        "Ticket": {
+          "summary": "Reactive properties bound to a button, cancellation and destruction",
+          "stages": [
+            [
+              "Queue",
+              3
+            ],
+            [
+              "Await",
+              1
+            ],
+            [
+              "Subscribe",
+              10
+            ],
+            [
+              "Cancel",
+              2
+            ],
+            [
+              "Destroy",
+              2
+            ]
+          ],
+          "checks": 8,
+          "methods": 241,
+          "calls": 186
+        },
+        "Ferry": {
+          "summary": "Asynchronous prefab instantiation, parenting and cancellation",
+          "stages": [
+            [
+              "Board",
+              2
+            ],
+            [
+              "Wait",
+              2
+            ],
+            [
+              "Dock",
+              46
+            ],
+            [
+              "Cancel",
+              3
+            ],
+            [
+              "Clear",
+              3
+            ]
+          ],
+          "checks": 3,
+          "methods": 196,
+          "calls": 154
+        },
+        "Escrow": {
+          "summary": "Deferred orders, duplicate suppression, refunds and faulted tasks",
+          "stages": [
+            [
+              "Ready",
+              3
+            ],
+            [
+              "Pending",
+              8
+            ],
+            [
+              "Commit",
+              10
+            ],
+            [
+              "Duplicate",
+              8
+            ],
+            [
+              "Retry",
+              9
+            ],
+            [
+              "Returned",
+              8
+            ],
+            [
+              "Closed",
+              9
+            ],
+            [
+              "Invalid",
+              1
+            ],
+            [
+              "Dispatch",
+              8
+            ]
+          ],
+          "checks": 17,
+          "methods": 23,
+          "calls": 51
+        },
+        "Recovery": {
+          "summary": "Exception details, serialization and closed comparison interfaces on boxed and constrained values",
+          "stages": [
+            [
+              "Object",
+              19
+            ],
+            [
+              "Argument",
+              20
+            ],
+            [
+              "Range",
+              17
+            ],
+            [
+              "Transport",
+              6
+            ],
+            [
+              "Reference",
+              7
+            ],
+            [
+              "Box",
+              5
+            ],
+            [
+              "Constraint",
+              3
+            ],
+            [
+              "Scalar",
+              20
+            ]
+          ],
+          "checks": 34,
+          "methods": 107,
+          "calls": 86
+        }
+      }
+    },
+    {
+      "title": "Requests and resource lifetime",
+      "intro": "Trace request handlers and callbacks through completion, interruption, cancellation and reuse.",
+      "labs": {
+        "Postmark": {
+          "summary": "UniTask request completion, cancellation and subsequent requests",
+          "stages": [
+            [
+              "Setup",
+              3
+            ],
+            [
+              "First",
+              7
+            ],
+            [
+              "Cancel",
+              5
+            ],
+            [
+              "Next",
+              4
+            ],
+            [
+              "Missing",
+              7
+            ],
+            [
+              "Cleanup",
+              2
+            ]
+          ],
+          "checks": 9,
+          "methods": 244,
+          "calls": 235
+        },
+        "Mailroom": {
+          "summary": "Deadlines, abort ordering, callbacks and handler disposal",
+          "stages": [
+            [
+              "Ready",
+              9
+            ],
+            [
+              "Deadline",
+              9
+            ],
+            [
+              "Callbacks",
+              11
+            ],
+            [
+              "Disposal",
+              5
+            ],
+            [
+              "Missing",
+              6
+            ],
+            [
+              "Fault",
+              4
+            ],
+            [
+              "Handlers",
+              6
+            ]
+          ],
+          "checks": 4,
+          "methods": 66,
+          "calls": 101
+        },
+        "Satellite": {
+          "summary": "Parallel requests, cancellation and recovery with retained handlers",
+          "stages": [
+            [
+              "Parallel",
+              8
+            ],
+            [
+              "Cancelled",
+              7
+            ],
+            [
+              "Recovery",
+              7
+            ],
+            [
+              "Retained",
+              5
+            ],
+            [
+              "Handlers",
+              5
+            ],
+            [
+              "Cleanup",
+              3
+            ]
+          ],
+          "checks": 8,
+          "methods": 281,
+          "calls": 234
+        },
+        "Pigeon": {
+          "summary": "Scripted downloads, chunk boundaries, stream abort and response state",
+          "stages": [
+            [
+              "Empty",
+              12
+            ],
+            [
+              "Short",
+              12
+            ],
+            [
+              "One page",
+              12
+            ],
+            [
+              "Large",
+              12
+            ],
+            [
+              "Stream",
+              15
+            ],
+            [
+              "Stream abort",
+              15
+            ],
+            [
+              "Missing",
+              12
+            ],
+            [
+              "Write",
+              13
+            ],
+            [
+              "File HEAD",
+              12
+            ],
+            [
+              "File DELETE",
+              12
+            ]
+          ],
+          "checks": 27,
+          "methods": 71,
+          "calls": 105
+        },
+        "Packet": {
+          "summary": "Handler state at abort for buffers, bundles, files, textures, audio and scripts",
+          "stages": [
+            [
+              "Buffer",
+              15
+            ],
+            [
+              "Cache",
+              21
+            ],
+            [
+              "Disk",
+              15
+            ],
+            [
+              "Picture",
+              15
+            ],
+            [
+              "Clip",
+              15
+            ],
+            [
+              "Reader",
+              16
+            ],
+            [
+              "End",
+              1
+            ]
+          ],
+          "checks": 18,
+          "methods": 43,
+          "calls": 86
+        },
+        "Itinerary": {
+          "summary": "Resources, archive loading, cancellation and downloaded asset access",
+          "stages": [
+            [
+              "Dispatch",
+              9
+            ],
+            [
+              "Archive",
+              4
+            ],
+            [
+              "First",
+              3
+            ],
+            [
+              "Manifest",
+              4
+            ],
+            [
+              "Cancelled",
+              3
+            ],
+            [
+              "Convoy",
+              30
+            ],
+            [
+              "Retire",
+              5
+            ],
+            [
+              "Download",
+              17
+            ],
+            [
+              "Automatic",
+              17
+            ]
+          ],
+          "checks": 11,
+          "methods": 372,
+          "calls": 258
+        }
+      }
+    },
+    {
+      "title": "Reflection and diagnostics",
+      "intro": "Inspect retained player members, generic type handles, method locations and managed exception frames.",
+      "labs": {
+        "Permit": {
+          "summary": "Runtime handles, generic definitions, function identity and type lookup",
+          "stages": [
+            [
+              "Tokens",
+              49
+            ],
+            [
+              "Lookup",
+              8
+            ],
+            [
+              "Empty",
+              7
+            ],
+            [
+              "Functions",
+              8
+            ],
+            [
+              "Entries",
+              8
+            ],
+            [
+              "Open",
+              5
+            ],
+            [
+              "Cache",
+              6
+            ]
+          ],
+          "checks": 12,
+          "methods": 9,
+          "calls": 53
+        },
+        "Gazette": {
+          "summary": "Module tokens for types, fields and methods, including invalid lookups",
+          "stages": [
+            [
+              "Owner",
+              6
+            ],
+            [
+              "Metadata",
+              9
+            ],
+            [
+              "Type",
+              8
+            ],
+            [
+              "Field",
+              9
+            ],
+            [
+              "Routine",
+              15
+            ],
+            [
+              "Definition",
+              19
+            ],
+            [
+              "Errors",
+              10
+            ]
+          ],
+          "checks": 4,
+          "methods": 23,
+          "calls": 67
+        },
+        "Logbook": {
+          "summary": "Stack frames, nested calls, rethrows and dispatch",
+          "stages": [
+            [
+              "Calls",
+              38
+            ],
+            [
+              "Skip",
+              63
+            ],
+            [
+              "Single",
+              20
+            ],
+            [
+              "Errors",
+              31
+            ],
+            [
+              "Nested",
+              33
+            ],
+            [
+              "Rethrow",
+              18
+            ],
+            [
+              "Dispatch",
+              5
+            ],
+            [
+              "Recursion",
+              3
+            ],
+            [
+              "Arguments",
+              6
+            ]
+          ],
+          "checks": 7,
+          "methods": 24,
+          "calls": 61
+        },
+        "Tower": {
+          "summary": "Stack traces across UniTask and retained state machines",
+          "stages": [
+            [
+              "Call",
+              11
+            ],
+            [
+              "Names",
+              4
+            ],
+            [
+              "Lookup",
+              3
+            ],
+            [
+              "State",
+              10
+            ],
+            [
+              "Errors",
+              3
+            ],
+            [
+              "Sources",
+              4
+            ]
+          ],
+          "checks": 4,
+          "methods": 171,
+          "calls": 156
+        },
+        "Nocturne": {
+          "summary": "Thread stacks, scopes, constructor names and source positions",
+          "stages": [
+            [
+              "Thread",
+              2
+            ],
+            [
+              "Symbols",
+              11
+            ],
+            [
+              "Scopes",
+              4
+            ],
+            [
+              "Exceptions",
+              6
+            ],
+            [
+              "Constructors",
+              14
+            ],
+            [
+              "Generic",
+              37
+            ],
+            [
+              "Reused",
+              6
+            ]
+          ],
+          "checks": 2,
+          "methods": 17,
+          "calls": 58
+        },
+        "Repository": {
+          "summary": "Nested type visibility, member flags and inherited access",
+          "stages": [
+            [
+              "Surface",
+              141
+            ],
+            [
+              "Flags",
+              192
+            ],
+            [
+              "Lookup",
+              22
+            ],
+            [
+              "Closed",
+              34
+            ],
+            [
+              "Members",
+              52
+            ],
+            [
+              "Access",
+              2
+            ],
+            [
+              "Exceptions",
+              2
+            ]
+          ],
+          "checks": 1,
+          "methods": 10,
+          "calls": 41
+        },
+        "Monastery": {
+          "summary": "Runtime nested types, arrays and closed generic arguments",
+          "stages": [
+            [
+              "BCL",
+              142
+            ],
+            [
+              "Closure",
+              28
+            ],
+            [
+              "Arrays",
+              6
+            ],
+            [
+              "Contract",
+              6
+            ]
+          ],
+          "checks": 1,
+          "methods": 7,
+          "calls": 32
+        },
+        "Watch": {
+          "summary": "Qualified nested names and case-insensitive lookup",
+          "stages": [
+            [
+              "Qualified",
+              9
+            ],
+            [
+              "Global",
+              7
+            ],
+            [
+              "Ignore",
+              7
+            ],
+            [
+              "Mask",
+              14
+            ]
+          ],
+          "checks": 1,
+          "methods": 6,
+          "calls": 14
+        },
+        "Emblem": {
+          "summary": "Nested generic types with name, visibility and inheritance checks",
+          "stages": [
+            [
+              "Nested",
+              18
+            ],
+            [
+              "Names",
+              15
+            ],
+            [
+              "Widen",
+              12
+            ],
+            [
+              "Closed",
+              37
+            ]
+          ],
+          "checks": 7,
+          "methods": 7,
+          "calls": 26
+        }
+      }
+    },
+    {
+      "title": "Equality, ordering and buffers",
+      "intro": "Compare scalar, struct and boxed keys through generic and erased interfaces. Check overlapping reads and writes.",
+      "labs": {
+        "Almanac": {
+          "summary": "Primitive equality, signed values, flags and enum keys",
+          "stages": [
+            [
+              "Bytes",
+              15
+            ],
+            [
+              "Signed",
+              15
+            ],
+            [
+              "Chars",
+              15
+            ],
+            [
+              "Short",
+              15
+            ],
+            [
+              "Unsigned",
+              15
+            ],
+            [
+              "Wide",
+              15
+            ],
+            [
+              "Flags",
+              15
+            ],
+            [
+              "Smalllong",
+              15
+            ],
+            [
+              "Large",
+              15
+            ],
+            [
+              "Full",
+              15
+            ],
+            [
+              "Yes",
+              15
+            ],
+            [
+              "Reals",
+              15
+            ],
+            [
+              "Fnan",
+              15
+            ],
+            [
+              "Dnans",
+              15
+            ],
+            [
+              "Doubles",
+              15
+            ],
+            [
+              "Samezero",
+              15
+            ],
+            [
+              "Enum",
+              15
+            ],
+            [
+              "Enumlong",
+              15
+            ],
+            [
+              "Time",
+              15
+            ],
+            [
+              "Before",
+              15
+            ],
+            [
+              "Day",
+              15
+            ],
+            [
+              "Stamp",
+              15
+            ],
+            [
+              "Code",
+              15
+            ],
+            [
+              "Amount",
+              15
+            ],
+            [
+              "Sum",
+              15
+            ],
+            [
+              "Optional",
+              15
+            ],
+            [
+              "Both",
+              15
+            ],
+            [
+              "Blank",
+              15
+            ],
+            [
+              "Some",
+              15
+            ]
+          ],
+          "checks": 29,
+          "methods": 28,
+          "calls": 26
+        },
+        "Borough": {
+          "summary": "Comparable keys, nullable values, sorting and delegates",
+          "stages": [
+            [
+              "Legacy",
+              36
+            ],
+            [
+              "Generic",
+              18
+            ],
+            [
+              "Boxed",
+              36
+            ],
+            [
+              "Maybe",
+              18
+            ],
+            [
+              "Sorts",
+              9
+            ],
+            [
+              "Keys",
+              6
+            ],
+            [
+              "Delegates",
+              2
+            ]
+          ],
+          "checks": 1,
+          "methods": 29,
+          "calls": 35
+        },
+        "Turntable": {
+          "summary": "Scalar and tuple keys through typed and untyped collections",
+          "stages": [
+            [
+              "Scalars",
+              70
+            ],
+            [
+              "Keys",
+              70
+            ],
+            [
+              "Half",
+              28
+            ],
+            [
+              "Tuple",
+              5
+            ],
+            [
+              "Book",
+              7
+            ],
+            [
+              "Sorted",
+              18
+            ],
+            [
+              "Erase",
+              7
+            ],
+            [
+              "Unbox",
+              4
+            ]
+          ],
+          "checks": 12,
+          "methods": 127,
+          "calls": 88
+        },
+        "Shuttle": {
+          "summary": "Asynchronous sequences of durations, tickets, prices and identifiers",
+          "stages": [
+            [
+              "Durations",
+              29
+            ],
+            [
+              "Stops",
+              20
+            ],
+            [
+              "Tickets",
+              52
+            ],
+            [
+              "Prices",
+              25
+            ],
+            [
+              "Guides",
+              9
+            ],
+            [
+              "Discard",
+              17
+            ],
+            [
+              "Segments",
+              21
+            ],
+            [
+              "Clocks",
+              15
+            ]
+          ],
+          "checks": 4,
+          "methods": 687,
+          "calls": 163
+        },
+        "Express": {
+          "summary": "Synchronous sequences over the same keys and values",
+          "stages": [
+            [
+              "Durations",
+              29
+            ],
+            [
+              "Stops",
+              20
+            ],
+            [
+              "Tickets",
+              52
+            ],
+            [
+              "Prices",
+              25
+            ],
+            [
+              "Guides",
+              9
+            ],
+            [
+              "Discard",
+              17
+            ],
+            [
+              "Segments",
+              21
+            ],
+            [
+              "Clocks",
+              15
+            ]
+          ],
+          "checks": 4,
+          "methods": 198,
+          "calls": 67
+        },
+        "Satchel": {
+          "summary": "Nested value types, copies and hash consistency",
+          "stages": [
+            [
+              "Ray",
+              17
+            ],
+            [
+              "Rays",
+              17
+            ],
+            [
+              "Offset",
+              17
+            ],
+            [
+              "Wrapped",
+              17
+            ],
+            [
+              "Identity",
+              17
+            ],
+            [
+              "Copy",
+              17
+            ],
+            [
+              "Nested",
+              17
+            ],
+            [
+              "Conflict",
+              17
+            ],
+            [
+              "Weakly",
+              17
+            ],
+            [
+              "Boxed",
+              17
+            ],
+            [
+              "Record",
+              17
+            ],
+            [
+              "Carried",
+              17
+            ]
+          ],
+          "checks": 9,
+          "methods": 18,
+          "calls": 37
+        },
+        "Cartography": {
+          "summary": "Equality and hashing for Unity vectors, colors and points",
+          "stages": [
+            [
+              "Point",
+              18
+            ],
+            [
+              "Arrow",
+              18
+            ],
+            [
+              "Vector",
+              18
+            ],
+            [
+              "Direction",
+              18
+            ],
+            [
+              "Ink",
+              18
+            ],
+            [
+              "Paint",
+              18
+            ],
+            [
+              "Spread",
+              18
+            ],
+            [
+              "Wide",
+              18
+            ],
+            [
+              "Column",
+              18
+            ],
+            [
+              "Seat",
+              18
+            ],
+            [
+              "Block",
+              18
+            ],
+            [
+              "Bin",
+              18
+            ],
+            [
+              "Air",
+              18
+            ],
+            [
+              "Camera",
+              18
+            ],
+            [
+              "Invalid",
+              18
+            ],
+            [
+              "Negative",
+              18
+            ],
+            [
+              "Unit",
+              18
+            ],
+            [
+              "Composed",
+              18
+            ]
+          ],
+          "checks": 18,
+          "methods": 50,
+          "calls": 92
+        },
+        "Billfold": {
+          "summary": "Typed and boxed value keys, nested references and nullables",
+          "stages": [
+            [
+              "Strong",
+              17
+            ],
+            [
+              "Inside",
+              17
+            ],
+            [
+              "Ref",
+              17
+            ],
+            [
+              "Nested",
+              17
+            ],
+            [
+              "Nullable",
+              17
+            ],
+            [
+              "NullValue",
+              17
+            ],
+            [
+              "Narrow",
+              17
+            ],
+            [
+              "Narrow2",
+              17
+            ],
+            [
+              "Weight",
+              17
+            ],
+            [
+              "Clock",
+              17
+            ],
+            [
+              "Offset",
+              17
+            ],
+            [
+              "Ticks",
+              17
+            ],
+            [
+              "Large",
+              17
+            ],
+            [
+              "Enum",
+              17
+            ],
+            [
+              "Box",
+              17
+            ],
+            [
+              "Map",
+              17
+            ],
+            [
+              "Missing",
+              17
+            ],
+            [
+              "Bound",
+              17
+            ],
+            [
+              "Method",
+              17
+            ],
+            [
+              "Method2",
+              17
+            ]
+          ],
+          "checks": 15,
+          "methods": 56,
+          "calls": 48
+        },
+        "Shore": {
+          "summary": "Asynchronous selection with Unity value comparers",
+          "stages": [
+            [
+              "Point",
+              9
+            ],
+            [
+              "Arrow",
+              9
+            ],
+            [
+              "Vector",
+              9
+            ],
+            [
+              "Direction",
+              9
+            ],
+            [
+              "Ink",
+              9
+            ],
+            [
+              "Paint",
+              9
+            ],
+            [
+              "Spread",
+              9
+            ],
+            [
+              "Wide",
+              9
+            ],
+            [
+              "Column",
+              9
+            ],
+            [
+              "Seat",
+              9
+            ],
+            [
+              "Block",
+              9
+            ],
+            [
+              "Bin",
+              9
+            ],
+            [
+              "Window",
+              9
+            ],
+            [
+              "Invalid",
+              9
+            ],
+            [
+              "Negative",
+              9
+            ],
+            [
+              "Unit",
+              9
+            ]
+          ],
+          "checks": 32,
+          "methods": 199,
+          "calls": 122
+        },
+        "Parcel": {
+          "summary": "Span copying, overlapping writes and structured records",
+          "stages": [
+            [
+              "Packet",
+              49
+            ],
+            [
+              "Overlap",
+              10
+            ],
+            [
+              "Shared",
+              43
+            ],
+            [
+              "Elements",
+              41
+            ],
+            [
+              "Read",
+              6
+            ],
+            [
+              "Write",
+              45
+            ],
+            [
+              "Words",
+              45
+            ],
+            [
+              "Search",
+              6
+            ],
+            [
+              "Windows",
+              4
+            ],
+            [
+              "Bounds",
+              3
+            ]
+          ],
+          "checks": 3,
+          "methods": 13,
+          "calls": 61
+        },
+        "Alignment": {
+          "summary": "Read-only span overlap, offsets, empty spans and misalignment",
+          "stages": [
+            [
+              "Arc",
+              7
+            ],
+            [
+              "Back",
+              7
+            ],
+            [
+              "Same",
+              7
+            ],
+            [
+              "Far",
+              7
+            ],
+            [
+              "Step",
+              7
+            ],
+            [
+              "Disjoint",
+              7
+            ],
+            [
+              "Touch",
+              7
+            ],
+            [
+              "Empty",
+              7
+            ],
+            [
+              "Mixed",
+              7
+            ],
+            [
+              "Pool",
+              7
+            ],
+            [
+              "Edge",
+              7
+            ],
+            [
+              "Realign",
+              7
+            ],
+            [
+              "Nested",
+              7
+            ],
+            [
+              "Swap",
+              36
+            ]
+          ],
+          "checks": 1,
+          "methods": 8,
+          "calls": 20
+        }
+      }
+    },
+    {
+      "title": "Collection views and property paths",
+      "intro": "Edit lists through their backing collections, view controllers and property bags. Inspect which writes propagate.",
+      "labs": {
+        "Notice": {
+          "summary": "Collection change notifications for insert, replace, move and reentrant edits",
+          "stages": [
+            [
+              "Insert",
+              23
+            ],
+            [
+              "Replace",
+              16
+            ],
+            [
+              "Move",
+              16
+            ],
+            [
+              "Nested",
+              17
+            ],
+            [
+              "Erase",
+              16
+            ],
+            [
+              "Unsubscribe",
+              8
+            ],
+            [
+              "ReadOnly",
+              10
+            ],
+            [
+              "Empty",
+              5
+            ]
+          ],
+          "checks": 2,
+          "methods": 81,
+          "calls": 70
+        },
+        "Wallet": {
+          "summary": "Dictionary views, key changes, enumeration and invalid updates",
+          "stages": [
+            [
+              "Set",
+              5
+            ],
+            [
+              "Views",
+              4
+            ],
+            [
+              "Change",
+              4
+            ],
+            [
+              "Key",
+              3
+            ],
+            [
+              "Enumerate",
+              4
+            ],
+            [
+              "Order",
+              3
+            ],
+            [
+              "Reject",
+              1
+            ],
+            [
+              "Erase",
+              3
+            ]
+          ],
+          "checks": 1,
+          "methods": 70,
+          "calls": 61
+        },
+        "Cupboard": {
+          "summary": "Generic and boxed access to custom list implementations",
+          "stages": [
+            [
+              "View",
+              3
+            ],
+            [
+              "Access",
+              4
+            ],
+            [
+              "Scan",
+              3
+            ],
+            [
+              "Custom",
+              2
+            ],
+            [
+              "Range",
+              4
+            ],
+            [
+              "Identity",
+              3
+            ],
+            [
+              "Typed",
+              4
+            ],
+            [
+              "Boxed",
+              6
+            ],
+            [
+              "Coherent",
+              3
+            ],
+            [
+              "Push",
+              4
+            ]
+          ],
+          "checks": 1,
+          "methods": 17,
+          "calls": 35
+        },
+        "Stand": {
+          "summary": "Observable collections and read-only views with listeners",
+          "stages": [
+            [
+              "Attached",
+              4
+            ],
+            [
+              "Walk",
+              4
+            ],
+            [
+              "Box",
+              6
+            ],
+            [
+              "Notify",
+              5
+            ],
+            [
+              "Active",
+              3
+            ],
+            [
+              "Release",
+              3
+            ]
+          ],
+          "checks": 1,
+          "methods": 63,
+          "calls": 58
+        },
+        "Inventory": {
+          "summary": "Property bag registration, collection resizing and item access by path",
+          "stages": [
+            [
+              "Inspect",
+              3
+            ],
+            [
+              "Register",
+              2
+            ],
+            [
+              "Types",
+              10
+            ],
+            [
+              "Write",
+              3
+            ],
+            [
+              "Resize",
+              3
+            ],
+            [
+              "Path",
+              5
+            ],
+            [
+              "ReadOnly",
+              9
+            ],
+            [
+              "Index",
+              4
+            ]
+          ],
+          "checks": 1,
+          "methods": 45,
+          "calls": 53
+        },
+        "Taglist": {
+          "summary": "Paths into custom lists, including missing items and invalid indices",
+          "stages": [
+            [
+              "Blank",
+              3
+            ],
+            [
+              "Before",
+              4
+            ],
+            [
+              "Read",
+              6
+            ],
+            [
+              "Write",
+              3
+            ],
+            [
+              "Object",
+              3
+            ],
+            [
+              "Path",
+              5
+            ],
+            [
+              "Invalid",
+              4
+            ]
+          ],
+          "checks": 1,
+          "methods": 9,
+          "calls": 30
+        },
+        "Catalogue": {
+          "summary": "Sorted dictionaries and set operations through property bags",
+          "stages": [
+            [
+              "Inspect",
+              3
+            ],
+            [
+              "Order",
+              13
+            ],
+            [
+              "Write",
+              4
+            ],
+            [
+              "Lookup",
+              4
+            ],
+            [
+              "Keys",
+              3
+            ],
+            [
+              "Erase",
+              1
+            ],
+            [
+              "Set",
+              9
+            ],
+            [
+              "Access",
+              4
+            ],
+            [
+              "ReadOnly",
+              5
+            ]
+          ],
+          "checks": 1,
+          "methods": 118,
+          "calls": 61
+        },
+        "Roster": {
+          "summary": "ListView reordering, expansion and live collection changes",
+          "stages": [
+            [
+              "Read",
+              17
+            ],
+            [
+              "Mirror",
+              24
+            ],
+            [
+              "Reorder",
+              60
+            ],
+            [
+              "Expand",
+              30
+            ],
+            [
+              "Contract",
+              32
+            ],
+            [
+              "Clear",
+              12
+            ],
+            [
+              "Live",
+              18
+            ],
+            [
+              "ReadOnly",
+              12
+            ]
+          ],
+          "checks": 1,
+          "methods": 70,
+          "calls": 71
+        },
+        "Casework": {
+          "summary": "Nested ListView data, reset and replacement notifications",
+          "stages": [
+            [
+              "Workshop",
+              9
+            ],
+            [
+              "Reset",
+              8
+            ],
+            [
+              "Item",
+              5
+            ],
+            [
+              "State",
+              2
+            ],
+            [
+              "Bundle",
+              2
+            ],
+            [
+              "Null",
+              3
+            ],
+            [
+              "Change",
+              2
+            ],
+            [
+              "Group",
+              4
+            ]
+          ],
+          "checks": 1,
+          "methods": 107,
+          "calls": 45
+        },
+        "Bazaar": {
+          "summary": "ListView through an untyped collection and fixed-size views",
+          "stages": [
+            [
+              "Fill",
+              4
+            ],
+            [
+              "Shift",
+              2
+            ],
+            [
+              "Discard",
+              2
+            ],
+            [
+              "View",
+              3
+            ],
+            [
+              "Clear",
+              1
+            ],
+            [
+              "Fixed",
+              3
+            ]
+          ],
+          "checks": 1,
+          "methods": 28,
+          "calls": 32
+        },
+        "Press": {
+          "summary": "BindingList edits and notifications from item properties",
+          "stages": [
+            [
+              "Fill",
+              8
+            ],
+            [
+              "Update",
+              5
+            ],
+            [
+              "Move",
+              8
+            ],
+            [
+              "Clone",
+              6
+            ],
+            [
+              "Remove",
+              8
+            ],
+            [
+              "State",
+              5
+            ]
+          ],
+          "checks": 1,
+          "methods": 116,
+          "calls": 129
+        },
+        "Bookcase": {
+          "summary": "Dictionary paths with case-sensitive and case-insensitive keys",
+          "stages": [
+            [
+              "Exact",
+              8
+            ],
+            [
+              "Folded",
+              10
+            ],
+            [
+              "Missing",
+              7
+            ],
+            [
+              "Write",
+              7
+            ],
+            [
+              "Values",
+              4
+            ],
+            [
+              "Sorted",
+              6
+            ],
+            [
+              "Types",
+              5
+            ],
+            [
+              "Numbers",
+              8
+            ]
+          ],
+          "checks": 1,
+          "methods": 25,
+          "calls": 39
+        },
+        "Baskets": {
+          "summary": "Nested collection traversal, reference retention and typed keys",
+          "stages": [
+            [
+              "Nested",
+              6
+            ],
+            [
+              "Traversal",
+              6
+            ],
+            [
+              "Pair",
+              8
+            ],
+            [
+              "Changes",
+              4
+            ],
+            [
+              "Reference",
+              4
+            ],
+            [
+              "Typed key",
+              7
+            ]
+          ],
+          "checks": 1,
+          "methods": 8,
+          "calls": 34
+        },
+        "Docket": {
+          "summary": "PropertyPath text, keys, indices, names and structural equality",
+          "stages": [
+            [
+              "Text",
+              12
+            ],
+            [
+              "Keys",
+              13
+            ],
+            [
+              "Structs",
+              10
+            ],
+            [
+              "Bounds",
+              7
+            ],
+            [
+              "Index",
+              6
+            ],
+            [
+              "Names",
+              5
+            ]
+          ],
+          "checks": 1,
+          "methods": 7,
+          "calls": 39
+        },
+        "Till": {
+          "summary": "Indexed and typed property access through erased interfaces",
+          "stages": [
+            [
+              "Erased",
+              24
+            ],
+            [
+              "Interface",
+              24
+            ],
+            [
+              "Dynamic",
+              24
+            ],
+            [
+              "Array",
+              24
+            ],
+            [
+              "Values",
+              24
+            ],
+            [
+              "Typed",
+              24
+            ],
+            [
+              "Empty",
+              2
+            ],
+            [
+              "Adapted",
+              24
+            ]
+          ],
+          "checks": 1,
+          "methods": 22,
+          "calls": 28
+        },
+        "Turnkey": {
+          "summary": "Custom property access, read-only values and invalid writes",
+          "stages": [
+            [
+              "Read",
+              8
+            ],
+            [
+              "Write",
+              8
+            ],
+            [
+              "Inspect",
+              8
+            ],
+            [
+              "Reuse",
+              8
+            ],
+            [
+              "Unknown",
+              8
+            ],
+            [
+              "Locked",
+              8
+            ],
+            [
+              "Bad",
+              8
+            ],
+            [
+              "Value",
+              8
+            ],
+            [
+              "Frozen",
+              8
+            ],
+            [
+              "Empty",
+              8
+            ],
+            [
+              "Boxed",
+              9
+            ],
+            [
+              "Borrowed",
+              8
+            ]
+          ],
+          "checks": 1,
+          "methods": 26,
+          "calls": 20
+        },
+        "Vault": {
+          "summary": "Boxed and nested structure writeback through read-only parents",
+          "stages": [
+            [
+              "Box",
+              8
+            ],
+            [
+              "Complete",
+              7
+            ],
+            [
+              "Nested",
+              8
+            ],
+            [
+              "Rebox",
+              6
+            ],
+            [
+              "Map",
+              4
+            ],
+            [
+              "ReadOnly",
+              5
+            ],
+            [
+              "List",
+              4
+            ]
+          ],
+          "checks": 1,
+          "methods": 8,
+          "calls": 24
+        }
+      }
+    },
+    {
+      "title": "Behaviour and canvas scheduling",
+      "intro": "Check the order of callbacks before measuring the resulting UI state.",
+      "labs": {
+        "Broadcast": {
+          "summary": "Execution order from script metadata during creation and reactivation",
+          "stages": [
+            [
+              "Reverse",
+              15
+            ],
+            [
+              "Mixed",
+              15
+            ],
+            [
+              "Reactivate",
+              14
+            ]
+          ],
+          "checks": 53,
+          "methods": 26,
+          "calls": 19,
+          "extra": [
+            "Players/Broadcast/Runtime/OrderFirst.cs",
+            "Players/Broadcast/Runtime/OrderFirst.cs.meta",
+            "Players/Broadcast/Runtime/OrderInherited.cs",
+            "Players/Broadcast/Runtime/OrderInherited.cs.meta",
+            "Players/Broadcast/Runtime/OrderLast.cs",
+            "Players/Broadcast/Runtime/OrderLast.cs.meta",
+            "Players/Broadcast/Runtime/OrderNormal.cs",
+            "Players/Broadcast/Runtime/OrderNormal.cs.meta",
+            "Players/Broadcast/Runtime/OrderedParent.cs",
+            "Players/Broadcast/Runtime/OrderedParent.cs.meta"
+          ]
+        },
+        "Studio": {
+          "summary": "Canvas rebuild scheduling for native and custom ICanvasElement implementations",
+          "stages": [
+            [
+              "Interface",
+              5
+            ],
+            [
+              "Schedule",
+              20
+            ],
+            [
+              "Invalid",
+              6
+            ],
+            [
+              "Disable",
+              9
+            ],
+            [
+              "Add",
+              14
+            ],
+            [
+              "Native",
+              5
+            ]
+          ],
+          "checks": 2,
+          "methods": 14,
+          "calls": 33
+        },
+        "Chime": {
+          "summary": "Selectable lifecycle with inherited, overridden and suppressed callbacks",
+          "stages": [
+            [
+              "Built-in",
+              15
+            ],
+            [
+              "Inherited",
+              15
+            ],
+            [
+              "Overridden",
+              22
+            ],
+            [
+              "Suppressed",
+              16
+            ],
+            [
+              "Explicit",
+              10
+            ],
+            [
+              "Late",
+              5
+            ],
+            [
+              "Already active",
+              7
+            ],
+            [
+              "Copy",
+              4
+            ]
+          ],
+          "checks": 20,
+          "methods": 14,
+          "calls": 34
+        }
+      }
+    },
+    {
+      "title": "TextMesh Pro and game UI",
+      "intro": "Use the installed packages in new scenes. Compare the rendered text data, font selection and control state.",
+      "labs": {
+        "Revive": {
+          "summary": "Damage Numbers Pro amounts, digit meshes, pooling and reuse",
+          "stages": [
+            [
+              "Enter",
+              4
+            ],
+            [
+              "Damage",
+              8
+            ],
+            [
+              "Return",
+              11
+            ],
+            [
+              "Recover",
+              8
+            ],
+            [
+              "Close",
+              3
+            ]
+          ],
+          "checks": 11,
+          "methods": 393,
+          "calls": 808
+        },
+        "Ribbon": {
+          "summary": "TextMesh Pro markup, material targets and rotated geometry",
+          "stages": [
+            [
+              "Setup",
+              4
+            ],
+            [
+              "Markup",
+              11
+            ],
+            [
+              "Targets",
+              29
+            ],
+            [
+              "Rebuild",
+              8
+            ],
+            [
+              "Rotate",
+              29
+            ]
+          ],
+          "checks": 32,
+          "methods": 362,
+          "calls": 602
+        },
+        "Podium": {
+          "summary": "TextMesh Pro score changes, tint and alpha",
+          "stages": [
+            [
+              "Setup",
+              4
+            ],
+            [
+              "Score",
+              43
+            ],
+            [
+              "Tint",
+              24
+            ],
+            [
+              "Alpha",
+              24
+            ]
+          ],
+          "checks": 4,
+          "methods": 317,
+          "calls": 546
+        },
+        "Keynote": {
+          "summary": "TextMesh Pro keyboard ownership, in-place typing, validation, value changes and clearing",
+          "stages": [
+            [
+              "Setup",
+              4
+            ],
+            [
+              "Default",
+              5
+            ],
+            [
+              "Typing",
+              3
+            ],
+            [
+              "Filter",
+              6
+            ],
+            [
+              "Clear",
+              3
+            ]
+          ],
+          "checks": 6,
+          "methods": 386,
+          "calls": 630
+        },
+        "Watermark": {
+          "summary": "Font fallback, mixed text, masking and restoration",
+          "stages": [
+            [
+              "Create",
+              4
+            ],
+            [
+              "Mixed",
+              31
+            ],
+            [
+              "Simple",
+              15
+            ],
+            [
+              "Return",
+              31
+            ],
+            [
+              "Mask",
+              36
+            ],
+            [
+              "Restore",
+              31
+            ]
+          ],
+          "checks": 21,
+          "methods": 366,
+          "calls": 618
+        },
+        "Magazine": {
+          "summary": "Dynamic font atlas population, additional pages and reuse",
+          "stages": [
+            [
+              "Family",
+              2
+            ],
+            [
+              "Pages",
+              153
+            ],
+            [
+              "Clear",
+              5
+            ],
+            [
+              "Reuse",
+              5
+            ],
+            [
+              "Missing",
+              5
+            ]
+          ],
+          "checks": 39,
+          "methods": 150,
+          "calls": 232
+        },
+        "Scenery": {
+          "summary": "Nested masks, canvas hierarchy and layer changes",
+          "stages": [
+            [
+              "Tree",
+              5
+            ],
+            [
+              "Masks",
+              3
+            ],
+            [
+              "Canvas",
+              3
+            ],
+            [
+              "Change",
+              3
+            ]
+          ],
+          "checks": 2,
+          "methods": 10,
+          "calls": 38
+        },
+        "Lexicon": {
+          "summary": "Font families, collection face selection and missing glyphs",
+          "stages": [
+            [
+              "Ready",
+              1
+            ],
+            [
+              "Keys",
+              4
+            ],
+            [
+              "Resolve",
+              4
+            ],
+            [
+              "Miss",
+              2
+            ]
+          ],
+          "checks": 4,
+          "methods": 23,
+          "calls": 58
+        },
+        "Typecase": {
+          "summary": "Font fallback, submesh materials and glyph geometry on reentry",
+          "stages": [
+            [
+              "Prepare",
+              3
+            ],
+            [
+              "First",
+              18
+            ],
+            [
+              "Restore",
+              8
+            ],
+            [
+              "Reenter",
+              25
+            ],
+            [
+              "Reuse",
+              18
+            ]
+          ],
+          "checks": 40,
+          "methods": 394,
+          "calls": 632
+        },
+        "Orchard": {
+          "summary": "Dropdown labels, multiple choices, cancellation, reset and reopening",
+          "stages": [
+            [
+              "Setup",
+              11
+            ],
+            [
+              "Open",
+              17
+            ],
+            [
+              "Choose",
+              11
+            ],
+            [
+              "Hide",
+              11
+            ],
+            [
+              "More",
+              11
+            ],
+            [
+              "Cancel",
+              11
+            ],
+            [
+              "Reset",
+              11
+            ],
+            [
+              "Multiple",
+              12
+            ],
+            [
+              "Include",
+              33
+            ],
+            [
+              "All",
+              33
+            ],
+            [
+              "None",
+              33
+            ],
+            [
+              "Finish",
+              11
+            ]
+          ],
+          "checks": 14,
+          "methods": 427,
+          "calls": 697
+        }
+      }
+    },
+    {
+      "title": "Animation, IK and tweens",
+      "intro": "Run the original package code with deterministic scene changes and compare the resulting poses and callback order.",
+      "labs": {
+        "Zenith": {
+          "summary": "Final IK aiming, target changes and release",
+          "stages": [
+            [
+              "Setup",
+              2
+            ],
+            [
+              "Aim",
+              110
+            ],
+            [
+              "Release",
+              2
+            ]
+          ],
+          "checks": 11,
+          "methods": 59,
+          "calls": 119
+        },
+        "Footbridge": {
+          "summary": "Final IK grounding with ray and capsule probes across a ramp and an edge",
+          "stages": [
+            [
+              "Rays",
+              52
+            ],
+            [
+              "Plane",
+              52
+            ],
+            [
+              "Capsule",
+              52
+            ],
+            [
+              "Off edge",
+              52
+            ],
+            [
+              "Return",
+              52
+            ]
+          ],
+          "checks": 28,
+          "methods": 79,
+          "calls": 142
+        },
+        "Sundial": {
+          "summary": "DOTween and UniTask startup, callback order and cancellation",
+          "stages": [
+            [
+              "Setup",
+              2
+            ],
+            [
+              "Start",
+              25
+            ],
+            [
+              "View",
+              5
+            ],
+            [
+              "Stop",
+              5
+            ]
+          ],
+          "checks": 1,
+          "methods": 249,
+          "calls": 270
+        },
+        "Ballast": {
+          "summary": "Camera field of view, tween progress and disposal",
+          "stages": [
+            [
+              "Setup",
+              2
+            ],
+            [
+              "Frames",
+              24
+            ],
+            [
+              "Finish",
+              2
+            ],
+            [
+              "Dispose",
+              2
+            ]
+          ],
+          "checks": 2,
+          "methods": 272,
+          "calls": 277
+        },
+        "Fanfare": {
+          "summary": "Damage Numbers Pro, TextMesh Pro and DOTween reuse and cancellation",
+          "stages": [
+            [
+              "Ready",
+              4
+            ],
+            [
+              "Dance",
+              21
+            ],
+            [
+              "Reuse",
+              6
+            ],
+            [
+              "Cancel",
+              3
+            ],
+            [
+              "Cleanup",
+              4
+            ]
+          ],
+          "checks": 10,
+          "methods": 654,
+          "calls": 1044
+        },
+        "Gyrostat": {
+          "summary": "DOTween rigidbody motion in 2D and 3D through restart and completion",
+          "stages": [
+            [
+              "Ready",
+              7
+            ],
+            [
+              "Track",
+              45
+            ],
+            [
+              "Hold",
+              36
+            ],
+            [
+              "Restart",
+              45
+            ],
+            [
+              "Complete",
+              108
+            ]
+          ],
+          "checks": 29,
+          "methods": 124,
+          "calls": 192,
+          "tolerances": [
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "below": 0.00001,
+              "phases": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  1,
+                  5
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "title": "Input System scenes",
       "intro": "Compare shared keyboards, gamepads and the original on-screen controls.",
       "labs": {
@@ -1264,10 +7399,6 @@
         },
         "Panorama": {
           "summary": "Texture conversion, projection and mip lifetime",
-          "difference": {
-            "missed": 172,
-            "reason": "Cubemap to equirectangular conversion selects a different mip level in six target layouts."
-          },
           "stages": [
             [
               "A change before Apply",
@@ -2346,7 +8477,7 @@
         "Roadster": {
           "summary": "Cinemachine Brain update modes and wheel contacts",
           "difference": {
-            "missed": 5855,
+            "missed": 5575,
             "reason": "Wheel speed, tire slip, suspension and vehicle motion diverge in the two Cinemachine cars."
           },
           "stages": [

@@ -126,6 +126,7 @@ function polyMemberInfo(S){
     // Resolve compiler-issued handles against retained fields only. CLR
     // metadata tokens are scoped by their declaring module and generic owner.
     function resolve(handle,type){
+        if(type?.$type==='System.RuntimeTypeHandle')type=type.owner??null;
         if(!handle||handle.$type!=='System.RuntimeFieldHandle'||!handle.owner||
             type!==undefined&&type!==handle.owner||type===undefined&&handle.owner.includes('<')&&handle.owner.includes('`'))
             fail('ArgumentException','Invalid field handle or declaring type');
@@ -425,14 +426,26 @@ function polyMemberInfo(S){
         if(mask&16)append(propertyList(owner,[flags],false));
         if(mask&2)append(eventList(owner,flags));
         if(mask&4)append(lookup(owner,undefined,flags));
-        if(mask&128)append((row(owner)?.nested||[]).filter(m=>m.flags&flags).map(m=>m.type));
+        if(mask&128){
+            const nested=facts?.[owner]?.nested||row(owner)?.nested||[];
+            const dot=search?a.lastIndexOf('.'):-1;
+            const key=search?a.slice(dot+1):null;
+            for(const m of nested){
+                if(!(m.flags&flags))continue;
+                const info=facts?.[m.type];
+                if(dot>=0&&info?.ns!==a.slice(0,dot))continue;
+                const label=info?.name||m.type.split(/[.+]/).pop();
+                if(!search||(prefix==null?same(label,key,flags):same(label.slice(0,key.length-1),key.slice(0,-1),flags)))
+                    all.push(m.type);
+            }
+        }
         return array(all,'System.Reflection.MemberInfo');
     }
     function methodFlag(name,x){
         const v=x.attributes,k=v&7;
         switch(name){
             case 'get_Attributes':return v;
-            case 'get_IsConstructor':return +knownCtors.has(x);
+            case 'get_IsConstructor':return +((knownCtors.has(x)||!!S.frames?.isConstructor(x))&&x.name!=='.cctor');
             case 'get_CallingConvention':return x.convention??(x.flags&8?1:33);
             case 'get_IsPrivate':return +(k===1);
             case 'get_IsFamilyAndAssembly':return +(k===2);
@@ -496,10 +509,10 @@ function polyMemberInfo(S){
             const left=metadata(x),right=metadata(a);
             return +(left?.module!=null&&left.module===right?.module&&left.token!=null&&left.token===right.token);
         }
-        if(name==='get_MetadataToken')return (typeof x==='string'?row(x):x)?.token??unavailable(name);
-        if(name==='get_ReflectedType')return typeof x==='string'?row(x)?.owner??null:x.reflected||x.owner;
+        if(name==='get_MetadataToken')return (typeof x==='string'?row(x)??facts?.[x]:x)?.token??unavailable(name);
+        if(name==='get_ReflectedType')return typeof x==='string'?row(x)?.owner??facts?.[x]?.owner??null:x.reflected||x.owner;
         if(name==='get_DeclaringType')return typeof x==='string'?row(x)?.owner??S.doc.types.$typeFacts?.[x]?.owner??null:x.owner;
-        if(name==='get_MemberType')return typeof x==='string'?(row(x)?.owner?128:32):knownCtors.has(x)?1:knownEvents.has(x)?2:fields.has(x)?4:properties.has(x)?16:8;
+        if(name==='get_MemberType')return typeof x==='string'?((row(x)?.owner??facts?.[x]?.owner)?128:32):(knownCtors.has(x)||S.frames?.isConstructor(x))?1:knownEvents.has(x)?2:fields.has(x)?4:properties.has(x)?16:8;
         return field(name,x,args);
     };
 }

@@ -1,0 +1,103 @@
+{
+  "label": "watermark",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.watermark",
+  "packageSha256": "bd9846033cee62354d1eb6be75b19366a07fceda95522592c61c095425aea5e2",
+  "scriptSha256": "c11914d962eb5f3ee4cc92e468677a216bd8f57cdd28995e22cc617aedc3cbd6",
+  "packageBytes": 3005653,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 3,
+  "nativeBytes": 1209384,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 904,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS153",
+    "PS327"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "WatermarkClient ready | 2 objects | 0 meshes | 904 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Watermark | 21 checks, 148 measurements PASS"
+  ],
+  "usage": {
+    "id": "5eb1afbfc96462eef014300f05a340447af8812236e10bd2a958f2936c1a54a4",
+    "slots": 1031,
+    "methods": 904,
+    "bits": "//////fv+5+B/v97////////v+oH/vf/iUD+AQDI/////v//4///////////v/8P+z/0TwXI/2jgMP35//OHuf//d/99AH7///P+a/g7AABAAACCCeCfWf7YOAgAAQAAnv////4f8DOABwAwdoH/AxzABzDwQF4AAAAABgAwAED4/wHQ9////wj/v7/7/3zV+//z/P8ROgDg///n/8735h/gA4fbX08HwCvgtP8PggNA/wHCQQAAAAAAAACAgBGAP4CQmSxQsQAAAAAAAADA+OcDvgEAADDAAFUs73EAAAD8wwAAHIYECwDAAQAGADgAuGA=",
+    "siteDeclarations": 1031,
+    "reached": 618,
+    "emittedMethods": 904,
+    "entered": 366,
+    "enteredPublicDeclarations": 189
+  },
+  "watermark": {
+    "source": [
+      "2334f7c138ce6e8879655e3c17d7e29ef247cbc8e480a0eb50a792890d0afd16",
+      "260e99a1801e6215fb617074978e79d4a77d903d3a270ca8f62ecd9104d5d525",
+      "0a74c9d8fda7e577ad3cb2f018ebcb03d2316cb5c866b39ca3cd281b095fce3b",
+      "e061032848f7e2fe49d09abdc8db786db564667b27c178847c72f4fd114b31dc",
+      "f70ec9523a349db1dc002d183f8fe926e6b89738aba6e7296d0ea41f7f5f782a"
+    ],
+    "desktop": "BgAAABUAAAAEAAAAIwAAADIAAABRAAAAdQAAAJQAAAAAAIA/AACAPwAAgD8AAIA/AACAQAAAAEAAAKBCAACAPwAAAAAAAAAAAAAAAAAApkIAAIA/AAAAAAAAAAAAAIBAAABEQgAAgD8AAIA/AACAPwAAAAAAAExCAACAPwAAgD8AAIA/AACAQAAAAEEAAIA/AAAAAAAAAEEAAIA/AACAPwAAgD8AAIA/AAAAAAAAAEAAAIA/AACgQgAAgD8AAAAAAAAAAAAAAAAAAKZCAACAPwAAAAAAAAAAAACAQAAAAEEAAIA/AAAAAAAAgEAAAABAAACgQgAAgD8AAAAAAAAAAAAAAAAAAFxCAACAPwAAgD8AAIA/AAAAAAAApkIAAIA/AAAAAAAAAAAAAIBAAABUQgAAgD8AAIA/AACAPwAAgEAAAABBAACAPwAAAAAAAABBAACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAAAAQAAAoEIAAIA/AAAAAAAAAAAAAAAAAABEQgAAgD8AAIA/AACAPwAAAAAAAFRCAACAPwAAgD8AAIA/AACAQAAATEIAAIA/AACAPwAAgD8AAABBAACmQgAAgD8AAAAAAAAAAAAAgEAAAABBAACAPwAAgD8AAEBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIBAAAAAQAAAoEIAAIA/AAAAAAAAAAAAAAAAAACmQgAAgD8AAAAAAAAAAAAAgEAAAExCAACAPwAAgD8AAIA/AAAAAAAAREIAAIA/AACAPwAAgD8AAIBAAAAAQQAAgD8AAAAAAAAAQQAAgD8AAIA/AACAPwAAgD8AAAAA",
+    "desktopSha256": "4bc6c628a9155da23198e643ab669896afead8c8649bc3befbb1f50613d43c52",
+    "lens": "BgAAABUAAAAEAAAAIwAAADIAAABRAAAAdQAAAJQAAAAAAIA/AACAPwAAgD8AAIA/AACAQAAAAEAAAKBCAACAPwAAAAAAAAAAAAAAAAAApkIAAIA/AAAAAAAAAAAAAIBAAABEQgAAgD8AAIA/AACAPwAAAAAAAExCAACAPwAAgD8AAIA/AACAQAAAAEEAAIA/AAAAAAAAAEEAAIA/AACAPwAAgD8AAIA/AAAAAAAAAEAAAIA/AACgQgAAgD8AAAAAAAAAAAAAAAAAAKZCAACAPwAAAAAAAAAAAACAQAAAAEEAAIA/AAAAAAAAgEAAAABAAACgQgAAgD8AAAAAAAAAAAAAAAAAAFxCAACAPwAAgD8AAIA/AAAAAAAApkIAAIA/AAAAAAAAAAAAAIBAAABUQgAAgD8AAIA/AACAPwAAgEAAAABBAACAPwAAAAAAAABBAACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAAAAQAAAoEIAAIA/AAAAAAAAAAAAAAAAAABEQgAAgD8AAIA/AACAPwAAAAAAAFRCAACAPwAAgD8AAIA/AACAQAAATEIAAIA/AACAPwAAgD8AAABBAACmQgAAgD8AAAAAAAAAAAAAgEAAAABBAACAPwAAgD8AAEBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIBAAAAAQAAAoEIAAIA/AAAAAAAAAAAAAAAAAACmQgAAgD8AAAAAAAAAAAAAgEAAAExCAACAPwAAgD8AAIA/AAAAAAAAREIAAIA/AACAPwAAgD8AAIBAAAAAQQAAgD8AAAAAAAAAQQAAgD8AAIA/AACAPwAAgD8AAAAA",
+    "lensSha256": "4bc6c628a9155da23198e643ab669896afead8c8649bc3befbb1f50613d43c52",
+    "summary": [
+      {
+        "stage": "Create",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mixed",
+        "count": 31,
+        "equal": 31,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Simple",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Return",
+        "count": 31,
+        "equal": 31,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mask",
+        "count": 36,
+        "equal": 36,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Restore",
+        "count": 31,
+        "equal": 31,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

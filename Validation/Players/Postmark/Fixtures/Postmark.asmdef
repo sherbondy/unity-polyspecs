@@ -1,0 +1,8 @@
+{
+  "name": "Postmark",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

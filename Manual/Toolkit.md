@@ -135,6 +135,14 @@ Click the header twice and scroll off the first page and back. Check that the fa
 
 The [Menus client](../Validation/Runtime/MenusTrial.cs) checks element queries, cell reuse, both sort directions, column order and a team tree. Its [100 checks](../Validation/simulator/menus.json) cover the recorded data and callbacks. Compare headers, clipping and text layout separately in the Simulator.
 
+## Match the panel to the display
+
+Use **Constant Pixel Size** with **Scale** set to **1** for a pixel-for-pixel comparison. For a responsive HUD, choose **Scale With Screen Size** and set the reference resolution to the size you used to lay out the controls.
+
+With **Constant Physical Size**, the panel uses the display density. When `Screen.dpi` returns zero, as it does in the standalone Lens, Unity uses [Fallback DPI](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.PanelSettings-fallbackDpi.html). At scale 1, equal **Fallback DPI** and **Reference DPI** give one pixel per panel unit on that display.
+
+Check the width of a control at two densities. With a 255 DPI reference and a 96 DPI fallback, 210 panel units cover about 79 pixels. The rounded layout width can read back as 209.84375 units. Use [RuntimePanelUtils.ScreenToPanel](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.RuntimePanelUtils.ScreenToPanel.html) to convert a pointer into panel coordinates before hit testing. For a panel on a mesh, use the mapping below.
+
 ## Display a panel on a mesh
 
 Assign a RenderTexture to `PanelSettings.targetTexture` and use that texture on the display material. When a panel moves to a new texture, verify the scale mode and input mapping against the new resolution. Use separate Panel Settings assets for displays that need independent targets.
@@ -160,6 +168,35 @@ static void SetFuel(VisualElement gauge, Material material, float fraction)
 Call `SetFuel` at 0, 0.5 and 1. Check the fill edge and opacity against a contrasting background. Read `gauge.resolvedStyle.unityMaterial.material` after the panel updates to confirm which material won. If the gauge changes size, update any size property your graph uses.
 
 The [UI shader comparison](../Validation/simulator/pigment.json) uses Unity’s sample materials, a button and a meter. It checks assignments, layout and sampled colors during pointer and value changes. Check text and SVG gradients separately. [PS518](https://polyspecs.dev/diagnostics/#PS518) identifies a custom shader branch for geometry that keeps its own material. For a translucent panel that reads scene color, enable **Opaque Texture** on the primary game camera or URP asset. [PS519](https://polyspecs.dev/diagnostics/#PS519) describes which surfaces the panel can sample.
+
+## Compare panel filters
+
+Use `style.filter` to change the element and its children. Use `style.backdropFilter` to change the part of the panel already drawn behind it. In the recordings below, switch between the Unity player and the Lens Studio Simulator. Choose **Difference** to isolate changed colors.
+
+Both recordings sample 390 points on a 128 × 80 render texture. Coordinates start at the upper left. The four values are red, green, blue and alpha, each from 0 to 255. **Δ** is the largest channel difference at the selected point. A difference of one still counts as a mismatch.
+
+### Blur the background of a menu
+
+Place the menu after the background in the same visual tree. Give it a translucent fill so you can see the backdrop. This example uses `UnityEngine.UIElements` and `System.Collections.Generic`.
+
+```csharp
+static void SetGlass(VisualElement menu, bool enabled)
+{
+    if (!enabled)
+    {
+        menu.style.backdropFilter = StyleKeyword.Null;
+        return;
+    }
+    var blur = new FilterFunction(FilterFunctionType.Blur);
+    blur.AddParameter(new FilterParameter(4f));
+    menu.style.backdropFilter = new StyleList<FilterFunction>(
+        new System.Collections.Generic.List<FilterFunction> { blur });
+}
+```
+
+Choose **Built-in filters → Backdrop** and inspect the color boundary. Move the menu, then clear the inline value and check which stylesheet rule takes over. For a custom material, check the parameter types, binding order and pass index. An incompatible parameter can leave the material default in place. PolySpecs translates a subset of filter shader expressions. Review diagnostics before testing the build.
+
+[Built-in filter source](../Validation/Players/Scrim/Runtime/ScrimTrial.cs) · [Custom filter source](../Validation/Players/Damask/Runtime/DamaskTrial.cs) · [Inspect differences](Performance.md#inspect-differences)
 
 ## Draw on demand
 

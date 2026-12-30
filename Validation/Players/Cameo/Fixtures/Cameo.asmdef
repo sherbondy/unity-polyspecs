@@ -1,0 +1,7 @@
+{
+  "name": "Cameo",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

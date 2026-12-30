@@ -71,3 +71,24 @@ test('A retained assembly with no literal type still appears in discovery',()=>{
     assert.equal(s.call('System.Reflection.Assembly','get_FullName',list[0],[]),'Scene, Version=1.2.3.4');
     assert.equal(s.call('System.Reflection.Assembly','GetTypes',list[0],[]).length,0);
 });
+
+for(const members of [false,true])test('declaring types of open parameters come from type metadata with members '+members,()=>{
+    const r='System.Reflection.MemberInfo',a='!Outer+Orders`1:0',b='!Outer+Ranks`1:0';
+    const types={$reflection:{},$typeFacts:{
+        Outer:{},['IComparable<'+a+'>']:{arguments:[a]},['IComparable<'+b+'>']:{arguments:[b]},
+        'Outer+Orders`1':{owner:'Outer',arguments:[a]},'Outer+Ranks`1':{owner:'Outer',arguments:[b]},
+        [a]:{owner:'Outer+Orders`1',position:0,assign:['System.Object','IComparable<'+a+'>']},
+        [b]:{owner:'Outer+Ranks`1',position:0,assign:['System.Object','IComparable<'+b+'>']}
+    }};
+    if(members)types.$members={Outer:{type:'Outer',fields:[]}};
+    const s=polyScene({v:1,nodes:[],types,valueContracts:true},[],{});
+    for(const arg of [a,b]){
+        const parent=s.call(r,'get_DeclaringType',arg,[]);
+        assert.equal(parent,types.$typeFacts[arg].owner);
+        assert.equal(s.call(r,'get_DeclaringType',parent,[]),'Outer');
+        assert.equal(s.call(r,'get_DeclaringType','Outer',[]),null);
+        assert.equal(s.call('System.Type','GetGenericArguments',parent,[])[0],arg);
+        assert.equal(s.call('System.Type','IsAssignableFrom',a,[arg]),+(arg===a));
+        assert.equal(s.call('System.Type','IsAssignableFrom','IComparable<'+a+'>',[arg]),+(arg===a));
+    }
+});

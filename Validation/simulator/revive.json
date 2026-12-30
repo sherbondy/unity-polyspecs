@@ -1,0 +1,97 @@
+{
+  "label": "revive",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.revive",
+  "packageSha256": "68e9604397434b1ffc492cb6301fe6fd464ebb91f10911acc437cb37b5b77be5",
+  "scriptSha256": "3c6c4046ed7441f2dc93400f9fff21bdece5dd92d63c537ab48b541feb90b596",
+  "packageBytes": 3326724,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 3,
+  "nativeBytes": 1247792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1133,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS153",
+    "PS327",
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ReviveClient ready | 2 objects | 0 meshes | 1133 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Revive | 11 checks, 34 measurements PASS"
+  ],
+  "usage": {
+    "id": "a169277b4aa1998a8fd76a7a43b6c0bf81bf3c483b760c71f54265fd2ac2635f",
+    "slots": 1381,
+    "methods": 1133,
+    "bits": "///////v//8D/P/3/vr//2f677v////f////////H0f36iL4Cf7/x0D+DwAA9Pf/r/83/Z7f8///////////9whB/Xz+j/3/Q/6vBch/FGj68f2fP+b6///++xD4/T9A5P///////////xnA+oMDABBMCP5gYvQAxoMAEAAA4Pn//+//AT8O4ALgAeSAARBwIHwMgAMMPJAAAA4AAACAHwAAAACAfwAAAAAAAuD/PwD6f////uH/d//7//8D/fz/EToAwP//jeb/nZ8IxwcOx/7LrwfAV8C0/xuCgwBe9P9vAIFxAgAAAAJGAH4AIWASBgRAAgAAAAAAAMD49wH3+dMAAHBmAMAAA1B8AAAAAACAfwjhA/ABAA5DAgEA4AAAAACAwS8gAAAAAABgAAAAAIABAAAAAAAAAAAA",
+    "siteDeclarations": 1381,
+    "reached": 808,
+    "emittedMethods": 1133,
+    "entered": 393,
+    "enteredPublicDeclarations": 195
+  },
+  "revive": {
+    "source": [
+      "3c4b698a8757b7aa3377778918eef711eaec303b7328e64e49a3781497b7716e",
+      "c19952253afead05cd4b9d51f2ed300831e1f504130f6ac294b4bca6f30b1aaa",
+      "1f6fc7824f0d3fbb71812e3eb6af9c9ad4b8401f6a902b28e3ea8babf47af7d2",
+      "19c78996a961c3a27e4d41e1969309846f17cebdfab21d52c856bf89ba7af864",
+      "1a4dd8af50932a2db412e5185b5c2b4dd39e64fe7bc78fe81a396e74ba8bee76"
+    ],
+    "desktop": "BQAAAAsAAAAEAAAADAAAABcAAAAfAAAAIgAAAAAA+kIAAIA/AACAPwAAgD8AAABAAAD6QgAAQEAAAIA/AABwwgAA8EEAAAAAAABAQAAAAEAAAHpDAABAQAAAgD8AAHDCAADwQQAAAAAAAEBAAAAAAAAAgD8AAIA/AAAAQAAAlkIAAABAAACAPwAAIEEAAPBBAAAAAAAAAEAAAAAAAAAAQAAAAAA=",
+    "desktopSha256": "c6114f46767512e83f596c1dcdcad824f83f22fdfbe6a8bd0a911062f37e78ab",
+    "lens": "BQAAAAsAAAAEAAAADAAAABcAAAAfAAAAIgAAAAAA+kIAAIA/AACAPwAAgD8AAABAAAD6QgAAQEAAAIA/AABwwgAA8EEAAAAAAABAQAAAAEAAAHpDAABAQAAAgD8AAHDCAADwQQAAAAAAAEBAAAAAAAAAgD8AAIA/AAAAQAAAlkIAAABAAACAPwAAIEEAAPBBAAAAAAAAAEAAAAAAAAAAQAAAAAA=",
+    "lensSha256": "c6114f46767512e83f596c1dcdcad824f83f22fdfbe6a8bd0a911062f37e78ab",
+    "summary": [
+      {
+        "stage": "Enter",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Damage",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Return",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Recover",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Close",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

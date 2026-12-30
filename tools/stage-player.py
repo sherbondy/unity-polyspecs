@@ -36,6 +36,10 @@ UPSTREAM.update(dict.fromkeys(('Tandem', 'Touchpad', 'Turnstile', 'Gauges', 'Nee
 UPSTREAM.update({'Andante': 'timeline-samples', 'Roadster': 'cinemachine-rig', 'Coronet': 'royale-ui',
                  'Marquee': 'image-tracking', 'Bubbles': 'effect-pool', 'Footing': 'motion-rig', 'Pigment': 'ui-shaders',
                  'Trident': 'interaction-simulator'})
+UPSTREAM.update(dict.fromkeys(('Orders', 'Letterpress', 'Linotype', 'Slab', 'Typesetter', 'Wisp'), 'bagel-express'))
+UPSTREAM.update(dict.fromkeys(('Revive', 'Ribbon', 'Podium', 'Keynote', 'Zenith', 'Sundial', 'Ballast', 'Fanfare',
+                               'Watermark', 'Magazine', 'Scenery', 'Lexicon', 'Typecase', 'Footbridge', 'Orchard',
+                               'Gyrostat'), 'package-control'))
 LEGACY = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Alloy')
 
 
@@ -59,6 +63,12 @@ def probe_source(name, filename):
         raise ValueError('Invalid probe configuration')
     if filename == name + 'Capture.cs':
         base = (PLAYERS / 'Capture.cs.in').read_text()
+        # A headless Player can otherwise finish all 900 frames before
+        # a real-time cancellation timer expires. Pace only the observer.
+        group = profile.get('project')
+        match = '&&!dest.Contains("/' + group + '/Builds/' + name + '-")' if group else ''
+        pace = '\n        System.Threading.Thread.Sleep(2);' if profile.get('realtime') else ''
+        base = base.replace('@OtherProject@', match).replace('@Pacing@', pace)
     elif filename == name + 'Trace.js':
         keys, before = 'const keys=null;', ''
         if 'replay' in profile:
@@ -126,15 +136,50 @@ def manifest(name, sdk):
     if 'xr.interaction.toolkit' in additional:
         deps['com.polyspecs.xr'] = 'file:' + str(package(sdk, 'com.polyspecs.xr'))
     deps.update({'com.unity.' + k: v for k, v in additional.items()})
+    if PROBES.get(name, {}).get('unitask'):
+        revision = runpy.run_path(str(ROOT / 'tools/library-imports.py'))['REV']
+        deps['com.cysharp.unitask'] = ('https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/'
+                                      'Plugins/UniTask#' + revision)
     return {'dependencies': deps}
+
+
+def settings(name, flags=None):
+    # Use a distinct test identity. No purchases, signing keys or account
+    # identifiers from the original Unity project enter the new project.
+    if flags is None:
+        flags = PROBES.get(name, {})
+    guid = sha256(('PolySpecs trial/' + name).encode()).hexdigest()[:32]
+    text = ('%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!129 &1\nPlayerSettings:\n'
+            '  serializedVersion: 32\n  productGUID: ' + guid + '\n'
+            '  companyName: PolySpecsValidation\n  productName: ' + name + '\n'
+            '  scriptingRuntimeVersion: 1\n  apiCompatibilityLevel: 6\n')
+    if flags.get('framework'):
+        text += '  apiCompatibilityLevelPerPlatform:\n    Standalone: 3\n'
+    if flags.get('linear'):
+        text += '  m_ActiveColorSpace: 1\n'
+    # Unity 6.7 reads a missing entry in a partial PlayerSettings asset
+    # as -1. Input System rejects it during Editor initialization.
+    backend = flags.get('inputBackend', 'Legacy')
+    modes = ('Legacy', 'InputSystem', 'Both')
+    if backend not in modes:
+        raise ValueError('Unknown active input backend')
+    text += '  activeInputHandler: ' + str(modes.index(backend)) + '\n'
+    if flags.get('tweens'):
+        text += '  scriptingDefineSymbols:\n    Standalone: DOTWEEN;DOTWEEN_UITOOLKIT;UNITASK_DOTWEEN_SUPPORT\n'
+    return text if any(flags.get(k) for k in ('framework', 'linear', 'tweens', 'inputBackend')) else None
 
 
 def inputs(name):
     readers = ('Cadence', 'Chorus') if name == 'Cadence' else (name,)
     clients = ('Ledger', 'Archive', 'Quill', 'Census') if name == 'Scribe' else readers
     # Avoid moving the upstream scene scripts out of Assembly-CSharp.
-    root = 'Assets/' + name if name in ('Coronet', 'Roadster') else 'Assets'
-    yield 'Fixtures', name + '.asmdef', root
+    root = 'Assets/' + name if name in ('Coronet', 'Roadster', 'Orders') else 'Assets'
+    if not PROBES.get(name, {}).get('defaultAssembly'):
+        yield 'Fixtures', name + '.asmdef', root
+    if name == 'Broadcast':
+        for script in ('OrderFirst', 'OrderNormal', 'OrderLast', 'OrderedParent', 'OrderInherited'):
+            yield 'Runtime', script + '.cs', root
+            yield 'Runtime', script + '.cs.meta', root
     for trial in clients:
         yield 'Runtime', trial + 'Trial.cs', root
     for reader in readers:
@@ -170,7 +215,94 @@ def inputs(name):
             yield 'Runtime', name + '.' + suffix, 'Assets'
 
 
+def cohort_names():
+    result = {}
+    for lab, profile in PROBES.items():
+        group = profile.get('project')
+        if group is None:
+            continue
+        if (not isinstance(group, str) or not group.isascii() or not group.isalnum() or not group[0].isupper()
+                or group in PROBES or group in LEGACY or group in UPSTREAM):
+            raise ValueError('Invalid shared project')
+        result.setdefault(group, []).append(lab)
+    return result
+
+
+COHORTS = cohort_names()
+
+
+def stage_cohort(name, parent, source=None, sdk=None):
+    """Share imports, never a Player, output directory or capture."""
+    if name not in COHORTS:
+        raise ValueError('Unknown shared project')
+    clients = COHORTS[name]
+    if any(lab not in PROBES for lab in clients):
+        raise ValueError('Expected paired comparisons')
+    dependencies, flags = {}, {}
+    upstream = {UPSTREAM[lab] for lab in clients if lab in UPSTREAM}
+    if not upstream <= {'package-control', 'bagel-express'} or len(upstream) > 1:
+        raise ValueError('One source root per shared project')
+    if bool(upstream) != (source is not None):
+        raise ValueError('Check --source for ' + name)
+    for lab in clients:
+        for key in ('framework', 'linear'):
+            active = PROBES[lab].get(key, False)
+            if flags.setdefault(key, active) != active:
+                raise ValueError('Incompatible Player settings')
+        if 'inputBackend' in PROBES[lab]:
+            backend = PROBES[lab]['inputBackend']
+            if flags.setdefault('inputBackend', backend) != backend:
+                raise ValueError('Incompatible input backends')
+        flags['tweens'] = flags.get('tweens', False) or PROBES[lab].get('tweens', False)
+        for key, value in manifest(lab, sdk)['dependencies'].items():
+            if dependencies.setdefault(key, value) != value:
+                raise ValueError('Conflicting dependency ' + key)
+    parent = parent.absolute()
+    out = parent / name
+    if out.exists() or out.is_symlink() or parent != parent.resolve():
+        raise FileExistsError(out)
+    parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=parent, prefix='.staging-') as scratch:
+        root = Path(scratch)
+        project = root / 'project'
+        for lab in clients:
+            temp = build(lab, root, source if lab in UPSTREAM else None, sdk)
+            # Each runtime assembly has its own folder. Upstream files
+            # retain their original paths and must match across imports.
+            move = {Path(where) / file: Path('Assets', lab, file)
+                    for _, file, where in inputs(lab) if where == 'Assets'}
+            for entry in temp.rglob('*'):
+                if not entry.is_file():
+                    continue
+                rel = entry.relative_to(temp)
+                if rel.parts[0] in ('Packages', 'ProjectSettings'):
+                    continue
+                if entry.resolve() != entry:
+                    raise ValueError('Unexpected linked input')
+                dest = project / move.get(rel, rel)
+                if dest.exists():
+                    if dest.read_bytes() != entry.read_bytes():
+                        raise ValueError('Inconsistent shared input ' + str(rel))
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                entry.rename(dest)
+        conf = project / 'ProjectSettings'
+        conf.mkdir()
+        (conf / 'ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1\n')
+        options = settings(name, flags)
+        if options:
+            (conf / 'ProjectSettings.asset').write_text(options)
+        (project / 'Packages').mkdir()
+        (project / 'Packages/manifest.json').write_text(json.dumps({'dependencies': dependencies}, indent=2) + '\n')
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(out)
+        project.rename(out)
+    return out
+
+
 def build(name, parent, source=None, sdk=None):
+    if name in COHORTS:
+        return stage_cohort(name, parent, source, sdk)
     if name not in UPSTREAM and name not in LOCAL:
         raise ValueError('Unknown test project.')
     if name in UPSTREAM and source is None:
@@ -197,6 +329,9 @@ def build(name, parent, source=None, sdk=None):
                 (lab / folder).mkdir(parents=True)
             (lab / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1\n')
             (lab / 'Packages/manifest.json').write_text(json.dumps(config, indent=2) + '\n')
+            options = settings(name)
+            if options:
+                (lab / 'ProjectSettings/ProjectSettings.asset').write_text(options)
             if stage:
                 stage(source, lab)
             for folder, file, where in inputs(name):
@@ -213,7 +348,7 @@ def build(name, parent, source=None, sdk=None):
 
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('lab', choices=sorted([*UPSTREAM, *LOCAL]))
+    cli.add_argument('lab', choices=sorted([*UPSTREAM, *LOCAL, *COHORTS]))
     cli.add_argument('--source', type=Path, help='Local upstream checkout or installed UPM directory')
     cli.add_argument('--sdk', type=Path, help='Extracted SDK directory containing packages.json and tarballs')
     args = cli.parse_args()

@@ -1,0 +1,7 @@
+{
+  "name": "Vault",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

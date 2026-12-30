@@ -1,0 +1,96 @@
+{
+  "label": "stand",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.stand",
+  "packageSha256": "cd377f66dab5311dba4eabb581ebdb2017a2d63852a3efd48524244817c5e721",
+  "scriptSha256": "359b4db7edcf57fff7fabbe54af9edfcc536003c9119cd793228831dd69abb0f",
+  "packageBytes": 1096662,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 99,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "StandClient ready | 2 objects | 0 meshes | 99 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Stand | 1 checks, 25 measurements PASS"
+  ],
+  "usage": {
+    "id": "ddb56b90ac7b9070bd6831c8491850408a5d9b1f6fb01dedbe68c6a4d0a6947b",
+    "slots": 83,
+    "methods": 99,
+    "bits": "/////14DmCeG9/2Pf/7yiAfD/JvXPzA=",
+    "siteDeclarations": 83,
+    "reached": 58,
+    "emittedMethods": 99,
+    "entered": 63,
+    "enteredPublicDeclarations": 20
+  },
+  "stand": {
+    "source": [
+      "64f3272027326a161be4362804a469b9f751774111da949921e34b1b7616ce05",
+      "ccc94eb8535dae32a687cbdfbc379ded7a7451cf72a57113cc4a6a3a7b8aa221",
+      "d6ed5a0783425a0ed442bdc30d3bdcd0ecf6f892851e9546b653aaf5a49dd30f",
+      "327917d8ea6a998f03744e014e5958f17331c5ef3eb08617f16e817a988e29b2",
+      "210e634670c7aeb281b98af9723071d88ffb9b73d8aa67563e355dc7337c57f3",
+      "20206bfdee57fcdc238a29045f936bdd7481d74d8cf75c71413907fc80ebb7c7"
+    ],
+    "desktop": "BgAAAAEAAAAEAAAACAAAAA4AAAATAAAAFgAAABkAAAAAAEBAAACgQAAAgD8AAAAAAABgQQAAgD8AAABAAACAvwAAgD8AAAAAAACgQAAAgEAAAABAAACAPwAAgD8AAIA/AACgQAAAAEAAAEBAAACAPwAAoEAAAIA/AAAAQAAAgEAAAMBA",
+    "desktopSha256": "dcbc0c16491556e0319b1ebfb3fbd9bc3a354e19638363ca9a3c546394f0029f",
+    "lens": "BgAAAAEAAAAEAAAACAAAAA4AAAATAAAAFgAAABkAAAAAAEBAAACgQAAAgD8AAAAAAABgQQAAgD8AAABAAACAvwAAgD8AAAAAAACgQAAAgEAAAABAAACAPwAAgD8AAIA/AACgQAAAAEAAAEBAAACAPwAAoEAAAIA/AAAAQAAAgEAAAMBA",
+    "lensSha256": "dcbc0c16491556e0319b1ebfb3fbd9bc3a354e19638363ca9a3c546394f0029f",
+    "summary": [
+      {
+        "stage": "Attached",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Walk",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Box",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Notify",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Active",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

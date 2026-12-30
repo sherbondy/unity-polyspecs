@@ -1,3 +1,7 @@
+import {dependencyBrowser} from './dependency-browser.js';
+
+dependencyBrowser(document.querySelector('[data-dependency]'));
+
 const root=document.querySelector('[data-trials]');
 const form=root.querySelector('form');
 const chooser=root.querySelector('fieldset');

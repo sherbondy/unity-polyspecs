@@ -57,10 +57,13 @@ export function measurements(name,bytes,log){
     return name+' | '+(name==='Alloy'?marker+' observations':marker.replace(' ',' checks, ')+' measurements')+' PASS';
 }
 
-export function playerFolder(root,name){
+export function playerFolder(root,name,shared=false){
     playerFlags(name);
     const label=name.toLowerCase();
-    const base=resolve(root,'.work/Unity67',name,'Builds');
+    const project=shared?profiles[name]?.project:name;
+    assert.equal(typeof project,'string','No shared project for '+name);
+    assert.match(project,/^[A-Z][a-zA-Z0-9]+$/);
+    const base=resolve(root,'.work/Unity67',project,'Builds');
     const latest=join(base,'latest-'+label+'.txt');
     assert(checked(latest).size<=16384);
     const folder=readFileSync(latest,'utf8').trim();
@@ -80,8 +83,8 @@ export function playerFolder(root,name){
     return folder;
 }
 
-export function recordPlayer(root,name,run=false){
-    const folder=playerFolder(root,name);
+export function recordPlayer(root,name,run=false,shared=false){
+    const folder=playerFolder(root,name,shared);
     const log=join(folder,'capture.log'),file=join(folder,name.toLowerCase()+'.values');
     if(run){
         assert.equal(process.platform,'darwin','Use macOS to run the paired player');
@@ -119,12 +122,13 @@ export async function checkProfile(name,bytes){
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-    const [mode,name]=process.argv.slice(2);
-    if(!['--run','--verify'].includes(mode)||process.argv.length!==4){
-        console.error('Usage: node tools/record-player.mjs --run|--verify <lab>');
+    const [mode,name,flag]=process.argv.slice(2);
+    const shared=flag==='--shared';
+    if(!['--run','--verify'].includes(mode)||process.argv.length!==(shared?5:4)){
+        console.error('Usage: node tools/record-player.mjs --run|--verify <lab> [--shared]');
         process.exitCode=2;
     }else{
-        const record=recordPlayer(checkout,name,mode==='--run');
+        const record=recordPlayer(checkout,name,mode==='--run',shared);
         if(name!=='Alloy'){
             const bytes=readFileSync(join(record.directory,name.toLowerCase()+'.values'));
             assert.equal(digest(bytes),record.desktopSha256,'Desktop recording changed during verification');

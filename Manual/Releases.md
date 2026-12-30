@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.71.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.72.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Follow two touches](Input.md#follow-two-touches) through Unity’s On-Screen Controls sample. Scrub to the frame when one thumb lifts and compare the UI and gamepad readings in the two players. For XR, [switch from controllers to hands](Hands.md#switch-from-controllers-to-hands) and try a pinch.
+[Compare panel filters](Toolkit.md#compare-panel-filters) in the Unity player and the Lens Studio Simulator. Inspect a shadow one channel at a time. For a game that uses third-party code, [look up a dependency](Packages.md#look-up-a-dependency) by method signature, then [trace a managed exception](Packages.md#trace-a-script-error) in a diagnostic build.
 
-[Compare signed builds](Performance.md#compare-two-players) for size, timing and behavior. [Inspect differences](Performance.md#inspect-differences) in wheel contacts, texture mip selection and legacy text vertices before relying on those features.
+[Compare signed builds](Performance.md#compare-two-players) for size, timing and behavior. [Inspect differences](Performance.md#inspect-differences) in wheel contacts, texture sampling, gradients, panel colors and legacy text vertices.
 
 ## Compatibility at a glance
 
@@ -12,31 +12,31 @@ PolySpecs 0.71.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 350 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 1.42 to 3.64 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 481 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 1.47 to 3.68 MB. The benchmark also includes results from earlier Unity versions.
 
-**2,854 of 3,536 survey names (80.7%)** appeared in calls observed across 500 signed replays. 211 reached compiled C# bodies. [Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). The totals include retained Unity 6.7 replays. Check the linked scenarios for results and limits.
+**2,893 of 3,536 survey names (81.8%)** appeared in calls observed across 620 signed replays. 212 reached compiled C# bodies. [Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). The totals include retained Unity 6.7 replays. Check the linked scenarios for results and limits.
 
-**19,798 of 44,396 public engine methods (44.6%)** ran at least once across these replays. The [engine inventory](https://polyspecs.dev/engine/) counts overloads and property accessors across 66 built-in player modules. 1,023 more methods compiled without a recorded call. An observed call shows reach. The scenario tests check behavior.
+**20,410 of 44,396 public engine methods (46.0%)** ran at least once across these replays. The [engine inventory](https://polyspecs.dev/engine/) counts overloads and property accessors across 66 built-in player modules. 1,023 more methods compiled without a recorded call. An observed call shows reach. The scenario tests check behavior.
 
 The six [animation jobs](Animation.md#check-the-supplied-pose) matched 10,600 of 10,600 joint poses at 1 mm and 0.25°. Their Simulator runs averaged 50.1–56.8 fps. The [Timeline demo](Playables.md#inspect-a-timeline) matched 7,920 poses at 1 cm and 1°. It averaged 35.7 fps with a 34.40 ms frame p95.
 
 In [Onslaught](Projects.md#start-a-wave), 8 shots and the first wave matched the Unity player over 360 updates. The Simulator averaged 44.1 fps. Across nine [AI Navigation scenes](Navigation.md#compare-the-nine-samples), 496 of 496 path search outcomes agreed. Only 245 of 496 agent positions were within 1 cm.
 
-[Match 3](Projects.md#play-match-3) matched the Unity player at 284 checkpoints across three rounds. The hand run averaged 44.67 fps in the Simulator with a 60 fps limit. The [XR device test](Input.md#read-an-xr-hand) checked 1,560 bone reads across 48 frames of generated input.
+[Match 3](Projects.md#play-match-3) matched the Unity player at 284 checkpoints across three rounds. The hand run averaged 43.37 fps in the Simulator with a 60 fps limit. The [XR device test](Input.md#read-an-xr-hand) checked 1,560 bone reads across 48 frames of generated input.
 
-Six [XR Examples](Stations.md#follow-the-hands) completed 65 interaction checks in 1,018 Simulator frames. The runs averaged 22.36 to 28.14 fps. The [XRI comparison](../Validation/simulator/xr-selection.json) checked 1,427 measurements against the Unity macOS player. These replays used generated input.
+Six [XR Examples](Stations.md#follow-the-hands) completed 65 interaction checks in 1,018 Simulator frames. The runs averaged 21.75 to 27.95 fps. The [XRI comparison](../Validation/simulator/xr-selection.json) checked 1,427 measurements against the Unity macOS player. These replays used generated input.
 
-[Warriors](Animation.md#test-an-optimized-character) matched 144 of 144 updates. Of 83,050 sampled vertex positions, 83,050 were within 1 mm of Unity. The run averaged 24.78 fps. A separate [mesh comparison](../Validation/simulator/deformation.json) checked 5,390 measurements.
+[Warriors](Animation.md#test-an-optimized-character) matched 144 of 144 updates. Of 83,050 sampled vertex positions, 83,050 were within 1 mm of Unity. The run averaged 26.50 fps. A separate [mesh comparison](../Validation/simulator/deformation.json) checked 5,390 measurements.
 
-Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) across seven levels matched 73 of 73 checkpoints. Including scene changes, it averaged 29.87 fps in the Simulator. Frame p95 was 35.85 ms. The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched 68 of 69 views and selected the same camera in 69.
+Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) across seven levels matched 73 of 73 checkpoints. Including scene changes, it averaged 29.88 fps in the Simulator. Frame p95 was 35.75 ms. The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched 69 of 69 views and selected the same camera in 69.
 
 With [saved scene order](Physics.md#match-a-desktop-player), both Box2D solvers matched 54 of 54 scenes against the player (19,305 of 19,305 measurements per solver). The fixed benchmark scores the separate Editor comparison.
 
-Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 69 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. With the clock paused during loading, 10 goals and 26 gameplay checkpoints matched 3 Unity player runs. That [controlled run](../Validation/simulator/matchclock.json) averaged **29.76 fps**, below the 30 fps target. The 95th percentile frame took 36.42 ms. The 8 signed runs averaged 29.32 to 29.83 fps in the Simulator.
+Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 69 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. With the clock paused during loading, 10 goals and 26 gameplay checkpoints matched 3 Unity player runs. That [controlled run](../Validation/simulator/matchclock.json) averaged **29.71 fps**, below the 30 fps target. The 95th percentile frame took 36.28 ms. The 8 signed runs averaged 29.24 to 29.86 fps in the Simulator.
 
-The separate **Editor** test ran all 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 47 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
+The separate **Editor** test ran all 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 46 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 30.02 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 29.99 fps with a frame p95 of 36.44 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 30.02 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 29.99 fps with a frame p95 of 36.24 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

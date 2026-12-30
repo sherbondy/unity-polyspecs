@@ -1,0 +1,7 @@
+{
+  "name": "Recovery",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

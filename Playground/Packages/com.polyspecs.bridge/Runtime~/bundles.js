@@ -249,6 +249,7 @@ function polyBundles(M,S){
         return b.entries.get(key)||b.entries.get(b.aliases.get(key));
     }
     function select(b,path,type,one=false){
+        if(type!=null&&typeof type!=='string')type=S.boxes.typeKey(type);
         require(loaded.has(b),'The AssetBundle has been unloaded');
         const items=path===''?b.entries.values():[lookup(b,path)||[]],result=[];
         for(const refs of items)for(const ref of refs){
@@ -370,12 +371,8 @@ function polyBundles(M,S){
     }
     function web(name,h,args,overload){
         if(name==='.ctor')return download(S.requests.download(handler),args,overload);
-        if(name==='GetContent'){
-            const r=args[0];
-            require(r?.isDone&&r.result!==3&&r.downloadHandler?.kind===handler,'Expected a completed AssetBundle request');
-            h=r.downloadHandler;
-        }
-        require(!h.disposed,'Download handler disposed');
+        if(name==='GetContent')h=S.requests.checked(args[0],handler);
+        if(h.disposed)throw S.exception('Download handler disposed','System.NullReferenceException');
         if(name==='get_assetBundle'||name==='GetContent')return activate(h);
         if(name==='set_autoLoadAssetBundle'){h.autoLoadAssetBundle=+!!args[0];return;}
         if(name==='get_autoLoadAssetBundle')return h.autoLoadAssetBundle;

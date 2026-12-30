@@ -46,6 +46,11 @@ namespace PolySpecs.Editor
             }
             Expr Uv(int channel,int width)
             {
+                if(graph.toolkit&&channel>=1&&channel<=3){
+                    if(vert)graph.vertexChannels|=1<<(channel-1);
+                    else graph.pixelChannels|=1<<(channel-1);
+                    return new Expr("psUV"+channel,4).Cast(width);
+                }
                 if(channel!=0&&(channel!=1||!graph.mesh))throw Gap("additional UV set "+channel);
                 var coord=new Expr("system.getSurfaceUVCoord"+channel+"()",2);
                 return coord.Cast(width);

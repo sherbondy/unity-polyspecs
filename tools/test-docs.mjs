@@ -228,10 +228,19 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/input/#follow-two-touches');
+        assert.equal(await feature.getAttribute('href'),'/toolkit/#compare-panel-filters');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#compare-panel-filters').waitFor();
+        assert.equal(page.url(),origin+'/toolkit/#compare-panel-filters');
+        const panelFilters=one('[data-panel-samples][aria-busy="false"]');
+        await panelFilters.waitFor();
+        assert.match(await panelFilters.locator('[data-pixel-count]').textContent(),/^\d+ of 390 points match exactly$/);
+        assert(await panelFilters.locator('[data-image="2"]').isEnabled());
+        await snap('panel-filters',panelFilters);
+
+        await go('/input/#follow-two-touches');
         await one('#follow-two-touches').waitFor();
         assert.equal(page.url(),origin+'/input/#follow-two-touches');
         const touches=one('[data-touch-trace]');
@@ -590,11 +599,12 @@ async function render(browser,width,height){
         assert.equal(await lab.locator('[data-shot]').inputValue(),'3');
         assert.equal(await lab.locator('[data-moment="0"]').getAttribute('aria-pressed'),'true');
         assert.equal(await lab.locator('[data-camera-data]').getAttribute('href'),'/reports/relay.json');
-        assert.match(await lab.locator('[data-cameras-ok]').textContent(),/^19 \/ 20 /);
+        assert.match(await lab.locator('[data-cameras-ok]').textContent(),/^20 \/ 20 /);
         await lab.locator('[data-moment="2"]').click();
         const lateUpdate=lab.locator('[data-view-errors] .cl-view').filter({hasText:'Late Update Brain'});
-        assert.match(await lateUpdate.textContent(),/14\.05 mm/);
-        assert.equal(await lateUpdate.locator('strong').getAttribute('data-match'),'false');
+        assert.match(await lateUpdate.textContent(),/3\.91 mm/);
+        assert.match(await lateUpdate.textContent(),/0\.008°/);
+        assert.equal(await lateUpdate.locator('strong').getAttribute('data-match'),'true');
         await reference.selectOption('shots');
         assert.equal(await lab.locator('[data-camera-data]').getAttribute('href'),'/reports/cameras03.json');
         await lab.locator('[data-shot]').selectOption('16');

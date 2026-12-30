@@ -262,6 +262,17 @@ namespace PolySpecs.Editor
             }
             BindCallbacks(t);
             RegisterWebCallbacks(t,key);
+            // The native panel calls into managed hit shapes even when no
+            // user script calls ContainsPoint directly. Bind the real slot
+            // (including inherited overrides, excluding new/hiding members).
+            if(typeof(UnityEngine.UIElements.VisualElement).IsAssignableFrom(t)){
+                var table=new JObject();
+                Bind(t,typeof(UnityEngine.UIElements.VisualElement).GetMethod("ContainsPoint",new[]{typeof(Vector2)}),table);
+                if(table[key]!=null){
+                    types["$hitShapes"]??=new JObject();
+                    types["$hitShapes"][key]=table[key];
+                }
+            }
             if(types["$dispose"]!=null)RegisterDisposer(t);
             foreach(var slot in slots)Bind(t,slot.Key,(JObject)types["$dispatch"][slot.Value]);
             return true;
@@ -287,6 +298,88 @@ namespace PolySpecs.Editor
             return "R.collections.sequence("+value+","+VirtualSlot(create)+","+VirtualSlot(step)+","+VirtualSlot(current)+")";
         }
 
+        // ReadOnlyCollection<T> forwards these operations to the original
+        // IList<T>. In particular its enumerator is not a copy of the items.
+        string BoundListView(Type list,string value)
+        {
+            var element=list.GetGenericArguments()[0];
+            var collection=typeof(ICollection<>).MakeGenericType(element);
+            var sequence=typeof(IEnumerable<>).MakeGenericType(element);
+            var cursor=typeof(IEnumerator<>).MakeGenericType(element);
+            LinkDisposal();
+            int Slot(Type owner,string name)=>VirtualSlot(owner.GetMethod(name,Instance|BindingFlags.DeclaredOnly));
+            var slots=new JObject {
+                ["Contains"]=Slot(collection,"Contains"),["IndexOf"]=Slot(list,"IndexOf"),
+                ["CopyTo"]=Slot(collection,"CopyTo"),
+                ["GetEnumerator"]=Slot(sequence,"GetEnumerator"),
+                ["erased"]=Slot(typeof(IEnumerable),"GetEnumerator"),
+                ["move"]=Slot(typeof(IEnumerator),"MoveNext"),
+                ["current"]=Slot(cursor,"get_Current"),
+                ["shape"]=ValueShape(element)
+            };
+            return "R.collections.view("+value+","+Slot(collection,"get_Count")+","+Slot(list,"get_Item")+","+
+                slots.ToString(Newtonsoft.Json.Formatting.None)+")";
+        }
+        bool usesCanvasElements;
+        readonly HashSet<Type> canvasReceivers=new HashSet<Type>();
+        // CanvasUpdateRegistry can hold ordinary managed objects as well as
+        // components. Bind the real interface slots, including explicit ones.
+        void LinkCanvasElements()
+        {
+            if(!usesCanvasElements)return;
+            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                if(!canvasReceivers.Add(t))continue;
+                var contract=ResolveContract(t,typeof(UnityEngine.UI.ICanvasElement));
+                if(contract==null)continue;
+                var key=TypeKey(t);
+                var callbacks=new JObject();
+                foreach(var method in contract.GetMethods(Instance)){
+                    var table=new JObject();
+                    Bind(t,method,table);
+                    if(table[key]!=null)callbacks[method.Name]=table[key];
+                }
+                if(callbacks.Count==0)continue;
+                types["$canvasElements"]??=new JObject();
+                types["$canvasElements"][key]=callbacks;
+            }
+        }
+
+        // UI Toolkit holds the original non-generic IList. Bind only the
+        // slots implemented by closed player types and keep them live, so
+        // selection, property paths and edits see the same collection.
+        readonly HashSet<Type> listReaders=new HashSet<Type>();
+        readonly HashSet<Type> listEditors=new HashSet<Type>();
+        void LinkListSources()
+        {
+            if(!UsesLists&&!UsesPanelData)return;
+            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                if(!ContractAccepts(typeof(IList),t))continue;
+                bool read=listReaders.Add(t);
+                bool edit=UsesLists&&listEditors.Add(t);
+                if(!read&&!edit)continue;
+                var key=TypeKey(t);
+                var record=types["$listAccess"]?[key] as JObject??new JObject();
+                void Retain(Type contract,string name)
+                {
+                    var table=new JObject();
+                    Bind(t,contract.GetMethod(name,Instance|BindingFlags.DeclaredOnly),table);
+                    if(table[key]!=null)record[name]=table[key];
+                }
+                if(read){
+                    Retain(typeof(ICollection),"get_Count");
+                    Retain(typeof(IList),"get_Item");
+                    Retain(typeof(IList),"get_IsReadOnly");
+                    Retain(typeof(IList),"set_Item");
+                }
+                if(edit)foreach(var name in new[]{"get_IsFixedSize","Add","Clear","RemoveAt"})Retain(typeof(IList),name);
+                if(record.Count==0)continue;
+                UsesCollections=UsesValueContracts=true;
+                var list=t.GetInterfaces().FirstOrDefault(i=>ClosedFamily(i,typeof(IList<>)));
+                if(list!=null)record["element"]=ValueShape(list.GetGenericArguments()[0]);
+                types["$listAccess"]??=new JObject();
+                types["$listAccess"][key]=record;
+            }
+        }
         void RegisterDisposer(Type t)
         {
             if(!typeof(IDisposable).IsAssignableFrom(t))return;
@@ -397,7 +490,8 @@ namespace PolySpecs.Editor
                 !(method.DeclaringType.IsInterface&&(ImageIdentity(method.DeclaringType.Assembly)==ImageIdentity(typeof(UnityEngine.UI.Graphic).Assembly)||
                     method.DeclaringType==typeof(IFormattable)||method.DeclaringType==typeof(IConvertible)||
                     method.DeclaringType==typeof(IFormatProvider)||method.DeclaringType==typeof(ICustomFormatter)||
-                    method.DeclaringType==typeof(IComparable)||TypeKey(method.DeclaringType)=="XR.Interaction.Toolkit.Transformers.IXRGrabTransformer"||
+                    method.DeclaringType==typeof(IComparable)||ClosedFamily(method.DeclaringType,typeof(IEquatable<>))||
+                    ClosedFamily(method.DeclaringType,typeof(IComparable<>))||TypeKey(method.DeclaringType)=="XR.Interaction.Toolkit.Transformers.IXRGrabTransformer"||
                     method.DeclaringType.Namespace is "System.Collections" or "System.Collections.Generic")))return fallback;
             var id=VirtualSlot(method);
             var self=method.DeclaringType==typeof(object)||method.DeclaringType.IsInterface?"R.receiver("+receiver+")":receiver;
@@ -432,6 +526,7 @@ namespace PolySpecs.Editor
         readonly Dictionary<MethodInfo,HashSet<Type>> slotCallers=new Dictionary<MethodInfo,HashSet<Type>>();
         int VirtualSlot(MethodInfo method)
         {
+            if(!Equals(guardedVirtual,method))requiresReceiver.Add(method);
             if(!slotCallers.TryGetValue(method,out var callers))
                 slotCallers.Add(method,callers=new HashSet<Type>());
             // A null entry is a static method or an unresolved caller. It
@@ -505,7 +600,7 @@ namespace PolySpecs.Editor
             foreach(var a in modules){
                 foreach(var type in DispatchTypes(a)){
                     if(type.IsAbstract||type.ContainsGenericParameters)continue;
-                    if(contract.IsAssignableFrom(type)||editor.IsAssignableFrom(type))yield return type;
+                    if(ContractAccepts(contract,type)||ContractAccepts(editor,type))yield return type;
                 }
             }
         }
@@ -542,7 +637,7 @@ namespace PolySpecs.Editor
                 int start=linked.Contains(pair.Key)?offset:0;
                 for(int j=start;j<closedReceivers.Count;j++){
                     var type=closedReceivers[j];
-                    if(contract.IsAssignableFrom(type))Observe(type);
+                    if(ContractAccepts(contract,type))Observe(type);
                 }
             }
         }
@@ -565,7 +660,7 @@ namespace PolySpecs.Editor
                 if(contract.ContainsGenericParameters||!contract.IsAbstract||
                    !scripts.Contains(contract.Assembly)||!reflectedContracts.Add(contract))continue;
                 foreach(var type in discoveredTypes.Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&
-                    contract.IsAssignableFrom(t)&&!receivers.Contains(t)).OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                    ContractAccepts(contract,t)&&!receivers.Contains(t)).OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
                     try{Observe(type);}
                     catch(NotSupportedException e){report.Error("PS229",TypeKey(type),e.Message);}
                 }
@@ -650,7 +745,8 @@ namespace PolySpecs.Editor
             // a non-generic interface, but only a closed construction can be
             // a receiver. LinkClosedReceivers already observed reachable
             // constructions from signatures, including nested type arguments.
-            bool Empty(Type t)=>t!=null&&t.IsAbstract&&!t.ContainsGenericParameters&&Compiles(t)&&
+            bool Empty(Type t,bool managed=false)=>t!=null&&t.IsAbstract&&!t.ContainsGenericParameters&&
+                (managed||Compiles(t))&&
                 !receivers.Concat(runtimeSources).Concat(sceneTypes).Concat(discoveredTypes)
                     .Any(k=>!k.IsAbstract&&!k.ContainsGenericParameters&&
                         (t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
@@ -761,7 +857,14 @@ namespace PolySpecs.Editor
                     // both receivers are uninhabited and *every* caller is
                     // an instance method on such a guarded type. For example
                     // an unordered LINQ query cannot create an ordered cursor.
-                    if(Guarded(contract)||NoImplementations(contract)||VacantGeneric(contract)||AbsentService(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
+                    // An optional reference can be tested for null without isinst.
+                    // Preserve the actual callvirt and require that every use
+                    // has its own check on this receiver. Framework interface
+                    // calls also use managed dispatch, even if the interface
+                    // itself has no managed implementation to compile.
+                    if(!requiresReceiver.Contains(m)&&Empty(contract,managedInterfaces.Contains(m))||
+                        Guarded(contract)||NoImplementations(contract)||VacantGeneric(contract)||AbsentService(contract)||
+                        Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
                         origins.Count>0&&origins.All(Guarded)){
                         report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;
                         continue;
@@ -772,7 +875,7 @@ namespace PolySpecs.Editor
                     // implementation was missed, fail the build as usual.
                     if(contract.IsAbstract&&!contract.IsGenericType&&scripts.Contains(contract.Assembly)&&Empty(contract)&&
                         !UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract)).Any(t=>PossibleProvider(contract,t))&&
-                        !scripts.Where(a=>!playerCopies.ContainsKey(a)).Any(a=>a.GetTypes().Any(t=>!t.IsAbstract&&contract.IsAssignableFrom(t))))
+                        !scripts.Where(a=>!playerCopies.ContainsKey(a)).Any(a=>a.GetTypes().Any(t=>!t.IsAbstract&&ContractAccepts(contract,t))))
                         report.Warn("PS324",TypeKey(contract)+"."+m.Name,"No concrete implementation is reachable in this export. A call on a null value will throw.");
                     else report.Error("PS229",TypeKey(contract)+"."+m.Name,"No reachable implementation of the requested virtual or interface method.");
                 }

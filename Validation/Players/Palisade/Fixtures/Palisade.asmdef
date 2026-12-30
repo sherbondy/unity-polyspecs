@@ -1,0 +1,7 @@
+{
+  "name": "Palisade",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

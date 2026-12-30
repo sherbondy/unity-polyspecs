@@ -1,0 +1,81 @@
+{
+  "label": "scenery",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.scenery",
+  "packageSha256": "a404470d25f2c602a6128c02441b205b9d62aba5dace36ac2e9064abe98699be",
+  "scriptSha256": "85a5cb8756a2c60d378edfa68df3a08623f15caf059a2711ed717eb87be4f8fc",
+  "packageBytes": 1318503,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 30,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SceneryClient ready | 2 objects | 0 meshes | 30 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Scenery | 2 checks, 14 measurements PASS"
+  ],
+  "usage": {
+    "id": "71a16142ddc65f20db16cc7d4e7bae4ba52a56ef104b43a0dfeef56c6a8d6a19",
+    "slots": 61,
+    "methods": 30,
+    "bits": "/////84BAODfAAAA",
+    "siteDeclarations": 61,
+    "reached": 38,
+    "emittedMethods": 30,
+    "entered": 10,
+    "enteredPublicDeclarations": 2
+  },
+  "scenery": {
+    "source": [
+      "e7db30bac928db33b40ea30cf0f7a1bcecc82fc4b460ef6268c71bf510e70c13",
+      "312f6aacf814dd4f573a1144f9baded1e1d4437ea75656ec1fb3e5d9bde51ec4",
+      "3359001ff54575418a8b0612ed639ae076fb97b66810b42e4664ed062105bf73",
+      "9a9402f0e6ac72f86cfeb8c99bb6174c6cb0a3f4cf932f03ea6d39301cd0b1fc",
+      "ad16ce649469ef2780eea108cbcb553fdcb0d27cf1577574ef29a08a8942938b"
+    ],
+    "desktop": "BAAAAAIAAAAFAAAACAAAAAsAAAAOAAAAAAAAAAAAAAAAAIA/AACAPwAAQEAAAIA/AACAPwAAQEAAAIA/AAAAAAAAQEAAAIA/AAAAAAAAgD8=",
+    "desktopSha256": "1b6fa28ffe2f7e25e03d49715871098448850586986ecc180e87b21bd20fc188",
+    "lens": "BAAAAAIAAAAFAAAACAAAAAsAAAAOAAAAAAAAAAAAAAAAAIA/AACAPwAAQEAAAIA/AACAPwAAQEAAAIA/AAAAAAAAQEAAAIA/AAAAAAAAgD8=",
+    "lensSha256": "1b6fa28ffe2f7e25e03d49715871098448850586986ecc180e87b21bd20fc188",
+    "summary": [
+      {
+        "stage": "Tree",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Masks",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Canvas",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Change",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

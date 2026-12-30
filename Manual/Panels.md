@@ -28,6 +28,8 @@ If labels or touch targets look too small, compare `Screen.width`, `Canvas.pixel
 
 The [HUD trial](../Validation/simulator/scalescreen.json) exercises CanvasScaler sizing, a right-hand UI selection and a direct poke while testing steering. The [scene trial](../Validation/simulator/scenecopies.json) checks additive copies, paths and unloads. Repeat the corner test on every transition between gameplay and menus.
 
+For UI Toolkit, [check the panel scale and fallback DPI](Toolkit.md#match-the-panel-to-the-display) when text or touch targets change size between displays.
+
 ## Map a hand ray
 
 The standard panel sits 112 cm away and fits inside 60 by 52 cm. Its aspect matches the game. The lower left corner maps to viewport `(0, 0)`. The upper right maps to `(1, 1)`. A moving Cinemachine camera changes the world position behind the pointer.

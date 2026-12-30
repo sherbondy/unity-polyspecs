@@ -1,0 +1,83 @@
+{
+  "label": "lexicon",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lexicon",
+  "packageSha256": "8a81423c3a754aaca88f05687918a7745c4f69d9dae2c4d0a3e7fb6c2e78daa8",
+  "scriptSha256": "7e12b34a0483f4972fb540d461a938a0d438cac5c3389bac449505a2201c6c17",
+  "packageBytes": 2293549,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 1247792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 109,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "LexiconClient ready | 2 objects | 0 meshes | 109 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Lexicon | 4 checks, 11 measurements PASS"
+  ],
+  "usage": {
+    "id": "988a96d8de1f1e844a3168aca36738cc41636269667c882be23b734be52c2ea5",
+    "slots": 107,
+    "methods": 109,
+    "bits": "////38o9AAAAIMC/9P9vFQAAAAAAAAAAAGX4",
+    "siteDeclarations": 107,
+    "reached": 58,
+    "emittedMethods": 109,
+    "entered": 23,
+    "enteredPublicDeclarations": 6
+  },
+  "lexicon": {
+    "source": [
+      "5696255a39633083ae2b5bc05a85fdc990133aadf7f755bbb4a5858d5563a0fe",
+      "1d79c9b1f47b66c37a1fa80b916052ee7826c07c1e6391017ef18c4f2012a6cb",
+      "822ce2aead3bdfb2ee6fe2cc1c4eb983acce45cd10e819b6d245a20673b033e4",
+      "03e8218e22c95dbdad90f37fdd3dd1bbfd66cfd15c493636e30469015f7922f0",
+      "ad16ce649469ef2780eea108cbcb553fdcb0d27cf1577574ef29a08a8942938b"
+    ],
+    "desktop": "BAAAAAQAAAABAAAABQAAAAkAAAALAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8=",
+    "desktopSha256": "4a416db6a1f9463e613dff125126945ed87d728f006fc7aacfa19fddbe05879f",
+    "lens": "BAAAAAQAAAABAAAABQAAAAkAAAALAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8=",
+    "lensSha256": "4a416db6a1f9463e613dff125126945ed87d728f006fc7aacfa19fddbe05879f",
+    "summary": [
+      {
+        "stage": "Ready",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keys",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resolve",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Miss",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

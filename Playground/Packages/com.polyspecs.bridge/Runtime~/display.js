@@ -586,6 +586,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const cursors=[],images=[],cache=new Map();
     let inputScreen=null,config=null,mainMask=-1;
     let filters=false,runtime=null,substitute=null,splitHUD=false;
+    let panelEffects=null,isolated=false;
     let board=null,panel=null,maskVersion=0;
     let backdrop=null,requiresScene=false,opaqueScene=null,opaqueBit=0;
     function renderTexture(w,h){
@@ -1543,6 +1544,10 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         if(state.levels&&!selected)state.levels.prepare(!board&&state.adapter.viewer?.(),views);
         if(dirty){cache.clear();maskVersion++}
+        if(state.toolkit?.filters){
+            if(!panelEffects)panelEffects=polyPanelEffects(M,stage,root,camera,child,xyz,rot,renderTexture,surface,white);
+            isolated=panelEffects.update(state,n=>layer(n.layer,true,exclusions(n,{}),false));
+        }
         controls(state);
     }
     function exclusions(n,elements){
@@ -1660,15 +1665,21 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const mask=exclusions(n,e);
         const reject=mask|opaqueMask(n,n.parts?.[0]);
         const split=!!opaqueBit&&e.visuals.length>1;
-        if(!split&&e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;
+        const linked=isolated&&!!(n.ui||n.element||n.raw?.panelProxy);
+        if(!linked&&!e.linked&&!split&&e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;
         e.graphDraw=n.graphDraw;
         e.maskVersion=maskVersion;e.layer=n.layer;e.behind=behind;e.reject=reject;
-        const set=layer(n.layer,behind,reject,n.graphDraw);
+        e.linked=linked;
+        const base=layer(n.layer,behind,reject,n.graphDraw);
+        const set=linked?panelEffects.route(n,base):base;
         e.obj.layer=set;
         // Submeshes, text and tile batches live on renderer-only children.
         for(let i=0;i<e.visuals.length;i++){
             const obj=e.visuals[i].visual.getSceneObject();
-            obj.layer=i&&split&&obj!==e.obj?layer(n.layer,behind,mask|opaqueMask(n,n.parts?.[i]),n.graphDraw):set;
+            if(i&&split&&obj!==e.obj){
+                const part=layer(n.layer,behind,mask|opaqueMask(n,n.parts?.[i]),n.graphDraw);
+                obj.layer=linked?panelEffects.route(n,part):part;
+            }else obj.layer=set;
         }
         if(e.text)e.text.getSceneObject().layer=set;
         if(e.batches)for(const item of e.batches.values())item.visual.getSceneObject().layer=set;

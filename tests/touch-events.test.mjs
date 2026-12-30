@@ -260,3 +260,34 @@ test('A removed touchscreen cancels its own presses and frees slots for the repl
     assert.deepEqual(calls.filter(v=>v[0]==='OnPointerClick').map(v=>v[1]),[b.deviceId]);
     assert.equal(s.ui.slots.length,previous);
 });
+
+test('queued touch packets reach a document without a uGUI module and do not duplicate the compatibility screen',()=>{
+    const root={name:'Root',rect:[0,0,400,200],children:[{
+        type:'UIElements.Button',name:'target',rect:[50,20,300,160],background:[1,0,0,1]}]};
+    const {s,add,event,system,read}=lab([],{
+        scale:100,origin:[0,0,0],rotation:[0,0,0,1],camera:1,display:true,ortho:1,viewportWidth:400,
+        ui:true,panelPointers:true,toolkit:{graphic:{mesh:'unit'}},touches:false,
+        nodes:[{id:1,camera:{},p:[0,0,-1]},{id:2,document:{enabled:true,layout:{width:400,height:200,root}}}]});
+    const tick=()=>s.tick(1/30);
+    tick();
+    const d=add(),el=s.map[2].document.root.children[0],seen=[];
+    for(const name of ['PointerDown','PointerUp','PointerCancel','Click']){
+        s.call('UIElements.CallbackEventHandler','RegisterCallback',el,[{$nativeDelegate:e=>seen.push([name,e.pointerId])},0],
+            'UIElements.'+name+'Event');
+    }
+    const change=(id,phase,x=200)=>{event(d,id,phase,x,100);tick()};
+    change(4,1);change(4,3);
+    assert.deepEqual(seen,[['PointerDown',1],['PointerUp',1],['Click',1]]);
+    seen.length=0;
+    change(5,1);change(5,4);
+    assert.equal(read(d).phaseId,4);
+    assert.deepEqual(seen,[['PointerDown',1],['PointerUp',1],['Click',1]]);
+    seen.length=0;
+    change(6,1);
+    system('ResetDevice',d,true);tick();
+    assert.deepEqual(seen,[['PointerDown',1],['PointerCancel',1]]);
+    seen.length=0;
+    change(7,1);
+    system('RemoveDevice',d);tick();
+    assert.deepEqual(seen,[['PointerDown',1],['PointerCancel',1]]);
+});

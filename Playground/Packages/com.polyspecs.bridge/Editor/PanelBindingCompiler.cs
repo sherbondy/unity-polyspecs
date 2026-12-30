@@ -51,12 +51,164 @@ namespace PolySpecs.Editor
                 }
             }
         }
+        // Collection registration has overloads with a leading owner
+        // parameter. It is the closed collection, not the owner, that
+        // Unity.Properties registers. Preserve type arguments across the
+        // erased List<T> and Dictionary<K,V> runtime implementations.
+        string CollectionRegistration(MethodBase method)
+        {
+            var args=method.GetGenericArguments();
+            var value=args.Last();
+            Type key=null,container=null;
+            string kind=null;
+            switch(method.Name){
+                case "RegisterArray":
+                    container=value.MakeArrayType();kind="array";break;
+                case "RegisterList":
+                    container=typeof(List<>).MakeGenericType(value);kind="list";break;
+                case "RegisterIList":
+                    container=args[args.Length-2];kind="list";break;
+                case "RegisterHashSet":
+                    container=typeof(HashSet<>).MakeGenericType(value);kind="set";break;
+                case "RegisterISet":
+                    container=args[args.Length-2];kind="set";break;
+                case "RegisterDictionary":case "RegisterIDictionary":
+                    key=args[args.Length-2];
+                    container=method.Name=="RegisterDictionary"?typeof(Dictionary<,>).MakeGenericType(key,value):
+                        args[args.Length-3];
+                    kind="dictionary";break;
+                default:throw new NotSupportedException("Unknown property bag registration: "+method);
+            }
+            return CollectionSpec(container,kind,key,value).ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        JObject CollectionSpec(Type container,string kind,Type key,Type value)
+        {
+            var item=key==null?value:typeof(KeyValuePair<,>).MakeGenericType(key,value);
+            MayVisit(container,item);
+            if(kind!="array")UsesCollections=true;
+            var spec=new JObject{{"container",RuntimeKey(container)},{"kind",kind},
+                {"value",RuntimeKey(item)},{"shape",ValueShape(item)}};
+            if(kind=="list"&&!ClosedFamily(container,typeof(List<>))){
+                var list=typeof(IList<>).MakeGenericType(value);
+                var collection=typeof(ICollection<>).MakeGenericType(value);
+                spec["index"]=new JObject {
+                    ["count"]=VirtualSlot(collection.GetMethod("get_Count")),
+                    ["get"]=VirtualSlot(list.GetMethod("get_Item")),
+                    ["set"]=VirtualSlot(list.GetMethod("set_Item"))
+                };
+            }
+            if(kind=="set"&&!ClosedFamily(container,typeof(HashSet<>))||
+                kind=="dictionary"&&!ClosedFamily(container,typeof(Dictionary<,>))){
+                // A custom comparer can give the same keys different spellings.
+                // Ask the container for membership and enumerate its Keys view.
+                var group=key==null?typeof(ICollection<>).MakeGenericType(value):
+                    typeof(IDictionary<,>).MakeGenericType(key,value);
+                var sequence=typeof(IEnumerable<>).MakeGenericType(key??value);
+                var cursor=typeof(IEnumerator<>).MakeGenericType(key??value);
+                LinkDisposal();
+                int Slot(Type owner,string name)=>VirtualSlot(owner.GetMethod(name,Instance|BindingFlags.DeclaredOnly));
+                var access=new JObject{
+                    ["contains"]=Slot(group,key==null?"Contains":"ContainsKey"),
+                    ["open"]=Slot(sequence,"GetEnumerator"),
+                    ["move"]=Slot(typeof(System.Collections.IEnumerator),"MoveNext"),
+                    ["current"]=Slot(cursor,"get_Current")
+                };
+                if(key!=null){
+                    access["get"]=Slot(group,"get_Item");
+                    access["set"]=Slot(group,"set_Item");
+                    access["keys"]=Slot(group,"get_Keys");
+                }
+                spec["keyed"]=access;
+            }
+            if(key!=null){
+                spec["key"]=ValueShape(key);
+                spec["data"]=ValueShape(value);
+                MayVisit(item,key);MayVisit(item,value);
+            }
+            return spec;
+        }
+
+        // PropertyBag.GetPropertyBag is lazy. Record the concrete types that
+        // can reach a lookup, but do not register them until the first read.
+        // This keeps Exists<T> correct and permits explicit bags to take priority.
+        readonly HashSet<Type> propertyRequests=new HashSet<Type>();
+        readonly HashSet<Type> propertyInspected=new HashSet<Type>();
+        bool dynamicBags;
+
+        string PropertyRequest(MethodBase method)
+        {
+            if(method.IsGenericMethod){
+                if(method.Name.StartsWith("Register",StringComparison.Ordinal)&&method.Name!="Register")
+                    return CollectionRegistration(method);
+                var t=method.GetGenericArguments()[0];
+                if(method.Name=="GetPropertyBag"||method.Name=="TryGetPropertyBagForValue"){
+                    propertyRequests.Add(t);
+                    if(method.Name=="TryGetPropertyBagForValue"&&!t.IsSealed)dynamicBags=true;
+                }
+                return Quote(RuntimeKey(t));
+            }
+            if(method.Name=="GetPropertyBag")dynamicBags=true;
+            return "null";
+        }
+
+        void CaptureCollectionBags()
+        {
+            if(!readsBags||!dynamicBags&&!visitBags&&propertyRequests.Count==0)return;
+            IEnumerable<Type> candidates=propertyRequests;
+            if(dynamicBags||visitBags)candidates=candidates.Concat(runtimeSources).Concat(nativeLiterals);
+            foreach(var t in candidates.Where(x=>!x.ContainsGenericParameters&&(x.IsArray||x.IsGenericType))
+                    .Where(x=>!propertyInspected.Contains(x)).Distinct().OrderBy(RuntimeKey,StringComparer.Ordinal).ToArray()){
+                propertyInspected.Add(t);
+                string kind;
+                Type value,key=null;
+                if(t.IsArray){
+                    if(t.GetArrayRank()!=1)continue;
+                    value=t.GetElementType();
+                    if(value.IsPointer||value.IsByRefLike)continue;
+                    kind="array";
+                }else{
+                    var def=t.GetGenericTypeDefinition();
+                    var args=t.GetGenericArguments();
+                    if(def==typeof(List<>))kind="list";
+                    else if(def==typeof(HashSet<>))kind="set";
+                    else if(def==typeof(Dictionary<,>)){kind="dictionary";key=args[0];}
+                    else if(def==typeof(KeyValuePair<,>)){kind="pair";key=args[0];}
+                    else continue;
+                    value=args.Last();
+                }
+                types["$collections"]??=new JObject();
+                types["$collections"][RuntimeKey(t)]=CollectionSpec(t,kind,key,value);
+            }
+        }
+
+        string ReflectedProperty(MethodBase method)
+        {
+            var pair=method.DeclaringType.GetGenericArguments();
+            var args=method.GetParameters();
+            if(args.Length!=2||args[1].ParameterType!=typeof(string)||
+                args[0].ParameterType!=typeof(FieldInfo)&&args[0].ParameterType!=typeof(PropertyInfo))
+                throw new NotSupportedException("Expected a retained FieldInfo or PropertyInfo.");
+            MayVisit(pair[0],pair[1]);
+            memberRoots.Add(pair[0]);
+            typeRequests.Add("$members");
+            typeRequests.Add("get_BaseType");
+            if(args[0].ParameterType==typeof(FieldInfo))reflectFields=true;
+            else reflectProperties=readProperties=writeProperties=true;
+            return new JObject{{"container",RuntimeKey(pair[0])},{"value",RuntimeKey(pair[1])},
+                {"shape",ValueShape(pair[1])},{"owner",ValueShape(pair[0])}}.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
         bool readsBags;
         internal void CaptureBagEntry(Type t)
         {
             if(!readsBags||t.IsAbstract||t.IsInterface||t.ContainsGenericParameters)return;
             for(var b=t.BaseType;b!=null;b=b.BaseType){
-                if(!b.IsGenericType||b.GetGenericTypeDefinition().FullName!="Unity.Properties.Property`2")continue;
+                if(!b.IsGenericType)continue;
+                // ReflectedMemberProperty supplies the accessor through its
+                // constructor's MemberInfo. User overrides still dispatch.
+                if(b.GetGenericTypeDefinition().FullName=="Unity.Properties.ReflectedMemberProperty`2")return;
+                if(b.GetGenericTypeDefinition().FullName!="Unity.Properties.Property`2")continue;
                 var pair=b.GetGenericArguments();
                 MayVisit(pair[0],pair[1]);
                 var descriptor=new JObject{{"container",TypeKey(pair[0])},{"value",TypeKey(pair[1])},{"shape",ValueShape(pair[1])}};
@@ -78,10 +230,41 @@ namespace PolySpecs.Editor
         static string BindingType(Type type)
         {
             var name=TypeKey(type);
-            if(type.IsGenericType&&!type.IsGenericTypeDefinition&&
-               (name=="UIElements.StyleEnum`1"||name=="UIElements.StyleList`1"))
-                return name+"<"+TypeKey(type.GetGenericArguments()[0])+">";
+            if(type.IsGenericType&&!type.ContainsGenericParameters)return RuntimeKey(type);
             return name;
+        }
+
+        // A path can begin on a collection without a separate GetPropertyBag
+        // call. Keep its closed key/value types for both lookup and conversion.
+        void PathTypes(Type root)
+        {
+            if(root.IsByRef)root=root.GetElementType();
+            if(root.IsPointer||root.IsByRefLike||root.ContainsGenericParameters||!propertyRequests.Add(root))return;
+            if(root.IsArray)PathTypes(root.GetElementType());
+            if(root.IsGenericType)
+                foreach(var leaf in root.GetGenericArguments())PathTypes(leaf);
+        }
+
+        // Primitive conversion uses the same invariant parser and managed
+        // integer implementation as a direct call to TryParse. Preserve the
+        // declared generic types when a converter crosses an object boundary.
+        string ConversionDescriptor(MethodBase method)
+        {
+            var args=method.GetGenericArguments();
+            if(args.Length!=2)throw new NotSupportedException("Unrecognized converter signature: "+method);
+            var pair=new JArray();
+            foreach(var t in args){
+                var actual=Nullable.GetUnderlyingType(t)??t;
+                if(actual.IsEnum){
+                    typeRequests.Add("$enums");
+                    typeLiterals.Add(actual);
+                }
+                if(actual.IsPrimitive||actual==typeof(string)||actual==typeof(decimal))UsesNumbers=UsesInt64=true;
+                var shape=ValueShape(t);
+                shape.Add(RuntimeKey(t));
+                pair.Add(shape);
+            }
+            return pair.ToString(Newtonsoft.Json.Formatting.None);
         }
 
         void CaptureStylePaths()
@@ -109,30 +292,51 @@ namespace PolySpecs.Editor
         {
             if(!UsesPanelData)return;
             CaptureStylePaths();
-            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+            CaptureCollectionBags();
+            // The reflected provider can return an empty bag. A direct
+            // GetPropertyBag<T> also works before T has any instances.
+            var requested=propertyRequests.Where(t=>!t.ContainsGenericParameters&&!t.IsAbstract&&!t.IsInterface&&
+                !t.IsEnum&&!t.IsArray&&!t.IsByRefLike&&!t.IsPointer&&!t.IsByRef&&
+                (scripts.Contains(t.Assembly)||ContractAccepts(typeof(System.Collections.IList),t)));
+            foreach(var t in receivers.Concat(requested).Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
                 if(!sourceTypes.Add(t))continue;
                 CaptureBagEntry(t);
                 var members=new JObject();
                 var record=new JObject{{"members",members}};
-                bool Has(MemberInfo m,string attribute)=>m.CustomAttributes.Any(a=>a.AttributeType.FullName=="Unity.Properties."+attribute+"Attribute");
+                // Match the player's reflected property bag. It visits declared
+                // fields and properties together by token, then each base class.
+                // Never invoke an attribute or accessor while inspecting a type.
+                static bool Valid(Type type)=>!type.IsPointer&&!type.IsByRefLike&&
+                    (!type.IsGenericType||type.GetGenericArguments().All(Valid));
                 for(var c=t;c!=null&&scripts.Contains(c.Assembly);c=c.BaseType){
-                    foreach(var p in c.GetProperties(Instance|BindingFlags.DeclaredOnly).OrderBy(p=>p.MetadataToken)){
-                        if(!Has(p,"CreateProperty")||p.GetIndexParameters().Length>0||members[p.Name]!=null||Has(p,"DontCreateProperty"))continue;
-                        var getter=p.GetGetMethod(true);
-                        var setter=p.GetSetMethod(true);
-                        var member=new JObject{{"type",BindingType(p.PropertyType)}};
-                        MayVisit(t,p.PropertyType);
-                        if(readsBags)member["shape"]=ValueShape(p.PropertyType);
-                        if(getter!=null)member["get"]=Id(getter);
-                        if(setter!=null)member["set"]=Id(setter);
-                        members[p.Name]=member;
-                    }
-                    foreach(var f in c.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken)){
-                        if((!f.IsPublic&&!Has(f,"CreateProperty"))||Has(f,"DontCreateProperty")||members[f.Name]!=null)continue;
-                        if(f.FieldType.IsPointer||typeof(Delegate).IsAssignableFrom(f.FieldType))continue;
-                        members[f.Name]=new JObject{{"type",BindingType(f.FieldType)},{"field",true},{"readOnly",f.IsInitOnly}};
-                        MayVisit(t,f.FieldType);
-                        if(readsBags)members[f.Name]["shape"]=ValueShape(f.FieldType);
+                    foreach(var m in c.GetMembers(Instance|BindingFlags.DeclaredOnly)
+                        .Where(m=>m is FieldInfo or PropertyInfo).OrderBy(m=>m.MetadataToken)){
+                        bool Has(string attribute)=>m.CustomAttributes.Any(a=>a.AttributeType.FullName=="Unity.Properties."+attribute+"Attribute");
+                        if(members[m.Name]!=null||Has("DontCreateProperty"))continue;
+                        var field=m as FieldInfo;
+                        var property=m as PropertyInfo;
+                        if(!Has("CreateProperty")&&(field==null||field.IsNotSerialized||
+                            !field.IsPublic&&!field.IsDefined(typeof(UnityEngine.SerializeField),false)&&
+                            !field.IsDefined(typeof(UnityEngine.SerializeReference),false)))continue;
+                        if(property!=null&&(property.GetIndexParameters().Length!=0||property.GetGetMethod(true)==null))continue;
+                        var value=field?.FieldType??property.PropertyType;
+                        if(!Valid(value))continue;
+                        var member=new JObject{{"type",BindingType(value)}};
+                        MayVisit(t,value);
+                        if(readsBags){
+                            member["shape"]=ValueShape(value);
+                            if(value.IsArray||value.IsGenericType)PathTypes(value);
+                        }
+                        if(readsBags&&reflectAttributes)AttributeFacts(m,member);
+                        var readOnly=PropertyReadOnly(m);
+                        if(field!=null){
+                            member["field"]=true;
+                            member["readOnly"]=readOnly||field.IsInitOnly;
+                        }else{
+                            member["get"]=Id(property.GetGetMethod(true));
+                            if(!readOnly&&property.GetSetMethod(true) is MethodInfo setter)member["set"]=Id(setter);
+                        }
+                        members[m.Name]=member;
                     }
                 }
                 foreach(var contract in t.GetInterfaces()){
@@ -144,15 +348,22 @@ namespace PolySpecs.Editor
                         record[map.InterfaceMethods[i].Name]=Id(map.TargetMethods[i]);
                     }
                 }
-                if(!members.HasValues&&record.Count==1)continue;
+                if(!members.HasValues&&record.Count==1){
+                    bool request=readsBags&&(dynamicBags||visitBags||propertyRequests.Contains(t));
+                    if(!request||!scripts.Contains(t.Assembly)&&!ContractAccepts(typeof(System.Collections.IList),t))continue;
+                }
                 if(types["$sources"]==null)types["$sources"]=new JObject();
                 types["$sources"][TypeKey(t)]=record;
             }
+            CaptureCollectionBags();
             LinkVisitors();
         }
 
         void PanelDataCall(string type,string name)
         {
+            if(type=="Unity.Properties.PropertyPath"||type=="Unity.Properties.PropertyPathPart")UsesValueContracts=true;
+            if(type=="Unity.Properties.PropertyContainer"&&name is "GetValue" or "TryGetValue" or "SetValue" or "TrySetValue")
+                readsBags=UsesValueContracts=UsesNumbers=UsesInt64=true;
             if(type=="Unity.Properties.PropertyContainer"&&name is "GetProperty" or "TryGetProperty")
                 readsBags=UsesValueContracts=true;
             if(type=="Unity.Properties.PropertyContainer"&&name is "Accept" or "TryAccept"){

@@ -1,0 +1,7 @@
+{
+  "name": "Broadcast",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

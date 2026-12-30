@@ -1,0 +1,9 @@
+{
+  "name": "Drizzle",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask",
+    "UniTask.Linq"
+  ]
+}

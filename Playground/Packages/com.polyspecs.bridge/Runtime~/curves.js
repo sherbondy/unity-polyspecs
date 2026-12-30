@@ -104,10 +104,13 @@ function polyCurves(M,S){
     function gradient(g,t){
         t=clamp(Math.fround(t));
         const [left,right,f]=segment(g.colorKeys,t,g.mode===1),a=left.color,b=right.color;
-        const c=g.mode===2&&f?perceptual(a,b,f,g.colorSpace===0):
+        const c=g.mode===2?perceptual(a,b,f,g.colorSpace!==1):
             color(mix(a.r,b.r,f),mix(a.g,b.g,f),mix(a.b,b.b,f));
         const [ka,kb,u]=segment(g.alphaKeys,t,g.mode===1);
-        c.a=mix(ka.alpha,kb.alpha,u);
+        // Evaluate returns four Singles. Preserve that boundary before a
+        // caller converts a channel to Color32 or scales it by opacity.
+        c.r=Math.fround(c.r);c.g=Math.fround(c.g);c.b=Math.fround(c.b);
+        c.a=Math.fround(mix(ka.alpha,kb.alpha,u));
         return c;
     }
     function add(c,k){

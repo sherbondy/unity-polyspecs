@@ -1,6 +1,6 @@
 // UI Toolkit editable fields share the game's uGUI keyboard. A field owns
 // the committed value and a separate string while the user is editing.
-function polyTextFields(M,S,input,dirty,enabled,unit,validate){
+function polyTextFields(M,S,input,dirty,enabled,unit,validate,element,insert,remove,insets){
     const {copy,clamp,color,v,ar}=M;
     const api='UIElements.',keyboard=S.ui.text;
     const formats={IntegerField:'#######0',UnsignedIntegerField:'#######0',LongField:'#######0',
@@ -57,7 +57,8 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
         const number=numeric(e.kind);
         e.label=raw.label||'';
         e.entry={number,selectAllOnFocus:true,selectAllOnMouseUp:true,maskChar:42,isSelectable:true,
-            maxLength:number?1000:-1,formatString:formats[e.kind],isReadOnly:false,isPasswordField:false,multiline:false,
+            doubleClickSelectsWord:true,tripleClickSelectsLine:true,hideSoftKeyboard:false,emojiFallbackSupport:true,
+            maxLength:number?1000:-1,formatString:formats[e.kind],isReadOnly:false,isPasswordField:false,multiline:false,verticalScrollerVisibility:2,
             keyboardType:0,autoCorrection:false,hideMobileInput:false,hidePlaceholderOnFocus:false,isDelayed:false,
             cursorIndex:0,selectIndex:0,cursorColor:color(1,1,1,1),selectionColor:color(.4,.7,1,.36),
             placeholder:'',...raw.entry};
@@ -84,7 +85,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
     function options(e){
         const d=e.entry;
         return {panel:true,label:e.node.id,placeholder:0,text:e.text,mask:d.isPasswordField?mask(d):'',
-            layout:layout(d),keyboardType:d.keyboardType,shouldHideMobileInput:d.hideMobileInput,
+            layout:layout(d),keyboardType:d.keyboardType,shouldHideMobileInput:d.hideMobileInput,hideKeyboard:d.hideSoftKeyboard,
             line:d.multiline&&!d.number&&!d.isPasswordField?'MultiLineNewline':'SingleLine',
             selectAll:d.selectAllOnFocus,readOnly:d.isReadOnly};
     }
@@ -95,10 +96,12 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
         c.value=e.text;c.anchor=safe(e,d.selectIndex);c.focus=safe(e,d.cursorIndex);
         if(push&&keyboard.focused(c))keyboard.push(c);
     }
-    function range(e,cursor,anchor,push=true){
+    function range(e,cursor,anchor,push=true,logical=false){
         const d=e.entry;
-        d.cursorIndex=safe(e,cursor);
-        d.selectIndex=d.isSelectable?safe(e,anchor):d.cursorIndex;
+        // Unity's Advanced ITextSelection preserves explicit UTF-16 offsets,
+        // even inside a grapheme. Keep OS selections and edits on safe edges.
+        d.cursorIndex=logical?cursor:safe(e,cursor);
+        d.selectIndex=d.isSelectable?(logical?anchor:safe(e,anchor)):d.cursorIndex;
         synchronize(e,push);
     }
     function notify(e,previousValue,newValue){
@@ -116,7 +119,9 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
         if(e.mixed){e.mixed=false;e.classes.delete('unity-base-field__label--mixed-value')}
         e.value=value;
         const text=asText(e,value);
-        e.text=limit(e,text);
+        // SetValueWithoutNotify keeps the raw value. A single-line field
+        // strips line feeds only from its display buffer.
+        e.text=limit(e,!send&&!d.multiline&&!d.number?text.replace(/\n/g,''):text);
         synchronize(e,true);
         if(!send)return;
         if(d.number)inputEvent(e,oldText,e.text);
@@ -185,7 +190,16 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
     function call(e,name,args){
         const d=e.entry,[a,b]=args;
         switch(name){
-            case 'get_textEdition':case 'get_textSelection':return e;
+            case 'get_textEdition':case 'get_textSelection':return e.editText||e;
+            case 'SetVerticalScrollerVisibility':case 'set_verticalScrollerVisibility':
+                if(!d.multiline)return name==='SetVerticalScrollerVisibility'?0:undefined;
+                d.verticalScrollerVisibility=a;
+                if(e.fieldView?.scrolling)e.fieldView.scrolling.verticalScrollerVisibility=a;
+                else mount(e);
+                dirty(e);
+                if(name==='SetVerticalScrollerVisibility')return 1;
+                return;
+            case 'get_touchScreenKeyboard':return keyboard.activeKeyboard(e.node?.control);
             case 'get_text':return e.text;
             case 'get_value':return e.value;
             case 'get_label':return e.label;
@@ -217,73 +231,197 @@ function polyTextFields(M,S,input,dirty,enabled,unit,validate){
         if(name.startsWith('get_'))return typeof d[key]==='boolean'?+d[key]:copy(d[key]);
         if(!name.startsWith('set_'))throw S.exception('Unsupported field operation '+name);
         const next=typeof d[key]==='boolean'?!!a:copy(a);
-        if(d[key]===next)return;
+        if(d[key]===next&&!(key==='multiline'&&!next&&e.text.includes('\n')))return;
         d[key]=next;
+        if(key==='multiline'){
+            e.text=limit(e,next?asText(e,e.value):e.text.replace(/\n/g,''));
+            mount(e);
+            synchronize(e,true);
+        }
         if(!d.isSelectable)d.selectIndex=d.cursorIndex;
         const c=e.node?.control;
         if(c?.edit){
-            const reopen=['isReadOnly','isPasswordField','keyboardType','maskChar','multiline','hideMobileInput'].includes(key);
+            const reopen=['isReadOnly','isPasswordField','keyboardType','maskChar','multiline','hideMobileInput','hideSoftKeyboard'].includes(key);
             if(reopen&&keyboard.focused(c))keyboard.dispose(c);
             c.edit=options(e);
             if(reopen&&selected(e)){d.waiting=true;connect(e)}
         }
         dirty(e);
     }
+    // Keep a single text element through a change in scrolling mode.
+    // The field owns the text buffer and the native keyboard connection.
+    // A real ScrollView manages clipping, wheel/pointer input and inertia.
+    function mount(e){
+        const body=e.fieldBody;
+        if(!body)return;
+        const d=e.entry;
+        const state=!d.multiline?0:d.verticalScrollerVisibility===2&&!e.fieldView?.scrolling?1:2;
+        if(state===e.editMode){
+            if(state===2)e.fieldView.scrolling.verticalScrollerVisibility=d.verticalScrollerVisibility;
+            return;
+        }
+        let leaf=e.editText;
+        if(!leaf){
+            leaf=e.editText=element({type:'UIElements.TextElement',position:1,plain:true,ignore:true,
+                classes:['unity-text-element','unity-text-element--selectable']});
+            leaf.editOwner=e;
+            Object.defineProperty(leaf,'text',{enumerable:true,configurable:true,
+                get(){return e.text},set(text){set(e,text,true)}});
+        }else{
+            remove(leaf);
+            if(e.fieldView)remove(e.fieldView);
+        }
+        e.editMode=state;
+        body.selectorCache=null;
+        leaf.selectorCache=null;
+        e.fieldView=null;
+        d.caretKey=null;
+        d.offsetX=d.offsetY=0;
+        if(state){
+            const scroll=state===2;
+            const shell=e.fieldView=element({type:scroll?'UIElements.ScrollView':'UIElements.VisualElement',
+                position:1,ignore:true,classes:[scroll?'unity-base-text-field__input--inner-scrollview':
+                    'unity-base-text-field__multiline-container'],
+                scroll:{horizontalScrollerVisibility:2,verticalScrollerVisibility:d.verticalScrollerVisibility}});
+            shell.editShell=e;
+            insert(shell,leaf,0);
+            insert(body,shell,0);
+        }else insert(body,leaf,0);
+    }
     function draw(e){
-        const n=e.node;
-        const part=(name,text=false)=>S.makeNode({name,parent:n.id,layer:n.layer,kind:'UI.Image',rect:[-.5,-.5,1,1],
-            ui:{ray:false,base:[-.5,-.5,1,1],alignment:3,plain:true,toolkit:true},
-            parts:[{mesh:unit.mesh,color:[0,0,0,0],transparent:true,overlay:true}],
-            label:text?{text:'',color:[1,1,1,1],size:16}:null});
-        n.control.config.edit=options(e);
-        e.fieldNodes={caption:part('Field caption',true),face:part('Text input',true),caret:part('Selection')};
+        e.node.control.config.edit=options(e);
+        e.fieldNodes={marks:[]};
     }
     function paint(e,w,h,alpha,order){
-        const n=e.node,d=e.entry,r=e.raw,{caption,face,caret}=e.fieldNodes;
-        const style=e.style;
+        const n=e.node,d=e.entry,r=e.raw,style=e.style;
         const size=Math.max(1,Number(style.fontSize?.value??style.fontSize??r.fontSize)||16);
         const focused=selected(e),available=enabled(e);
-        const pad=Math.min(size*.5,w*.05);
-        const width=e.captionPixels??(e.label?clamp(r.captionWidth||w*.32,0,w*.55):0);
-        const inner=Math.max(0,w-width-2*pad);
-        const colorize=(c,a=1)=>{
-            const v=Array.isArray(c)?c:ar(c);
-            return color(v[0],v[1],v[2],v[3]*alpha*a*(available?1:.54));
-        };
-        function box(obj,x,y,bw,bh,z){
-            obj.rect=[-bw*.5,-bh*.5,bw,bh];
-            obj.p=v(x+bw*.5-w*.5,h*.5-y-bh*.5,0);
-            obj.ui.order=obj.order=order+z;
-            S.enable(obj,bw>0&&bh>0);
-        }
-        let ink=style.color??r.color??[.88,.93,1,1];
-        box(caption,pad,0,e.fieldLabel?0:Math.max(0,width-pad),h,1);
-        caption.label.size=face.label.size=size;
-        caption.label.text=e.label;
-        caption.label.color=colorize(ink);
-        box(face,width+pad,0,inner,h,2);
-        face.ui.alignment=style.unityTextAlign??r.align??3;
+        const g=S.toolkit.metrics;
+        const width=e.captionPixels??0;
         const draft=focused&&!d.isPasswordField?n.control?.preedit:null;
         let text=draft?.value??e.text;
         const hint=!text&&(!focused||!d.hidePlaceholderOnFocus);
         if(d.isPasswordField)text=mask(d).repeat(text.length);
-        face.label.text=e.mixed?'—':hint?d.placeholder:text;
-        face.label.color=colorize(ink,hint?.62:1);
-        // Glyph advances are approximated here. Preserve complete UTF-16
-        // characters in the field even when the caret reaches the right edge.
+        const caption=e.mixed?'—':hint?d.placeholder:text;
+        const em=e.editText?.style.unityTextAlign??style.unityTextAlign??r.align??3;
+        const ink=style.color??r.color??[.88,.93,1,1];
+        const toned=(c,a=1)=>{
+            const v=Array.isArray(c)?c:ar(c);
+            return color(v[0],v[1],v[2],v[3]*alpha*a*(available?1:.54));
+        };
         const a=draft?.end??safe(e,d.cursorIndex),b=draft?.start??safe(e,d.selectIndex);
-        const step=size*.56;
-        const lead=Math.max(0,inner-step*text.length)*(face.ui.alignment%3)*.5;
-        const pos=Math.min(inner,lead+step*Math.min(a,b));
-        const span=Math.min(Math.max(0,inner-pos),step*Math.abs(b-a));
-        const ch=Math.min(size*1.12,h*.87);
         const show=focused&&available&&(!d.isReadOnly||a!==b);
-        box(caret,width+pad+Math.min(pos,Math.max(0,inner-2)),(h-ch)*.5,show?(a===b?Math.min(inner,2):span):0,ch,3);
-        caret.parts[0].color=colorize(a===b?d.cursorColor:d.selectionColor);
+        const face=g?.font(e);
+        const measured=!!face?.panelMetrics;
+        const pad=measured?0:Math.min(size*.5,w*.05);
+        const input=e.fieldBody,leaf=e.editText;
+        const inset=input?insets(input,w):[0,0,0,0];
+        const edges=leaf?insets(leaf,w):[0,0,0,0];
+        const left=pad+inset[0],top=inset[1];
+        const inner=Math.max(0,w-width-2*pad-inset[0]-inset[2]);
+        h=Math.max(0,h-top-inset[3]);
+        const wrap=d.multiline&&(leaf?.style.whiteSpace??style.whiteSpace??r.whiteSpace??0)===0;
+        const view=e.fieldView,scroll=view?.scrolling;
+        if(view)view.slot=[left,top,inner,h];
+        if(scroll)view.mode=wrap?0:2;
+        let room=inner;
+        // Reflow once if the vertical bar occupies part of the text area.
+        // On unmeasured fonts keep native label drawing and a conservative
+        // width estimate. The keyboard still edits the original UTF-16 value.
+        let tw,th,rect,data;
+        const px=edges[0]+edges[2],py=edges[1]+edges[3];
+        for(let pass=0;pass<2;pass++){
+            if(measured){
+                const preferred=g.measure(e,caption,Math.max(0,room-px),wrap?2:0,NaN,0);
+                tw=wrap?Math.max(px,room):Math.max(room,preferred.x+px);
+                th=Math.max(h,preferred.y+py);
+            }else{
+                tw=wrap?room:Math.max(room,Array.from(caption).length*size*.56+px);
+                const count=caption.split('\n').reduce((n,s)=>n+Math.max(1,wrap?Math.ceil(size*.56*s.length/Math.max(1,room-px)):1),0);
+                th=Math.max(h,size*1.12*count+py);
+            }
+            if(pass||!scroll||d.verticalScrollerVisibility===2||!(d.verticalScrollerVisibility===1||th>h+.01))break;
+            room=Math.max(0,inner-(view.editGutter??Math.min(24,inner*.2,h*.2)));
+        }
+        rect={x:edges[0],y:edges[1],width:Math.max(0,tw-px),height:Math.max(0,th-py)};
+        if(measured)data=g.layout(e,rect,caption);
+        d.editRect=rect;
+        const marks=[];
+        if(show&&room>0&&h>0){
+            const start=Math.min(a,b),end=Math.max(a,b);
+            const before=Array.from(text.slice(0,start)).length;
+            const after=before+Array.from(text.slice(start,end)).length;
+            if(data){
+                if(before===after){
+                    const item=data.items[before],prev=data.items[before-1];
+                    const line=item?.line||data.lines[data.lines.length-1];
+                    const x=item?item.x:prev?.line===line?prev.next:0;
+                    marks.push([Math.min(tw-1,line.left+x),line.top,1,line.bottom-line.top]);
+                }else{
+                    let block,prior;
+                    for(let i=before;i<after&&i<data.items.length;i++){
+                        const it=data.items[i],line=it.line;
+                        if(line!==prior){
+                            prior=line;block=[line.left+it.x,line.top,0,line.bottom-line.top];marks.push(block);
+                        }
+                        block[2]=Math.max(1,line.left+it.next-block[0]);
+                    }
+                }
+            }else{
+                const step=size*.56;
+                const lead=Math.max(0,tw-step*Array.from(text).length)*(em%3)*.5;
+                const ch=Math.min(size*1.12,h*.87);
+                marks.push([Math.min(tw-2,lead+step*before),(h-ch)*.5,Math.max(2,step*(after-before)),ch]);
+            }
+        }
         if(!r.background&&!style.backgroundColor&&!r.graphic){
             const base=focused?[.11,.26,.32,1]:r.entryBackground||[.11,.15,.22,1];
-            n.parts[0].color=colorize(base);
+            n.parts[0].color=toned(base);
         }
+        const offset=scroll&&(view.pendingScroll||{x:-view.body?.p.x||0,y:view.body?.p.y||0});
+        let dx=offset?offset.x:d.offsetX,dy=offset?offset.y:d.offsetY;
+        if(marks.length&&(a===b||draft)){
+            const key=[a,b,text,width,h,room,tw,th].join('|');
+            if(d.caretKey!==key){
+                const [x,y,mw,mh]=marks[marks.length-1];
+                dx=Math.min(x,Math.max(dx,x+mw-room));
+                dy=Math.min(y,Math.max(dy,y+mh-h));
+                if(scroll)view.pendingScroll={x:dx,y:dy};
+                d.caretKey=key;
+            }
+        }else d.caretKey=null;
+        d.offsetX=clamp(dx,0,tw-room);d.offsetY=clamp(dy,0,th-h);
+        e.editText.slot=[(view?0:left)-(scroll?0:d.offsetX),(view?0:top)-(scroll?0:d.offsetY),tw,th];
+        e.editPaint={caption,color:toned(ink,hint?.62:1),mark:toned(a===b?d.cursorColor:d.selectionColor),
+            size,align:em,face,data,marks};
     }
-    return {handles,displayNumber,setup,construct,set,options,call,draw,paint,enter,connect,leave,finish,ended,typed,redraw:dirty};
+    function paintText(leaf,node,w,h,order){
+        const e=leaf.editOwner,t=e.editPaint,parts=e.fieldNodes;
+        if(!t)return;
+        parts.face=node;
+        const label=node.label;
+        node.ui.alignment=t.align;
+        label.size=t.size;label.color=t.color;label.text=t.caption;
+        label.face=t.face||null;label.panelLayout=t.data||null;
+        const marks=parts.marks;
+        for(let i=0;i<Math.max(t.marks.length,marks.length);i++){
+            let obj=marks[i];
+            if(obj?.editParent!==node){
+                if(i>=t.marks.length){marks.length=i;break}
+                obj=marks[i]=S.makeNode({name:'Selection',parent:node.id,layer:node.layer,kind:'UI.Image',
+                    rect:[-.5,-.5,1,1],ui:{ray:false,base:[-.5,-.5,1,1],toolkit:true},
+                    parts:[{mesh:unit.mesh,color:[0,0,0,0],transparent:true,overlay:true}]});
+                obj.editParent=node;
+            }
+            if(i>=t.marks.length){S.enable(obj,false);continue}
+            const [x,y,bw,bh]=t.marks[i];
+            obj.rect=[-bw*.5,-bh*.5,bw,bh];
+            obj.p=v(x+bw*.5-w*.5,h*.5-y-bh*.5,0);
+            obj.ui.order=obj.order=order+2;
+            obj.parts[0].color=t.mark;
+            S.enable(obj,bw>0&&bh>0);
+        }
+        parts.caret=marks[0]||null;
+    }
+    return {handles,displayNumber,setup,construct,set,options,call,draw,paint,paintText,mount,enter,connect,leave,finish,ended,typed,range,redraw:dirty};
 }

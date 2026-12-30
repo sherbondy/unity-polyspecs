@@ -48,19 +48,28 @@ function polyPanelWorld(M,S){
     // Intersect in each element's own space. This handles nested rotations,
     // reflected or non-uniform transforms and animated depth without assuming
     // the element still lies in the document's z=0 plane.
-    function intersect(e,ray){
+    function intersect(e,ray,outside=false){
+        const hit=S.toolkit?.curves?.pick(e.node,ray.origin,ray.direction,false);
+        if(hit)return {inside:true,x:hit.lx+e.bounds.width*.5,y:e.bounds.height*.5-hit.ly,t:hit.depth,flat:hit.flat};
+        const curved=hit===null;
+        if(curved&&!outside)return null;
         const o=S.project(e.node,ray.origin,true),d=S.project(e.node,ray.direction,true,true);
         if(!d.z)return null;
         const t=-o.z/d.z;
         if(!Number.isFinite(t)||t<0)return null;
         const x=o.x+t*d.x+e.bounds.width*.5,y=e.bounds.height*.5-o.y-t*d.y;
-        return {x,y,t,inside:x>=0&&y>=0&&x<e.bounds.width&&y<e.bounds.height};
+        return {x,y,t,inside:!curved&&x>=0&&y>=0&&x<e.bounds.width&&y<e.bounds.height};
     }
     function result(e,ray,p){
         const h=empty();
         h.panelComponent=e.panel.document;h.pickedElement=e;
         h.point=add(ray.origin,scale(ray.direction,p.t));h.distance=len(sub(h.point,ray.origin));
-        h.localPoint=v(p.x,p.y,0);h.normal=S.project(e.node,v(0,0,1),false,true);
+        if(p.flat){
+            const q=S.project(e.node,h.point,true);
+            h.localPoint=v(q.x+e.bounds.width*.5,e.bounds.height*.5-q.y,q.z/e.panel.document.space.pixels);
+            h.$layoutPoint=p.flat;
+        }else h.localPoint=v(p.x,p.y,0);
+        h.normal=S.project(e.node,v(0,0,1),false,true);
         return h;
     }
     function pick(root,ray,all=null){
@@ -71,6 +80,7 @@ function polyPanelWorld(M,S){
             const n=e.node;
             if(!n||!S.active(n)||!n.s.x||!n.s.y)return;
             const p=intersect(e,ray);
+            if(p?.inside&&!S.toolkit.accepts(e,p.x,p.y))p.inside=false;
             if(p?.inside&&n.visible&&!e.ignore){
                 best=e;impact=p;
                 if(all)all.push(e);
@@ -113,7 +123,7 @@ function polyPanelWorld(M,S){
         if(name==='PickDocument3D')return documentHit(a,b,c);
         if(name==='PickElement3D'){
             if(!a?.panel?.document)throw S.exception('Element must be part of a UI Document.','System.ArgumentException');
-            const p=a.node&&intersect(a,b),ok=!!p&&(p.inside||d&&p.t>0);
+            const p=a.node&&intersect(a,b,d),ok=!!p&&(p.inside||d&&p.t>0);
             S.write(c,ok?result(a,b,p):empty());return +ok;
         }
         if(first===prefix+'IPanel'||first===prefix+'VisualElement'){

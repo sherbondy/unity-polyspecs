@@ -1,0 +1,92 @@
+{
+  "label": "magazine",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.magazine",
+  "packageSha256": "db7ee5cfd6459451a9a4515ad4bdee2630ea72368276e3142efa5228292ce37a",
+  "scriptSha256": "1dc94fe43878fab3fc2901ad1dbf85be759817914820a33662ee2c893c7911d3",
+  "packageBytes": 2226523,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 2,
+  "nativeBytes": 1209384,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 286,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MagazineClient ready | 2 objects | 0 meshes | 286 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Magazine | 39 checks, 170 measurements PASS"
+  ],
+  "usage": {
+    "id": "cb5d715cafe94fdeb8e2505546cb15d880e80c8aaadba73b21bc33092ce2b843",
+    "slots": 333,
+    "methods": 286,
+    "bits": "///////+/z8nclQS8L///z9M0v//9///////////vwP46eHGBwAgAADg////8/8+A5+jMv///0eY//3e/Cf/gAMHcDgY4AMAAAAAAAAA",
+    "siteDeclarations": 333,
+    "reached": 232,
+    "emittedMethods": 286,
+    "entered": 150,
+    "enteredPublicDeclarations": 83
+  },
+  "magazine": {
+    "source": [
+      "cb137455ed8e690d38b1a214e85168a0f10b05e55c36e1dcbcf94a0c62392c5c",
+      "385a55cea35b21cab8d522933112de64fbf9c77a62757bd34d3716993749797c",
+      "e10f42b50b3c0dcae97dab9410a7b506f3f91e18e33dbfcd6ca4d730db6d58fe",
+      "2ff9309c4e0250ce02175c4b1c1ff4a0b3bbd7acea62fbe1b321583e0bef771d",
+      "1a4dd8af50932a2db412e5185b5c2b4dd39e64fe7bc78fe81a396e74ba8bee76"
+    ],
+    "desktop": "BQAAACcAAAACAAAAmwAAAKAAAAClAAAAqgAAAAAAgD8AABhCAACAPwAAgD8AAIBAAAAUQgAAFEIAABBCAAAAAAAAwEAAAMBAAAAUQgAAAAAAAMBAAAAwQgAAGEIAAAAAAADAQAAApEIAABxCAAAAAAAAGEIAADBCAAAgQgAAAAAAACxCAADAQAAAJEIAAAAAAAAoQgAApEIAAChCAAAAAAAAlkIAAMBAAAAsQgAAAAAAAJBCAAA0QgAAMEIAAAAAAADgQgAAwEAAADRCAAAAAAAA0kIAADRCAAA4QgAAAAAAAJBCAACmQgAAPEIAAAAAAADSQgAAqEIAAEBCAACAPwAAwEAAAMBAAABEQgAAgD8AAMBAAAAwQgAAiEIAAIA/AADAQAAApEIAAIpCAACAPwAAGEIAAKRCAACMQgAAgD8AABxCAAAwQgAAjkIAAIA/AACGQgAAwEAAAJBCAACAPwAAwEIAAMBAAACSQgAAgD8AAMBCAAAcQgAAlEIAAIA/AACGQgAAOEIAAJZCAACAPwAAhkIAAKxCAACYQgAAgD8AAOxCAAAcQgAAmkIAAIA/AAC+QgAArEIAAJxCAAAAQAAAwEAAAMBAAACeQgAAgD8AAOJCAACcQgAAoEIAAABAAADAQAAANEIAAJhBAAAAQAAADEIAAMBAAACgQQAAAEAAAMBAAACaQgAAqEEAAABAAAAMQgAAmkIAALBBAAAAQAAAgkIAAMBAAAC4QQAAAEAAAL5CAADAQAAAwEEAAABAAAC+QgAAMEIAAMhBAAAAQAAAgkIAADRCAADQQQAAAEAAAL5CAACmQgAA2EEAAABAAACCQgAAqEIAAOBBAABAQAAAwEAAAMBAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAwEAAAABDAAAAQwAAAAAAAABA+PeHSQAAgD8AAAAA",
+    "desktopSha256": "40663218ba6d728bf83d4e142013fefeb595da25ad950c8dd9595c5ac5ae72e5",
+    "lens": "BQAAACcAAAACAAAAmwAAAKAAAAClAAAAqgAAAAAAgD8AABhCAACAPwAAgD8AAIBAAAAUQgAAFEIAABBCAAAAAAAAwEAAAMBAAAAUQgAAAAAAAMBAAAAwQgAAGEIAAAAAAADAQAAApEIAABxCAAAAAAAAGEIAADBCAAAgQgAAAAAAACxCAADAQAAAJEIAAAAAAAAoQgAApEIAAChCAAAAAAAAlkIAAMBAAAAsQgAAAAAAAJBCAAA0QgAAMEIAAAAAAADgQgAAwEAAADRCAAAAAAAA0kIAADRCAAA4QgAAAAAAAJBCAACmQgAAPEIAAAAAAADSQgAAqEIAAEBCAACAPwAAwEAAAMBAAABEQgAAgD8AAMBAAAAwQgAAiEIAAIA/AADAQAAApEIAAIpCAACAPwAAGEIAAKRCAACMQgAAgD8AABxCAAAwQgAAjkIAAIA/AACGQgAAwEAAAJBCAACAPwAAwEIAAMBAAACSQgAAgD8AAMBCAAAcQgAAlEIAAIA/AACGQgAAOEIAAJZCAACAPwAAhkIAAKxCAACYQgAAgD8AAOxCAAAcQgAAmkIAAIA/AAC+QgAArEIAAJxCAAAAQAAAwEAAAMBAAACeQgAAgD8AAOJCAACcQgAAoEIAAABAAADAQAAANEIAAJhBAAAAQAAADEIAAMBAAACgQQAAAEAAAMBAAACaQgAAqEEAAABAAAAMQgAAmkIAALBBAAAAQAAAgkIAAMBAAAC4QQAAAEAAAL5CAADAQAAAwEEAAABAAAC+QgAAMEIAAMhBAAAAQAAAgkIAADRCAADQQQAAAEAAAL5CAACmQgAA2EEAAABAAACCQgAAqEIAAOBBAABAQAAAwEAAAMBAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAwEAAAABDAAAAQwAAAAAAAABA+PeHSQAAgD8AAAAA",
+    "lensSha256": "40663218ba6d728bf83d4e142013fefeb595da25ad950c8dd9595c5ac5ae72e5",
+    "summary": [
+      {
+        "stage": "Family",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pages",
+        "count": 153,
+        "equal": 153,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Clear",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reuse",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

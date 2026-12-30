@@ -1,0 +1,7 @@
+{
+  "name": "Strobe",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

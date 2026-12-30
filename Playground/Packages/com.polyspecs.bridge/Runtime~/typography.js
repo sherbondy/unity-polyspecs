@@ -234,7 +234,7 @@ function polyTypography(M,S){
         }
         invalidate(n);
     }
-    return {fonts,call,create,attach,snapshot,measure,metrics,style,label,paint,effectMesh,row,advance,lookup};
+    return {fonts,call,create,attach,snapshot,measure,metrics,style,label,paint,effectMesh,row,advance,lookup,invalidate};
 }
 
 // Called by the Lens host after visibility, hierarchy alpha and layout.

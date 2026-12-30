@@ -1,0 +1,9 @@
+{
+  "name": "Telegraph",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask",
+    "UniTask.Linq"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Bowsprit",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

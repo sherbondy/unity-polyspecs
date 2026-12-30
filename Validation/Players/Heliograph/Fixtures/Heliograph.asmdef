@@ -1,0 +1,9 @@
+{
+  "name": "Heliograph",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask",
+    "UniTask.Linq"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Roster",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

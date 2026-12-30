@@ -7,7 +7,7 @@ import {build} from 'esbuild';
 import {runInNewContext} from 'node:vm';
 import {paceScenes} from '../tools/library-pace.mjs';
 import {scoreboard} from './benchmark.mjs';
-import {clients,packageResults,references,trialNote} from './package-results.mjs';
+import {clients,packageResults,references,dependencyLookup,trialNote} from './package-results.mjs';
 import {archive} from './archive.mjs';
 import {downloadsPage} from './downloads.mjs';
 import {stageManual} from './output.mjs';
@@ -67,6 +67,7 @@ import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
 import {ferryDesk} from './desk.mjs';
 import {skyDial} from './sky.mjs';
+import {filterSamples} from './panel-filters.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,handSceneChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
@@ -130,6 +131,7 @@ const projects=JSON.parse(read('Validation/unity67-library/results.json'));
 copy('Validation/unity67-library/results.json','reports/library-results67.json');
 copy('Validation/unity67-library/imports.json','reports/library-imports67.json');
 const inventory=JSON.parse(read('Validation/unity67-library/declarations.json'));
+const dependencies=JSON.parse(read('Validation/package-api67.json'));
 if(inventory.player.unity!==projects.unity)throw Error('Mismatched player and dependency survey');
 copy('Validation/unity67-library/declarations.json','reports/library-declarations67.json');
 if(projects.schema!==3||projects.version!==kit.version||!projects.unity.startsWith('6000.7.')||projects.player.rows.length!==84||projects.editor.rows.length!==84)throw Error('Refresh the package comparison for this SDK');
@@ -147,7 +149,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/packages/')body=body
         .replace(/(<h2>What ran in the Simulator<\/h2>\s*<p>.*?<\/p>)/s,match=>match+clients(projects))
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
-        .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
+        .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory,dependencies))
+        .replace(/(<h3>Look up a dependency<\/h3>\s*<p>.*?<\/p>)/s,match=>match+dependencyLookup(inventory,dependencies,JSON.parse(read('docs/engine-links.json')).links,kit.version));
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
     if(path==='/hands/')body=body.replace(/(<h2>Trace a poke<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pokeChart());
     if(path==='/animation/')body=body.replace(/(<h2>Compare a jump<\/h2>\s*<p>.*?<\/p>)/s,match=>match+movementChart(write));
@@ -205,6 +208,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
+    if(path==='/toolkit/')body=body.replace(/(<h2>Compare panel filters<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterSamples(write));
     if(path==='/rebinding/')body=body.replace(/(<h2>Try the picker<\/h2>\s*<p>.*?<\/p>)/s,match=>match+picker());
     if(path==='/input/')body=body
         .replace(/(<h2>Follow two touches<\/h2>\s*<p>.*?<\/p>)/s,match=>match+touchChart())
@@ -283,7 +287,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'simulator/ui-choices','simulator/ui-selection','simulator/ui-keycaps',
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
-    'api-surface','bindings67','engine-api67',
+    'api-surface','bindings67','engine-api67','package-api67',
     'httpclient-traffic',...[...indexTrials(JSON.parse(read('Validation/players67.json'))).keys()]
         .filter(key=>!comparisons.open.some(entry=>entry.id===key)).map(key=>'simulator/'+key),
     'physics-core','workshop-route','neon-shooter','sandbox-route','simulator/core2d',
@@ -404,6 +408,8 @@ const browserHelpers=new Map(Object.entries({
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
     panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats',
     panelPointers:'panelPointers',panelViews:'panelViews',panelNavigation:'panelNavigation',
+    panelIcons:'panelIcons',panelMetrics:'panelMetrics',panelSelection:'panelSelection',fontEngine:'fontEngine',
+    panelCurves:'panelCurves',panelBackgrounds:'panelBackgrounds',panelFilters:'panelFilters',
     particleTriggers:'particleTriggers',particleLinks:'particleLinks',particleFields:'particleFields',
     articulationValues:'articulationValues',articulations:'articulations',animationJobs:'animationJobs',
     textGenerator:'textGenerator',immediateGL:'gl',primitives:'primitives',transfers:'transfers',
@@ -416,6 +422,14 @@ function browserRuntime(modules,...scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
         if(doc.toolkit!=null)selected.add('panelQuery');
+        if(doc.panelFilters!=null)selected.add('panelEffects');
+        if(doc.panelMetrics!=null||doc.textCore!=null){
+            selected.add('textCore');
+            selected.add('textRuns');
+        }
+        if(doc.panelSelection!=null||doc.textCore!=null)selected.add('textEditing');
+        if(doc.types?.$modules!=null)selected.add('moduleTokens');
+        if(doc.types?.$frames!=null)selected.add('managedFrames');
         if(doc.graphicMeshes)selected.add('graphicMeshes');
         if(doc.inputEvents!=null)
             for(const name of ['inputPackets','inputTraces','inputState','inputBinary','inputEvents'])selected.add(name);

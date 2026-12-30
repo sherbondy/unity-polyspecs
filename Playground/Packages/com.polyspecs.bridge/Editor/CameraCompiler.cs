@@ -47,6 +47,7 @@ namespace PolySpecs.Editor
             var gpu=GL.GetGPUProjectionMatrix(Matrix4x4.identity,false);
             var target=GL.GetGPUProjectionMatrix(Matrix4x4.identity,true);
             return new JObject{{"formats",formats},{"depth",depth},{"linear",QualitySettings.activeColorSpace==ColorSpace.Linear},
+                {"anisotropicFiltering",(int)QualitySettings.anisotropicFiltering},
                 {"y",gpu.m11},{"textureY",target.m11},{"z",gpu.m22},{"w",gpu.m23}};
         }
         const string CameraDataType="UnityEngine.Rendering.Universal.UniversalAdditionalCameraData";

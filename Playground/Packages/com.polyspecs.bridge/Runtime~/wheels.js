@@ -125,7 +125,24 @@ function polyWheels(M,S){
                     const n=x.$node,filter=S.doc.matrix?.[n.layer]??-1,key=idFor(c);
                     const include=c.include|body.include,exclude=c.exclude|body.exclude;
                     const mount=frame(c);
-                    const pos=rotate(iq,sub(mount.p,t.p)),rot=qnorm(product(iq,mount.q));
+                    // Unity registers wheel centres from single-precision
+                    // world transforms. Rounding only after subtracting the
+                    // body changes load distribution, which can accumulate
+                    // into a different slip state. Keep the registered
+                    // offset as the vehicle moves. Re-register only when
+                    // the mount moves relative to its owner or the vehicle
+                    // is rebuilt, so translation can't jitter the springs.
+                    const relative=rotate(iq,sub(mount.p,t.p));
+                    const rot=qnorm(product(iq,mount.q));
+                    const old=w.anchor;
+                    if(!prev||w.attached!==prev||!old||w.generation!==config.generation||
+                        Math.abs(relative.x-old.x)>1e-5||Math.abs(relative.y-old.y)>1e-5||Math.abs(relative.z-old.z)>1e-5){
+                        const f=Math.fround;
+                        const delta=v(f(mount.p.x)-f(t.p.x),f(mount.p.y)-f(t.p.y),f(mount.p.z)-f(t.p.z));
+                        w.anchor=relative;
+                        w.registered=rotate(iq,delta);
+                    }
+                    const pos=w.registered;
                     const size=mount.size;
                     if(w.generation!==config.generation||w.owner!==undefined&&w.owner!==config)w.overrideMass=0;
                     w.generation=config.generation;w.owner=config;

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "7f8fa21816cbf4b1d2ef30b4f573b8e1d3a6146582673cd3124e72f9db22dabc",
-  "scriptSha256": "460279a7dc5fd1ac8e6d8b42c7ddcdb0355db132056f99275c550f5f722ab4ee",
-  "packageBytes": 2960079,
+  "packageSha256": "4877c1c3872da5121a5a4db44ce3f8d096e1557da20779c3a767f7141d5fa9f0",
+  "scriptSha256": "da0cd79a93c1dc3c27785d7e1bd03f8192d2ad0aa89815bcc0efc32560d77457",
+  "packageBytes": 2971253,
   "signatureVerified": true,
   "meshCount": 38,
   "triangles": 9974,
@@ -17,7 +17,6 @@
   "methods": 419,
   "diagnostics": [
     "PS500",
-    "PS107",
     "PS452"
   ],
   "warningCount": 0,

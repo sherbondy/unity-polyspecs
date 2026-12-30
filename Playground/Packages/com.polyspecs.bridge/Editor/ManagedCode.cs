@@ -426,7 +426,8 @@ namespace PolySpecs.Editor
                  "get_verts" or "get_characters" or "get_lines")||
             TypeKey(method.DeclaringType)=="TextCore.NativeTextGenerationSettings"&&method.Name=="get_Default"||
             TypeKey(method.DeclaringType)=="UI.Text"&&method.Name is "AssignDefaultFont" or "AssignDefaultFontIfNecessary" or "GetTextAnchorPivot"||
-            TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate";
+            TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate"||
+            ForwardingBody(method);
 
         // This namespace ships value types, operators, constants and rate
         // reduction in the installed Core module. Only the native calls
@@ -504,15 +505,43 @@ namespace PolySpecs.Editor
             !typeof(Delegate).IsAssignableFrom(t)&&
             t.Name is not ("Scripting2D" or "PhysicsSpaceScripting2D" or "PhysicsDestructorScripting2D" or "PhysicsComposerScripting2D");
 
+        // UI Toolkit exposes these inline arrays through a by-ref indexer.
+        // Its unsafe implementation uses pointer arithmetic. Bind only the
+        // engine's closed, sequential, homogeneous storage and return an
+        // address into the caller's struct. Ordinary IL still validates the
+        // logical count, handles value copies and formats the result.
+        static int PanelSlots(Type t)
+        {
+            if(t.Namespace!="UnityEngine.UIElements.Layout"||!t.IsValueType||
+                !t.IsGenericType||t.ContainsGenericParameters||!t.IsLayoutSequential||
+                !t.Name.StartsWith("FixedBuffer",StringComparison.Ordinal)||
+                ModuleName(t.Assembly)!="UnityEngine.UIElementsModule")return 0;
+            var arguments=t.GetGenericArguments();
+            if(arguments.Length!=1||!arguments[0].IsValueType)return 0;
+            var fields=t.GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)
+                .OrderBy(f=>f.MetadataToken).ToArray();
+            if(fields.Length==0||fields.Length>64||t.Name!="FixedBuffer"+fields.Length+"`1")return 0;
+            for(var i=0;i<fields.Length;i++)
+                if(fields[i].Name!="__"+i||fields[i].FieldType!=arguments[0])return 0;
+            return fields.Length;
+        }
+
         bool ManagedRecord(Type type)
         {
+            if(PanelSlots(type)>0)return true;
             if(type.Namespace=="UnityEngine.UIElements"&&ModuleName(type.Assembly)=="UnityEngine.UIElementsModule"){
                 var record=type;
                 while(record.IsNested)record=record.DeclaringType;
                 // The value types format their members through DebugString<T>.
                 // Keep the generic style interface and its managed extension
                 // together so a boxed value retains its keyword and payload.
-                if(record.Name is "MaterialDefinition" or "StyleMaterialDefinition" or "MaterialPropertyValue" or
+                if(record.Name is "TextAutoSize" or "StyleTextAutoSize" or
+                    "Curvature" or "StyleCurvature" or
+                    "MaterialDefinition" or "StyleMaterialDefinition" or "MaterialPropertyValue" or
+                    "BackgroundPosition" or "StyleBackgroundPosition" or "BackgroundRepeat" or "StyleBackgroundRepeat" or
+                    "BackgroundSize" or "StyleBackgroundSize" or "Ratio" or "StyleRatio" or
+                    "FilterFunction" or "FilterParameter" or "FilterFunctionDefinition" or "FilterParameterDeclaration" or
+                    "ParameterBinding" or "PostProcessingPass" or "PostProcessingMargins" or
                     "IStyleValue`1" or "StyleValueExtensions")
                     return true;
             }
@@ -942,6 +971,12 @@ namespace PolySpecs.Editor
                     for(var parent=t.BaseType;parent!=null&&scripts.Contains(parent.Assembly);parent=parent.BaseType)
                         wanted.Add(parent);
             }
+            if(QueriesNested){
+                var roots=new Queue<Type>(wanted.Where(t=>scripts.Contains(t.Assembly)));
+                while(roots.Count!=0)
+                    foreach(var nested in NestedDeclarations(roots.Dequeue()))
+                        if(wanted.Add(nested))roots.Enqueue(nested);
+            }
             foreach (var type in wanted.OrderBy(TypeKey,StringComparer.Ordinal))
             {
                 if(type.ContainsGenericParameters&&!type.IsGenericTypeDefinition || type.IsPointer || type.IsByRef)continue;
@@ -969,7 +1004,9 @@ namespace PolySpecs.Editor
                 }
                 foreach (var m in type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(m=>m.MetadataToken))
                 {
-                    if (!reflectionQueries.Contains(m.Name) && !(listMembers&&literalNames.Contains(m.Name)) && !ComposedName(m) && !PropertyAccessor(m) && !EventAccessor(m) &&
+                    // Names computed by the player (including from a stack
+                    // frame) can select a body already in the linked program.
+                    if (!(lookupLinkedMethods&&ids.ContainsKey(m)) && !reflectionQueries.Contains(m.Name) && !(listMembers&&literalNames.Contains(m.Name)) && !ComposedName(m) && !PropertyAccessor(m) && !EventAccessor(m) &&
                         !m.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false) ||
                         !reflected.Add(m)||!ReflectedShape(m)||!m.IsAbstract&&!m.IsGenericMethodDefinition&&ManagedBody(m)==null)continue;
                     ((JArray)types["$reflection"][key]["methods"]).Add(MethodDescriptor(m));
@@ -994,9 +1031,9 @@ namespace PolySpecs.Editor
             // overrides the exact virtual slot. Resolve the full signature
             // so Equals(object) cannot bind to the typed overload.
             if(type.IsValueType&&contract==typeof(object)&&slot.IsVirtual){
-                var implementation=type.GetMethod(slot.Name,BindingFlags.Instance|BindingFlags.Public|
-                    BindingFlags.DeclaredOnly,null,slot.GetParameters().Select(p=>p.ParameterType).ToArray(),null);
-                if(implementation!=null&&implementation.GetBaseDefinition().DeclaringType==typeof(object)){
+                var signature=slot.GetParameters().Select(p=>p.ParameterType).ToArray();
+                var implementation=ValueMethod(type,slot.Name,signature,true);
+                if(implementation!=null){
                     // Some host-backed structs expose individual managed
                     // overrides without making the whole type a script.
                     if(Compiles(type)||EngineBody(implementation))return implementation;
@@ -1006,7 +1043,7 @@ namespace PolySpecs.Editor
                     }
                 }
             }
-            if(!contract.IsInterface || !contract.IsAssignableFrom(type))return null;
+            if(!contract.IsInterface || !ContractAccepts(contract,type))return null;
             var map=type.GetInterfaceMap(contract);
             for(int i=0;i<map.InterfaceMethods.Length;i++)
             {
@@ -1040,14 +1077,18 @@ namespace PolySpecs.Editor
         // Keep exact signatures out of Bridge.js. These records belong to the
         // developer's local report, so an overload is never hidden behind a
         // method name shared with a different implementation.
-        static string SignatureType(Type t)
+        static string SignatureType(Type t)=>SignatureType(t,false);
+        // Reflection can return the generic type definition itself for
+        // Box<T>.Clone(): Box<T>. In a parameter or return signature the
+        // nested use is still a constructed type, including every !n slot.
+        static string SignatureType(Type t,bool signature)
         {
-            if (t.IsByRef) return SignatureType(t.GetElementType()) + "&";
-            if (t.IsArray) return SignatureType(t.GetElementType()) + "[" + new string(',',t.GetArrayRank()-1) + "]";
-            if (t.IsPointer) return SignatureType(t.GetElementType()) + "*";
+            if (t.IsByRef) return SignatureType(t.GetElementType(),signature) + "&";
+            if (t.IsArray) return SignatureType(t.GetElementType(),signature) + "[" + new string(',',t.GetArrayRank()-1) + "]";
+            if (t.IsPointer) return SignatureType(t.GetElementType(),signature) + "*";
             if (t.IsGenericParameter) return (t.DeclaringMethod==null?"!":"!!") + t.GenericParameterPosition;
-            if (!t.IsGenericType || t.IsGenericTypeDefinition) return t.FullName ?? t.Name;
-            return t.GetGenericTypeDefinition().FullName + "<" + string.Join(",",t.GetGenericArguments().Select(SignatureType)) + ">";
+            if (!t.IsGenericType || !signature&&t.IsGenericTypeDefinition) return t.FullName ?? t.Name;
+            return t.GetGenericTypeDefinition().FullName + "<" + string.Join(",",t.GetGenericArguments().Select(arg=>SignatureType(arg,signature))) + ">";
         }
         // Report both the actual instantiation and its public declaration.
         // Group by metadata token within each generic owner. Comparing names
@@ -1073,9 +1114,9 @@ namespace PolySpecs.Editor
             }
             if(method is MethodInfo generic&&generic.IsGenericMethod)method=generic.GetGenericMethodDefinition();
             var arity=method.IsGenericMethod?"#"+method.GetGenericArguments().Length:"";
-            var result=method is MethodInfo ret?"->"+SignatureType(ret.ReturnType):"";
+            var result=method is MethodInfo ret?"->"+SignatureType(ret.ReturnType,true):"";
             return type.FullName+"::"+method.Name+arity+"("+
-                string.Join(",",method.GetParameters().Select(p=>SignatureType(p.ParameterType)))+")"+result;
+                string.Join(",",method.GetParameters().Select(p=>SignatureType(p.ParameterType,true)))+")"+result;
         }
         // Instrument the IL instruction before dispatch. This shows that a
         // call or field access was attempted, including failed calls. Method

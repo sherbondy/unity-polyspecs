@@ -1,0 +1,7 @@
+{
+  "name": "Primer",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

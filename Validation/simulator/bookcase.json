@@ -1,0 +1,110 @@
+{
+  "label": "bookcase",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bookcase",
+  "packageSha256": "6319b6c7430970340d7bed1ed1c031aa9e1bfd3b61e57bf4b27c78db3c966f93",
+  "scriptSha256": "7dbba982d36b6791d6e0c79fae52747f413d5443eafa953aaddad919dee5f509",
+  "packageBytes": 1418842,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 79,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BookcaseClient ready | 2 objects | 0 meshes | 79 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Bookcase | 1 checks, 55 measurements PASS"
+  ],
+  "usage": {
+    "id": "9c659f3b00a4d8cfc6616b3c4e525a53e158e7b3f8817f96c40c984eaba7dc0f",
+    "slots": 65,
+    "methods": 79,
+    "bits": "////f94wAAD+798hEAAIAAAA",
+    "siteDeclarations": 65,
+    "reached": 39,
+    "emittedMethods": 79,
+    "entered": 25,
+    "enteredPublicDeclarations": 9
+  },
+  "bookcase": {
+    "source": [
+      "03cd9925f1d804c0bda6da32ed457355fe49e9d0e33a88c39afecf7be55fabb2",
+      "4c56565abc8f6b8ff8c1ba42590f3eab8f57edeef3c5644ddd388b2f729d1c4e",
+      "73dcda9f5820577ac60973803735fdef35288fc8561edc1aac62a85bb971b6ef",
+      "3b66f448092e5e2ff48d2420d096590d743e1daa4c80100adbc272638fe31eec",
+      "53db9fee3a26a8a2caa98a980b667b8b9ab07e7beffa4ee1c28d17d3cbddf2db",
+      "2bad35a4d05882a102fe4869e82b1f29b714fc350457b10fb752dcde00cc5d04"
+    ],
+    "desktop": "CAAAAAEAAAAIAAAAEgAAABkAAAAgAAAAJAAAACoAAAAvAAAANwAAAAAAAAAAAAAAAACAPwAAgD8AABRCAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAABRCAACAPwAAFEIAAIA/AACAPwAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAAAAAAAUQgAAgD8AALZCAACAPwAAtkIAAOhBAAAAAAAAtkIAAIA/AACAPwAAgD8AAIpCAACAPwAAikIAAIA/AABsQgAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAQEAAAHBBAAAAAAAAAAAAAIC/AACAvwAAgL8=",
+    "desktopSha256": "c51dcc9b5b4b84e3135766b15540d3e03a23bf67b8e8add7a186a29e27e5888f",
+    "lens": "CAAAAAEAAAAIAAAAEgAAABkAAAAgAAAAJAAAACoAAAAvAAAANwAAAAAAAAAAAAAAAACAPwAAgD8AABRCAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAABRCAACAPwAAFEIAAIA/AACAPwAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAAAAAAAUQgAAgD8AALZCAACAPwAAtkIAAOhBAAAAAAAAtkIAAIA/AACAPwAAgD8AAIpCAACAPwAAikIAAIA/AABsQgAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAQEAAAHBBAAAAAAAAAAAAAIC/AACAvwAAgL8=",
+    "lensSha256": "c51dcc9b5b4b84e3135766b15540d3e03a23bf67b8e8add7a186a29e27e5888f",
+    "summary": [
+      {
+        "stage": "Exact",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Folded",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Write",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Values",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sorted",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Types",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Numbers",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 function polyVolumes(S){
     const fs=S.storage,home=fs.root,stream='/data/StreamingAssets';
     const roots=new Set(['/','/data',stream,home,'/cache']);
+    if(S.fontEngine?.files?.size)roots.add('/data/Fonts');
     const io='IO.IOException',missing='IO.DirectoryNotFoundException',denied='UnauthorizedAccessException';
     const date='System.DateTime';
     const error=(message,type=io)=>{throw S.exception(message,'System.'+type)};
@@ -12,7 +13,7 @@ function polyVolumes(S){
     const leaf=p=>p==='/'?p:p.slice(p.lastIndexOf('/')+1);
     const dot=p=>leaf(p).startsWith('.');
     const time=()=>S.civil?.call(date,'get_UtcNow',null,[]).ticks;
-    const frozen=p=>p===stream||p.startsWith(stream+'/');
+    const frozen=p=>p===stream||p.startsWith(stream+'/')||p==='/data/Fonts'||p.startsWith('/data/Fonts/');
     const userWrite=p=>{if(roots.has(p)||frozen(p))error('Read-only volume',denied);};
     let cwd=home;
     function text(path){

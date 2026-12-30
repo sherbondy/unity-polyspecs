@@ -263,6 +263,8 @@ namespace PolySpecs.Editor
                     }
                     options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
                     options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
+                    if(options.mode==BuildMode.Standalone)
+                        options.viewportWidth=EditorGUILayout.IntField(new GUIContent("Viewport width (px)","Logical Screen.width for UI and input. 0 uses the canvas, then the shared UI Toolkit screen reference width, then 1280. Height follows screen aspect."),options.viewportWidth);
                     options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
                     options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
                     options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);
@@ -273,10 +275,11 @@ namespace PolySpecs.Editor
                 }
                 ContentOptions(options);
                 SourceOptions(options);
-                bool preview=options.frameTestSeconds>0||options.profileFrames||options.recordFrameIntervals||options.drawGizmos||options.apiUsageFrame>0;
-                if(Section(ref development,"Development",preview?"Recording or drawing":"Off"))
+                bool preview=options.frameTestSeconds>0||options.profileFrames||options.recordFrameIntervals||options.drawGizmos||options.apiUsageFrame>0||options.includeSourceLocations;
+                if(Section(ref development,"Development",preview?"Enabled":"Off"))
                 {
                     options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
+                    options.includeSourceLocations=EditorGUILayout.Toggle(new GUIContent("Stack frame locations","Include filenames, lines and columns for stack traces when portable symbols are available. Keep this off if filenames are private."),options.includeSourceLocations);
                     bool timing=EditorGUILayout.Toggle(new GUIContent("Sustained frame test","Display update intervals using the Lens clock. Pausing discards the current run."),options.frameTestSeconds>0);
                     if(!timing)options.frameTestSeconds=0;
                     else {
@@ -439,7 +442,13 @@ namespace PolySpecs.Editor
                 }
                 if(options.mode==BuildMode.Standalone)
                     options.scriptTarget=(ScriptTarget)EditorGUILayout.EnumPopup(new GUIContent("Script target",
-                        "Select Unity player defines for C#. Linux64 uses portable Linux code without switching the project's active target. The player profile controls Application.platform."),options.scriptTarget);
+                        "Compile the selected platform's C# branch without switching the active project. Android requires Android Build Support. The player profile controls Application.platform."),options.scriptTarget);
+                if(standalone&&options.scriptTarget==ScriptTarget.Android){
+                    if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android,BuildTarget.Android))
+                        EditorGUILayout.HelpBox("Install Android Build Support for this Unity Editor to compile Android player code.",MessageType.Warning);
+                    if(options.playerProfile!=PlayerProfile.Mobile)
+                        EditorGUILayout.HelpBox("The Android target enables UNITY_ANDROID. Select the Mobile player profile for matching Application.platform checks.",MessageType.Info);
+                }
                 if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
                     "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
                 if(standalone)options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",

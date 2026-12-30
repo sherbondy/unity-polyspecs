@@ -97,10 +97,7 @@ function polySpans(M,S){
     const read=(x,i)=>x.values[x.first+i];
     function move(src,dst){
         if(src.length>dst.length)return 0;
-        const p=src.values?.$range,q=dst.values?.$range;
-        const stride=p?.bytes??q?.bytes??1;
-        const reverse=storage(src)===storage(dst)&&
-            (q?.p.offset||0)+stride*dst.first>(p?.p.offset||0)+stride*src.first;
+        const reverse=distance(src,dst)>0;
         for(let i=0;i<src.length;i++){
             S.step();
             const j=reverse?src.length-1-i:i;
@@ -124,11 +121,18 @@ function polySpans(M,S){
         return s;
     }
     const storage=x=>x.source??x.values;
-    const same=(a,b)=>{
-        if(!a||!b||a.length!==b.length||storage(a)!==storage(b))return false;
+    // All three operations take two views with the same element type.
+    // Reinterpreted spans can start at different byte offsets even when
+    // both .first values are zero. Keep fractional distances until the
+    // caller asks for a signed element offset.
+    function distance(a,b){
+        if(storage(a)!==storage(b))return NaN;
         const p=a.values?.$range,q=b.values?.$range;
-        return p||q?(p?.p.offset||0)+(p?.bytes??q.bytes)*a.first===(q?.p.offset||0)+(q?.bytes??p.bytes)*b.first:a.first===b.first;
-    };
+        if(!p&&!q)return b.first-a.first;
+        const stride=p?.bytes??q.bytes;
+        return ((q?.p.offset??0)-(p?.p.offset??0)+(b.first-a.first)*stride)/stride;
+    }
+    const same=(a,b)=>!!a&&!!b&&a.length===b.length&&distance(a,b)===0;
     function valid(x){
         if(x?.$type===segment&&x.values==null)fail(invalid,'The array segment has no backing array');
     }
@@ -233,9 +237,12 @@ function polySpans(M,S){
             return;
         }
         if(name==='Overlaps'){
-            const offset=b.first-a.first;
-            const hit=a.length>0&&b.length>0&&storage(a)===storage(b)&&offset<a.length&&offset>-b.length;
-            if(c)S.write(c,hit?offset:0);
+            const offset=distance(a,b);
+            const hit=a.length>0&&b.length>0&&offset<a.length&&offset>-b.length;
+            if(c){
+                if(hit&&!Number.isInteger(offset))fail(arg,'Overlapping spans have different element alignment');
+                S.write(c,hit?offset:0);
+            }
             return +hit;
         }
         if(name==='BinarySearch'){

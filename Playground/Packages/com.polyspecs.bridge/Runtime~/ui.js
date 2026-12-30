@@ -31,6 +31,8 @@ function polyUI(M,S){
     }
     function visibility(n,on){
         if(n.components['UI.CanvasScaler'])S.canvasSpace.scaleActive(n,on);
+        const c=n.control;
+        if(on&&c&&!c.config.derived&&!c.$awake){c.$awake=true;awakeControl(c)}
         masks?.mark();
         if(choices){
             choices.visibility(n);
@@ -169,6 +171,13 @@ function polyUI(M,S){
     // Use the scene loader's component state for AddComponent too. Only
     // initialize the new control. Rehydrating the node would reset existing
     // listeners and remap unrelated runtime references a second time.
+    // Selectable.Awake fills an empty target once, including graphics
+    // added between AddComponent and the first activation. A managed
+    // override chooses whether (and when) to call the base method.
+    function awakeControl(c){
+        const n=c.$node;
+        if(!S.component(at(c.target),'UI.Graphic')&&S.component(n,'UI.Graphic'))c.target=n.id;
+    }
     function createControl(n,type,derived){
         const u=n.ui,identity=id=>id;
         if(type==='UI.ToggleGroup'){
@@ -185,7 +194,7 @@ function polyUI(M,S){
             return n.scroll;
         }
         if(n.control)return null;
-        const d={type,derived,target:S.component(n,'UI.Graphic')?n.id:0,transition:1,fade:.1};
+        const d={type,derived,target:0,transition:1,fade:.1};
         switch(type){
             case 'UI.Toggle':Object.assign(d,{value:0,graphic:0,group:0,toggleTransition:1});break;
             case 'UI.Slider':case 'UI.Scrollbar':
@@ -202,6 +211,7 @@ function polyUI(M,S){
         u.control=c.config;
         navigation?.hydrateControl(c,identity);
         hydrateControl(n,c,identity);
+        if(!derived&&S.active(n)){c.$awake=true;awakeControl(c)}
         transition(c,true,true);
         return c;
     }
@@ -277,7 +287,9 @@ function polyUI(M,S){
         fields(spec,c,['min','max','value','whole','direction','size','target','track','group',
             'handle','fill','caption','toggleTransition','template','item','itemText','itemImage',
             'captionImage','placeholder','multiple','fadeSpeed']);
-        if(c.graphic)spec.graphic=c.graphic.$node?.id??c.graphic;
+        // A cleared checkmark overrides the authored reference when the
+        // Toggle is cloned. Serialized controls remap IDs inside the clone.
+        if(c.$type==='UI.Toggle')spec.graphic=c.graphic?.$node?.id??c.graphic??0;
         if(c.edit)spec.edit={...c.edit,text:c.value};
         if(c.nav)spec.nav={mode:c.nav.mode,wrap:c.nav.wrapAround,links:['Left','Up','Right','Down']
             .map(key=>c.nav['selectOn'+key]?.$node?.id||0)};
@@ -494,6 +506,9 @@ function polyUI(M,S){
         const w=S.world(n),plane=hitPlane(n,w);
         if(plane.empty)return null;
         const normal=plane.normal;
+        const bend=n.element&&S.toolkit?.curves?.pick(n,tip||ray.origin,tip?normal:ray.direction,!!tip);
+        if(bend)return {point:bend.flat,depth:bend.depth,signed:bend.signed,normal};
+        // Captured drags keep projecting onto the panel outside its bounds.
         if(tip){
             const d=dot(normal,sub(w.p,tip));
             return {point:add(tip,scale(normal,d)),depth:Math.abs(d),signed:d,normal};
@@ -620,9 +635,10 @@ function polyUI(M,S){
             if(plane.empty)continue;
             const k=plane.normal;
             const denominator=tip?1:direction.x*k.x+direction.y*k.y+direction.z*k.z;
-            if(Math.abs(denominator)<=.00001)continue;
+            const bend=n.element?S.toolkit?.curves?.pick(n,origin,tip?k:direction,!!tip):undefined;
+            if(bend===null||!bend&&Math.abs(denominator)<=.00001)continue;
             const ox=origin.x-w.p.x,oy=origin.y-w.p.y,oz=origin.z-w.p.z;
-            const d=-(ox*k.x+oy*k.y+oz*k.z)/denominator;
+            const d=bend?.signed??-(ox*k.x+oy*k.y+oz*k.z)/denominator;
             if(!tip&&d<0)continue;
             const depth=tip?Math.abs(d):d;
             if(!Number.isFinite(depth)||depth>range+.00001||!rows&&best&&depth>best.depth+.00001)continue;
@@ -630,10 +646,10 @@ function polyUI(M,S){
             const px=ox+d*axis.x,py=oy+d*axis.y,pz=oz+d*axis.z;
             const r=n.rect,pad=n.ui.hitPadding;
             // Boundaries are inclusive. Allow only roundoff in local units.
-            const x=plane.x,lx=x.x*px+x.y*py+x.z*pz,ex=1e-9*(1+Math.abs(r[2]));
+            const x=plane.x,lx=bend?.lx??x.x*px+x.y*py+x.z*pz,ex=1e-9*(1+Math.abs(r[2]));
             const outsideX=lx<r[0]+(pad?pad[0]:0)-ex||lx>r[0]+r[2]-(pad?pad[2]:0)+ex;
             if(outsideX&&!n.onScreen)continue;
-            const y=plane.y,ly=y.x*px+y.y*py+y.z*pz,ey=1e-9*(1+Math.abs(r[3]));
+            const y=plane.y,ly=bend?.ly??y.x*px+y.y*py+y.z*pz,ey=1e-9*(1+Math.abs(r[3]));
             if((outsideX||ly<r[1]+(pad?pad[1]:0)-ey||ly>r[1]+r[3]-(pad?pad[3]:0)+ey)&&
                 !(n.onScreen&&S.actions.onScreen.extended(n,lx,ly)))continue;
             // Most graphics miss. Canvas groups, event ownership and nested
@@ -647,13 +663,15 @@ function polyUI(M,S){
             const doc=panelOf(n);
             const filter=doc?.space&&(S.panelSpace?S.panelSpace.filter():S.doc.panelInput);
             if(filter&&(!filter.enabled||!(filter.layers&(1<<doc.$node.layer))||depth>filter.range))continue;
-            const point=v(w.p.x+px,w.p.y+py,w.p.z+pz);
-            if(clipping&&!clipping.contains(n,point))continue;
+            const point=bend?.point??v(w.p.x+px,w.p.y+py,w.p.z+pz);
+            const layoutPoint=bend?.flat??point;
+            if(clipping&&!clipping.contains(n,layoutPoint))continue;
+            if(n.element&&!S.toolkit.accepts(n.element,lx+n.element.bounds.width*.5,n.element.bounds.height*.5-ly))continue;
             if(pictures&&S.doc.alphaHits){
                 let valid=true;
                 for(let t=n;t;t=at(t.parent)){
                     if(t.ui?.alphaThreshold>0&&t.visible){
-                        const q=t===n?null:local(t,point);
+                        const q=t===n?null:local(t,layoutPoint);
                         if(!pictures.hit(t,t===n?lx:q.x,t===n?ly:q.y)){valid=false;break}
                     }
                     if(t.ui?.canvas&&t.ui.overrideSorting)break;
@@ -664,7 +682,7 @@ function polyUI(M,S){
                 !menu.popup?.contains(n)&&!(menu.root&&choices.contains(menu,n)))continue;
             if(rows)rows.push({n,depth,point,normal:k});
             if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
-                best={n,depth,point,caster,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
+                best={n,depth,point,caster,layoutPoint:bend?.flat,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
         }
         if(best?.panelPoint)best.depth=best.panelDepth;
         return best;
@@ -870,7 +888,7 @@ function polyUI(M,S){
     function trackedPanel(p,id,result,ray,event){
         const n=result.pickedElement?.node;
         const c=n&&parentControl(n);
-        const hit=n?{n,control:c,point:result.point,depth:result.distance}:null;
+        const hit=n?{n,control:c,point:result.point,layoutPoint:result.$layoutPoint,depth:result.distance}:null;
         const down=event.type===3&&event.button===1&&!p.held;
         const up=event.type===4&&event.button===1&&p.held;
         p.hit=hit;p.hover=usable(c)?c:null;
@@ -934,7 +952,7 @@ function polyUI(M,S){
             const cap=toolkit.capture(data.$panelId);
             const receiver=cap||hit?.n?.element;
             data.$world=cap&&(!hit?.panelPoint||cap.panel!==hit.n.element?.panel)?
-                project(cap.node,ray,tip)?.point:hit?.panelPoint||hit?.point;
+                project(cap.node,ray,tip)?.point:hit?.panelPoint||hit?.layoutPoint||hit?.point;
             data.$direct=p.direct;data.$pressure=input.Strength??(p.held?1:0);
             data.$preventClick=false;
             if(receiver)toolkit.move(receiver,data);
@@ -988,7 +1006,8 @@ function polyUI(M,S){
         }
         if(p.scroll&&p.scroll.c.$node!==p.drag)scrolling.end(p,true);
         if(p.drag&&!down&&!up&&!(input.pointerType===1&&S.screen.lockState===1)&&(data.delta.x||data.delta.y||p.scroll)){
-            if(!data.dragging&&(!data.useDragThreshold||M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold(data)??5))){
+            if(!data.dragging&&(!data.useDragThreshold||(p.scroll?.chain?
+                scrolling.panelThreshold(p,ray,tip):M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold(data)??5)))){
                 route(p.drag,'OnBeginDrag',data);
                 data.dragging=1;
                 if(p.press!==p.drag){
@@ -1290,25 +1309,39 @@ function polyUI(M,S){
         }
         return value;
     }
+    // Unity 6.7's TweenManager subscribes on the first timed tween.
+    // ForceUpdateCanvases invokes that same listener, even twice in a frame.
+    let tweenListener=false;
+    function advanceTints(){
+        for(const n of fades)animateTint(n);
+    }
     function animateTint(n){
         const u=n.ui,f=u.transition;
         if(!f||n.dead||!S.active(n)){
             fades.delete(n);u.transition=null;return;
         }
-        if(f.frame===S.time.frameCount)return;
-        f.frame=S.time.frameCount;
-        f.elapsed+=f.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime;
-        const t=clamp(f.elapsed/f.duration);
-        if(t>=1){u.tint=f.to;u.transition=null;fades.delete(n);return}
-        u.tint=f.from.map((x,i)=>x+(f.to[i]-x)*t);
+        const F=Math.fround;
+        f.elapsed=F(f.elapsed+F(f.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime));
+        const end=f.elapsed>=f.duration,t=end?1:F(f.elapsed*f.inverse);
+        u.tint=end?f.to:f.from.map((x,i)=>x===f.to[i]?x:F(x+(f.to[i]-x)*t));
+        if(end){u.transition=null;fades.delete(n)}
     }
-    function fade(n,to,duration,unscaled){
+    function fade(n,to,duration,unscaled,compare=to){
         const u=n.ui,from=u.tint||white;
-        if(!(duration>0)||!S.active(n)||from.every((v,i)=>v===to[i])){
+        if(from.every((v,i)=>v===compare[i])){
+            u.transition=null;fades.delete(n);return;
+        }
+        duration=Math.fround(duration);
+        if(!(duration>0)||!S.active(n)){
             u.tint=to;u.transition=null;fades.delete(n);return;
         }
-        u.transition={from,to,duration,elapsed:0,unscaled,frame:-1};
-        fades.add(n);animateTint(n);
+        if(S.canvasUpdates&&!tweenListener){
+            tweenListener=true;
+            S.canvasUpdates.event('add_willRenderCanvases',null,
+                [{id:{},receiver:null,args:0,$nativeDelegate:advanceTints}]);
+        }
+        u.transition={from,to,duration,inverse:Math.fround(1/duration),elapsed:0,unscaled};
+        fades.add(n);
     }
     function tintGraphic(item,tint,alpha){
         const raw=item.color,prior=item.displayColor;
@@ -1345,6 +1378,7 @@ function polyUI(M,S){
     function refresh(initial=false){
         S.canvasSpace?.refreshScalers();
         if(choices)choices.refresh();
+        if(!initial&&!S.canvasUpdates)advanceTints();
         if(S.canvasUpdates&&!initial)S.canvasUpdates.flush();
         else if(S.layout)S.layout.flush();
         if(clipping&&!S.canvasUpdates&&!initial)clipping.refresh();
@@ -1353,7 +1387,6 @@ function polyUI(M,S){
         if(scrolling)scrolling.layout();
         if(text)text.selectionMesh();
         for(const c of controls)transition(c);
-        for(const n of fades)animateTint(n);
         if(S.graphicMeshes)for(const n of graphics)if(n.ui.customGraphic&&n.visible)S.graphicMeshes.render(n);
         if(masks)masks.prepare();
         paintPass++;
@@ -1443,7 +1476,7 @@ function polyUI(M,S){
                 if(!alpha&&!rgb)return;
                 const to=rgb?M.ar(a):current.slice();
                 to[3]=alpha?(name==='CrossFadeAlpha'?a:a.a):current[3];
-                fade(n,to,args[1],args[2]);
+                fade(n,to,args[1],args[2],name==='CrossFadeAlpha'?[0,0,0,a]:M.ar(a));
                 return;
             }
             if(name==='get_canvas'){
@@ -1476,6 +1509,7 @@ function polyUI(M,S){
             if(name.startsWith('get_'))return copy(x[key]);
             x[key]=copy(a);return;
         }
+        if(type==='UI.Selectable'&&name==='Awake')return awakeControl(c);
         if(name==='get_targetGraphic'||name==='get_image')return S.component(at(c.target),name==='get_image'?'UI.Image':'UI.Graphic');
         if(name==='set_targetGraphic'||name==='set_image'){
             c.target=a?.$node?.id||0;transition(c);return;
@@ -1615,5 +1649,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {xr,execute,trackedPanel,cancel,outline,triangle,panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);S.panelSpace?.reset();if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {xr,execute,trackedPanel,awakeControl,cancel,outline,triangle,panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);S.panelSpace?.reset();if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

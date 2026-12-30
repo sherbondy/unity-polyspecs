@@ -1,0 +1,8 @@
+{
+  "name": "Concert",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

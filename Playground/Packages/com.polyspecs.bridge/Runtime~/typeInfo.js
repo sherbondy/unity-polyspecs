@@ -244,6 +244,22 @@ function polyTypeInfo(S){
             case 'GetEnumUnderlyingType':
                 if(!f.number)fail('Expected an enum','System.ArgumentException');
                 return f.number;
+            case 'GetNestedTypes':
+                return list((f.nested||[]).filter(row=>row.flags&(a??16)).map(row=>row.type));
+            case 'GetNestedType':{
+                if(a==null)fail('Missing nested type name','System.ArgumentNullException');
+                const flags=b??16;
+                // Mono applies IgnoreCase to the simple name only.
+                const dot=a.lastIndexOf('.'),key=a.slice(dot+1);
+                const found=(f.nested||[]).filter(row=>{
+                    if(!(row.flags&flags))return false;
+                    const candidate=descriptor(row.type);
+                    if(dot>=0&&candidate.ns!==a.slice(0,dot))return false;
+                    return flags&1?candidate.name.toUpperCase()===key.toUpperCase():candidate.name===key;
+                });
+                if(found.length>1)fail('Ambiguous nested type name','System.Reflection.AmbiguousMatchException');
+                return found[0]?.type??null;
+            }
             case 'GetInterfaces':return list(f.interfaces);
             case 'GetInterface':{
                 if(a==null)fail('Missing interface name','System.ArgumentNullException');
@@ -351,7 +367,9 @@ function polyTypeInfo(S){
             case 'GetTypeCode':return code;
             case 'GetUnderlyingType':return base;
             case 'GetNames':return S.boxes.tag(names.slice(),'System.String[]');
-            case 'GetValues':return S.boxes.tag(values.map(number),type+'[]');
+            case 'GetValues':
+                if(descriptor(type).open)fail('Array type can not be an open generic type','System.NotSupportedException');
+                return S.boxes.tag(values.map(number),type+'[]');
             case 'GetName':{
                 check(a,false);
                 const k=lookup(narrow(n));
@@ -463,15 +481,63 @@ function polyTypeInfo(S){
         return assembly.module??={$type:'System.Reflection.Module',assembly,
             name:S.doc.types.$assemblyAttributes?.[assembly.name]?.module?.name??assembly.name+'.dll'};
     }
+    // A runtime handle is a value scoped to this linked player. It can
+    // identify a retained member, never a native address. Intern the full
+    // closed identity, including owner and type arguments, for IntPtr.Value.
+    const handleIds=new Map();
+    function valueOfHandle(value,kind){
+        if(value?.$box)value=value.value;
+        if(!value||value.$type!==kind)return null;
+        if(!value.owner)return 0;
+        const key=JSON.stringify([kind,value.owner,value.token??null,value.generic??null]);
+        let id=handleIds.get(key);
+        if(id===undefined){
+            id=0x40000000+8*handleIds.size;
+            if(id>=0x7ffffff8)fail('Too many runtime handles','System.OutOfMemoryException');
+            handleIds.set(key,id);
+        }
+        return id;
+    }
+    const runtimeType='System.RuntimeTypeHandle',moduleType='System.ModuleHandle';
+    const ownerKey=h=>h?.$type===runtimeType?h.owner??null:S.boxes.typeKey(h);
+    const handle=($type,owner)=>({$type,$struct:true,owner});
+    let resolveToken;
+    const moduleCall=(assembly,name,args,handles)=>
+        (resolveToken??=polyModuleTokens(S,methods,ownerKey))(assembly,name,args,handles);
+    function handles(type,name,x,args){
+        if(type===moduleType&&(name==='get_MDStreamVersion'||name.startsWith('Resolve')||name.startsWith('GetRuntime')))
+            return moduleCall(x?.owner,name,args,true);
+        const [a,b]=args;
+        switch(name){
+            case 'get_Value':case 'GetHashCode':return valueOfHandle(x,type);
+            case 'Equals':{
+                const left=valueOfHandle(x,type);
+                return +(left!=null&&left===valueOfHandle(a,type));
+            }
+            case 'op_Equality':case 'op_Inequality':{
+                const left=valueOfHandle(a,type),right=valueOfHandle(b,type);
+                return +((left!=null&&left===right)===(name==='op_Equality'));
+            }
+            case 'GetModuleHandle':{
+                const owner=ownerKey(x);
+                const assembly=own(owner)?.assembly||descriptor(owner)?.assembly;
+                if(!assembly)fail('The type has no retained module','System.TypeLoadException');
+                return handle(moduleType,assembly);
+            }
+        }
+        fail('Unknown runtime handle operation '+name,'System.NotSupportedException');
+    }
     const domain={$type:'System.AppDomain'},domainData=new Map();
     return function(type,name,x,args,generic){
+        if(type===runtimeType||type===moduleType||type==='System.RuntimeFieldHandle'||type==='System.RuntimeMethodHandle')
+            return handles(type,name,x,args);
         if(name==='GetMethodFromHandle'){
             const [a,b]=args;
             if(!a||a.$type!=='System.RuntimeMethodHandle'||!a.owner||
-                (args.length>1?S.boxes.typeKey(b)!==a.owner:a.owner.includes('`')&&a.owner.includes('<')))
+                (args.length>1?ownerKey(b)!==a.owner:a.owner.includes('`')&&a.owner.includes('<')))
                 fail('Invalid method handle or declaring type','System.ArgumentException');
             const row=a.ctor?S.call('System.Type','GetConstructors',a.owner,[52]):methods.get(a.owner);
-            const token=row?.find(m=>m.token===a.token);
+            const token=row?.find(m=>m.token===a.token)??S.frames?.resolve(a.owner,a.token);
             if(!token)fail('Unknown method handle','System.ArgumentException');
             return a.generic?specialize(token,a.generic):token;
         }
@@ -581,7 +647,10 @@ function polyTypeInfo(S){
             }
         }
         if(type==='System.Reflection.Module'){
+            if(name.startsWith('Resolve')||['get_MDStreamVersion','get_ModuleVersionId','get_MetadataToken','get_ScopeName'].includes(name))
+                return moduleCall(x.assembly.name,name,args,false);
             if(name==='get_Name')return x.name;
+            if(name==='get_ModuleHandle')return handle(moduleType,x.assembly.name);
             if(name==='get_Assembly')return x.assembly;
         }
         if(type==='System.Reflection.Assembly'){
@@ -623,7 +692,11 @@ function polyTypeInfo(S){
                     }
                     break;
                 }
-                case 'GetTypeFromHandle':return a;
+                case 'GetTypeFromHandle':return ownerKey(a);
+                case 'get_TypeHandle':return handle(runtimeType,x);
+                case 'GetTypeHandle':
+                    if(a==null)fail('An object is required','System.ArgumentNullException');
+                    return handle(runtimeType,S.boxes.name(a));
                 case 'GetType':return lookup(a,b,c);
                 case 'Equals':case 'IsEquivalentTo':return +(x===a);
                 case 'get_DefaultBinder':return binder.instance;
@@ -643,12 +716,18 @@ function polyTypeInfo(S){
         }
         if(name==='op_Equality'||name==='op_Inequality')return +(name==='op_Equality'?a===b:a!==b);
         if(name==='get_Name')return typeof x==='string'?own(x)?.name||descriptor(x)?.name||x.split(/[.+]/).pop():x.name;
-        if(name==='get_DeclaringType')return x.owner;
+        if(name==='get_DeclaringType')return typeof x==='string'?own(x)?.owner??descriptor(x)?.owner??null:x.owner;
         if(name==='get_IsStatic')return +!!(x.flags&8);
         if(name==='get_IsPublic')return +!!(x.flags&16);
         if(name==='get_ReturnType')return x.returns;
-        if(name==='get_Module')return moduleOf(assemblies.get(own(x.owner)?.assembly));
-        if(name==='get_ContainsGenericParameters'||name==='get_IsGenericMethodDefinition')return +!!x.definitions;
+        if(name==='get_Module'){
+            const owner=typeof x==='string'?x:x.owner;
+            const id=own(owner)?.assembly||descriptor(owner)?.assembly;
+            if(id&&!assemblies.has(id))assemblies.set(id,{$type:'System.Reflection.Assembly',name:id});
+            return moduleOf(assemblies.get(id));
+        }
+        if(name==='get_ContainsGenericParameters')return +!!(x.definitions||x.open||descriptor(x.owner)?.open);
+        if(name==='get_IsGenericMethodDefinition')return +!!x.definitions;
         if(name==='get_IsGenericMethod')return +!!x.generic;
         if(name==='GetGenericArguments')return S.boxes.tag((x.generic??[]).slice(),'System.Type[]');
         if(name==='MakeGenericMethod')return specialize(x,a);

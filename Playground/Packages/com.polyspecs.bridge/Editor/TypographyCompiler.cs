@@ -254,6 +254,15 @@ namespace PolySpecs.Editor
                         var boxes=shape&&scripts.QueriesGlyphs?new JObject():null;
                         item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles,boxes,scripts.UsesGenerator);
                         if(shape)PackWorldFont(font,item,repertoire,boxes);
+                        if(shape&&data["panelMetrics"]!=null){
+                            try{
+                                var metrics=PanelAdvances(font,repertoire);
+                                if(metrics!=null)item["panelMetrics"]=metrics;
+                                else report.Warn("PS195",font.name,"No TextCore advances. Check UI text width with this font.");
+                            }catch(Exception e){
+                                report.Warn("PS195",font.name,"TextCore metrics unavailable. "+e.GetBaseException().Message);
+                            }
+                        }
                     }catch(InvalidOperationException e){
                         report.Error("PS360",font.name,e.Message);
                     }

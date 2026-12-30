@@ -1,0 +1,89 @@
+{
+  "label": "ticket",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ticket",
+  "packageSha256": "0aefd7573f3c74d67fb21f5aed1fd086581311d88dc27a6cc858ab28c725d3ae",
+  "scriptSha256": "8360ec80efbe81585244b49abf2fac3356d52ad45d5f1b0cbcb7f32ae96c1d9a",
+  "packageBytes": 1553016,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 380,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TicketClient ready | 2 objects | 0 meshes | 380 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Ticket | 8 checks, 18 measurements PASS"
+  ],
+  "usage": {
+    "id": "01cb48b8bbf8863ffbfd97bca832a12be954b9483911cfacc28628f07d071679",
+    "slots": 248,
+    "methods": 380,
+    "bits": "/+8PC/D///9fzj3//zD/f//+v/63cx9/VQD/+f8Ps//n++L2/7+Fyfxv/wfv9b/fvO3r+/svg223xxNAbf0f3l84998/fgUCAKAPCLDmDg==",
+    "siteDeclarations": 248,
+    "reached": 186,
+    "emittedMethods": 380,
+    "entered": 241,
+    "enteredPublicDeclarations": 85
+  },
+  "ticket": {
+    "source": [
+      "ee758ca1356ff02e8a87424c30d26f1aa8f2ed6e1c969cc9ff852dcda1767335",
+      "c8abb05449fe6532e029309a10dae738db776a14d9e26cfef2d89a4291ddd524",
+      "93305eb060f9a25561ab957db85b4b46b2403b8e7215963d9e9261c44e4f4f55",
+      "ccb59ab45e45805c3ee0ea98104957c325bcf71ad1f6310030b6a0fd61f9edd2",
+      "aadd5b3390ad4be86cd41da6138646b364bd48971292cf6608d97bc586440e22",
+      "21ac8fc557827579dde98a6671e4aa8d8692d9678a351e23f4763e4d0d1da202"
+    ],
+    "desktop": "BQAAAAgAAAADAAAABAAAAA4AAAAQAAAAEgAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPw==",
+    "desktopSha256": "c04da3e4333b1d57dc7f9de579bf622b08cdea8f88c71ff5bd2a2c7bc1f774bf",
+    "lens": "BQAAAAgAAAADAAAABAAAAA4AAAAQAAAAEgAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPw==",
+    "lensSha256": "c04da3e4333b1d57dc7f9de579bf622b08cdea8f88c71ff5bd2a2c7bc1f774bf",
+    "summary": [
+      {
+        "stage": "Queue",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Await",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Subscribe",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancel",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Destroy",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

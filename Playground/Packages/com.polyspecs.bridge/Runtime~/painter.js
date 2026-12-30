@@ -845,7 +845,7 @@ function polyPainter(M,S,unit){
         const {label,ui}=e.node;
         const glyph=label&&(label.face||label.letterSpacing);
         if(!modifiers&&!e.paint&&!vector&&!e.generate&&!glyph)return;
-        const key=glyph&&!modifiers?[label.text,label.size,label.face,label.weight,label.italic,label.letterSpacing,
+        const key=glyph&&!modifiers?[label.text,label.size,label.face,label.weight,label.italic,label.letterSpacing,label.panelLayout,
             ui.alignment,label.color.r,label.color.g,label.color.b,alpha?label.color.a/alpha:0]:
             meshes?.appearance(e,modifiers,alpha);
         const cache=e.paint||(e.paint={nodes:[]}),nodes=cache.nodes;
@@ -877,6 +877,19 @@ function polyPainter(M,S,unit){
         for(const n of nodes){
             n.order=n.ui.order=order;
             n.parts[0].color.a=alpha;
+            // Each mesh is a separate draw using the element's live
+            // material definition. The owner alone registers with the
+            // material, and each draw keeps its texture type and opacity.
+            const parent=e.node.paint?.toolkit?e.node.paint:null;
+            if(n.paintParent!==parent){
+                n.paintParent=parent;
+                n.paint=parent?Object.create(parent):null;
+            }
+            if(parent){
+                const textured=+!!n.parts[0].texture,r=n.paint.uiRender;
+                if(!r||r.x!==textured||r.y!==alpha||r.z!==w||r.w!==h)
+                    n.paint.uiRender=M.q(textured,alpha,w,h);
+            }
         }
     }
     return {call,render,meshes};

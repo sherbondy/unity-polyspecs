@@ -346,9 +346,14 @@
   },
   "0.70.0": {
     "title": "XR hands, world-space UI and physics contacts",
-    "source": "6e05dec7041e107af3703867f9c497da101ce05a"
+    "source": "6e05dec7041e107af3703867f9c497da101ce05a",
+    "archive": "b0415eaf71cbe35496a82f406c6916ecc9b68e0f"
   },
   "0.71.0": {
-    "title": "Input System devices, UI shaders and animation"
+    "title": "Input System devices, UI shaders and animation",
+    "source": "b0415eaf71cbe35496a82f406c6916ecc9b68e0f"
+  },
+  "0.72.0": {
+    "title": "UI Toolkit rendering, managed code and package compatibility"
   }
 }

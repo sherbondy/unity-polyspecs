@@ -1,0 +1,7 @@
+{
+  "name": "Cartography",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

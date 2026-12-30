@@ -1,0 +1,7 @@
+{
+  "name": "Alignment",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

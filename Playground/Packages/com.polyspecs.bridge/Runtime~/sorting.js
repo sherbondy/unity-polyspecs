@@ -51,8 +51,12 @@ function polySorting(M,S){
                 }
             }
         }
-        if(axis)return dot(axis,p);
-        return (p.x-eye.x)**2+(p.y-eye.y)**2+(p.z-eye.z)**2;
+        const bias=group?0:n.fx?.cfg.sortingFudge||0;
+        if(axis)return dot(axis,p)+bias;
+        const square=(p.x-eye.x)**2+(p.y-eye.y)**2+(p.z-eye.z)**2;
+        if(!bias)return square;
+        const distance=Math.sqrt(square)+bias;
+        return distance*Math.abs(distance);
     }
     // Memoize the entire parent chain within this read-only traversal.
     // Reparenting and changes to sortAtRoot/enabled take effect next pass.

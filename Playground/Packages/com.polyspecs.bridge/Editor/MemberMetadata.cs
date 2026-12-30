@@ -99,6 +99,12 @@ namespace PolySpecs.Editor
                 owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions)||owner==typeof(Assembly)||
                 owner==typeof(ParameterInfo)||owner==typeof(Module)||owner==typeof(ICustomAttributeProvider))&&
                 (name=="GetCustomAttributes"||name=="GetCustomAttribute"||name=="IsDefined");
+            // A reflected property asks for attributes through Unity.Properties,
+            // without a separate MemberInfo.GetCustomAttributes call in game IL.
+            // Retain the requested types and construct them only in the player.
+            if(owner.Namespace=="Unity.Properties"&&owner.Name is ("IProperty" or "Property`2")&&
+                name is ("HasAttribute" or "GetAttribute" or "GetAttributes"))
+                attributes=true;
             bool control=owner==typeof(UnityEngine.GUIUtility)&&name=="GetStateObject";
             bool activate=control||owner==typeof(Activator)&&!method.IsGenericMethod&&name=="CreateInstance";
             bool member=owner==typeof(MemberInfo)&&(name=="get_MetadataToken"||name=="HasSameMetadataDefinitionAs"||
@@ -163,8 +169,16 @@ namespace PolySpecs.Editor
             return new JValue(value);
         }
 
+        static bool PropertyReadOnly(MemberInfo member)
+        {
+            var create=member.CustomAttributes.FirstOrDefault(a=>a.AttributeType.FullName=="Unity.Properties.CreatePropertyAttribute");
+            return create!=null&&create.NamedArguments.Any(p=>p.MemberName=="ReadOnly"&&p.TypedValue.Value is true);
+        }
+
         void AttributeFacts(MemberInfo member,JObject row)
         {
+            if(UsesPanelData&&member is (FieldInfo or PropertyInfo)&&PropertyReadOnly(member))
+                row["propertyReadOnly"]=true;
             if(reflectAttributes)AttributeFacts(CustomAttributeData.GetCustomAttributes(member),row);
         }
 
@@ -380,6 +394,7 @@ namespace PolySpecs.Editor
                         if(reflectConstructors)ConstructorFacts(t,row);
                     }
                 }
+                LinkModuleDefinitions();
             }while(typeLiterals.Count+memberRoots.Count!=previous);
         }
     }

@@ -1,0 +1,89 @@
+{
+  "label": "ferry",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ferry",
+  "packageSha256": "d7129fb70cd7faf1c3119c93e7b5f6aaf17617eca26b35ba46052f2445dc41fe",
+  "scriptSha256": "139ff14bc24895280ae1d9b67a812b4e5ba2047a6a68c8b43f6b8423b2324043",
+  "packageBytes": 1397049,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 395,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FerryClient ready | 2 objects | 0 meshes | 395 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Ferry | 3 checks, 56 measurements PASS"
+  ],
+  "usage": {
+    "id": "943fd40191496aa9870b84734ee30ccd0ef6edbfb13a337e42cdda326185ab13",
+    "slots": 217,
+    "methods": 395,
+    "bits": "/+8PC/D/////cq7z/2H2e9n5frwPwD///4cZ/8/3xfH/X2Ey6/+jdwE2bR9v+3o+uMPg0zpAJAewA/ACYgQBBMDvH78CAQDQBwT45g4=",
+    "siteDeclarations": 217,
+    "reached": 154,
+    "emittedMethods": 395,
+    "entered": 196,
+    "enteredPublicDeclarations": 46
+  },
+  "ferry": {
+    "source": [
+      "b251278428c26da06cbc7643856b0e2469319ff8eb9834146a96e46f72bbd774",
+      "76f4be4560c5cb7ed864421068cf3cb5110da92b2f913c7d17d6d3da242a8b33",
+      "79baa787e88405f62dfc34c335a509c401c1eb664b3ae699087029a9f8724fda",
+      "2ecfcb831dcf105db3cad3c0469b9e31642522bd83d045645da70b0c10a862b4",
+      "bd3825a584c76c5de707a42848fc1943171cea8698b4b884bb2bca748bad7cae",
+      "21ac8fc557827579dde98a6671e4aa8d8692d9678a351e23f4763e4d0d1da202"
+    ],
+    "desktop": "BQAAAAMAAAACAAAABAAAADIAAAA1AAAAOAAAAAAAAAAAAIA/AACAPwAAAAAAAOBAAADgQAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAOBAAACAPwAAgD8AAIA/",
+    "desktopSha256": "7ddfd7a1311d6e35ceafb3d2cf5609598fa3203279e4b5efa8125f9ed7daa0d0",
+    "lens": "BQAAAAMAAAACAAAABAAAADIAAAA1AAAAOAAAAAAAAAAAAIA/AACAPwAAAAAAAOBAAADgQAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAABAAABAwAAAgD8AAIA/AACAPwAAgD8AAOBAAACAPwAAgD8AAIA/",
+    "lensSha256": "7ddfd7a1311d6e35ceafb3d2cf5609598fa3203279e4b5efa8125f9ed7daa0d0",
+    "summary": [
+      {
+        "stage": "Board",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Wait",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dock",
+        "count": 46,
+        "equal": 46,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancel",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Clear",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

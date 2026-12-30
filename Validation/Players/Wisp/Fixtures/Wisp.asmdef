@@ -1,0 +1,7 @@
+{
+  "name": "Wisp",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

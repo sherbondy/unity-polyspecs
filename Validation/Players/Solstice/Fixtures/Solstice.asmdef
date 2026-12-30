@@ -1,0 +1,7 @@
+{
+  "name": "Solstice",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

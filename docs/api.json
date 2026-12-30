@@ -900,6 +900,11 @@
           "signature": "bool includeBuildScenes"
         },
         {
+          "name": "includeSourceLocations",
+          "kind": "Field",
+          "signature": "bool includeSourceLocations"
+        },
+        {
           "name": "launchArguments",
           "kind": "Field",
           "signature": "string[] launchArguments"
@@ -1038,6 +1043,11 @@
           "name": "version",
           "kind": "Field",
           "signature": "string version"
+        },
+        {
+          "name": "viewportWidth",
+          "kind": "Field",
+          "signature": "int viewportWidth"
         },
         {
           "name": "warningsAsErrors",
@@ -1723,6 +1733,11 @@
           "name": "Active",
           "kind": "Value",
           "signature": "Active = 0"
+        },
+        {
+          "name": "Android",
+          "kind": "Value",
+          "signature": "Android = 2"
         },
         {
           "name": "Linux64",

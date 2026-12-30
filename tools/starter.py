@@ -113,6 +113,43 @@ def guide(name, release):
     return text.replace(repo + "/releases/latest", repo + "/releases/tag/v" + release).encode()
 
 
+def starter_packages(files):
+    """Omit the checkout's Unity CLI transport from the downloadable project."""
+    name = "com.unity.pipeline"
+    paths = ("Packages/manifest.json", "Packages/packages-lock.json")
+    manifest, lock = [json.loads(files[p]) for p in paths]
+    direct, resolved = manifest["dependencies"], lock["dependencies"]
+    if name not in direct and name not in resolved:
+        return
+    row = resolved.get(name, {})
+    if (name not in direct or row.get("version") != direct[name] or row.get("source") != "registry"
+            or row.get("depth") != 0 or any(name in pkg["dependencies"] for pkg in resolved.values())):
+        raise ValueError("Check Unity CLI package dependencies before publishing")
+    def depths():
+        # Include embedded packages, which are implicit roots of the graph.
+        todo = [key for key, pkg in resolved.items() if key in direct or pkg["source"] == "embedded"]
+        levels = dict.fromkeys(todo, 0)
+        for key in todo:
+            for dependency in resolved[key]["dependencies"]:
+                if dependency not in resolved:
+                    raise ValueError("Missing Unity dependency " + dependency)
+                if dependency not in levels:
+                    todo.append(dependency)
+                    levels[dependency] = levels[key] + 1
+        if levels.keys() != resolved.keys():
+            raise ValueError("Check unreachable Unity packages in the starter")
+        return levels
+
+    if depths() != {key: pkg["depth"] for key, pkg in resolved.items()}:
+        raise ValueError("Unexpected Unity lockfile depths")
+    del direct[name], resolved[name]
+    for key, depth in depths().items():
+        resolved[key]["depth"] = depth
+    for path, obj in zip(paths, (manifest, lock)):
+        files[path] = (json.dumps(obj, indent=2) + "\n").encode()
+        allow(path, files[path])
+
+
 def bundle(destination, release, packages):
     modes = {}
     files, groups = scan()
@@ -120,6 +157,7 @@ def bundle(destination, release, packages):
     if groups != expected:
         diff = [k for k in sorted(groups.keys() | expected.keys()) if groups.get(k) != expected.get(k)]
         raise ValueError("Review changed Unity inputs before publishing the starter: " + ", ".join(diff))
+    starter_packages(files)
     for pkg in packages:
         with tarfile.open(fileobj=io.BytesIO((destination / pkg["file"]).read_bytes())) as tar:
             for m in tar:

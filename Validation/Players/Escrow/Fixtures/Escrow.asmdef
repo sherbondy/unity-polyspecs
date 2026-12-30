@@ -1,0 +1,7 @@
+{
+  "name": "Escrow",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

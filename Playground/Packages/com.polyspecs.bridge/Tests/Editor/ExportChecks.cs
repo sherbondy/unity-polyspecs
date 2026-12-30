@@ -17,6 +17,36 @@ namespace PolySpecs.Checks.Editor
     // opening sockets, reading a saved pairing key or producing a Lens.
     public sealed class ExportChecks
     {
+        [TestCase(512,1024)]
+        [TestCase(1024,1024)]
+        [TestCase(256,128)]
+        public void GeneratedTextureSizeFollowsThePackedPage(int width,int height)
+        {
+            var cache=new Texture2D(width,height);
+            var shader=Shader.Find("Unlit/Texture");
+            Assert.IsNotNull(shader);
+            var material=new Material(shader){mainTexture=cache};
+            try{
+                var assets=new AssetCompiler(new BuildReport(),1024);
+                var page=assets.Surface(material,"Test glyphs",false,true);
+                var info=new Newtonsoft.Json.Linq.JObject{{"width",509},{"height",429}};
+                assets.textureInfo["packed"]=info;
+                var doc=new Newtonsoft.Json.Linq.JObject();
+                assets.VariantInputs(doc,false,false,false,true,true,false);
+                var index=page["materialId"].ToString();
+                Assert.IsNull(doc["materialDefaults"][index]["values"]["@_MainTex_TexelSize"]);
+                page["texture"]="packed";
+                assets.VariantInputs(doc,false,false,false,true,true,false);
+                var lanes=doc["materialDefaults"][index]["values"]["@_MainTex_TexelSize"].ToObject<float[]>();
+                CollectionAssert.AreEqual(new[]{1f/509,1f/429,509f,429f},lanes);
+                Assert.AreSame(cache,material.mainTexture);
+                Assert.AreEqual(0,assets.textures.Count);
+            }finally{
+                UnityEngine.Object.DestroyImmediate(material);
+                UnityEngine.Object.DestroyImmediate(cache);
+            }
+        }
+
         [Test]
         public void ChildControlResolutionMatchesStockGamepadAndDoesNotModifyTheRegistry()
         {
@@ -657,6 +687,67 @@ namespace PolySpecs.Checks.Editor
             var report=LensBuild.Analyze(profile);
             Assert.AreEqual(issue!=null,report.Failed,report.ToJson());
             if(issue!=null)Assert.IsTrue(report.issues.Any(i=>i.code==issue));
+        }
+
+        [TestCase(-1)]
+        [TestCase(32769)]
+        public void RejectsInvalidLogicalScreenWidth(int width)
+        {
+            var profile=Profile();
+            profile.viewportWidth=width;
+            var report=LensBuild.Analyze(profile);
+            Assert.IsTrue(report.Failed&&report.issues.Any(i=>i.code=="PS311"),report.ToJson());
+        }
+
+        [TestCase(960,960,0,960)]
+        [TestCase(960,1440,0,0)]
+        [TestCase(1440,960,0,0)]
+        [TestCase(960,960,720,720)]
+        public void ScreenDocumentsShareOneLogicalGrid(int first,int second,int requested,int expected)
+        {
+            var panels=new UnityEngine.UIElements.PanelSettings[2];
+            var hosts=new GameObject[2];
+            try{
+                for(int i=0;i<2;i++){
+                    var panel=panels[i]=ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                    panel.scaleMode=UnityEngine.UIElements.PanelScaleMode.ScaleWithScreenSize;
+                    panel.referenceResolution=new Vector2Int(i==0?first:second,600);
+                    var host=hosts[i]=new GameObject("Panel "+i);
+                    host.SetActive(false);
+                    host.AddComponent<UnityEngine.UIElements.UIDocument>().panelSettings=panel;
+                    host.SetActive(true);
+                }
+                var report=new BuildReport();
+                var compiler=new SceneCompiler(new BuildOptions{gameView=true,displayAspect=1.6f,viewportWidth=requested,includeAudio=false},report);
+                compiler.Capture();
+                Assert.IsFalse(report.Failed,report.ToJson());
+                Assert.AreEqual(expected,(int?)compiler.data["viewportWidth"]??0);
+            }finally{
+                foreach(var host in hosts)if(host)UnityEngine.Object.DestroyImmediate(host);
+                foreach(var panel in panels)if(panel)UnityEngine.Object.DestroyImmediate(panel);
+            }
+        }
+
+        [TestCase(RenderMode.ScreenSpaceCamera)]
+        [TestCase(RenderMode.ScreenSpaceOverlay)]
+        public void LogicalWidthOverridesAutomaticCanvasSize(RenderMode mode)
+        {
+            var camera=new GameObject("UI camera",typeof(Camera));
+            var go=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
+            try{
+                var canvas=go.GetComponent<Canvas>();
+                canvas.renderMode=mode;
+                if(mode==RenderMode.ScreenSpaceCamera)canvas.worldCamera=camera.GetComponent<Camera>();
+                Canvas.ForceUpdateCanvases();
+                var report=new BuildReport();
+                var compiler=new SceneCompiler(new BuildOptions{gameView=true,displayAspect=4f/3,viewportWidth=640,includeAudio=false},report);
+                compiler.Capture();
+                Assert.IsFalse(report.Failed,report.ToJson());
+                Assert.AreEqual(640,(int?)compiler.data["viewportWidth"]);
+            }finally{
+                UnityEngine.Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(camera);
+            }
         }
 
         [Test]

@@ -53,6 +53,8 @@ namespace PolySpecs.Editor
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
             if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
                 report.Error("PS311","Display","Use 0 for automatic aspect, or a width-to-height ratio from 0.1 to 10.");
+            if(options.viewportWidth<0||options.viewportWidth>32768)
+                report.Error("PS311","Display","Use 0 for automatic sizing or a logical viewport width of 1 to 32768 pixels.");
             if(!float.IsFinite(options.screenDistance)||options.screenDistance!=0&&(options.screenDistance<.25f||options.screenDistance>5f)||
                !float.IsFinite(options.screenWidth)||options.screenWidth!=0&&(options.screenWidth<.1f||options.screenWidth>3f))
                 report.Error("PS314","Display","Use 0 for automatic values, 0.25–5 m for screen distance or 0.1–3 m for screen width.");
@@ -608,6 +610,15 @@ namespace PolySpecs.Editor
                 GradeSurface(assets,presets,wide);
                 js.AppendLine("// @input Asset.Material gradeTable");
             }
+            if(scene?.data["panelFilters"]!=null){
+                PanelFilterSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material panelEffect");
+                for(int i=0;i<scene.filterPrograms.Count;i++){
+                    PanelFilterProgram(assets,presets,i,scene.filterPrograms[i]);
+                    js.AppendLine("// @input Asset.Material panelFilter"+i);
+                }
+                js.AppendLine(Source("panelEffects.js"));
+            }
             if(scene?.data["kernelWidth"]!=null){
                 KernelSurface(assets,presets,(int)scene.data["kernelWidth"]);
                 js.AppendLine("// @input Asset.Material filterPass");
@@ -649,6 +660,10 @@ namespace PolySpecs.Editor
             if(scene?.data["skyLayer"]!=null){
                 SkySurface(assets,presets);
                 js.AppendLine("// @input Asset.Material skyLayer");
+            }
+            if(scene?.data["toolkit"]!=null){
+                ToolkitSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material toolkitInk");
             }
             if(scene?.assets.distanceFields==true){
                 DistanceSurface(assets,presets);
@@ -801,6 +816,8 @@ namespace PolySpecs.Editor
                 if(scene.data["panelViews"]!=null)js.AppendLine(Source("panelViews.js"));
                 if(scene.data["panelPointers"]!=null)js.AppendLine(Source("panelPointers.js"));
                 js.AppendLine(Source("panelEvents.js"));
+                if(scene.data["panelBackgrounds"]!=null)js.AppendLine(Source("panelBackgrounds.js"));
+                if(scene.data["panelFilters"]!=null)js.AppendLine(Source("panelFilters.js"));
                 if(scene.data["panelGrid"]!=null)js.AppendLine(Source("panelGrid.js"));
                 if(scene.data["panelSurfaces"]!=null)js.AppendLine(Source("panelSurfaces.js"));
                 if(scene.data["panelClips"]!=null)js.AppendLine(Source("panelClips.js"));
@@ -811,6 +828,7 @@ namespace PolySpecs.Editor
             }
             if(scene?.data["painter"]!=null)js.AppendLine(Source("painter.js"));
             if(scene?.data["panelMeshes"]!=null)js.AppendLine(Source("panelMeshes.js"));
+            if(scene?.data["panelCurves"]!=null)js.AppendLine(Source("panelCurves.js"));
             if(scene?.data["panelData"]!=null)js.AppendLine(Source("panelData.js"));
             if(scene?.data["localization"]!=null)js.AppendLine(Source("localization.js"));
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
@@ -888,14 +906,20 @@ namespace PolySpecs.Editor
             if(scene?.data["humanoidIK"]!=null)js.AppendLine(Source("humanoidIK.js"));
             if(scene?.data["deepLinks"]!=null)js.AppendLine(Source("deepLinks.js"));
             if(scene?.data["fontEngine"]!=null)js.AppendLine(Source("fontEngine.js"));
-            if(scene?.data["textCore"]!=null){
+            if(scene?.data["textCore"]!=null||scene?.data["panelMetrics"]!=null){
                 js.AppendLine(Source("textCore.js"));
                 js.AppendLine(Source("textRuns.js"));
-                js.AppendLine(Source("textEditing.js"));
             }
+            if(scene?.data["textCore"]!=null||scene?.data["panelSelection"]!=null)
+                js.AppendLine(Source("textEditing.js"));
+            if(scene?.data["panelSelection"]!=null)js.AppendLine(Source("panelSelection.js"));
+            if(scene?.data["panelIcons"]!=null)js.AppendLine(Source("panelIcons.js"));
+            if(scene?.data["panelMetrics"]!=null)js.AppendLine(Source("panelMetrics.js"));
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("canvasUpdates.js"));
             if(scene?.data["decimal"]!=null)js.AppendLine(Source("decimal.js"));
             if(scene?.data["types"]?["$reflection"]!=null)js.AppendLine(Source("typeInfo.js"));
+            if(scene?.data["types"]?["$modules"]!=null)js.AppendLine(Source("moduleTokens.js"));
+            if(scene?.data["types"]?["$frames"]!=null)js.AppendLine(Source("managedFrames.js"));
             if(scene?.data["types"]?["$members"]!=null||scene?.data["types"]?["$reflection"] is JObject lookup&&
                 lookup.Properties().Any(c=>c.Value is JObject data&&data["methods"] is JArray rows&&rows.Count!=0))
                 js.AppendLine(Source("memberInfo.js"));
@@ -1454,6 +1478,7 @@ namespace PolySpecs.Editor
             opts.locationServices=bool.Parse(Option("-polyLocationServices","false"));
             opts.bluetoothMotion=bool.Parse(Option("-polyBluetoothMotion","false"));
             opts.bluetoothTouchpad=bool.Parse(Option("-polyBluetoothTouchpad","false"));
+            opts.viewportWidth=int.Parse(Option("-polyViewportWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.scriptTarget=(ScriptTarget)Enum.Parse(typeof(ScriptTarget),Option("-polyScriptTarget","Active"),true);
             opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);
@@ -1476,6 +1501,7 @@ namespace PolySpecs.Editor
             if(managed.Any(p=>p.Type!=JTokenType.String))throw new ArgumentException("-polyManagedPackages expects a JSON array of package IDs.");
             opts.managedPackages=managed.Values<string>().ToArray();
             opts.profileFrames=bool.Parse(Option("-polyProfileFrames","false"));
+            opts.includeSourceLocations=bool.Parse(Option("-polySourceLocations","false"));
             opts.recordFrameIntervals=bool.Parse(Option("-polyRecordFrameIntervals","false"));
             opts.frameTestSeconds=int.Parse(Option("-polyFrameTestSeconds","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.apiUsageFrame=int.Parse(Option("-polyApiUsageFrame","0"),System.Globalization.CultureInfo.InvariantCulture);

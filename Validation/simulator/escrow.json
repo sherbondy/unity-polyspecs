@@ -1,0 +1,117 @@
+{
+  "label": "escrow",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.escrow",
+  "packageSha256": "95d912013f155b01a1d02843d16eef6902e0580c7ababe6198323da222c4858e",
+  "scriptSha256": "21c27e892470226e0e03df8dda5fd5b857f0ccb8c4593ec3e44b2c83829da23f",
+  "packageBytes": 1103297,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 32,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "EscrowClient ready | 2 objects | 0 meshes | 32 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Escrow | 17 checks, 64 measurements PASS"
+  ],
+  "usage": {
+    "id": "867feffa90186d63d892604beaa36453181b1d8d576d041396771576edb533cc",
+    "slots": 62,
+    "methods": 32,
+    "bits": "////f/7/H8D1/z8C",
+    "siteDeclarations": 62,
+    "reached": 51,
+    "emittedMethods": 32,
+    "entered": 23,
+    "enteredPublicDeclarations": 4
+  },
+  "escrow": {
+    "source": [
+      "5cbaf901e88e5f223a469396c972ab4e61a1ee9c7608b68154ad5325c517b90c",
+      "ea2a0a7b00c7ad9684de330a140c95c50906bd382c92fccdeaf41859b7c26c66",
+      "77aa4a928b16fabdb6952cd941d17ff6e5d1af32b595842ee2afc43c9fc77fd7",
+      "d1bbc554fe80a291db04aba8a5d28073019cd90040064d398057e88a93d821f1",
+      "67aeeebd481c2e060a69d8f75cd2ee692e8b33106f98cfaea3e582a363bd275a",
+      "6fd529cc97987b2fff2fae8e138e7354928c339770188e6aa5ecd94741807211"
+    ],
+    "desktop": "CQAAABEAAAADAAAACwAAABUAAAAdAAAAJgAAAC4AAAA3AAAAOAAAAEAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAlkMAAAAAAAAAAAAAgEAAAEjCAACAPwAAgD8AAAAAAAAAAAAAgD8AAHpDAACAPwAASMIAAIA/AACAPwAAAAAAAAAAAACAPwAAekMAAIA/AABIwgAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAekMAAIA/AABIwgAAgD8AAIA/AAAAAAAAAAAAAABAAACWQwAAAEAAgLvEAACAPwAAgD8AAIA/AACAPwAAAAAAAABAAACWQwAAAEAAgLvEAACAPwAAgD8AAIA/AAAAAAAAAAAAAEBAAACfQwAAAEAAgLvE",
+    "desktopSha256": "6387153d4e9d7620d34b619471dfa0d5cde593ede9cfdd0dafa707d4a001e255",
+    "lens": "CQAAABEAAAADAAAACwAAABUAAAAdAAAAJgAAAC4AAAA3AAAAOAAAAEAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAlkMAAAAAAAAAAAAAgEAAAEjCAACAPwAAgD8AAAAAAAAAAAAAgD8AAHpDAACAPwAASMIAAIA/AACAPwAAAAAAAAAAAACAPwAAekMAAIA/AABIwgAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAekMAAIA/AABIwgAAgD8AAIA/AAAAAAAAAAAAAABAAACWQwAAAEAAgLvEAACAPwAAgD8AAIA/AACAPwAAAAAAAABAAACWQwAAAEAAgLvEAACAPwAAgD8AAIA/AAAAAAAAAAAAAEBAAACfQwAAAEAAgLvE",
+    "lensSha256": "6387153d4e9d7620d34b619471dfa0d5cde593ede9cfdd0dafa707d4a001e255",
+    "summary": [
+      {
+        "stage": "Ready",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pending",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Commit",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Duplicate",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Retry",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Returned",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Closed",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Invalid",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispatch",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

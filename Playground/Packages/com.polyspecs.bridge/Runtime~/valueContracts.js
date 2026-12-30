@@ -183,6 +183,8 @@ function polyValueContracts(M,S){
         if(typeof value!=='object')return typeof value+':'+String(value);
         if(value.$i64)return 'l:'+value.hi+':'+value.lo;
         if(value.$box)return key(value);
+        if(S.decimal&&value.$type==='System.Decimal')return 'System.Decimal:'+S.decimal.valueKey(value);
+        if(value.$type==='System.TimeSpan')return 'System.TimeSpan:'+valueKey(value.ticks??0);
         if(S.civil&&(value.$type==='System.DateTime'||value.$type==='System.DateTimeOffset'))
             return value.$type+':'+S.i64.string(S.civil.key(value));
         if(level&&(!value.$struct&&(value.$type||Array.isArray(value)||value.$node)||level>32))return 'ref:'+identity(value);
@@ -190,7 +192,53 @@ function polyValueContracts(M,S){
         return JSON.stringify(fields.map(k=>[k,valueKey(value[k],level+1)]));
     }
     function key(a){return S.ar?.records?.owns(a.$type)?S.ar.records.key(a):'box:'+name(a)+':'+valueKey(a.value)}
+    const metadataHandle=type=>type==='System.RuntimeTypeHandle'||type==='System.RuntimeMethodHandle'||type==='System.RuntimeFieldHandle'||type==='System.ModuleHandle';
+    // A native value can be stored in an untagged vector, a tagged record,
+    // a generic collection or an object box. Use one comparison definition.
+    function valueOp(type,op,left,right){
+        const id=types.$valueOps?.[type]?.[op];
+        if(!Number.isInteger(id))return null;
+        const hash=op==='hash';
+        if(id===-1){
+            const name=hash?'GetHashCode':op==='order'?'CompareTo':'Equals';
+            return S.call(type,name,left,hash?[]:[right]);
+        }
+        const receiver=S.ref([M.copy(left)],0);
+        return S.run(id,hash?[receiver]:[receiver,M.copy(right)]);
+    }
+    // Default ValueType comparisons are virtual per field. In particular
+    // a reference inside a struct can override Equals and GetHashCode.
+    // Read missing fields as zero, like an uninitialized managed local.
+    function recordField(obj,field){
+        const [name,type,tag]=field;
+        const v=own(obj,name)?obj[name]:tag===1?0:tag===2?S.zero(type):null;
+        return type!=null&&v!=null?wrap(type,v):v;
+    }
+    function fieldsEqual(fields,a,b){
+        for(const field of fields){
+            const x=recordField(a,field),y=recordField(b,field);
+            if(x!==y&&(x==null||y==null||!equal(x,y)))return false;
+        }
+        return true;
+    }
+    function fieldsHash(fields,type,value){
+        // CLR type seeds vary across processes. Hashes must agree between
+        // boxes and typed keys and stay stable during this execution.
+        let code=stringHash(type);
+        for(const field of fields){
+            const x=recordField(value,field);
+            if(x!=null)code^=hash(x);
+        }
+        return code|0;
+    }
+    const isPath=t=>t==='Unity.Properties.PropertyPath'||t==='Unity.Properties.PropertyPathPart';
     function equal(a,b,direct=false){
+        if(isPath(a?.$type)&&S.panelData)return !!S.panelData.call(a.$type,'Equals',a,[b]);
+        if(a?.$box&&b?.$box&&a.$type===b.$type&&a!==b){
+            const result=valueOp(a.$type,'equal',a.value,b.value);
+            if(result!=null)return !!result;
+        }
+        if(metadataHandle(a?.$type))return !!S.call(a.$type,'Equals',a.$box?a.value:a,[b]);
         if((a?.$type==='TreePrototype'||a?.$type==='DetailPrototype')&&S.terrain)return !!S.terrain.call(a.$type,'Equals',a,[b]);
         if(a?.$type==='AnimatorControllerParameter'&&S.animation)return !!S.animation.call(a.$type,'Equals',a,[b]);
         if(a===b)return true;
@@ -207,6 +255,8 @@ function polyValueContracts(M,S){
         const id=direct?null:override(a,'Equals');
         if(Number.isInteger(id))return !!S.run(id,[S.receiver(a),b]);
         if(!a?.$box||!b?.$box||name(a)!==name(b))return false;
+        const fields=types.$valueFields?.[name(a)];
+        if(fields)return fieldsEqual(fields,a.value,b.value);
         return key(a)===key(b);
     }
     // Unity's Mono player profile uses two alternating UTF-16 lanes for
@@ -224,10 +274,14 @@ function polyValueContracts(M,S){
         return (even+Math.imul(odd,1566083941))|0;
     }
     function hash(obj,direct=false){
+        if(isPath(obj?.$type)&&S.panelData)return S.panelData.call(obj.$type,'GetHashCode',obj,[]);
         if(typeof obj==='string')return stringHash(obj);
         if((obj?.$type==='TreePrototype'||obj?.$type==='DetailPrototype')&&S.terrain)return S.terrain.call(obj.$type,'GetHashCode',obj,[]);
         if(obj?.$type==='AnimatorControllerParameter')return stringHash(obj.name);
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        const valueHash=valueOp(obj.$type,'hash',obj.$box?obj.value:obj);
+        if(valueHash!=null)return valueHash;
+        if(metadataHandle(obj.$type))return S.call(obj.$type,'GetHashCode',obj.$box?obj.value:obj,[]);
         if(obj.$codec)return S.textConversion.hash(obj);
         if((obj.$type==='UIElements.TextShadow'||obj.$type==='UIElements.StyleTextShadow'||obj.$type==='UIElements.AuthoringIdPath'||obj.$type==='UIElements.Length'||obj.$type==='UIElements.StyleLength'||obj.$type==='UIElements.TransformOrigin'||obj.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(obj.$type,'GetHashCode',obj,[]);
         if(obj.$type==='UIElements.UniqueStyleString')return (obj.$box?obj.value:obj).id;
@@ -237,6 +291,10 @@ function polyValueContracts(M,S){
         if(obj.$type==='InputSystem.Utilities.InternedString')return S.call(obj.$type,'GetHashCode',obj.$box?obj.value:obj,[]);
         if(obj.$type==='Pose')return S.call('Pose','GetHashCode',obj.$box?obj.value:obj,[]);
         if(S.ar?.values.owns(obj.$type))return S.ar.values.hash(obj);
+        if(obj.$type==='System.TimeSpan')return M.numberHash('System.Int64',(obj.$box?obj.value:obj).ticks??0);
+        if(S.civil&&(obj.$type==='System.DateTime'||obj.$type==='System.DateTimeOffset'))
+            return S.civil.hash(obj.$box?obj.value:obj);
+        if(S.decimal&&obj.$type==='System.Decimal')return S.decimal.call('GetHashCode',obj.$box?obj.value:obj,[]);
         if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
         if(S.curves&&(obj.$type==='AnimationCurve'||obj.$type==='Gradient'))return S.curves.call(obj.$type,'GetHashCode',obj,[]);
         const id=direct?null:override(obj,'GetHashCode');
@@ -250,21 +308,11 @@ function polyValueContracts(M,S){
         }
         if(obj.$box){
             const v=obj.value;
-            if(v?.$i64)return v.hi^v.lo;
-            if(typeof v==='number'){
-                if(obj.$type==='System.Double'){
-                    if(Number.isNaN(v))return 0x7ff00000;
-                    if(!v)return 0;
-                    const bytes=new DataView(new ArrayBuffer(8));bytes.setFloat64(0,v,true);
-                    return bytes.getInt32(0,true)^bytes.getInt32(4,true);
-                }
-                if(obj.$type==='System.Single')return M.floatHash(v);
-                if(obj.$type==='System.Int16')return (v&65535)|(v<<16);
-                if(obj.$type==='System.SByte')return v^(v<<8);
-                if(obj.$type==='System.UInt64'||obj.$type==='System.Int64')return Math.floor(v/4294967296)^v;
-                return v|0;
-            }
+            if(v?.$i64||typeof v==='number'||typeof v==='boolean')
+                return M.numberHash(types.$comparisons?.[obj.$type]?.numeric||types.$enumStorage?.[obj.$type]||obj.$type,v);
         }
+        const fields=types.$valueFields?.[name(obj)];
+        if(fields)return fieldsHash(fields,name(obj),obj.$box?obj.value:obj);
         const text=obj.$box?key(obj):valueKey(obj);
         let h=5381;
         for(let i=0;i<text.length;i++)h=(Math.imul(h,33)^text.charCodeAt(i))|0;
@@ -273,6 +321,7 @@ function polyValueContracts(M,S){
     function label(obj,style,format,direct=false){
         if(keys.has(obj))return types.$reflection?.[keys.get(obj)]?.full||keys.get(obj);
         const type=obj.$type,value=obj.value;
+        if(isPath(type)&&S.panelData)return S.panelData.call(type,'ToString',obj,[]);
         const spec=style&&!direct?types.$numberFormats?.[type]:null;
         if(Number.isInteger(spec))return S.run(spec,[S.receiver(obj),style,null]);
         const id=direct?null:override(obj,'ToString');
@@ -302,5 +351,5 @@ function polyValueContracts(M,S){
     function argument(value,expected){
         return value?.$box&&value.$type===expected?M.copy(value.value):value;
     }
-    return {typeKey,typeKeys,typeObject,typeArray,wrap,read,name,tag,list,matches,test,label,key,equal,hash,identityHash,argument,override,valueKey,checkStore,elementShape,load,store,inherit,toObject,fromObject};
+    return {typeKey,typeKeys,typeObject,typeArray,wrap,read,name,tag,list,matches,test,label,key,equal,hash,identityHash,argument,override,valueKey,valueOp,checkStore,elementShape,load,store,inherit,toObject,fromObject};
 }

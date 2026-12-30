@@ -100,7 +100,7 @@ The same C# tests use installed libraries in Unity Play Mode and a signed standa
 | Damage Numbers Pro | [Numbers](../Validation/unity67-library/simulator/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
 | TextMesh Pro | [Focus](../Validation/unity67-library/simulator/pkg-focus.json) and [Atlas](Text.md#inspect-the-font-pages) | Edit text, switch labels and follow a character across material slots. |
 
-The [chat](../Validation/simulator/controls-chat.json) and [dropdown](../Validation/simulator/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
+For a TextMesh Pro field, [choose between the system keyboard and an XR keypad](Text.md#choose-who-edits-a-textmesh-pro-field). The [chat](../Validation/simulator/controls-chat.json) and [dropdown](../Validation/simulator/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
 
 ### Verify the library inputs
 
@@ -162,13 +162,40 @@ An assembly may contain code your game never calls. A method may also be reachab
 
 A managed exception can end a callback while the rest of the scene continues. A failed coroutine stops. A moving scene alone cannot confirm that a save, quest or input handler finished. In the Lens Studio Logger, look for the first exception and method. Reproduce that call with the same player target and serialized references. Check for fields assigned inside an Editor-only branch. Unhandled exceptions fail Simulator validation even if later checkpoints complete.
 
+To locate the failing script, enable **Development → Stack frame locations** or pass `-polySourceLocations true` for a diagnostic build. In a catch block, call `FailureLocation.Log(error)` to read the first frame from a managed exception.
+
+```csharp
+public static class FailureLocation
+{
+    public static void Log(System.Exception error)
+    {
+        var frame = new System.Diagnostics.StackTrace(error, true).GetFrame(0);
+        if (frame == null) return;
+
+        UnityEngine.Debug.Log(
+            $"{frame.GetMethod()} at {frame.GetFileName()} " +
+            $"line {frame.GetFileLineNumber()} (IL {frame.GetILOffset()})");
+    }
+}
+```
+
+Use the method and offset when the filename is missing or the line is zero. [PS522](https://polyspecs.dev/diagnostics/#PS522) means the assembly lacks matching portable symbols. File locations are off by default. When requested, they can expose source filenames, line numbers and columns. The exporter strips the directories. Rebuild with the option off before distributing a Lens if those names are private.
+
+If you see [PS521](https://polyspecs.dev/diagnostics/#PS521), the code calls a native library by an absolute host path. The guarded call throws `DllNotFoundException` in the Lens. Exercise the package’s existing catch block and verify the resulting action. For a library that needs to run on SPECS, [compile the native source](NativePlugins.md).
+
 ## Check dependency coverage
 
-**Required** counts the distinct method and field signatures that the library’s player code references and that resolve to public Unity and .NET declarations in the 6.7 build. **Compiled** counts those also present in a test client or scene. **Clients** and **Scenes** count declarations observed at runtime in each group. **Observed** combines those groups without counting the same declaration twice. **Unseen** shows the remaining dependencies.
+**Required** counts the public Unity and .NET signatures a library references in its Unity 6.7 player code. **Compiled** counts those present in signed builds. **Package runs** counts those reached in the installed test clients and original scenes. **All runs** also includes independent tests in other projects. **Unseen** counts signatures with no qualifying observation in either group.
 
-The last row counts each shared declaration once. A library can reference optional paths your game never uses. Another test can exercise the same declaration through a different library. Only the client method counts above are restricted to code in the named dependency. A call alone says nothing about return values or rendering. Check the action you need before relying on a library in production.
+A binding call, a field access or entry into a translated method qualifies. A call to an abstract member alone does not. Signatures can occur in several libraries. The last row counts each once. Check [scene results](#compare-the-scenes) separately for motion, rendering and behavior.
 
-Read the [inventory](../Validation/unity67-library/declarations.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
+### Look up a dependency
+
+Search the [signature index](https://polyspecs.dev/packages/#look-up-a-dependency) by type, member or argument. Pick a library to see what it requires. Choose **Other runs only** to find APIs exercised outside the package test set, or **All unseen** to identify gaps.
+
+Each [index row](../Validation/package-api67.json) contains the signature, library indices, a signed build label and up to two replay references. The first tracks the [installed survey](../Validation/unity67-library/declarations.json), including virtual calls. The second tracks a qualifying observation anywhere in the suite. Each reference gives the program label and zero-based bit in its replay’s `usage.bits`. A missing value appears as `null`.
+
+The [API usage survey](Usage.md) groups overloads by name and measures how frequently projects reference them.
 
 ## Plan for platform differences
 

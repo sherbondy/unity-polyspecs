@@ -6,10 +6,12 @@ function polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,sc
     const runtime='System.Collections.Generic.List`1';
     const fail=(message,type='System.InvalidOperationException')=>{throw S.exception(message,type)};
     const fixed=x=>S.boxes?.name(x)?.endsWith(']');
-    function editable(e){
+    function editable(e,resize=true){
         const x=e.list.itemsSource;
         if(x==null)fail('ListView requires an itemsSource before editing.');
-        if(x.$readOnly||x.$view!=null)fail('The items source is read-only.','System.NotSupportedException');
+        const rows=e.list.access;
+        if(resize&&rows?.fixed)fail('The items source has a fixed size.');
+        if(!rows&&(x.$readOnly||x.$view!=null))fail('The items source is read-only.','System.NotSupportedException');
         return x;
     }
     function notify(e,name,...args){
@@ -27,10 +29,12 @@ function polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,sc
     }
     function add(e,n){
         if(n<=0)return;
-        const x=editable(e),first=x.length;
+        const x=editable(e),first=count(e),rows=e.list.access;
         if(!Number.isInteger(n)||n>1000000-first)fail('List length out of range','System.ArgumentOutOfRangeException');
-        const zero=S.boxes?S.boxes.store(x,null):null;
-        if(fixed(x)){
+        const zero=!rows&&S.boxes?S.boxes.store(x,null):null;
+        if(rows){
+            for(let i=0;i<n;i++){S.step();rows.add()}
+        }else if(fixed(x)){
             const next=S.array(first+n,zero);
             for(let i=0;i<first;i++)next[i]=x[i];
             replace(e,x,next);
@@ -41,14 +45,17 @@ function polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,sc
     function removeIndices(e,indices){
         const x=editable(e);
         if(!indices)return;
+        const rows=e.list.access,size=count(e);
         indices.sort((a,b)=>a-b);
         for(let j=0;j<indices.length;j++){
             const i=indices[j];
-            if(!Number.isInteger(i)||i<0||i>=x.length||i===indices[j-1])
+            if(!Number.isInteger(i)||i<0||i>=size||i===indices[j-1])
                 fail('Invalid index in RemoveItems','System.ArgumentOutOfRangeException');
         }
         notify(e,'itemsRemoved',indices.slice());
-        if(fixed(x)){
+        if(rows){
+            for(let j=indices.length-1;j>=0;j--){S.step();rows.remove(indices[j])}
+        }else if(fixed(x)){
             const removed=new Set(indices);
             replace(e,x,x.filter((_,i)=>!removed.has(i)));
         }else{
@@ -66,18 +73,29 @@ function polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,sc
         if(!x)return;
         editable(e);
         if(fixed(x))fail('Collection has a fixed size','System.NotSupportedException');
-        if(!x.length)fail('Invalid range','System.ArgumentOutOfRangeException');
+        const n=count(e);
+        if(!n)fail('Invalid range','System.ArgumentOutOfRangeException');
         // 6.7 constructs Range(0, Count - 1) before clearing the list.
-        const old=Array.from({length:x.length-1},(_,i)=>i);
-        S.collections.call(runtime,'Clear',x,[]);
+        const old=Array.from({length:n-1},(_,i)=>i);
+        if(e.list.access)e.list.access.clear();
+        else S.collections.call(runtime,'Clear',x,[]);
         notify(e,'itemsRemoved',old);
         changed(e);
     }
     function move(e,a,b){
         const x=e.list.itemsSource;
-        if(!x||a===b||Math.min(a,b)<0||Math.max(a,b)>=x.length)return;
-        editable(e);
-        if(fixed(x)){
+        if(!x||a===b||Math.min(a,b)<0||Math.max(a,b)>=count(e))return;
+        editable(e,false);
+        const rows=e.list.access;
+        if(rows){
+            // BaseListViewController swaps the original index with every
+            // destination in reverse order. Setters can publish each edit.
+            for(let i=b,step=Math.sign(a-b);i!==a;i+=step){
+                S.step();
+                const other=rows.get(i,true),item=rows.get(a,true);
+                rows.set(a,other,true);rows.set(i,item,true);
+            }
+        }else if(fixed(x)){
             const item=x[a],step=Math.sign(b-a);
             for(let i=a;i!==b;i+=step)x[i]=x[i+step];
             x[b]=item;

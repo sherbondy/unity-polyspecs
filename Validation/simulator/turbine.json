@@ -1,0 +1,107 @@
+{
+  "label": "turbine",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.turbine",
+  "packageSha256": "7f147115c668f935fe6b74a786935d190bb73b14c4744ba44d92d52b366e88b5",
+  "scriptSha256": "a29cf2691c0290478281c0a4bfe8672136d88c9fd8a223ede94a944dc5450894",
+  "packageBytes": 1824519,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 622,
+  "diagnostics": [
+    "PS338",
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TurbineClient ready | 2 objects | 0 meshes | 622 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Turbine | 6 checks, 27 measurements PASS"
+  ],
+  "usage": {
+    "id": "8b4afeeffb8804f9f0e37736e363a3a6738bec224ca17aefffa4b9cd67f01503",
+    "slots": 300,
+    "methods": 622,
+    "bits": "///////////93////f///8DzHh4B0qD65///MAkAAAAAAAAAAPD//////////2+f////3PtPguzl+PvHr0AAAPQBATbnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 300,
+    "reached": 180,
+    "emittedMethods": 622,
+    "entered": 174,
+    "enteredPublicDeclarations": 66
+  },
+  "turbine": {
+    "source": [
+      "9c058bcbcc644d128bf02f0b17fe80e861d04da98529197860dcf60c997a697c",
+      "295bf45b641a13ced0e9b12d1692956314ba950d7dba7fd16ff8f563dba04302",
+      "8be945de7250bf25d4d24132e7ae9281bc83ee370a379f26d5329eddea93b530",
+      "74fd759126333c97e4da04c7c8e6cd0d38d91ce1ab0df5d973cd38c104b509ce",
+      "c649a5aebc67e5003dacdf7ebe141d58927b446b1e2c6adff3e81cd1a27a144f",
+      "56814ab2f6cb32a963647b782405696f8f0005ff25ef03ead230536dc509c507"
+    ],
+    "desktop": "BwAAAAYAAAAHAAAADQAAABAAAAAUAAAAFwAAABgAAAAbAAAAAACAPwAAgD8AAIA/AACoQQAAqEEAAKhBAACAPwAAgD8AAAAAAACAPwAAgD8AAIBAAACAPwAAAAAAAIA/AACAQgAAMEEAAFBBAAAgQQAA8EEAAIC/AABwQQAAgEIAAIBBAACYQQAAgD8AAIA/",
+    "desktopSha256": "fe956ff60c460ed3f34976f1e1c7b747ffa6c6cf1b10d1751648fb5ff0603ce4",
+    "lens": "BwAAAAYAAAAHAAAADQAAABAAAAAUAAAAFwAAABgAAAAbAAAAAACAPwAAgD8AAIA/AACoQQAAqEEAAKhBAACAPwAAgD8AAAAAAACAPwAAgD8AAIBAAACAPwAAAAAAAIA/AACAQgAAMEEAAFBBAAAgQQAA8EEAAIC/AABwQQAAgEIAAIBBAACYQQAAgD8AAIA/",
+    "lensSha256": "fe956ff60c460ed3f34976f1e1c7b747ffa6c6cf1b10d1751648fb5ff0603ce4",
+    "summary": [
+      {
+        "stage": "Factory",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callbacks",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Lock",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "ThreadPool",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduler",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Context",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Faults",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

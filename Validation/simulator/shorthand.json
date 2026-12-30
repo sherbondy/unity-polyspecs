@@ -1,0 +1,110 @@
+{
+  "label": "shorthand",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shorthand",
+  "packageSha256": "5f821e99f69656a7d13cdb0badb5b68ea445a3406bbdc44053324bdc609c79b7",
+  "scriptSha256": "145c3bd46cba73c6e83a677509f89f988fd13e02117f1d7e16b5344fdf09efe7",
+  "packageBytes": 1375752,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ShorthandClient ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Shorthand | 8 checks, 167 measurements PASS"
+  ],
+  "usage": {
+    "id": "813083c949c8b2386b30f7baf6ad96ca4440c5c27ce3545fce7baaa8451f5238",
+    "slots": 18,
+    "methods": 7,
+    "bits": "/9/+AQ==",
+    "siteDeclarations": 18,
+    "reached": 16,
+    "emittedMethods": 7,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "shorthand": {
+    "source": [
+      "2e6f340b8935c5fd93aaa7d20cb95b61154152c6b0290534456cb99841a37b64",
+      "04d0a6743d97d0b94dc43dbc51ddc5443ddaaed3deed0db60a0cabf30c21ee5b",
+      "255a3fc520a8ce15ee90cc2f44ebea1bdf427b0efb738259ddc5cef7c4dc7a44",
+      "1c55834c6dde222b436e66441c2b7590485a22dc5419dd0b6da21f09a0d4c079",
+      "2d064e947f7c4fb29ef476f698ea99ebd6ff3453df1b41c02be785ed85455aaa",
+      "24fc9c3a40ca82201c05dd29f0e8843e5bb457f2eeea87dd48f6244cc17d4886"
+    ],
+    "desktop": "CAAAAAgAAAAJAAAAPwAAAFQAAAB0AAAAigAAAJQAAAChAAAApwAAAAAAc0MAAIA/AAADQwAAgD8AAPrCAACAPwD5f0cAAIA/AADgwAAAgD8AADxCAACAPwAAPEIAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAABBAACAPwAAAEEAAIA/AACAPwAAgD8AAABAAACAPwAAIEAAAIA/AACAPwAAgD8AAGBBAACAPwAAYEEAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAEDAAACAPwAAQMAAAIA/AACAPwAAgD8A/v/GAACAPwABAEcAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAQMAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAEEEAAIA/AACAPwAAgD8AgIBDAACAPwAAgD8AAIA/AACCQgAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAgD8AAABAAACAPwAAQEAAAIA/AACAvwAAgD8AAEBBAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AABAQQAAgD8AAJBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgEAAAIA/AAAoQgAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAIBAAACAPwAA8EEAACBBAACAPwAABEIAADBB",
+    "desktopSha256": "209b78ff3c41565d349afa68d37ac3f07f44de1e8fe039c811b3fbcdac0b1c50",
+    "lens": "CAAAAAgAAAAJAAAAPwAAAFQAAAB0AAAAigAAAJQAAAChAAAApwAAAAAAc0MAAIA/AAADQwAAgD8AAPrCAACAPwD5f0cAAIA/AADgwAAAgD8AADxCAACAPwAAPEIAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAABBAACAPwAAAEEAAIA/AACAPwAAgD8AAABAAACAPwAAIEAAAIA/AACAPwAAgD8AAGBBAACAPwAAYEEAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAEDAAACAPwAAQMAAAIA/AACAPwAAgD8A/v/GAACAPwABAEcAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAQMAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAEEEAAIA/AACAPwAAgD8AgIBDAACAPwAAgD8AAIA/AACCQgAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAgD8AAABAAACAPwAAQEAAAIA/AACAvwAAgD8AAEBBAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AABAQQAAgD8AAJBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgEAAAIA/AAAoQgAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAIBAAACAPwAA8EEAACBBAACAPwAABEIAADBB",
+    "lensSha256": "209b78ff3c41565d349afa68d37ac3f07f44de1e8fe039c811b3fbcdac0b1c50",
+    "summary": [
+      {
+        "stage": "Integers",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text",
+        "count": 54,
+        "equal": 54,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Flags",
+        "count": 21,
+        "equal": 21,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Numbers",
+        "count": 32,
+        "equal": 32,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Enums",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Nullable",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Boxes",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Custom",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

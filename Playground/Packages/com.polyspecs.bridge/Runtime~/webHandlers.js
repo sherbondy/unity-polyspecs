@@ -79,6 +79,11 @@ function polyWebHandlers(S,codec){
         }
     }
     function abort(h){
+        // AssetBundle cancellation closes the native reader immediately.
+        // This is independent of request delivery and does not mount,
+        // expose or cache an archive.
+        if(S.bundles&&h?.kind===S.bundles.handler&&!h.disposed)
+            h.isDone=h.isDownloadComplete=1;
         if(h?.kind===fileType&&h.started&&h.removeFileOnAbort)S.storage.file('Delete',[h.path]);
     }
     function readText(x){
@@ -163,6 +168,17 @@ function polyWebHandlers(S,codec){
         const bytes=data?.block?S.buffers.toArray(data):null;
         return text?readText({bytes,charset:x.charset}):bytes;
     }
+    // The managed GetCheckedDownloader<T> checks the request first, then
+    // casts the handler. Connection errors can still carry a response body.
+    function checked(r,type){
+        if(!r||r.disposed)throw S.exception('Expected a live UnityWebRequest','System.NullReferenceException');
+        if(!r.isDone)throw S.exception('Cannot get content from an unfinished UnityWebRequest object','System.InvalidOperationException');
+        if(r.result===3)throw S.exception(r.error,'System.InvalidOperationException');
+        const h=r.downloadHandler;
+        if(h&&h.kind!==type)throw S.exception('Unexpected download handler','System.InvalidCastException');
+        if(!h||h.disposed)throw S.exception('Download handler missing or disposed','System.NullReferenceException');
+        return h;
+    }
     function call(type,name,x,args,param){
         const [a,b]=args,k=name.slice(4);
         if(type===ns+'DownloadedTextureParams'){
@@ -176,12 +192,21 @@ function polyWebHandlers(S,codec){
             return download(type,args,x);
         }
         if(name==='GetContent'){
-            if(!a?.isDone||!a.downloadHandler||a.downloadHandler.disposed||a.result===3||a.downloadHandler.kind!==type)
-                fail('A completed request and matching live download handler are required');
-            const h=a.downloadHandler;
+            const h=checked(a,type);
             return type===textureType?h.texture:type===clipType?h.audioClip:readText(h);
         }
-        if(x.disposed)fail('Transfer handler is disposed');
+        // Some accessors only inspect managed fields or dispatch to a
+        // script override. Only native calls require a live pointer.
+        const reads=name==='get_data'||name==='get_text'||name==='get_nativeData';
+        if(reads){
+            const text=name==='get_text',bundle=x.kind===ns+'DownloadHandlerAssetBundle';
+            if(x.kind===fileType||bundle&&name!=='get_nativeData'||x.kind===clipType&&text)
+                throw S.exception((text?'String':'Raw data')+' access is not supported','System.NotSupportedException');
+            if(x.$upload&&x.disposed)return null;
+        }
+        if(x.disposed&&!(x.scripted&&(reads||!name.startsWith('get_')))&&
+            !(x.kind===ns+'DownloadHandlerAssetBundle'&&name==='get_nativeData'))
+            throw S.exception('Transfer handler is disposed','System.NullReferenceException');
         if(name==='set_contentType'){
             if(/[\r\n\0]/.test(a))fail('Invalid Content-Type header');
             x.contentType=a??'';return;
@@ -189,8 +214,7 @@ function polyWebHandlers(S,codec){
         if(name==='set_removeFileOnAbort'||name==='set_streamAudio'||name==='set_compressed'){
             x[k]=+!!a;return;
         }
-        if(name==='get_data'||name==='get_text'||name==='get_nativeData'){
-            if(x.kind===fileType||x.kind===ns+'DownloadHandlerAssetBundle'||x.kind===clipType&&name==='get_text')fail('This handler does not expose '+k);
+        if(reads){
             if(x.$upload){
                 // Unity exposes a managed copy only when the handler owns
                 // the source. A borrowed native view still uploads its bytes.
@@ -225,5 +249,5 @@ function polyWebHandlers(S,codec){
         if(name.startsWith('get_')&&Object.prototype.hasOwnProperty.call(x,k))return x[k];
         fail('Unsupported transfer handler operation '+name);
     }
-    return {call,download,upload,payload,begin,abort,receive,scriptChunk,image,dispose,releaseData,textureType,clipType};
+    return {call,checked,download,upload,payload,begin,abort,receive,scriptChunk,image,dispose,releaseData,textureType,clipType};
 }

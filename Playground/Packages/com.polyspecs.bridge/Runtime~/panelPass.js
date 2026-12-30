@@ -1,5 +1,27 @@
 // Each slot and expression comes from the exporter's typed graph compiler.
 // Only texture IDs, transforms and material values vary during playback.
+// MeshBuilder interleaves custom attributes with the ordinary UI position,
+// normal, UV and color. Interleave before clipping so each new intersection
+// receives the same barycentric UVs as the rest of the triangle.
+function polyPanelStream(source,mask){
+    const input=source.stride||8,keys=[];
+    for(let i=1;i<=3;i++)if(mask&(1<<(i-1)))keys.push('uv'+i);
+    if(!keys.length)return source;
+    // Alpha at offset 11 is reserved for clipping and feathering.
+    const base=Math.max(12,input),stride=base+4*keys.length,total=source.vertices.length/input;
+    const vertices=new Array(total*stride);
+    let at=0;
+    for(let i=0;i<total;i++){
+        for(let j=0;j<input;j++)vertices[at++]=source.vertices[i*input+j];
+        for(let j=input;j<base;j++)vertices[at++]=1;
+        for(const key of keys){
+            const row=source.channels?.[key]?.[i];
+            vertices[at++]=row?.x??0;vertices[at++]=row?.y??0;
+            vertices[at++]=row?.z??0;vertices[at++]=row?.w??0;
+        }
+    }
+    return {vertices,indices:source.indices,stride,base};
+}
 function polyPanelPass(M,white,bind){
     function pixel(r,g,b){
         const t=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
@@ -80,11 +102,18 @@ function polyPanelPass(M,white,bind){
                 continue;
             }else if(kind==='uiRender')value=paint.uiRender||M.q(+(!!n.parts?.[0]?.texture),1,0,0);
             else if(kind==='uiColor')value=paint.uiColor||n.parts?.[0]?.color||M.color(1,1,1,1);
+            else if(kind==='uiStream')value=+(!!n.ui?.painted&&n.parts?.[0]?.picture?.stride>=12);
             else if(kind==='back')value=backdrop||black;
             else if(kind==='opaque')value=opaque||black;
             else if(kind==='mask'&&data?.mask)value=data.mask;
             else if(kind==='normal'&&data?.normal)value=data.normal;
-            else value=state.visual.property(paint,name);
+            else{
+                // Match the draw order of precedence. Explicit overrides
+                // and local uniforms take priority over shader globals.
+                if(row[7]===1&&!Object.prototype.hasOwnProperty.call(paint.overrides||{},'@'+name))
+                    value=state.visual.globalParameter(name,row[3],paint.material);
+                if(value===undefined)value=state.visual.property(paint,name);
+            }
             if(state.video&&row[3]===0&&kind!=='light'&&kind!=='back'&&kind!=='opaque')
                 value=state.video.resolve(n,value,name,graph.mainTexture||'_MainTex');
             if(!swap&&i in cache&&cache[i]===value)continue;
@@ -95,7 +124,7 @@ function polyPanelPass(M,white,bind){
                 item.shaderMaps[key]=value;
                 if(value)bind(state.doc,value,item,key);
                 else pass[key]=missing(row,kind);
-                if(row.length>5&&pass.samplers?.[key]){
+                if(row[5]!=null&&pass.samplers?.[key]){
                     const sampler=pass.samplers[key];
                     sampler.wrap=row[6]===0?WrapMode.Repeat:row[6]===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
                     sampler.filtering=row[5]===1?FilteringMode.Nearest:FilteringMode.Bilinear;

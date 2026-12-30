@@ -1,0 +1,99 @@
+{
+  "label": "satellite",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.satellite",
+  "packageSha256": "f1e465d20fa570c9737530831ce70d02bf7584434c67cf473569e51686e54e4f",
+  "scriptSha256": "e9295a0f49a35f62b772a200041d8b25ec059ee90537a16b7e79dc42f41d122f",
+  "packageBytes": 2027548,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 619,
+  "diagnostics": [
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SatelliteClient ready | 2 objects | 0 meshes | 619 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Satellite | 8 checks, 35 measurements PASS"
+  ],
+  "usage": {
+    "id": "8f5a75603d67d789ece1729114912d5e5bd845084f0be828d68730276496699e",
+    "slots": 377,
+    "methods": 619,
+    "bits": "///f/r8/LOD//////+WOH977j78H+/eeAzv/e+x//gEcgPC1wAAAQAAA/vz/wwTf//l9cfD///0Lk/niZ/+P3u8DAGjaf/++Pt4yv+Ae9326YAD0DkAAVz5AAB0kBxkADv5wDgkQAAAAAAAAAAAAAH7/+BUIAIA+IMD83A4=",
+    "siteDeclarations": 377,
+    "reached": 234,
+    "emittedMethods": 619,
+    "entered": 281,
+    "enteredPublicDeclarations": 71
+  },
+  "satellite": {
+    "source": [
+      "a7523102e68c1795177727c89b9607d0e1d216010495596283e22fc960b80406",
+      "b1516687415b397646f3c86ca986b33e8be89fc169b55184ef5ae4e7bbef9e0f",
+      "8516f16c487142559be6bd2420dbe093dd3a8ba0a9b9ccf9d4777e945a9c62f0",
+      "3245c1d395302529e55a6d488cc226c5bd361695cdfb54ed3141426431a8d42a",
+      "f073aca9e6f5042ba54777c7e2849c54f052e5e1cf9fceb8549e6b756778c6bd",
+      "e918f1c481371d76cca05450f888d21603f9c753bf7991c20f50e1e662144925"
+    ],
+    "desktop": "BgAAAAgAAAAIAAAADwAAABYAAAAbAAAAIAAAACMAAAAAAIA/AACAPwAAiEEAAIhBAACAPwAAgD8AAABAAACAPwAAgD8AAIA/AABAQAAAQEAAAIA/AACAPwAAAEAAAIA/AACAPwAAgD8AAIA/AACAQAAAQEAAAIhBAACAPwAAiEEAAIA/AACIQQAAhkIAAEBAAACAPwAAgD8AAIA/AACAPwAAgEAAAAAAAAAAAA==",
+    "desktopSha256": "e67892e7a7746711e2728a65eff066f7c360410e0e956e9084b33ad41e2fcf5d",
+    "lens": "BgAAAAgAAAAIAAAADwAAABYAAAAbAAAAIAAAACMAAAAAAIA/AACAPwAAiEEAAIhBAACAPwAAgD8AAABAAACAPwAAgD8AAIA/AABAQAAAQEAAAIA/AACAPwAAAEAAAIA/AACAPwAAgD8AAIA/AACAQAAAQEAAAIhBAACAPwAAiEEAAIA/AACIQQAAhkIAAEBAAACAPwAAgD8AAIA/AACAPwAAgEAAAAAAAAAAAA==",
+    "lensSha256": "e67892e7a7746711e2728a65eff066f7c360410e0e956e9084b33ad41e2fcf5d",
+    "summary": [
+      {
+        "stage": "Parallel",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancelled",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Recovery",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Retained",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Handlers",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cleanup",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

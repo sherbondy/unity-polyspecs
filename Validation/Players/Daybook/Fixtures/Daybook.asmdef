@@ -1,0 +1,7 @@
+{
+  "name": "Daybook",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

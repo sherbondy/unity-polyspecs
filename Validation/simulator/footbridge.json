@@ -1,0 +1,88 @@
+{
+  "label": "footbridge",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.footbridge",
+  "packageSha256": "d69d577eb0c7ca0ca0f452e54a1b6c02e7786fbcd5e8c9e014d05f8d3f2c9c25",
+  "scriptSha256": "0e909081613e4ef8ddb7b851d5fe24024856083417443b6f898b34a374e6c32e",
+  "packageBytes": 2079820,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 81,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FootbridgeClient ready | 2 objects | 0 meshes | 81 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Footbridge | 28 checks, 260 measurements PASS"
+  ],
+  "usage": {
+    "id": "ea7e8b26594ade6b004bca59823b2bfae9fc38ef6680cab47a9e7d1029e3f316",
+    "slots": 151,
+    "methods": 81,
+    "bits": "///////////fuf///+f////4///////v/f////8=",
+    "siteDeclarations": 151,
+    "reached": 142,
+    "emittedMethods": 81,
+    "entered": 79,
+    "enteredPublicDeclarations": 42
+  },
+  "footbridge": {
+    "source": [
+      "89e2a920f6c461a5c97efb0c8ce9caee8d3cf898afd3637a03b6366107094b5a",
+      "9edc3c58ad580c260d6a22d3374f42743ff77af756a53cb1bb7e1335bf2de49e",
+      "d97dc5bfaa22d4965a4fe6ac3ed930c3730e44f05e2c02ad6b19954df8c560d3",
+      "23bfe8017e24384b9f2debf649a5498c5c972bb73a357c4b87e5bdb3bdc1f3c1",
+      "1a4dd8af50932a2db412e5185b5c2b4dd39e64fe7bc78fe81a396e74ba8bee76"
+    ],
+    "desktop": "BQAAABwAAAA0AAAAaAAAAJwAAADQAAAABAEAAAAAgD8AAIA/AAAAAAAAALHkoJm8CtcjPF0wIL4m2Xw/AAAAAAAAAIC4g7O8AAAAgLiDs7wcr4i+hGt2P+UJP70AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9Cle+wIxEPQAAAADaDFU92gxVPQAAAAAAAAAAcdOCPdHJTz8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9Clc+yoLqPQrXozzor2286K9tvAAAAAAAAAAAcdOCPdHJTz8AAIA/AACAPwAAgD8AAACx5KCZvArXIzxdMCC+Jtl8PwAAAAAAAACAgJcZvQAAAICAlxm9HK+IvoRrdj/lCT+9AACAPwAAgD8AAIA/QApXvtoMVb0AAAAAXTAgvibZfD8AAAAAPQpXvsCMRD0AAAAA2gxVPdoMVT0AAAAAAAAAABuvoD36NX8/AACAPwAAgD8AAIA/QApXPuivbTwK16M8XTAgvibZfD8AAAAAPQpXPsqC6j0K16M86K9tvOivbbwAAAAAAAAAABuvoD36NX8/AACAPwAAgD8AAABAtCaAPMBUhbwK1yM8XTAgvibZfD8AAAAAAAAAgElgOL0AAACASWA4vRmviL6Ea3Y/5wk/vQAAgD8AAIA/AACAP5U5Sr5Y7ky9CtejPV0wIL4m2Xw/AAAAAD0KV77MjEQ9AAAAAM4MVT3ODFU9AAAAAAAAAAAmr6A9+jV/PwAAgD8AAIA/AACAP+raYz7wFIc8zszMPV0wIL4m2Xw/AAAAAD0KVz7Rguo9CtejPCCwbbwgsG28AAAAAAAAAAAmr6A9+jV/PwAAAAAAAIA/AAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID21LG8AAAAgPbUsbz5Q307iMl/Pxo1Jr0AAIA/AAAAAAAAAABcjzJAmpmZvgrXoz0AAAAAAAAAAAAAAABcjzJAzczMPQAAAAAAAAAAAAAAAAAAAAAAAAAA4hq6PBfvfz8AAIA/AAAAAAAAAACkcE1AmpmZvszMzD0AAAAAAAAAAAAAAACkcE1AzczMPQrXozwAAAAAAAAAAAAAAAAAAAAA4hq6PBfvfz8AAIA/AACAPwAAAECgNbs+CGUgPUIKVz5dMCC+Jtl8PwAAAAAAAAAAAAAAAAAAAAAAAAAAlYFcvu16eT+yLIC9AACAPwAAgD8AAIA/1iwcPgAIsTsrXI8+XTAgvibZfD8AAAAAKVwPPhXO0z3NzEw+AClguwApYLsAAAAAAAAAACuvoD36NX8/AACAPwAAgD8AAIA/VZASP+xMkz2cmZk+XTAgvibZfD8AAAAAKVwPP0AFLj6uR2E+tD2PvbQ9j70AAAAAAAAAACuvoD36NX8/",
+    "desktopSha256": "241eb7a54bf01f3a0e6f148e204250f3387add22740ccee723a5e6c28f48264a",
+    "lens": "BQAAABwAAAA0AAAAaAAAAJwAAADQAAAABAEAAAAAgD8AAIA/AAAAAAAAALHkoJm8CtcjPF0wIL4m2Xw/AAAAAAAAAIC4g7O8AAAAgLiDs7wcr4i+hGt2P+UJP70AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9Cle+wIxEPQAAAADaDFU92gxVPQAAAAAAAAAAcdOCPdHJTz8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9Clc+yoLqPQrXozzor2286K9tvAAAAAAAAAAAcdOCPdHJTz8AAIA/AACAPwAAgD8AAACx5KCZvArXIzxdMCC+Jtl8PwAAAAAAAACAgJcZvQAAAICAlxm9HK+IvoRrdj/lCT+9AACAPwAAgD8AAIA/QApXvtoMVb0AAAAAXTAgvibZfD8AAAAAPQpXvsCMRD0AAAAA2gxVPdoMVT0AAAAAAAAAABuvoD36NX8/AACAPwAAgD8AAIA/QApXPuivbTwK16M8XTAgvibZfD8AAAAAPQpXPsqC6j0K16M86K9tvOivbbwAAAAAAAAAABuvoD36NX8/AACAPwAAgD8AAABAtCaAPMBUhbwK1yM8XTAgvibZfD8AAAAAAAAAgElgOL0AAACASWA4vRmviL6Ea3Y/5wk/vQAAgD8AAIA/AACAP5U5Sr5Y7ky9CtejPV0wIL4m2Xw/AAAAAD0KV77MjEQ9AAAAAM4MVT3ODFU9AAAAAAAAAAAmr6A9+jV/PwAAgD8AAIA/AACAP+raYz7wFIc8zszMPV0wIL4m2Xw/AAAAAD0KVz7Rguo9CtejPCCwbbwgsG28AAAAAAAAAAAmr6A9+jV/PwAAAAAAAIA/AAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID21LG8AAAAgPbUsbz5Q307iMl/Pxo1Jr0AAIA/AAAAAAAAAABcjzJAmpmZvgrXoz0AAAAAAAAAAAAAAABcjzJAzczMPQAAAAAAAAAAAAAAAAAAAAAAAAAA4hq6PBfvfz8AAIA/AAAAAAAAAACkcE1AmpmZvszMzD0AAAAAAAAAAAAAAACkcE1AzczMPQrXozwAAAAAAAAAAAAAAAAAAAAA4hq6PBfvfz8AAIA/AACAPwAAAECgNbs+CGUgPUIKVz5dMCC+Jtl8PwAAAAAAAAAAAAAAAAAAAAAAAAAAlYFcvu16eT+yLIC9AACAPwAAgD8AAIA/1iwcPgAIsTsrXI8+XTAgvibZfD8AAAAAKVwPPhXO0z3NzEw+AClguwApYLsAAAAAAAAAACuvoD36NX8/AACAPwAAgD8AAIA/VZASP+xMkz2cmZk+XTAgvibZfD8AAAAAKVwPP0AFLj6uR2E+tD2PvbQ9j70AAAAAAAAAACuvoD36NX8/",
+    "lensSha256": "241eb7a54bf01f3a0e6f148e204250f3387add22740ccee723a5e6c28f48264a",
+    "summary": [
+      {
+        "stage": "Rays",
+        "count": 52,
+        "equal": 52,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Plane",
+        "count": 52,
+        "equal": 52,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Capsule",
+        "count": 52,
+        "equal": 52,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Off edge",
+        "count": 52,
+        "equal": 52,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Return",
+        "count": 52,
+        "equal": 52,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "label": "bazaar",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bazaar",
+  "packageSha256": "3c14e4059ca1daeb7bffe8baf658ea748c3889935f388635a8f3ba3e7460a252",
+  "scriptSha256": "9b986bbde9f56bec987e38238d2862799ef14c11892d8d2efc5ed76862b7951b",
+  "packageBytes": 1369830,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 40,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BazaarClient ready | 2 objects | 0 meshes | 40 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Bazaar | 1 checks, 15 measurements PASS"
+  ],
+  "usage": {
+    "id": "7558ac4ceb10b606d4d194ab1683201758769ffbd38c4b2863d8b089f1ac3ebf",
+    "slots": 38,
+    "methods": 40,
+    "bits": "////Te3/7x5vCA==",
+    "siteDeclarations": 38,
+    "reached": 32,
+    "emittedMethods": 40,
+    "entered": 28,
+    "enteredPublicDeclarations": 12
+  },
+  "bazaar": {
+    "source": [
+      "f57e3c19cc9598223c7ed12921377ebb7b37aab375a6e2aff974db1a526422ad",
+      "e0e734866584785562d1d3100cdb454164b3c5ada041db55761cbe4a0b60adab",
+      "a9ec880fded9dc934d09665c73ceb12ddd72b218e1066a17950a92df4d4ea785",
+      "991f32ed2eb22f37bc84961d9802430dd6e478f7aca73dda48adff744638cedc",
+      "4f86f66eb4b207e52fdd8be94665f21732cc32cbb0198cabcfa82d03e2595f29",
+      "20206bfdee57fcdc238a29045f936bdd7481d74d8cf75c71413907fc80ebb7c7"
+    ],
+    "desktop": "BgAAAAEAAAAEAAAABgAAAAgAAAALAAAADAAAAA8AAAAAAEBAAACAPwAAgD8AAEhBAACAPwAAgD8AAIBAAACAPwAAoEAAAIA/AACAPwAAAAAAAARCAACAPwAAAEA=",
+    "desktopSha256": "e3af9dd819c022ca1fde90e74c0dc052eac0d7ef5ad7b9fb0775c7a8a193b6d6",
+    "lens": "BgAAAAEAAAAEAAAABgAAAAgAAAALAAAADAAAAA8AAAAAAEBAAACAPwAAgD8AAEhBAACAPwAAgD8AAIBAAACAPwAAoEAAAIA/AACAPwAAAAAAAARCAACAPwAAAEA=",
+    "lensSha256": "e3af9dd819c022ca1fde90e74c0dc052eac0d7ef5ad7b9fb0775c7a8a193b6d6",
+    "summary": [
+      {
+        "stage": "Fill",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Shift",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Discard",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "View",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Clear",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Fixed",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

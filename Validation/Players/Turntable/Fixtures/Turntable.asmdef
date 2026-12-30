@@ -1,0 +1,7 @@
+{
+  "name": "Turntable",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

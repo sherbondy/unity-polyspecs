@@ -106,8 +106,8 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             c.touchId,c.index,false,0,screen());
         group.pointers.delete(c.uiSlot);c.uiSlot=null;
     }
-    function uiChange(i,c,isPrimary){
-        if(!S.ui||!S.doc.moduleInput||c.panel||i<0)return;
+    function uiChange(i,c,isPrimary,lost=false){
+        if(!S.ui||!(S.doc.moduleInput||S.toolkit)||c.panel||i<0)return;
         const held=live(c);
         if(c.uiSlot==null){
             if(!held)return;
@@ -116,8 +116,14 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             while(occupied.has(slot))slot++;
             occupied.add(slot);c.uiSlot=slot;
         }
+        // The default Input System UI Toolkit provider forwards a fall
+        // of TouchControl.press as PointerUp, even for an explicit raw
+        // Canceled phase. A lost contact, removal or suspend is a real
+        // interruption. Keep uGUI's module and the physical Lens path
+        // independent of synthetic device state.
+        const canceled=c.phase===Canceled&&(lost||!!S.doc.moduleInput);
         S.ui.contact(c.uiSlot,c.position.x/S.screen.width,c.position.y/height(),
-            held,c.phase===Canceled,c.touchId,i,isPrimary,c.pressure,screen());
+            held,canceled,c.touchId,i,isPrimary,c.pressure,screen());
         if(!held){group.pointers.delete(c.uiSlot);c.uiSlot=null}
     }
     function write(e){
@@ -147,7 +153,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
                 e.id,i,primary===e.id,e.pressure);
         c.deltaTime=began?0:now-c.time;
         c.position=point;c.phase=e.phase;c.pressure=e.pressure;c.time=now;
-        uiChange(i,c,primary===e.id);
+        uiChange(i,c,primary===e.id,e.lost||!e.contact);
         c.isTap=false;
         if(!live(c)){
             c.up=current();
@@ -253,7 +259,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
     }
     // InputState.Change and a full device state write do not allocate
     // contacts. They replace the indicated state block as supplied.
-    function replace(i,x,time){
+    function replace(i,x,time,interrupted=false){
         const c=all[i+1],held=live(c);
         if(c.uiSlot!=null&&(x.touchId!==c.touchId||!x.phaseId))uiRelease(c);
         if(i>=0&&c.panel&&held&&c.source!=null&&S.ui&&(c.source>=3||c.source===0&&S.doc.moduleInput))
@@ -262,7 +268,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             phase:x.phaseId,tapCount:x.tapCount,displayIndex:x.displayIndex,flags:x.flags,
             startPosition:x.startPosition,startTime:x.startTime,time,index:i,updateStepCount:x.updateStepCount,
             pulsing:!!(x.flags&16),isTap:!!(x.flags&16)});
-        uiChange(i,c,primary===c.touchId);
+        uiChange(i,c,primary===c.touchId,interrupted);
         if(held!==live(c))c[held?'up':'down']=current();
         if(i<0){primary=x.flags&8?x.touchId:null;orphan=!!(x.flags&64)}
         if(group.enabled&&i>=0&&c.phase)record(fingers[i],c,c.phase===Began&&!held);

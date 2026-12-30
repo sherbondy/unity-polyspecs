@@ -1,0 +1,98 @@
+{
+  "label": "barograph",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.barograph",
+  "packageSha256": "13e2503ddb24638211c685f49f59526e646ece00643903984f10c7d7ff52f6f2",
+  "scriptSha256": "c4165e80b9812238ab876e1b397f30511f5039469102357def0282758dd11c8a",
+  "packageBytes": 988833,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [
+    "PS521"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BarographClient ready | 2 objects | 0 meshes | 10 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Barograph | 6 checks, 9 measurements PASS"
+  ],
+  "usage": {
+    "id": "16d026ee93edf331746ac8bafd625779a134736596b0a597619f42059a24ff7e",
+    "slots": 10,
+    "methods": 10,
+    "bits": "3/4P",
+    "siteDeclarations": 10,
+    "reached": 8,
+    "emittedMethods": 10,
+    "entered": 10,
+    "enteredPublicDeclarations": 1
+  },
+  "barograph": {
+    "source": [
+      "fa62fb5a183a8a0250a7d4f60aeb10400e7dc4df55a34b5118ae5059935117be",
+      "c7012fb67c58db335858ed26fae47cf2959e6d4f75d75cbef30f23281e89e7a7",
+      "47320806cfcb1a9ee23f513751814796d45a234eac8444c7d6c50d0bd7ec98c0",
+      "b6200742cf9b1d5aa789c9af4da0f567f5bbe7a5852602d100d4ad082fd29f3e",
+      "158f438457b50b6529a1ba2f8517db43cd5bc1d9bd2c26fb7d940c456ab833f6",
+      "170715d7c323d61e46bc6048075286f5b8f03b8d4915a40baf550868031ca6a7"
+    ],
+    "desktop": "BgAAAAYAAAABAAAAAwAAAAQAAAAGAAAACAAAAAkAAAAAAABAAAAEQgAABEIAAKBAAACAPwAAgD8AAKBAAADAQAAAAEE=",
+    "desktopSha256": "e487dd03a0d3df3853d3a3b6603e5ef4a7ad9f30cac49146ac4b20fde11347bb",
+    "lens": "BgAAAAYAAAABAAAAAwAAAAQAAAAGAAAACAAAAAkAAAAAAABAAAAEQgAABEIAAKBAAACAPwAAgD8AAKBAAADAQAAAAEE=",
+    "lensSha256": "e487dd03a0d3df3853d3a3b6603e5ef4a7ad9f30cac49146ac4b20fde11347bb",
+    "summary": [
+      {
+        "stage": "Filter type",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Two wrappers",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Nested catch",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Preserve argument effects",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release cleanup",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Recover through a parent",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -207,6 +207,32 @@ public sealed class StationEntry : MonoBehaviour
 
 The standalone bridge also accepts a `TMP_InputField` with an assigned text component. Use `onValueChanged` for validation, `onSubmit` for Return and `onEndEdit` for cleanup. Ending an edit can mean focus moved elsewhere. Avoid sending a second copy of the code from `onEndEdit`.
 
+### Choose who edits a TextMesh Pro field
+
+**System keyboard.** Leave `shouldHideSoftKeyboard` off. Focus the field and read the value accepted by `onValueChanged`. While the mobile keyboard owns editing, TextMesh Pro can ignore characters sent directly to [ProcessEvent](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/TMPro.TMP_InputField.html#TMPro_TMP_InputField_ProcessEvent_UnityEngine_Event_). Typing in a desktop player can take a different path.
+
+**Your own XR keypad.** Turn on [shouldHideSoftKeyboard](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/TMPro.TMP_InputField.html#TMPro_TMP_InputField_shouldHideSoftKeyboard) before focusing the field. Send one event per button press. The field still applies its character limit and content type.
+
+```csharp
+using TMPro;
+using UnityEngine;
+
+public sealed class CodePad : MonoBehaviour
+{
+    public TMP_InputField field;
+
+    void Awake() => field.shouldHideSoftKeyboard = true;
+
+    public void PressSeven()
+    {
+        field.ProcessEvent(new Event { type = EventType.KeyDown, character = '7' });
+        field.ForceLabelUpdate();
+    }
+}
+```
+
+[Keynote](../Validation/simulator/keynote.json) checks the default keyboard choice on each host, then types through the same in-place path on both. Its integer field accepts `178` from `1a78.0` with a three-character limit. This comparison uses scripted events. Verify the system keyboard separately on your glasses.
+
 ## Build controls at runtime
 
 Use the same factories as in Unity. For uGUI, create a field with `DefaultControls.CreateInputField(resources)`. For a TMP dropdown, use `TMP_DefaultControls.CreateDropdown(resources)`. Parent the returned object under a Canvas with `SetParent(canvas.transform, false)`. Keep an active EventSystem in the scene and give every field a font and text component. Assign the resources needed for frames, handles and checks.

@@ -1,0 +1,112 @@
+{
+  "label": "recovery",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.recovery",
+  "packageSha256": "77f806bba4a1195e6185423c8ad6d91be82b6aa5ce7aeb42cd8d187e24347dcb",
+  "scriptSha256": "07278070f306fe9873236d5c2fdb79a79c6cf6e7a7868081c795f70dd4f36584",
+  "packageBytes": 1729276,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 136,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RecoveryClient ready | 2 objects | 0 meshes | 136 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Recovery | 34 checks, 97 measurements PASS"
+  ],
+  "usage": {
+    "id": "d0cbdca019e23f529927ce5e6517f5585d56785070065d0a728e49cc531a12e8",
+    "slots": 113,
+    "methods": 136,
+    "bits": "/////78n+n+Dwb//82L+//////O1YfT/t//5P8Dz/QA=",
+    "siteDeclarations": 113,
+    "reached": 86,
+    "emittedMethods": 136,
+    "entered": 107,
+    "enteredPublicDeclarations": 11
+  },
+  "recovery": {
+    "source": [
+      "4e856de59acda02fd1e3c000f207edf49d5d8b380e4859504ab3fcc1e0411276",
+      "70a3247dad14d969a03dca85212499203c109a0e00f10eedd443efe3ebe2dc74",
+      "99ca613f4845bf0c71b325f9a34ebb55ac716c45d3b6bcd24cc4700d1ea7aa50",
+      "1bdd4c70011a5236ca7303135b31366f14fcabfe125a302a0240902c281c00dd",
+      "d7c21afda6d4fb25e47d88699fca93ae38937e27e0218f040cee03e5a87c779c",
+      "2bad35a4d05882a102fe4869e82b1f29b714fc350457b10fb752dcde00cc5d04"
+    ],
+    "desktop": "CAAAACIAAAATAAAAJwAAADgAAAA+AAAARQAAAEoAAABNAAAAYQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAiEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAPhBAACAPwAAgD8AAPhBAACAPwAAgD8AAAAAAAAAwAAAQEAAAKBAAACAPwAAgD8AAAAAAADgQAAAQEAAAAAAAACAPwAAAAAAAEBAAACAPwAAgL8AAIA/AACAvwAAAAAAAIA/AAApQwAAssIA5MDGABccRwAAoEAAAIA/AACAvwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8=",
+    "desktopSha256": "bd73349f5e1153e1189a4ab84faf257cc4bcf20b01d147d6eedc8e601cb5c101",
+    "lens": "CAAAACIAAAATAAAAJwAAADgAAAA+AAAARQAAAEoAAABNAAAAYQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAiEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAPhBAACAPwAAgD8AAPhBAACAPwAAgD8AAAAAAAAAwAAAQEAAAKBAAACAPwAAgD8AAAAAAADgQAAAQEAAAAAAAACAPwAAAAAAAEBAAACAPwAAgL8AAIA/AACAvwAAAAAAAIA/AAApQwAAssIA5MDGABccRwAAoEAAAIA/AACAvwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8=",
+    "lensSha256": "bd73349f5e1153e1189a4ab84faf257cc4bcf20b01d147d6eedc8e601cb5c101",
+    "summary": [
+      {
+        "stage": "Object",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Argument",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Range",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Transport",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reference",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Box",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Constraint",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scalar",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

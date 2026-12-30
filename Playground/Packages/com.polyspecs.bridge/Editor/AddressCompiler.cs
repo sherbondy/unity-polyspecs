@@ -361,7 +361,7 @@ namespace PolySpecs.Editor
                 UsesScenes=true;
             if(call.Name=="get_Task")UsesTasks=UsesScheduling=UsesCollections=true;
             if(call.Name=="GetAwaiter"||call.Name=="ToAwaitable")UsesAwaitables=UsesScheduling=true;
-            if(call.Name=="InstantiateAsync")copies=true;
+            if(call.Name=="InstantiateAsync")RecordCopy(null);
             if(call.Name is "GetDependencies" or "Locate" or "get_Keys" or "get_AllLocations")UsesCollections=true;
             bool locator=owner.Name=="IResourceLocator";
             if(locator&&call.Name is "get_Keys" or "get_AllLocations"){

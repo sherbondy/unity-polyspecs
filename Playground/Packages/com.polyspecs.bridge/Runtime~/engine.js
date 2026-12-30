@@ -285,6 +285,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.tables)S.tables=polyNativeTables(M,S);
     if(doc.graphicMeshes){S.graphicMeshes=polyGraphicMeshes(M,S);S.canvasUpdates=polyCanvasUpdates(M,S)}
     if(doc.guids)S.guids=polyGuids(S);
+    const frames=doc.types?.$frames?(S.frames=polyManagedFrames(S)):null;
     if(doc.typography)S.typography=polyTypography(M,S);
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
     if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
@@ -318,7 +319,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function reset(){restarting=true}
     // Never swallow platform limitations or the recursion / work budgets.
     function exception(value,type='System.Exception',inner=null){
-        if(value instanceof Error)return value;
+        if(value instanceof Error)return frames?frames.raised(value):value;
         const e=Error(value==null?'Null exception':String(value));
         e.managed=true;e.$type=type;e.inner=inner;
         return e;
@@ -335,6 +336,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     S.reportCallback=reportCallback;
     const parentError={
+        'System.DllNotFoundException':'System.TypeLoadException','System.EntryPointNotFoundException':'System.TypeLoadException',
         'System.ArgumentNullException':'System.ArgumentException','System.ArgumentOutOfRangeException':'System.ArgumentException',
         'System.ObjectDisposedException':'System.InvalidOperationException',
         'System.Text.RegularExpressions.RegexMatchTimeoutException':'System.TimeoutException',
@@ -356,7 +358,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     // A host error must escape an emitted catch(Exception) or async state
     // machine even if it happens to resemble a managed exception message.
-    function catchable(e){return e?.managed===true}
+    function catchable(e){if(frames)frames.record(e);return e?.managed===true}
     function step(cost=1){if((budget-=cost)<0)throw Error('C# instruction budget exceeded')}
     // Resolve static construction on first use. Running an initializer may
     // reach another type, or read its own still-default fields through a cycle.
@@ -422,6 +424,7 @@ function polyScene(doc,program,adapter={},native=null) {
         return S.call(type,name,x,args,...rest);
     };
     function methodError(error,id){
+        if(frames)frames.record(error);
         if(!error.polyMethod) {
             error.polyMethod=doc.symbols&&doc.symbols[id]||String(id);
             error.managedMessage=error.message;
@@ -434,10 +437,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(depth>=96)throw Error('Recursion limit');
         const barrier=S.spatialRead&&!spatialReads.has(id);
         if(barrier){S.spatialRead=false;physics.endRead()}
-        depth++;
+        depth++;if(frames)frames.enter(id);
         try{return yield* program[id](S,args)}
         catch(error){methodError(error,id)}
-        finally{depth--;if(barrier)S.spatialRead=true}
+        finally{if(frames)frames.exit();depth--;if(barrier)S.spatialRead=true}
     };
     function run(id,args) {
         if(adapter.layoutOnly)return;
@@ -447,7 +450,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // No result can cross an unclassified call or an engine phase.
         const barrier=S.spatialRead&&!spatialReads.has(id);
         if(barrier){S.spatialRead=false;physics.endRead()}
-        depth++;
+        depth++;if(frames)frames.enter(id);
         try {
             if(preparedSamples&&preparedSamples[id]){
                 if(preparedSamples[id].initialize)initialize(preparedSamples[id].initialize);
@@ -457,7 +460,7 @@ function polyScene(doc,program,adapter={},native=null) {
             const value=program[id](S,args);
             return loadSteps?.has(id)?drain(value):value;
         } catch(error){methodError(error,id)}
-        finally{depth--;if(barrier)S.spatialRead=true}
+        finally{if(frames)frames.exit();depth--;if(barrier)S.spatialRead=true}
     }
     // Store method indices and receiver references, never source strings. Snapshot
     // each invocation list so that listeners can edit subscriptions during calls.
@@ -595,6 +598,8 @@ function polyScene(doc,program,adapter={},native=null) {
     function zero(type) {
         if(type==='ArticulationJacobian'||type==='ArticulationDrive'||type==='ArticulationReducedSpace')return polyArticulationValue(type);
         if(S.shaderKeys?.handles(type))return S.shaderKeys.zero(type);
+        if(type==='System.RuntimeTypeHandle'||type==='System.RuntimeMethodHandle'||
+            type==='System.RuntimeFieldHandle'||type==='System.ModuleHandle')return {$type:type,$struct:true,owner:null};
         if(type==='TransformHandle'||type==='Unity.Loading.LoadableSceneId')return {$type:type,$struct:true,key:0};
         if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
         if(type==='RenderingLayerMask'||type==='LayerMask')return 0;
@@ -714,6 +719,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UIElements.StyleTextShadow')return {$type:type,$struct:true,$style:true,value:zero('UIElements.TextShadow'),keyword:0};
         if(type==='UIElements.AuthoringIdPath')return {$type:type,$struct:true,ids:[]};
         if(type==='UIElements.UniqueStyleString')return {$type:type,$struct:true,id:0,text:null};
+        if(type==='Unity.Properties.PropertyPathPart')return {$type:type,kind:0,value:null,empty:true};
         if(type==='UIElements.BindingId'||type==='Unity.Properties.PropertyPath')return {$type:type,path:'',parts:[]};
         if(type==='UIElements.Vertex')return {$type:type,$struct:true,position:v(),tint:color(0,0,0,0),uv:v2()};
         if(type==='UIElements.Experimental.StyleValues')return {$type:type,$struct:true};
@@ -892,6 +898,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(typeof obj==='number')return type==='System.ValueType'||type===(Number.isInteger(obj)?'System.Int32':'System.Double');
         if(obj instanceof Error&&catches(obj,type))return true;
         if(S.addresses&&S.addresses.referenceMatches(obj,type))return true;
+        if(S.panelData&&(obj.$member||obj.collection)&&S.panelData.collectionMatches(obj,type))return true;
         if(obj.$type==='CustomRenderTexture'&&(type==='RenderTexture'||type==='Texture'))return true;
         if(type==='System.IDisposable'&&(obj.$type==='HumanPoseHandler'||S.tasks?.owns(obj)||S.scheduling?.owns(obj.$type)))return true;
         return type==='AsyncOperation'&&(obj.$type==='ResourceRequest'||obj.$bundleRequest||obj.$instantiation)||
@@ -1246,6 +1253,10 @@ function polyScene(doc,program,adapter={},native=null) {
         // on a managed element) already hold live object references.
         // A second decode must preserve the object, not index by true.
         if(value.$asset===true)return value;
+        // A decoded USS token or object reference can hold the live
+        // material itself. Keep identity, shader state and its subscriber
+        // set across style changes and VisualTreeAsset clones.
+        if(value.$type==='Material'&&value.users instanceof Set)return value;
         if(value.$infinite===1||value.$infinite===-1)return value.$infinite*Infinity;
         if(value.$local!==undefined){
             const item=refs?.[value.$local];
@@ -2452,7 +2463,12 @@ function polyScene(doc,program,adapter={},native=null) {
         // slot, including scene loads split over multiple frames.
         if(s.$module){S.ui.navigation.modules.active(s.$node);return -1}
         if(s.$playerRole){S.actions.participant(s.$node,s.$playerRole);return -1}
-        if(on&&!s.$awake){s.$awake=true;return 1}
+        if(on&&!s.$awake){
+            s.$awake=true;
+            const c=s.$node.control;
+            if(c?.derived===s&&hooks[s.$type]?.Awake==null)S.ui.awakeControl(c);
+            return 1;
+        }
         return 0;
     }
     function toggleScript(s,on){
@@ -3317,7 +3333,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.spatialRead){S.spatialRead=false;physics.endRead()}
             if(S.ui)S.ui.refresh();
             if(S.worldText)S.worldText.refresh();
-            if(S.toolkit)S.toolkit.refresh();
+            if(S.toolkit)S.toolkit.refresh(true);
             submitDisplay();
         }catch(e){
             frameSteps=null;held=null;S.waitingForRender=false;throw e;
@@ -3529,7 +3545,7 @@ function polyScene(doc,program,adapter={},native=null) {
         prune();
         alignScreens();
         if(S.panelData)S.panelData.update();
-        if(S.toolkit){S.toolkit.refresh();S.toolkit.feedback()}
+        if(S.toolkit){S.toolkit.refresh(true);S.toolkit.feedback()}
         if(S.ui)S.ui.refresh();
         if(S.worldText)S.worldText.refresh();
         if(S.doc.skinBuffers)S.meshes.skins.retain();

@@ -1,0 +1,7 @@
+{
+  "name": "Pinhole",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

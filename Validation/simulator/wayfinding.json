@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.wayfinding",
-  "packageSha256": "416df1be6805b3d0d8fd2aaf763da3dfe22c001536f29aac4501f0a3480ec853",
-  "scriptSha256": "9bc40d1b5367d6ec6849629b2d3578fa64e8c0ec0636c7a750a281fb86df5dcf",
-  "packageBytes": 1574248,
+  "packageSha256": "91c46d89140b55ca110289b86c503be64373d08a705c599b4b7ee4ede6732abf",
+  "scriptSha256": "a3874963ef98e0dfa34bfb52cde4af7ef612e86a658b6f04ec073f468f58759d",
+  "packageBytes": 1612457,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "Wayfinding | 58 checks, 1073 measurements PASS"
   ],
   "usage": {
-    "id": "d5a4cd44249fb76daf45fa5a8f7103e9fbbb3ee6ad86f5ead2ddf71b7a1b879c",
+    "id": "4a0fbbd1e865aaa6571f606a90ea679e0f495592d6f8262f013c8c5348b4447d",
     "slots": 79,
     "methods": 26,
     "bits": "////////43/+5/+3/QE=",

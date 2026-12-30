@@ -1,0 +1,121 @@
+{
+  "label": "itinerary",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.itinerary",
+  "packageSha256": "6a1bc61317fe04e1f6d01d9ebe5c9d45f98bd17a99af08a4f781692114da26c1",
+  "scriptSha256": "35cd002510e10c3df9eae3f2f2f3b46c16acde7703b7225380296d2afbcf31e8",
+  "packageBytes": 2186555,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 127584,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 761,
+  "diagnostics": [
+    "PS355",
+    "PS153",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ItineraryClient ready | 2 objects | 0 meshes | 761 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Itinerary | 11 checks, 92 measurements PASS"
+  ],
+  "usage": {
+    "id": "3678b0eec5f366a37bef8065615d18b1cc531106323266ff795a5b4b55193f48",
+    "slots": 405,
+    "methods": 761,
+    "bits": "/+8Pi/D///////////+/7t/3//+//smHr/82QPvPAdwOPj+AA4DwtcAAAEAAAH/+/zDx/3xfHP7//////1+YzL8////8/7/4r/76aNHGAaJtbQDRNl57+wEARNt9Wgd3OLhpwV0wPbhpGsAL4AN4gAVwS5KYAODAH84hAQIAAAAAAAAAAPD7x69AAAD0AQH+nzs=",
+    "siteDeclarations": 405,
+    "reached": 258,
+    "emittedMethods": 761,
+    "entered": 372,
+    "enteredPublicDeclarations": 87
+  },
+  "itinerary": {
+    "source": [
+      "493309a6e699e0e209953f5efd8da0ac896d94b7dd8b263153f05b30787a24a2",
+      "43d3753147d7439ee8ce06761bc7d2602ac7d6668cde03a7dd8a57d03783e778",
+      "6b857985e7e2fc406a4de05ef127b0e76b581786162e6f09d6aff97cf6304a6c",
+      "60cc389bf66ee84ba36483a4ab607088e5ee91768cba623f7761062a9c449a91",
+      "6349bc4f77dcb69c40fcdb0229fe4dc99d5eb488fcbb2fa2cf8b6bed9eb24288"
+    ],
+    "desktop": "CQAAAAsAAAAJAAAADQAAABAAAAAUAAAAFwAAADUAAAA6AAAASwAAAFwAAAAAAIA/AADAQAAAQEAAAEBBAADoQQAAyEIAAAAAAAB/QwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAUEEAAIA/AAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAABAQAAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEEAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAA6EEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAyEIAAAAAAAAAQAAAUEEAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AACBBAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAIEEAAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "desktopSha256": "28efa18050e45e7c370d1797a7389eaf2dbf1d21507bb29227a190da9de7dd88",
+    "lens": "CQAAAAsAAAAJAAAADQAAABAAAAAUAAAAFwAAADUAAAA6AAAASwAAAFwAAAAAAIA/AADAQAAAQEAAAEBBAADoQQAAyEIAAAAAAAB/QwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAUEEAAIA/AAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAABAQAAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEEAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAA6EEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAyEIAAAAAAAAAQAAAUEEAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AACBBAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAIEEAAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "lensSha256": "28efa18050e45e7c370d1797a7389eaf2dbf1d21507bb29227a190da9de7dd88",
+    "summary": [
+      {
+        "stage": "Dispatch",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Archive",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "First",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Manifest",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancelled",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Convoy",
+        "count": 30,
+        "equal": 30,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Retire",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Download",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Automatic",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Emblem",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

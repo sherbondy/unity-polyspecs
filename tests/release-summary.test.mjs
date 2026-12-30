@@ -5,24 +5,63 @@ import {editorOf} from '../tools/unity-version.mjs';
 import {playerComparisons,playerGuide} from '../tools/comparison-notes.mjs';
 import {matchGuide,measurementGuide,exampleGuide,replayCoverage,engineCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
+import {comparisons} from '../tools/probe-comparisons.mjs';
+
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+
+test('Roadster reports actual motion error separately from matching contact flags',()=>{
+    const run=load('Validation/observations/roadster.json');
+    const stages=comparisons.reader('Roadster').inspect(run);
+    assert.equal(stages.length,60);
+    assert(stages.every(row=>row.count===122));
+    const {desktop,lens}=run.roadster;
+    // See Vehicle and Axle in RoadsterTrial.cs. Keep all components of
+    // both bodies and all four wheel readings in the exact comparison.
+    const a=Buffer.from(desktop,'base64'),b=Buffer.from(lens,'base64');
+    let position=0,rpm=0,peak=0,contacts=0;
+    for(let i=0;i<stages.length;i++){
+        const diff=j=>{
+            const at=(2+stages.length+122*i+j)*4;
+            return Math.abs(a.readFloatLE(at)-b.readFloatLE(at));
+        };
+        for(const j of [4,24])position=Math.max(position,Math.hypot(diff(j),diff(j+1),diff(j+2)));
+        for(let j=44;j<104;j+=15){
+            const speed=diff(j+3);
+            peak=Math.max(peak,speed);rpm+=speed;
+            if(diff(j+5)===0)contacts++;
+        }
+    }
+    const manual=readFileSync('Manual/Multiplayer.md','utf8');
+    assert(manual.includes('within '+Math.ceil(position*1000)+' mm of the Unity player'));
+    assert.equal(contacts,240);
+    assert(manual.includes('All '+contacts+' ground-contact flags matched'));
+    assert(manual.includes((rpm/240).toFixed(1)+' rpm on average and by up to '+peak.toFixed(1)+' rpm'));
+    const {views,matched,images,peaks}=load('Validation/simulator/relay.json').comparison.summary;
+    assert.equal(views,matched);
+    assert(manual.includes('All '+views+' views'));
+    assert(manual.includes((peaks.metres*1000).toFixed(2)+' mm and '+peaks.degrees.toFixed(3)+'°'));
+    assert(manual.includes('All '+images+' image samples'));
+});
+
 test('Player tables use the signed projects, complete timing windows and independently verified values',()=>{
     const manual=readFileSync('Manual/Performance.md','utf8');
     const read=k=>load('Validation/simulator/'+k+'.json');
     const programs=load('Validation/bindings67.json').programs;
     const summary=playerComparisons(read,programs);
-    assert.equal(summary.total,291339);
+    assert.equal(summary.total,356098);
     assert.equal(summary.rows.length,7);
-    assert.equal(summary.values.length,88);
-    assert.equal(summary.differences.length,3);
-    const failures={imprint:'65 / 19,344',roadster:'5,855 / 7,320',panorama:'172 / 11,591'};
+    assert.equal(summary.values.length,208);
+    assert.equal(summary.differences.length,8);
+    const failures={imprint:'65 / 19,344',roadster:'5,575 / 7,320',vellum:'40 / 10,352',gouache:'1,880 / 11,376',
+        horizon:'2,218 / 18,312',solstice:'1,440 / 26,322',damask:'140 / 22,008',scrim:'556 / 23,520'};
+    assert(summary.values.some(r=>r.includes('/simulator/panorama.json)')));
     for(const [id,bounds] of Object.entries(failures)){
         const row=summary.differences.find(r=>r.includes('/observations/'+id+'.json)'));
         assert(row?.includes(bounds));
         assert(!summary.values.concat(summary.rows).some(r=>r.includes('/'+id+'.json)')));
     }
     assert.deepEqual(summary.groups.flatMap(g=>g[2]).sort(),[...summary.values].sort());
-    assert.match(manual,/Across 94 numeric tests/);
+    assert.match(manual,/Across 214 numeric tests/);
     assert.equal(manual.includes('signed 0.70 preview'),summary.preview);
     assert.equal(playerGuide(manual,{...summary,preview:false}).includes('signed 0.70 preview'),false);
     assert(summary.warnings.some(row=>row.includes('Starter Assets jump')&&row.includes('#PS218) ×4')));

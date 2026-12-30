@@ -1,0 +1,92 @@
+{
+  "label": "telegraph",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.telegraph",
+  "packageSha256": "8482a6f51f9628970066b60816877799f4f7e5ecfba09a74fb58ae971769e534",
+  "scriptSha256": "131fb234c144942a930b43ecf35fd44bea997c9a61f83194cd31b51b3203d0ef",
+  "packageBytes": 1836620,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 871,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TelegraphClient ready | 2 objects | 0 meshes | 871 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Telegraph | 2 checks, 19 measurements PASS"
+  ],
+  "usage": {
+    "id": "4066ef28841554b77bae6ba149b78c721cb333145627d2c654698ada4567d8ec",
+    "slots": 294,
+    "methods": 871,
+    "bits": "//////9/7vv2wPJhANn9AJAN/9V8aiPc2eN//t9EAAAAAAAAwP//f///vc/34+/+zwXkypc/cIAQNOT5fzpAOx7g32BYlDgeQAYQYAAAAA8ABAAAAFA4AIDO7x+/BAEA0AsE2JwDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 294,
+    "reached": 156,
+    "emittedMethods": 871,
+    "entered": 230,
+    "enteredPublicDeclarations": 65
+  },
+  "telegraph": {
+    "source": [
+      "abc743cc6aa63c3ec8cc8052800dfe89a6ffa994af28355494ecee4787518a2a",
+      "87267cd05b50222d209a7a76ba4b08ba51cc464a0ee55af9f306274870453596",
+      "8fb30ad2a9078d668eed0418580bd9372f577cf06955255e575ebaa0657d21c9",
+      "bd2077e97409e24114d3dfc71a84861b6e871cb1f16664b4acd8285f991fd064",
+      "414d88e1308d9f918582450e758cfcf68141ac84d8e3b206e858a472b0bb4725",
+      "21ac8fc557827579dde98a6671e4aa8d8692d9678a351e23f4763e4d0d1da202"
+    ],
+    "desktop": "BQAAAAIAAAADAAAACQAAAA4AAAARAAAAEwAAAAAAkEEAAODAAACAPwAAQEAAABhCAACAPwAAgD8AAIBCAAAAQQAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAoEA=",
+    "desktopSha256": "737dd26c75c1ffc68ec76ffad143ec5d4a332e0110273b72f9bf94cc4238c09b",
+    "lens": "BQAAAAIAAAADAAAACQAAAA4AAAARAAAAEwAAAAAAkEEAAODAAACAPwAAQEAAABhCAACAPwAAgD8AAIBCAAAAQQAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAoEA=",
+    "lensSha256": "737dd26c75c1ffc68ec76ffad143ec5d4a332e0110273b72f9bf94cc4238c09b",
+    "summary": [
+      {
+        "stage": "Reader",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Single",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Fault",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Close",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mixed",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

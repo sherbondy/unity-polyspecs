@@ -29,11 +29,37 @@ class Face::State {
     FT_Library lib=nullptr;
     FT_Face face=nullptr;
     std::vector<std::uint8_t> file;
+    std::vector<FT_Face> siblings;
     Shaper shaper;
     void clear(){
         shaper.clear();
+        for(auto other:siblings)if(other)FT_Done_Face(other);
+        siblings.clear();
         if(face){FT_Done_Face(face);face=nullptr;}
         file.clear();
+    }
+    // Each face in a collection can have its own Unicode character map.
+    // Probe in file order. Reuse the loaded bytes and leave the selected
+    // face, its metrics and the shaping context untouched.
+    int firstFace(int code,int count,Bytes out){
+        if(!face)return badFace;
+        if(out.size()<sizeof(Word))return badBuffer;
+        if(code<0||code>0x10ffff||count<1||count>face->num_faces)return 4;
+        put(out,0,-1);
+        for(int i=0;i<count;++i){
+            FT_Face test=face;
+            if(i!=face->face_index){
+                if(static_cast<std::size_t>(i)>=siblings.size()){
+                    siblings.resize(i+1,nullptr);
+                    FT_Face other=nullptr;
+                    if(!FT_New_Memory_Face(lib,file.data(),static_cast<FT_Long>(file.size()),i,&other))
+                        siblings[i]=other;
+                }
+                test=siblings[i];
+            }
+            if(test&&FT_Get_Char_Index(test,code)){put(out,0,i);break;}
+        }
+        return 0;
     }
     int resize(int size,Bytes out){
         if(!face)return badFace;
@@ -143,6 +169,7 @@ public:
                 put(out,0,v.x);put(out,1,v.y);return 0;
             }
             case 10:return shaper.paragraph(in,out);
+            case 11:return firstFace(a,b,out);
             case 8:case 9:
                 if(!face||!shaper.open(file,static_cast<unsigned>(face->face_index)))return badFace;
                 return get(in,0)==8?shaper.shape(in,out):shaper.configure(in);

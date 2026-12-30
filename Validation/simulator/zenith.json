@@ -1,0 +1,74 @@
+{
+  "label": "zenith",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.zenith",
+  "packageSha256": "0673e9b82858620f020763587e89ea2dd6948ea49b174ac25e54c1122c0bd614",
+  "scriptSha256": "7990622f42162c008707368ab67c55ad3850ac7b84f0260d671fefe711f3ee91",
+  "packageBytes": 1276716,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 97,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ZenithClient ready | 2 objects | 0 meshes | 97 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Zenith | 11 checks, 114 measurements PASS"
+  ],
+  "usage": {
+    "id": "6416fbb80cc85ec33a760ae33a515fc8b483779ae8c95f19f94568223c68ac72",
+    "slots": 188,
+    "methods": 97,
+    "bits": "//////+f/38++//J/P3/tzIEBwAAAADw//////v/SycAAAAA",
+    "siteDeclarations": 188,
+    "reached": 119,
+    "emittedMethods": 97,
+    "entered": 59,
+    "enteredPublicDeclarations": 25
+  },
+  "zenith": {
+    "source": [
+      "f1e1c07ecac69e3b505cdf5b6a54251e1a181111464b01aad11e4bbb6fa241bb",
+      "fbed4bfda0476b60a4f6e38898b79eb9be1e6e4973eb5ecb6c5aeaaf90283f38",
+      "fbc7a57fb898485b81cbd61f658d457afe87484718ec61c2d21a495cc5ff4e1c",
+      "eb6da66d138042143f4e34a23e6be9ab84625742e217ee58417ac9660b924670",
+      "a3c24dec19323ffaf0f762d2fda5ba866510c1e083f74cd5363bed52a35b74ca"
+    ],
+    "desktop": "AwAAAAsAAAACAAAAcAAAAHIAAAAAAIA/AAAAQOayxT5xW4A/nJb+PoeohrvTE4o9GrzLuFZqfz/OqYm9AAAAAMZrfz8AAAAAUoXIPn22gD9RBv4+3oAGvArMmj1KgEu5UkJ/P86pib0AAAAAxmt/PwAAAAAaU8s+CRGBP5pr/T40d0m8bnKrPQRomLn8FH8/zqmJvQAAAADGa38/AAAAALwbzj4Ea4E/s8b8PhwWhrzKBLw9st7KuWzifj/OqYm9AAAAAMZrfz8AAAAAjN7QPlnEgT/sF/w+hEmnvNJ/zD21Gf25uqp+P86pib0AAAAAxmt/PwAAAAD8mtM+9ByCP5Jf+z4tUMi81ODcPRCJF7oEbn4/zqmJvQAAAADGa38/AAAAAIBQ1j7DdII//p36PpYk6bwUJe090V4wumwsfj/OqYm9AAAAAMZrfz8AAAAAmP7YPrfLgj+M0/k+veAEvTBK/T1IC0m6FOZ9P86pib0AAAAAxmt/PwAAAAC+pNs+vCGDP5wA+T62EBW9sqYGPiSIYboem30/zqmJvQAAAADGa38/AAAAAINC3j7GdoM/lSX4PugfJb1Olg4+adR5urdLfT/OqYm9AAAAAMZrfz8AAAAAAACAPwAAAEA=",
+    "desktopSha256": "e3475d4ef8b7ae92041714e8d7593fa1f1050fdc4de3129a70e14c074581f383",
+    "lens": "AwAAAAsAAAACAAAAcAAAAHIAAAAAAIA/AAAAQOayxT5xW4A/nJb+PoeohrvTE4o9GrzLuFZqfz/OqYm9AAAAAMZrfz8AAAAAUoXIPn22gD9RBv4+3oAGvArMmj1KgEu5UkJ/P86pib0AAAAAxmt/PwAAAAAaU8s+CRGBP5pr/T40d0m8bnKrPQRomLn8FH8/zqmJvQAAAADGa38/AAAAALwbzj4Ea4E/s8b8PhwWhrzKBLw9st7KuWzifj/OqYm9AAAAAMZrfz8AAAAAjN7QPlnEgT/sF/w+hEmnvNJ/zD21Gf25uqp+P86pib0AAAAAxmt/PwAAAAD8mtM+9ByCP5Jf+z4tUMi81ODcPRCJF7oEbn4/zqmJvQAAAADGa38/AAAAAIBQ1j7DdII//p36PpYk6bwUJe090V4wumwsfj/OqYm9AAAAAMZrfz8AAAAAmP7YPrfLgj+M0/k+veAEvTBK/T1IC0m6FOZ9P86pib0AAAAAxmt/PwAAAAC+pNs+vCGDP5wA+T62EBW9sqYGPiSIYboem30/zqmJvQAAAADGa38/AAAAAINC3j7GdoM/lSX4PugfJb1Olg4+adR5urdLfT/OqYm9AAAAAMZrfz8AAAAAAACAPwAAAEA=",
+    "lensSha256": "e3475d4ef8b7ae92041714e8d7593fa1f1050fdc4de3129a70e14c074581f383",
+    "summary": [
+      {
+        "stage": "Setup",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Aim",
+        "count": 110,
+        "equal": 110,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

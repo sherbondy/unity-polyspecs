@@ -1,0 +1,7 @@
+{
+  "name": "Aspect",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

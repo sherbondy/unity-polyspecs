@@ -2,7 +2,7 @@
 // assignments live on the style object, above the computed declarations.
 // UXML inline properties stay on the measured element and block a rule.
 function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
-    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFont','unityFontDefinition','unityTextGenerator','letterSpacing'];
+    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFont','unityFontDefinition','unityTextGenerator','letterSpacing','wordSpacing','unityParagraphSpacing'];
     const slots=S.ui.slots;
     const sheetType='UIElements.VisualElementStyleSheetSet';
     const resolve=value=>value?.$asset===true?value:S.decode(value);
@@ -51,7 +51,14 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         const owner=(node)=>node?.element?.panel===panel?node.element:null;
         for(let i=0;i<slots.length;i++){
             const slot=slots[i],hover=owner(slot.hit?.n),active=owner(slot.capture?.$node);
-            if(states[2*i]!==hover||states[2*i+1]!==active){
+            // Explicit pseudo-state writes persist until an actual press or
+            // release on this control. A held pointer is not a new press.
+            const previous=states[2*i+1];
+            if(previous!==active){
+                if(previous)previous.activeState=undefined;
+                if(active)active.activeState=undefined;
+            }
+            if(states[2*i]!==hover||previous!==active){
                 states[2*i]=hover;states[2*i+1]=active;panel.dirty=true;
             }
         }
@@ -64,11 +71,12 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             case ':root':return e===scope;
             case ':enabled':return enabled(e);
             case ':disabled':return !enabled(e);
-            case ':focus':return e.panel.focus?.focusedElement===e;
-            case ':checked':return !!(e.row?.selected||e.kind==='Toggle'&&e.value);
+            case ':focus':return e.focusState??(e.panel?.focus?.focusedElement===e);
+            case ':checked':return e.checkedState??!!(e.row?.selected||e.kind==='Toggle'&&e.value);
             case ':inactive':return !hasState(e,':active',scope);
             case ':hover':case ':active':{
-                const states=e.panel.pointerStyles||[];
+                if(key===':active'&&e.activeState!==undefined)return e.activeState;
+                const states=e.panel?.pointerStyles||[];
                 for(let i=key===':hover'?0:1;i<states.length;i+=2)
                     for(let p=states[i];p;p=p.parent)if(p===e)return true;
                 return false;
@@ -120,13 +128,18 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         if(k==='color'||k.endsWith('Color'))return M.color(...v);
         if(k==='textShadow')return shadowValue(v);
         if(k==='scale')return M.vec(v);
-        if(k==='boxShadow')return S.toolkit.surfaces.shadow(v);
+        if(k==='boxShadow')return S.toolkit.surfaces?.shadow(v);
         if(k==='backgroundImage'&&!v.$type){
             const g=v.gradient&&S.toolkit.surfaces.gradient(v.gradient);
             return {$type:'UIElements.Background',$struct:true,gradient:g};
         }
         if(k==='unityFont'&&v?.$font!==undefined)return resolve(v);
-        if(k==='unityFontDefinition'&&!v?.$type)return S.toolkit.surfaces.font(resolve(v));
+        if(k==='unityFontDefinition'&&!v?.$type){
+            // A theme can clear the inherited font without any authored
+            // fonts or surface API calls to link the surface module.
+            if(v==null&&!S.toolkit.surfaces)return {$type:'UIElements.FontDefinition',$struct:true,font:null,fontAsset:null};
+            return S.toolkit.surfaces.font(resolve(v));
+        }
         return v;
     }
     // Custom declarations are kept in Unity's token units. A var() holds
@@ -254,6 +267,11 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         if(key.startsWith('transition'))return transition(key,list,options);
         if(key.startsWith('animation')||key==='unityAnimationClip')return S.toolkit.clips.sheet(key,list);
         if(key==='flex')return flex(list);
+        if(key==='unityCurvature'&&S.toolkit.curves)return S.toolkit.curves.parse(list);
+        if((key==='filter'||key==='backdropFilter')&&S.toolkit.filters)
+            return S.toolkit.filters.parse(key,list);
+        if(S.toolkit.backgrounds&&(key==='backgroundPosition'||key==='unitySliceType'||S.toolkit.backgrounds.type[key]))
+            return S.toolkit.backgrounds.parse(key,list);
         if(key.startsWith('grid'))return S.toolkit.grid.parse(key,list);
         if(key==='boxShadow')return S.toolkit.surfaces.parseShadow(list,scalar);
         if(key==='zIndex'&&list.length===1){
@@ -499,14 +517,35 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         }
         const base=e.raw.styleBase;
         if(base)for(const k of Object.keys(base))skin[k]=value(k,base[k]);
-        const inline=e.raw.inline;
-        const locked=k=>inline&&(inline.includes(k)||k.endsWith('Gap')&&inline.includes('gap')||k.startsWith('margin')&&inline.includes('margin')||
+        let inline=e.raw.inline;
+        if(inline&&e.inlineReset){
+            inline=inline.filter(k=>!e.inlineReset.has(k));
+            const baseline=e.raw.withoutInline?.styleBase;
+            if(baseline)for(const key of e.inlineReset)if(key in baseline)skin[key]=value(key,baseline[key]);
+        }
+        const locked=k=>inline&&k!=='filter'&&k!=='backdropFilter'&&(inline.includes(k)||k.endsWith('Gap')&&inline.includes('gap')||k.startsWith('margin')&&inline.includes('margin')||
             k.startsWith('padding')&&inline.includes('padding')||
             k.startsWith('gridRow')&&inline.includes('gridRow')||k.startsWith('gridColumn')&&inline.includes('gridColumn')||k.startsWith('flex')&&inline.includes('flex')||
             k.startsWith('unityTextOutline')&&inline.includes('unityTextOutline')||
             k.startsWith('border')&&['Width','Color','Radius'].some(end=>k.endsWith(end)&&inline.includes('border'+end)));
         const parent=e.parent;
-        if(parent)for(const k of inherited)if(parent.style[k]!=null&&!locked(k))skin[k]=parent.style[k];
+        if(parent)for(const k of inherited){
+            const inheritedValue=parent.style[k]??(k==='unityTextGenerator'?parent.raw[k]:null);
+            if(inheritedValue!=null&&!locked(k))skin[k]=inheritedValue;
+        }
+        // Text input is a nested control. Preserve the theme on the
+        // generated input, viewport and editable text below the field.
+        const owner=e.editOwner||e.editShell||(parent?.fieldBody===e&&parent.entry?parent:null);
+        if(owner){
+            const set=e.panel?.defaults;
+            const key=owner.editMode===2?'Scroll':owner.editMode?'Multiline':owner.kind;
+            const section=set?.['$input'+key]||set?.$inputTextField;
+            const part=section?.[e.editOwner?'text':e.editShell?'shell':'input'];
+            if(part){
+                for(const k of Object.keys(part))skin[k]=value(k,part[k]);
+                if(e.editShell)e.editGutter=section.gutter;
+            }
+        }
         const cascade=e.cascade=e.sheets.length?(parent?.cascade||[]).concat(e):parent?.cascade||[];
         const rules=[],seen=new Set();
         let count=0,order=0;
@@ -516,6 +555,21 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             if(sheet.imports)for(const asset of sheet.imports)include(resolve(asset),scope);
             collect(e,sheet,scope,rules,order++);
             seen.delete(sheet);
+        }
+        // The snapshot includes the default theme's layout and colors,
+        // but raw custom properties still need to cascade into live views.
+        const doc=e.panel?.document,theme=doc?.settings?.themeStyleSheet;
+        if(theme?.rules&&!doc.renderer&&!e.panel.root.sheets.includes(theme)){
+            include(theme,e.panel.root);
+            let used=0;
+            for(const rule of rules){
+                const vars=rule.props.$vars;
+                if(vars){
+                    rule.props={$vars:vars};
+                    rules[used++]=rule;
+                }
+            }
+            rules.length=used;
         }
         for(const scope of cascade)for(const sheet of scope.sheets)include(sheet,scope);
         rules.sort((a,b)=>a.rank-b.rank||a.order-b.order||a.index-b.index);
@@ -530,12 +584,21 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         const before=e.properties,properties=environment?Object.create(null):null;
         if(properties)for(const name of Object.keys(environment))properties[name]=context.variable(name);
         e.properties=properties;
+        if(e.scrolling||e.scrollOwner){
+            const unit=context?.variable('--unity-metrics-single_line-height')?.[0];
+            e.scrollStep=unit?.[0]===3?unit[1]:undefined;
+        }
         function assign(row){
             if(row)for(const k in row)if(k[0]!=='$'&&!locked(k))skin[k]=value(k,row[k]);
         }
         for(const {props} of rules){
             if(props.$plan)for(const item of props.$plan)assign(computed(item,context,e.panel));
             else assign(props);
+        }
+        if(e.kind==='Button'&&S.toolkit.icons&&(properties?.['--unity-image']||before?.['--unity-image'])){
+            const row=properties?.['--unity-image']?.[0];
+            const icon=row?.[0]===6?imageValue(row,e.panel):null;
+            S.toolkit.icons.style(e,['Texture2D','Sprite','UIElements.VectorImage'].includes(icon?.$type)?icon:null);
         }
         if((properties||before)&&e.handlers.CustomStyleResolved?.length){
             const prior=e.styleMatches;
@@ -553,12 +616,13 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
     // Revisions are local to this game, with no reference to a prior owner.
     let stamp=0;
     function status(e){
-        let bits=(e.enabled===false?1:0)|(e.panel?.focus?.focusedElement===e?2:0)|
-            (e.row?.selected||e.kind==='Toggle'&&e.value?4:0);
+        let bits=(e.enabled===false?1:0)|(hasState(e,':focus')?2:0)|
+            (hasState(e,':checked')?4:0);
         const pointers=e.panel?.pointerStyles;
         if(pointers)for(let i=0;i<pointers.length;i++){
             for(let n=pointers[i];n;n=n.parent)if(n===e){bits|=8<<(i&1);break}
         }
+        if(e.activeState!==undefined)bits=e.activeState?bits|16:bits&~16;
         return bits;
     }
     function reusable(e){
@@ -582,11 +646,15 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
     function tree(e){
         if(!reusable(e)){
             const before=e.appliedFrame==null?null:{...e.skin};
+            transitions.restore(e,before);
+            e.inlineReset=null;
             const updated=apply(e);
+            transitions.remeasure(e,before);
             transitions.cascade(e,before);
+            transitions.pin(e);
             if(updated&&e.panel)emit(e,'CustomStyleResolved',{customStyle:e.customStyle},false,true);
         }
         for(const child of e.children.slice())if(child.parent===e)tree(child);
     }
-    return {init,call,pointers,tree,custom,hasState};
+    return {init,call,pointers,tree,custom,hasState,apply};
 }

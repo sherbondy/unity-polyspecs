@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.desk",
-  "packageSha256": "f6eeb2766f5a770d91ea79828d4da6c035d298380cdc6d6a92860f7918e20399",
-  "scriptSha256": "5a1f2b85159babd303d2ccbe47933acccb2931c5a590a2cc82cbe51f8aa6fb41",
-  "packageBytes": 1541804,
+  "packageSha256": "58b1e91f515cdb682e606824777f12a7af0ac45d3a361f163490e905be42d46f",
+  "scriptSha256": "5fe9bcfb6db514590b81ca8f0815215125084321c8675d8e549ceb629b555a66",
+  "packageBytes": 1587453,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -22,8 +22,8 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Ferry Desk ready | 4 objects | 1 meshes | 25 methods | NDK | 46 runtime objects",
+    "Ferry Desk ready | 4 objects | 1 meshes | 25 methods | NDK | 41 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 50 objects"
+    "60 frames | 46 objects"
   ]
 }

@@ -22,6 +22,28 @@ namespace PolySpecs.Editor
             types["$comparisons"]??=new JObject();
             types["$comparisons"][key]??=new JObject();
             var slots=(JObject)types["$comparisons"][key];
+            // Nullable entries are represented by null or the actual T.
+            // Retain T's own closed contracts as well as a custom comparer
+            // that accepts nullable values. Enums compare by storage width.
+            if(Nullable.GetUnderlyingType(entry) is Type value){
+                slots["nullable"]=RuntimeKey(value);
+                ComparisonSlots(value,order,false);
+            }
+            if(entry.IsEnum){
+                var storage=Enum.GetUnderlyingType(entry);
+                slots["numeric"]=RuntimeKey(storage);
+                if(storage==typeof(long)||storage==typeof(ulong))UsesInt64=true;
+            }
+            // The default ValueType methods compare fields, even when the
+            // runtime uses an untagged value record (e.g. a ray).
+            if(!order&&ValueTypeDefault(entry,"GetHashCode"))
+                slots["record"]=true;
+            if(!order)RetainRecordFields(entry);
+            if(order)RetainUnityComparer(entry,"CompareTo");
+            else{
+                RetainUnityComparer(entry,"Equals");
+                RetainUnityComparer(entry,"GetHashCode");
+            }
             void BindMember(string field,Type open,string method)
             {
                 if(slots[field]!=null)return;
@@ -37,10 +59,12 @@ namespace PolySpecs.Editor
                 }
             }
             if(order){
-                if(typeof(IComparable<>).MakeGenericType(entry).IsAssignableFrom(entry))
+                if(ContractAccepts(typeof(IComparable<>).MakeGenericType(entry),entry))
                     BindMember("compareTo",typeof(IComparable<>),"CompareTo");
+                else if(!entry.IsSealed||Compiles(entry)&&ContractAccepts(typeof(IComparable),entry))
+                    slots["legacy"]=VirtualSlot(typeof(IComparable).GetMethod("CompareTo"));
             }else{
-                if(typeof(IEquatable<>).MakeGenericType(entry).IsAssignableFrom(entry))
+                if(ContractAccepts(typeof(IEquatable<>).MakeGenericType(entry),entry))
                     BindMember("equatable",typeof(IEquatable<>),"Equals");
                 if(Compiles(entry)||entry==typeof(object)||entry.IsInterface){
                     ObjectSlot("Equals");
@@ -51,6 +75,13 @@ namespace PolySpecs.Editor
         static bool ClosedFamily(Type type,Type open)=>type.IsGenericType&&type.GetGenericTypeDefinition()==open;
         string ComparisonCall(Type owner,string name,string receiver,string args)
         {
+            if(ClosedFamily(owner,typeof(IEquatable<>))&&name=="Equals"||
+               ClosedFamily(owner,typeof(IComparable<>))&&name=="CompareTo"){
+                var value=owner.GetGenericArguments()[0];
+                ComparisonSlots(value,name=="CompareTo",false);
+                return "R.comparisons.typed("+Quote(RuntimeKey(value))+","+(name=="CompareTo"?"true":"false")+
+                    ","+receiver+",..."+args+")";
+            }
             if(owner==typeof(IComparable)&&name=="CompareTo"){
                 ComparisonSlots(typeof(object),true,false);
                 return "R.comparisons.compare('System.Object',null,R.get("+receiver+"),..."+args+")";

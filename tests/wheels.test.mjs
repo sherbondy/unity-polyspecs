@@ -163,3 +163,26 @@ test('GetWorldPose follows an interpolated parent without feeding visible positi
         }
     }finally{s.physics.world3D.close()}
 });
+
+test('registration rounds world centres once and does not change loads in transit',withDriver,()=>{
+    const {s,body,call,wheels,step}=fixture();
+    try{
+        call(body,'set_mass',1000);
+        call(body,'set_centerOfMass',v(0,-.5,0));
+        call(body,'set_position',v(0,5,9.46));
+        for(let i=0;i<4;i++)s.map[i+3].p.z=i<2?1.433:-1.298;
+        step();
+        const mass=()=>wheels.map(w=>call(w,'get_sprungMass'));
+        const initial=mass(),installed=wheels[0].$wheel.attached;
+        // The desktop control has two identical axles across all 60 frames.
+        assert.deepEqual(initial,[237.64193725585938,237.64193725585938,262.3580322265625,262.3580322265625]);
+        for(const z of [1,128,2800,4999,0]){
+            call(body,'set_position',v(0,5,z));step();
+            assert.deepEqual(mass(),initial);
+            assert.equal(wheels[0].$wheel.attached,installed);
+        }
+        s.map[3].p.z+=.25;
+        step();
+        assert.notDeepEqual(mass(),initial);
+    }finally{s.physics.close()}
+});

@@ -1,0 +1,103 @@
+{
+  "label": "borough",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.borough",
+  "packageSha256": "d263cfe3d1facfd0b70d41f7dc45a2abbe197a87d29a8eba7c8a89275da55405",
+  "scriptSha256": "812e8b06e3cbe862d7766e934958fce4921ff63b17b6677f369ffa10ca82c1ff",
+  "packageBytes": 1117746,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 30,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BoroughClient ready | 2 objects | 0 meshes | 30 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Borough | 1 checks, 125 measurements PASS"
+  ],
+  "usage": {
+    "id": "b4dcef8bc0ccd690092508be5779e145ba7037d20c3da976171d4ef43fbc2252",
+    "slots": 37,
+    "methods": 30,
+    "bits": "/////+v///0H",
+    "siteDeclarations": 37,
+    "reached": 35,
+    "emittedMethods": 30,
+    "entered": 29,
+    "enteredPublicDeclarations": 1
+  },
+  "borough": {
+    "source": [
+      "a76d219cf402389eda4f1706d734866f1006dbcf555685544a7d786758d1a94e",
+      "b8298d96634cfa8310c1017176334a9c8ce3f90e01897a5c10abb93865c8d5d8",
+      "72ff2cab2c1b4b2925cf111700f1bf2e5999863fe42779b536dbfc432035c4e2",
+      "dd620d939870c6683b1c0cc51ed16621d66bad69c321938345ecfd44ca091c2d",
+      "d90ac65b98b08a5690d8278a8ee06982cf2c7c0994df7af9030580e88e9e8b39",
+      "4a20a03c8b68aaf3e54e0b15a612964ef8bd87990232e142513e1536c974656a"
+    ],
+    "desktop": "BwAAAAEAAAAkAAAANgAAAFoAAABsAAAAdQAAAHsAAAB9AAAAAAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AAAAQAAAAMAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAAMAAAAAAAAAAAAAAAAAAAIA/AAAAwAAAAEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AABAwAAAQEAAAIA/AACAPwAAgD8AAIA/AAB6wwAAesMAAAAAAAAAAAAAgD8AAIA/AAB6wwAAesMAAAAAAAAAAAAAgD8AAIA/AABAQwAAQMMAAAAAAAAAAAAAAAAAAIA/AAB6wwAAesMAAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAAAAAAAAAAAAAAAIA/AABAwAAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAABBAAAAQQAAMEEAADBBAAAAQQAAAEEAAAAAAAAAQAAAgD8AAAAAAABAQAAAgD8AAIA/AAAAQQAAAME=",
+    "desktopSha256": "fcc0abde5a650d1fe9273609a3bc74cbd86b3a33c6b73e55f755a06049879227",
+    "lens": "BwAAAAEAAAAkAAAANgAAAFoAAABsAAAAdQAAAHsAAAB9AAAAAAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AAAAQAAAAMAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAAMAAAAAAAAAAAAAAAAAAAIA/AAAAwAAAAEAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AABAwAAAQEAAAIA/AACAPwAAgD8AAIA/AAB6wwAAesMAAAAAAAAAAAAAgD8AAIA/AAB6wwAAesMAAAAAAAAAAAAAgD8AAIA/AABAQwAAQMMAAAAAAAAAAAAAAAAAAIA/AAB6wwAAesMAAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AACAvwAAgD8AAAAAAAAAAAAAAAAAAIA/AABAwAAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAwQAAAEEAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAABBAAAAQQAAMEEAADBBAAAAQQAAAEEAAAAAAAAAQAAAgD8AAAAAAABAQAAAgD8AAIA/AAAAQQAAAME=",
+    "lensSha256": "fcc0abde5a650d1fe9273609a3bc74cbd86b3a33c6b73e55f755a06049879227",
+    "summary": [
+      {
+        "stage": "Legacy",
+        "count": 36,
+        "equal": 36,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Generic",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Boxed",
+        "count": 36,
+        "equal": 36,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Maybe",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sorts",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keys",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Delegates",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

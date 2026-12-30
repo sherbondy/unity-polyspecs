@@ -1117,7 +1117,33 @@ function polyBindings(M,S) {
         if(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.'))return interactionMember;
         return otherMember;
     }
+    // Serialization stores the original message. The displayed value is
+    // computed on demand because ActualValue may have a mutable ToString.
+    function exceptionMessage(x){
+        let s=x.managedMessage??x.message??'';
+        if(x.objectName)s+="\nObject name: '"+x.objectName+"'.";
+        if(x.paramName)s+='\nParameter name: '+x.paramName;
+        if(x.actualValue!=null)s+='\nActual value was '+format(x.actualValue)+'.';
+        return s;
+    }
+    S.exceptionMessage=exceptionMessage;
+    function errorCode(type){
+        switch(type){
+        case 'System.ObjectDisposedException':return -2146232798;
+        case 'System.ArgumentNullException':return -2147467261;
+        case 'System.ArgumentOutOfRangeException':return -2146233086;
+        case 'System.ArgumentException':return -2147024809;
+        case 'System.SystemException':return -2146233087;
+        case 'System.InvalidOperationException':return -2146233079;
+        default:return -2146233088;
+        }
+    }
     function call(type,name,target,args,generic,param,second) {
+        if(name==='ToString'&&S.frames&&target!=null){
+            if(target.$type==='System.Diagnostics.StackFrame'||target.$type==='System.Diagnostics.StackTrace')
+                return S.frames.stringify(target);
+            if(target.managed===true&&target instanceof Error)return S.frames.format(target);
+        }
         if(type==='Device.Application'||type==='Device.SystemInfo'||type==='Device.Screen')type=type.slice(7);
         if(second?.result2D)return S.queries2D.collect(type,name,target,args,second,call);
         if(type==='ColliderArray2D')return S.buffers.fixed(type,name,S.get(target),args[0],args[1]);
@@ -1322,6 +1348,7 @@ function polyBindings(M,S) {
         }
         if(type==='TransformHandle'||type.startsWith('TransformHandle+'))return S.hierarchy.handleCall(type,name,target,args,second);
         if(type==='System.IDisposable'&&name==='Dispose'&&S.actions?.disposable(x))return S.actions.release(x);
+        if(type==='System.Char'&&name==='GetHashCode')return M.numberHash(type,x);
         if(type==='System.String'&&name==='GetHashCode'&&!args.length)return S.boxes.hash(x);
         if(type==='System.Object'&&name==='MemberwiseClone'){
             const source=S.get(x);
@@ -1349,7 +1376,9 @@ function polyBindings(M,S) {
         if(S.muscles&&(type==='HumanTrait'||type==='HumanPose'||type==='HumanPoseHandler'||type==='Avatar'||
             type==='HumanLimit'||type==='HumanBone'||type==='HumanDescription'))
             return S.muscles.call(type,name,target,args);
-        if(type==='TextCore.LowLevel.FontEngine')return S.fontEngine(name,args,param);
+        if(type==='TextCore.LowLevel.FontEngine'||type==='Font'&&
+            (name==='GetPathsToOSFonts'||name==='GetOSInstalledFontNames'))
+            return S.fontEngine(name,args,param);
         if(S.textCore&&type.startsWith('TextCore.'))return S.textCore(type,name,target,args,param);
         if(doc.expressions&&type.startsWith('System.Linq.Expressions.')){
             if(!S.expressionOps)S.expressionOps=polyExpressions(S);
@@ -1449,12 +1478,14 @@ function polyBindings(M,S) {
             type==='System.Type'&&['GetFields','GetField','GetProperties','GetProperty','GetMethod','GetMethods','GetConstructor','GetConstructors',
                 'GetEvent','GetEvents','GetMember','GetMembers'].includes(name)||
             (type==='System.Type'||type.startsWith('System.Reflection.'))&&
+                !(type==='System.Reflection.Module'&&name==='get_MetadataToken')&&
                 ['HasSameMetadataDefinitionAs','GetCustomAttributes','IsDefined','get_ReflectedType','get_MetadataToken','get_MemberType'].includes(name)||
             type==='System.Reflection.MemberInfo'&&name==='get_DeclaringType'&&typeof x==='string')){
             if(!S.memberInfo)S.memberInfo=polyMemberInfo(S);
             return S.memberInfo(type,name,x,args,generic);
         }
-        if(doc.types?.$reflection&&(type==='System.Xml.Serialization.XmlSerializer'||type.startsWith('System.Reflection.')&&!type.endsWith('Exception')||type==='System.Type'||type==='System.Nullable'||type==='System.AppDomain'||type==='Assemblies.CurrentAssemblies'||type==='System.Enum'&&name!=='HasFlag')){
+        if(doc.types?.$reflection&&(type==='System.RuntimeTypeHandle'||type==='System.RuntimeMethodHandle'||type==='System.RuntimeFieldHandle'||type==='System.ModuleHandle'||
+            type==='System.Xml.Serialization.XmlSerializer'||type.startsWith('System.Reflection.')&&!type.endsWith('Exception')||type==='System.Type'||type==='System.Nullable'||type==='System.AppDomain'||type==='Assemblies.CurrentAssemblies'||type==='System.Enum'&&name!=='HasFlag')){
             if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
             return S.typeInfo(type,name,x,args,generic);
         }
@@ -1558,30 +1589,13 @@ function polyBindings(M,S) {
         if(type==='System.Type'&&(name==='op_Equality'||name==='op_Inequality'))return +(name==='op_Equality'?a===b:a!==b);
         if((name==='Equals'||name==='CompareTo'||name==='GetHashCode')&&
             /^System\.(?:[SU]?Byte|U?Int(?:16|32|64)|Single|Double|Boolean)$/.test(type)){
-            const wide=type.endsWith('64'),unsigned=type==='System.UInt64',u32=type==='System.UInt32';
-            const left=u32?x>>>0:type==='System.Boolean'?+!!x:x;
-            if(name==='GetHashCode'){
-                if(wide)return x?.$i64?x.hi^x.lo:Math.floor(x/4294967296)^x;
-                if(type==='System.Single')return M.floatHash(x);
-                if(type==='System.Double'){
-                    if(x===0)return 0;
-                    if(Number.isNaN(x))return 0x7ff00000;
-                    const v=new DataView(new ArrayBuffer(8));v.setFloat64(0,x,true);
-                    return v.getInt32(0,true)^v.getInt32(4,true);
-                }
-                if(type==='System.Int16')return (x&65535)|(x<<16);
-                if(type==='System.SByte')return x^(x<<8);
-                return x|0;
-            }
+            if(name==='GetHashCode')return M.numberHash(type,x);
             if(param==='System.Object'&&(!a?.$box||a.$type!==type)){
                 if(name==='Equals')return 0;
                 if(a==null)return 1;
                 throw S.exception('The argument type must be '+type,'System.ArgumentException');
             }
-            const raw=a?.$box?a.value:a,right=u32?raw>>>0:type==='System.Boolean'?+!!raw:raw;
-            const cmp=wide?S.i64.compare(x,right,unsigned):
-                left===right?0:Number.isNaN(left)?Number.isNaN(right)?0:-1:Number.isNaN(right)?1:
-                type.endsWith('16')||type.endsWith('Byte')?left-right:left<right?-1:1;
+            const cmp=M.numberCompare(type,x,a?.$box?a.value:a,S.i64);
             return name==='Equals'?+(cmp===0):cmp;
         }
         if((type==='System.Single'||type==='System.Double')&&name.startsWith('Is')){
@@ -1717,9 +1731,28 @@ function polyBindings(M,S) {
         if(type==='UnityException'||type.endsWith('Exception')&&(type.startsWith('System.')||S.doc.types?.$bases?.[type]?.includes('System.Exception'))){
             if(name==='.ctor'){
                 const actual=x?.$type||type;
-                const text=typeof a==='string'?a:"Exception of type '"+actual+"' was thrown.";
+                const detailed=generic==='detail'||generic==='inner';
+                let message=typeof a==='string'?a:null,inner=b instanceof Error?b:null;
+                let objectName=null,paramName=null,actualValue=null;
+                if(detailed){
+                    if(generic==='inner')inner=args[args.length-1];
+                    if(type==='System.ArgumentException'){
+                        if(!args.length)message='Value does not fall within the expected range.';
+                        if(args.length>=3||args.length===2&&generic!=='inner')paramName=b;
+                    }else if(generic!=='inner'){
+                        if(type==='System.ObjectDisposedException')objectName=a;
+                        else paramName=a;
+                        if(args.length===3)actualValue=b;
+                        message=args.length>1?args[args.length-1]:
+                            type==='System.ObjectDisposedException'?'Cannot access a disposed object.':
+                            type==='System.ArgumentNullException'?'Value cannot be null.':
+                            'Specified argument was out of the range of valid values.';
+                    }
+                }
+                const text=message??"Exception of type '"+actual+"' was thrown.";
                 const e=x instanceof Error?x:S.exception(text,actual);
-                e.message=text;e.inner=b instanceof Error?b:null;
+                e.message=text;e.inner=inner;
+                if(detailed)Object.assign(e,{objectName,paramName,actualValue,rawMessage:message,hResult:errorCode(type),detailType:type});
                 e.token=args.find(q=>q?.$type==='System.Threading.CancellationToken');
                 return e;
             }
@@ -1731,6 +1764,11 @@ function polyBindings(M,S) {
                 e.serialClass=read('ClassName');
                 e.managedMessage=e.message=string??"Exception of type '"+e.serialClass+"' was thrown.";
                 e.inner=S.run(obj,[a,'InnerException',S.boxes.typeObject('System.Exception')]);
+                e.rawMessage=string;
+                if(type==='System.ObjectDisposedException')e.objectName=read('ObjectName');
+                if(type.startsWith('System.Argument'))e.paramName=read('ParamName');
+                if(type==='System.ArgumentOutOfRangeException')e.actualValue=S.run(obj,[a,'ActualValue',S.boxes.typeObject('System.Object')]);
+                e.detailType=type;
                 e.helpLink=read('HelpURL');e.managedTrace=read('StackTraceString');
                 e.remoteTrace=read('RemoteStackTraceString');e.remoteIndex=S.run(num,[a,'RemoteStackIndex']);
                 e.source=read('Source');e.hResult=S.run(num,[a,'HResult']);
@@ -1739,7 +1777,10 @@ function polyBindings(M,S) {
                 catch(err){if(err.$type!=='System.Runtime.Serialization.SerializationException')throw err}
                 return e;
             }
-            if(name==='get_HResult'||name==='get_ErrorCode')return x.hResult??(x.$type==='System.ArgumentException'?-2147024809:-2146233088);
+            if(name==='get_ObjectName')return x.objectName??'';
+            if(name==='get_ParamName')return x.paramName??null;
+            if(name==='get_ActualValue')return x.actualValue??null;
+            if(name==='get_HResult'||name==='get_ErrorCode')return x.hResult??errorCode(x.$type);
             if(name==='set_HResult'){x.hResult=a;return}
             if(name==='set_HelpLink'){x.helpLink=a;return}
             if(name==='get_HelpLink')return x.helpLink??null;
@@ -1749,27 +1790,30 @@ function polyBindings(M,S) {
                 const add=(k,v,t='System.String')=>S.run(generic,[a,k,v,S.boxes.typeObject(t)]);
                 const number=(k,v)=>add(k,S.boxes.wrap('System.Int32',v),'System.Int32');
                 add('ClassName',x.$type);
-                add('Message',x.managedMessage??x.message);
+                add('Message','rawMessage' in x?x.rawMessage:x.managedMessage??x.message);
                 add('Data',x.data??null,'System.Collections.IDictionary');
                 add('InnerException',x.inner??null,'System.Exception');
                 add('HelpURL',x.helpLink??null);
-                add('StackTraceString',x.managedTrace??null);
+                add('StackTraceString',S.frames?.stackText(x)??x.managedTrace??null);
                 add('RemoteStackTraceString',x.remoteTrace??null);
                 number('RemoteStackIndex',x.remoteIndex??0);
                 add('ExceptionMethod',null,'System.Object');
-                number('HResult',x.hResult??(x.$type==='System.ArgumentException'?-2147024809:-2146233088));
+                number('HResult',x.hResult??errorCode(x.$type));
                 add('Source',x.source??null);
-                if(x.$type==='System.ArgumentException')add('ParamName',x.paramName??null);
+                const detail=x.detailType??x.$type;
+                if(detail==='System.ObjectDisposedException')add('ObjectName',x.objectName??'');
+                if(detail.startsWith('System.Argument'))add('ParamName',x.paramName??null);
+                if(detail==='System.ArgumentOutOfRangeException')add('ActualValue',x.actualValue??null,'System.Object');
                 return;
             }
-            if(name==='get_Message')return x.managedMessage??x.message;
+            if(name==='get_Message')return exceptionMessage(x);
             if(name==='get_InnerException')return x.inner??null;
-            if(name==='get_StackTrace')return x.managedTrace??x.stack??null;
-            if(name==='get_TargetSite')return x.site??null;
+            if(name==='get_StackTrace')return S.frames?S.frames.stackText(x):x.managedTrace??null;
+            if(name==='get_TargetSite')return S.frames?.target(x)??x.site??null;
             if(name==='get_Source')return x.source??null;
             if(name==='get_CancellationToken')return x.token??S.zero('System.Threading.CancellationToken');
             if(name==='GetBaseException'){let p=x;while(p.inner)p=p.inner;return p}
-            if(name==='ToString')return x.$type+': '+x.message+(x.stack?'\n'+x.stack:'');
+            if(name==='ToString')return x.$type+': '+exceptionMessage(x)+(x.stack?'\n'+x.stack:'');
         }
         if(type==='System.Object'&&name==='GetType'){
             if(x==null)throw S.exception('Null reference at GetType','System.NullReferenceException');
@@ -2034,6 +2078,7 @@ function polyBindings(M,S) {
                 return S.canvasUpdates.graphic(name,x,args);
             if(type==='Canvas'&&(name.endsWith('RenderCanvases')||name.endsWith('_additionalShaderChannels')))
                 return S.canvasUpdates.event(name,x,args);
+            if(type==='UI.ICanvasElement')return S.canvasUpdates.element(name,x,args);
             if(type==='UI.CanvasUpdateRegistry')return S.canvasUpdates.registry(name,args);
             if(type==='UI.GraphicRegistry')return S.canvasUpdates.graphics(name,args);
             if(type==='UI.IMaterialModifier'||(type==='UI.Graphic'||type==='UI.MaskableGraphic')&&(
@@ -2042,6 +2087,8 @@ function polyBindings(M,S) {
                 name.endsWith('_material')||name.endsWith('_materialForRendering')||name==='get_defaultMaterial'))
                 return S.canvasUpdates.graphic(name,x,args);
         }
+        if((type==='UI.Toggle'||type==='UI.Slider'||type==='UI.Scrollbar')&&
+            (name==='Rebuild'||name==='LayoutComplete'||name==='GraphicUpdateComplete'))return;
         if(type==='UI.CanvasScaler')return S.canvasSpace.scaler(x,name,a);
         if(type==='Canvas'&&name==='ForceUpdateCanvases')return S.ui?.refresh();
         if(type==='RectTransformUtility'||type==='Canvas')return S.canvasSpace.call(type,name,x,args);

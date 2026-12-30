@@ -1,0 +1,7 @@
+{
+  "name": "Polaris",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

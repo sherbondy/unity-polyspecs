@@ -1,0 +1,7 @@
+{
+  "name": "Monastery",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

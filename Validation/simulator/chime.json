@@ -1,0 +1,110 @@
+{
+  "label": "chime",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.chime",
+  "packageSha256": "3af39f5f6c36c510d0499dc33d4a08546f45d72cb91685a97899b5a5713a73a2",
+  "scriptSha256": "f1b5da0260fa7e4262552629896767564262c1a208a21440b1376efa16b5ca3f",
+  "packageBytes": 1182000,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 14,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ChimeClient ready | 2 objects | 0 meshes | 14 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Chime | 20 checks, 94 measurements PASS"
+  ],
+  "usage": {
+    "id": "4bf4d3bccbe6268608f435bfee1855c248ef55ef3dd1cf0ef4f6a37efde9b4e4",
+    "slots": 36,
+    "methods": 14,
+    "bits": "////3/f/Aw==",
+    "siteDeclarations": 36,
+    "reached": 34,
+    "emittedMethods": 14,
+    "entered": 14,
+    "enteredPublicDeclarations": 4
+  },
+  "chime": {
+    "source": [
+      "a7d344af67177abf21b2b1d8ae121549abbdf043dd511d81c1f196fb58211c55",
+      "4ee90b609b3dd4f309de168f62ce7d9a60d990e799186525dcb2f803e2642d1d",
+      "3465521cf0875a9b540868df310919452b97a6cca7d7d5b44679544486504e19",
+      "9fd9aa33c8a2e81462420453914c0837fdc14f7ac92e03f0f8027fd1be3afedb",
+      "c1a848235603ba9263d4a765fefcc63a5fac9eee397fd1662b895fe4e9b90d0e",
+      "2bad35a4d05882a102fe4869e82b1f29b714fc350457b10fb752dcde00cc5d04"
+    ],
+    "desktop": "CAAAABQAAAAPAAAAHgAAADQAAABEAAAATgAAAFMAAABaAAAAXgAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8=",
+    "desktopSha256": "b9b5acf8d65d6ac1f121fc81ff016a40e2b281b02a5d8c7923bc97f2cd7a6d98",
+    "lens": "CAAAABQAAAAPAAAAHgAAADQAAABEAAAATgAAAFMAAABaAAAAXgAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8=",
+    "lensSha256": "b9b5acf8d65d6ac1f121fc81ff016a40e2b281b02a5d8c7923bc97f2cd7a6d98",
+    "summary": [
+      {
+        "stage": "Built-in",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Inherited",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Overridden",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Suppressed",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Explicit",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Late",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Already active",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Copy",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

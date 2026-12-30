@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cargolist",
-  "packageSha256": "1a287e2e5f50bf41b466147cdcab27d2d9dbcf5df31712d7f3c17c60a49a0137",
-  "scriptSha256": "e28176664d52efe370fe82e791c336f5166e3747e8102629e47ee66ea4f1bc50",
-  "packageBytes": 1601959,
+  "packageSha256": "99437090aed8c41a0f2f4f03eb35c5b7acbc32cef62e73a97ece6dd6b7301b35",
+  "scriptSha256": "a3ad85dfc7937cbedf9e8bf269d715473107486a9241ab5f50a4ffc24ae572a3",
+  "packageBytes": 1662434,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -23,19 +23,19 @@
   "checkpoints": [
     "cargolist ready | 2 objects | 1 meshes | 25 methods | NDK | 2 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 12 objects",
+    "60 frames | 10 objects",
     "CargoList | 23 checks, 118 measurements PASS"
   ],
   "usage": {
-    "id": "e3cfb04434dbae0fe99ad0730fa1baab2ddfb9f081f8b877c9ebf783b2ee93cd",
+    "id": "bc84bcaa9a9665869b8a1b24925387b1ddb9bddc221dd7f9506f50ee0baa6dfb",
     "slots": 83,
     "methods": 25,
-    "bits": "//////////Pn//t//wc=",
+    "bits": "//////////Pn//t//w8=",
     "siteDeclarations": 83,
     "reached": 78,
     "emittedMethods": 25,
-    "entered": 23,
-    "enteredPublicDeclarations": 9
+    "entered": 24,
+    "enteredPublicDeclarations": 10
   },
   "comparison": {
     "sources": {

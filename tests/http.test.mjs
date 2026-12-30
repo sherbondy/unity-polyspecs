@@ -193,7 +193,8 @@ test('native handler ownership, file append, removal on abort and persistent bin
     const q=request('.ctor',url,'PUT',save,upload);
     send(q);assert.deepEqual(Array.from(hops.at(-1).body),[0,5,254,255]);
     finish(response(200,[],[9,0]));assert.deepEqual(Array.from(file('ReadAllBytes')),[0,5,254,255,9,0]);
-    assert.throws(()=>call(save,'get_text'),/expose/);
+    for(const field of ['get_data','get_nativeData','get_text'])
+        assert.throws(()=>call(save,field),e=>e.$type==='System.NotSupportedException',field);
     const a=call('Networking.DownloadHandlerFile','.ctor',name);
     call(a,'set_removeFileOnAbort',1);
     const canceled=request('.ctor',url,'GET',a,null);
@@ -541,8 +542,11 @@ test('cancellation and timeout detach pending trailer producers without late cal
         const {request,send,s,call}=app({webAdapterOrigins:[origin]},{webRead:asFetch(endpoint)});
         const r=request('Get',url);
         call(r,'set_timeout',1);send(r);await ready;
-        if(abort)call(r,'Abort');
-        else for(let k=0;k<12;k++)s.tick(.1);
+        if(abort){
+            call(r,'Abort');
+            assert.equal(r.result,0);
+            s.tick(.1);
+        }else for(let k=0;k<12;k++)s.tick(.1);
         assert.equal(r.result,2);
         finish({'X-Late':'yes'});
         await new Promise(resolve=>setImmediate(resolve));

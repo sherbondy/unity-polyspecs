@@ -1,0 +1,7 @@
+{
+  "name": "Repository",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

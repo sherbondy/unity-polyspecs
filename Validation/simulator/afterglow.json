@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.afterglow",
-  "packageSha256": "9932097663e2762498cc64bfdcff38f6bdadc7fd0b2c1e98f49c99fdb13ba338",
-  "scriptSha256": "9dfe1123534fb43cac2fb686b2a08d24922bf00f01c1ac43224f4dbfa296fbd8",
-  "packageBytes": 1268344,
+  "packageSha256": "6aff09360a6e7431dff10f5a20c7147e2bded10b25124de1b9b43ca2f9f0735c",
+  "scriptSha256": "29b8fd9389773b1642da44210e8c292822dfb40562150c7dffd893a9752e14df",
+  "packageBytes": 1276503,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -30,7 +30,7 @@
     "Afterglow | 216 checks, 216 measurements PASS"
   ],
   "usage": {
-    "id": "16a259193161d8e55b06eb56a6ef8e88e7e42a49f4e34025eb3ef7ba22dc250d",
+    "id": "6675035404efa54f7c48097ead978892aae3a9a425322dd4bc7ad10bb58c182b",
     "slots": 44,
     "methods": 11,
     "bits": "////5x/zfg==",

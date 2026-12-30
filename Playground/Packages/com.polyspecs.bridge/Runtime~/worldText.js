@@ -59,10 +59,13 @@ function polyWorldText(M,S){
     // separate Font objects, sharing immutable coverage but never the mutable
     // name list, character requests, replacement table or material slot.
     let families;
+    // Snapshots keep reassignment on one Font from modifying the source of
+    // a later CreateDynamicFontFromOSFont request for the original family.
+    const sources=fonts.map(f=>({...f}));
     function included(){
         if(!families){
             families=new Map();
-            for(const f of fonts)if(f.dynamic&&f.world?.glyphs){
+            for(const f of sources)if(f.dynamic&&f.world?.glyphs){
                 for(const name of [f.name,...(f.world.names||[])]){
                     const key=name?.trim().toLowerCase();
                     if(key&&!families.has(key))families.set(key,f);
@@ -74,8 +77,13 @@ function polyWorldText(M,S){
     function dynamic(requested,pixels){
         const names=Array.isArray(requested)?requested.slice():[requested];
         const known=included();
-        let face;
+        let face,entry;
         for(const name of names)if(typeof name==='string'){
+            entry=S.fontEngine?.resolve(name);
+            if(entry){
+                face=sources[entry.font];
+                if(face?.world)break;
+            }
             face=known.get(name.trim().toLowerCase());
             if(face)break;
         }
@@ -83,14 +91,31 @@ function polyWorldText(M,S){
         if(!face?.world)throw S.exception('No packaged dynamic Font is available','System.NotSupportedException');
         const size=pixels>0?pixels:face.fontSize;
         const factor=size/Math.max(1,face.fontSize);
-        return {...face,$clone:true,$runtimeFont:true,name:names[0]||face.name,requested:new Map(),manual:null,
-            world:{...face.world,names},fontSize:size,ascent:Math.round(face.ascent*factor),
+        const chosen=entry||S.doc.fontEngine?.faces?.find(t=>t.font===face.id);
+        const title=entry?.family||names[0]||face.name;
+        return {...face,$clone:true,$runtimeFont:true,$sourceFace:chosen,name:title,requested:new Map(),manual:null,
+            world:{...face.world,names:entry?[title]:names},fontSize:size,ascent:Math.round(face.ascent*factor),
             lineHeight:Math.round(face.lineHeight*factor)};
+    }
+    function refreshFont(f){
+        for(const n of labels)if(n.worldText.font===f)n.worldText.dirty=true;
+        for(const n of S.nodes)if(n?.ui?.face===f)S.typography.invalidate(n);
+        if(rebuilt)S.broadcast(rebuilt,[f]);
     }
     function font(name,f,args){
         const [a,b,c,d]=args;
         switch(name){
+            case '.ctor':
+                if(args.length&&a==null)throw S.exception('Expected a font name','System.ArgumentNullException');
+                return dynamic(a||[],b);
             case 'CreateDynamicFontFromOSFont':return dynamic(a,b);
+            case 'set_fontNames':{
+                if(!a)throw S.exception('Expected font names','System.ArgumentNullException');
+                const next=dynamic(a,f.fontSize);
+                for(const key of ['world','ascent','lineHeight','sizes','rows','material','$sourceFace','manual','requested'])
+                    f[key]=next[key];
+                refreshFont(f);return;
+            }
             case 'GetMaxVertsForString':return 4*((a?.length||0)+1);
             case 'get_fontNames':return f.world.names.slice();
             case 'get_material':return f.material;
@@ -107,8 +132,7 @@ function polyWorldText(M,S){
             case 'get_characterInfo':return Array.from((f.manual||f.requested).values(),copy);
             case 'set_characterInfo':
                 f.manual=new Map((a||[]).map(g=>[String.fromCharCode(g.index),copy(g)]));
-                for(const n of labels)if(n.worldText.font===f)n.worldText.dirty=true;
-                if(rebuilt)S.broadcast(rebuilt,[f]);
+                refreshFont(f);
                 return;
             case 'add_textureRebuilt':case 'remove_textureRebuilt':rebuilt=S.combine(rebuilt,a,name.startsWith('remove'));return;
             default:return S.typography.call('Font',name,f,a);
@@ -266,10 +290,12 @@ function polyWorldText(M,S){
     function caption(label,align,w,h,ink){
         const font=label.face||builtin;
         if(!font?.world?.glyphs||!font.material?.texture)return null;
+        if(label.panelLayout)return S.toolkit.metrics.mesh(label,w,h,ink);
         const mesh={vertices:[],colors:[],uv:[],parts:[{indices:[]}]};
         const settings={...defaults,characterSize:10,fontSize:label.size,anchor:align||0,alignment:(align||0)%3,
             fontStyle:(label.italic?2:0)|(label.weight===700?1:0)};
         settings.letterSpacing=label.letterSpacing;
+        settings.richText=label.richText!==false;
         const worldText={dirty:true,temporary:true,font,settings,mesh};
         layout({worldText,label:{text:label.text,color:ink}});
         if(worldText.fallback)return null;

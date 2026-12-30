@@ -1,0 +1,7 @@
+{
+  "name": "Horizon",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

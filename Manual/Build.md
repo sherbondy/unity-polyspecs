@@ -22,7 +22,7 @@ On macOS, if Lens Studio stalls when opening a preview, save and close older pre
 | Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts, gamepad input and language access. |
 | Content and networking | Bundle local keys, host media separately or allow requests to specific servers. |
 | Scenes and code | Choose a C# compilation target, include additional scenes, run build callbacks, bake effects or supply [fallback fonts](Text.md#supply-a-fallback-font), package IDs and launch arguments. |
-| Development | Measure frame times, draw gizmos or log the APIs your game uses. |
+| Development | Measure frame times, [trace script errors](Packages.md#trace-a-script-error), draw gizmos or log the APIs your game uses. |
 | Advanced settings | Set the output folder, choose Lens Studio and verify an existing package. |
 
 ## Analyze the scene
@@ -35,15 +35,25 @@ The size of source assets differs from the final compressed size. **Export proje
 
 ## Choose a player profile
 
-Open **Scenes and code → Script target**. Leave **Active** selected to compile the C# branches for your current Unity build target. Select **Linux64** to compile the `UNITY_STANDALONE_LINUX` branches without switching the project. Use this when a package offers portable managed code on Linux and depends on desktop platform services elsewhere. The bridge reads reachable methods from the player assemblies, including [managed dependencies](Packages.md). Code inside `UNITY_EDITOR` stays in the Editor.
+Open **Scenes and code → Script target**. Choose the player assemblies that contain the code you want to run. The same choice applies to [managed dependencies](Packages.md). Code inside `UNITY_EDITOR` stays in the Editor.
+
+| Script target | When to use it |
+| --- | --- |
+| Active | Start with the target already selected in Unity. |
+| Android | Select code behind `UNITY_ANDROID`, such as mobile keyboard handling. Install Android Build Support for this Editor in Unity Hub first. |
+| Linux64 | Select code behind `UNITY_STANDALONE_LINUX`, for example when a package offers a portable managed path there. |
 
 For engine calls with different Editor and player behavior, the compiler can read simple managed method bodies from the installed playback module. For example, a layout tracker can skip Editor-only bookkeeping in the player. Install the matching target in Unity Hub and check the exported Lens against a Unity player. The build report identifies remaining unsupported calls.
 
-For batch builds, pass `-polyScriptTarget Active` or `-polyScriptTarget Linux64`. Verify `playerTarget` in the report. Unity asset preparation and build callbacks still use the active project target. If they differ, check platform-specific asset selection (PS463) and test the package on the Simulator.
+For batch builds, pass `-polyScriptTarget Active`, `-polyScriptTarget Android` or `-polyScriptTarget Linux64`. Check `playerTarget` in the report. Unity asset preparation and build callbacks still use the active project target. If they differ, check platform-specific asset selection (PS463) and test the package on the Simulator.
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
 
 ### Check display settings and language
+
+Set **Screen and input → Viewport width (px)** when a game depends on a specific logical resolution. For a portrait game designed at 900 × 1600, enter **900** and set **Screen aspect** to **0.5625**. In batch mode use `-polyViewportWidth 900 -polyAspect 0.5625`. Check the corners of a button with both hands. A ray and a direct poke should agree on which panel pixel you touched.
+
+Leave the width at **0** for automatic sizing. The exporter uses the canvas width first. Otherwise, when the active top-level UI Toolkit screen panels agree, it uses their measured reference width. The fallback is **1280**. Offscreen render targets, world-space panels and templates do not set the screen width. An explicit width can be 1–32,768 pixels. The height follows the aspect ratio. Use **Screen width (m)** to change the physical size of the game in the room.
 
 Code that uses [UnityEngine.Device](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UnityEngine.Device.html) can read the same application, display and feature settings as code using `UnityEngine.Application`, `Screen` and `SystemInfo`. Work in the logical game display’s coordinates. Use its safe area for controls and query the graphics format before allocating a target. Screen dimensions describe the game surface. Use physical measurements on the glasses to check fit. Quality, memory and device values can be estimates or conservative defaults.
 

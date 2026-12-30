@@ -15,7 +15,8 @@ function polyPanelViews(M,S,panels,findAt){
                     settings.screenMatchMode===2?Math.min(x,y):x+(y-x)*clamp(settings.match||0);
             }
         }
-        return Math.fround(units*(settings.scale??1));
+        const pixels=Math.fround(units*(settings.scale??1));
+        return Math.fround(1/Math.fround(1/pixels));
     }
     const pixels=(key)=>S.call('Screen','get_'+key,null,[]);
     function metrics(panel){

@@ -1,0 +1,8 @@
+{
+  "name": "Ferry",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

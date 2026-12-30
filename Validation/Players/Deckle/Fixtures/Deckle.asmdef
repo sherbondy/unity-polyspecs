@@ -1,0 +1,7 @@
+{
+  "name": "Deckle",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

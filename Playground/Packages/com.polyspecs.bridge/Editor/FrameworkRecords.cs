@@ -247,7 +247,21 @@ namespace PolySpecs.Editor
                 }
                 return "(()=>{throw R.exception('Full trust is unavailable on a Lens','System.Security.SecurityException')})()";
             }
-            if((t==typeof(System.Runtime.InteropServices.ExternalException)||t==typeof(SystemException)||t==typeof(Exception))&&
+            // Several Mono constructors have identical arity but reverse the
+            // message and name positions, or take an optional inner exception.
+            // Bind the signature here. A null second argument cannot resolve it.
+            bool detail=t==typeof(ObjectDisposedException)||t==typeof(ArgumentException)||
+                t==typeof(ArgumentNullException)||t==typeof(ArgumentOutOfRangeException);
+            if(detail&&name==".ctor"&&method.IsPublic){
+                var signature=method.GetParameters();
+                if(signature.Any(p=>p.ParameterType==typeof(object)))ObjectSlot("ToString");
+                bool inner=signature.Length>0&&signature.Last().ParameterType==typeof(Exception);
+                return "R.call("+Quote(TypeKey(t))+",'.ctor',"+(ctor?"null":self)+",["+
+                    string.Join(",",args)+"],"+(inner?"'inner'":"'detail'")+")";
+            }
+            if(detail&&name is "get_ParamName" or "get_ObjectName" or "get_ActualValue" or "get_Message")
+                return "R.call("+Quote(TypeKey(t))+","+Quote(name)+","+self+",[])";
+            if((detail||t==typeof(System.Runtime.InteropServices.ExternalException)||t==typeof(SystemException)||t==typeof(Exception))&&
                name==".ctor"&&args.Length==2&&method.GetParameters()[0].ParameterType==typeof(System.Runtime.Serialization.SerializationInfo)){
                 UsesValueContracts=true;
                 var record=typeof(System.Runtime.Serialization.SerializationInfo);
@@ -259,11 +273,11 @@ namespace PolySpecs.Editor
             if((t==typeof(System.Runtime.InteropServices.ExternalException)&&name=="get_ErrorCode")||
                t==typeof(Exception)&&name is "get_HResult" or "set_HResult" or "get_HelpLink" or "set_HelpLink" or "set_Source")
                 return "R.call("+Quote(TypeKey(t))+","+Quote(name)+","+self+",["+string.Join(",",args)+"])";
-            if(t==typeof(Exception)&&name=="GetObjectData"){
+            if((t==typeof(Exception)||detail)&&name=="GetObjectData"){
                 UsesValueContracts=true;
                 var add=typeof(System.Runtime.Serialization.SerializationInfo).GetMethod("AddValue",
                     new[]{typeof(string),typeof(object),typeof(Type)});
-                return "R.call('System.Exception','GetObjectData',"+self+",["+args[0]+"],"+Id(add)+")";
+                return "R.call("+Quote(TypeKey(t))+",'GetObjectData',"+self+",["+args[0]+"],"+Id(add)+")";
             }
             if(t.FullName=="System.Runtime.Remoting.RemotingServices"&&t.Assembly==typeof(object).Assembly){
                 // There are no transparent or cross-domain proxies in the
@@ -300,7 +314,6 @@ namespace PolySpecs.Editor
                 }
             }
             if(t==typeof(System.Diagnostics.Debugger)&&name=="IsLogging")return "0";
-            if(t==typeof(Environment)&&name=="get_StackTrace")return "(new Error().stack||'')";
             // Switch only compares this value with its last sweep marker.
             // Sweep weak switch handles on every registration when the VM
             // cannot notify managed code of a GC generation boundary.
@@ -383,6 +396,11 @@ namespace PolySpecs.Editor
             // Keep the installed framework's defaults, comparer behavior,
             // exception paths and handling of custom dictionary interfaces.
             if(owner==typeof(System.Collections.Generic.CollectionExtensions))return true;
+            if(owner.Assembly==typeof(System.Collections.ObjectModel.ObservableCollection<>).Assembly&&
+                owner.FullName=="System.Collections.ObjectModel.EventArgsCache")return true;
+            if(owner==typeof(System.Collections.ObjectModel.ObservableCollection<>)||
+                owner==typeof(System.Collections.ObjectModel.ReadOnlyObservableCollection<>)||
+                owner==typeof(System.Collections.ObjectModel.ReadOnlyDictionary<,>))return true;
             if(owner==typeof(LensLambda)||owner==typeof(LensSite<>)||owner==typeof(System.Runtime.CompilerServices.CallSite<>))return true;
             switch (ModuleName(owner.Assembly))
             {

@@ -17,7 +17,8 @@ namespace PolySpecs.Editor
         {
             var sources=sheetNodes.Skip(start).Where(row=>row.sheets.Length>0)
                 .ToDictionary(row=>row.node,row=>row.sheets);
-            if(sources.Count==0)return;
+            var locked=sheetNodes.Skip(start).Where(x=>x.locks?.Length>0).Select(x=>x.node).ToHashSet();
+            if(sources.Count==0&&locked.Count==0)return;
             var entries=elements.Select(pair=>(pair.element,pair.node,initial:VisualValues(pair.element.resolvedStyle))).ToArray();
             // Resolved percentage offsets collapse to zero on display:none.
             // The initial probe expanded every hidden ancestor individually.
@@ -32,8 +33,8 @@ namespace PolySpecs.Editor
                         changed.Add((item.element,sheet));
                     }
                 }
-                if(changed.Count==0)return;
-                measure();
+                if(changed.Count==0&&locked.Count==0)return;
+                if(changed.Count>0)measure();
                 foreach(var item in entries){
                     var defaults=VisualValues(item.element.resolvedStyle);
                     foreach(var prop in defaults.Properties().ToArray()){
@@ -42,6 +43,29 @@ namespace PolySpecs.Editor
                     }
                     if(defaults.Count>0)item.node["styleBase"]=defaults;
                 }
+#if UNITY_6000_7_OR_NEWER
+                // Clear(true) can remove UXML declarations, including on an
+                // element with no custom sheet. Measure only this disposable
+                // tree, after capturing all authored values and overrides.
+                if(locked.Count>0){
+                    static float Finite(float x)=>float.IsFinite(x)?x:0;
+                    var reset=entries.Where(item=>locked.Contains(item.node)).ToArray();
+                    foreach(var item in reset)item.element.style.Clear(true);
+                    measure();
+                    foreach(var item in reset){
+                        var e=item.element;
+                        var r=e.layout;
+                        var baseline=new JObject{
+                            {"rect",new JArray(Finite(r.x),Finite(r.y),Finite(r.width),Finite(r.height))},
+                            {"styleBase",VisualValues(e.resolvedStyle)}
+                        };
+                        CaptureSizing(e,baseline);
+                        CaptureGrid(e,baseline);
+                        CaptureBackground(e,baseline);
+                        item.node["withoutInline"]=baseline;
+                    }
+                }
+#endif
             }finally{
                 foreach(var entry in changed)entry.element.styleSheets.Add(entry.sheet);
             }
@@ -64,6 +88,16 @@ namespace PolySpecs.Editor
             var defaults=new JObject();
             try{
                 foreach(var e in elements)host.Add(e);
+                // The input, its scroll container and the actual text are
+                // distinct style targets. Read the installed theme using
+                // temporary controls, including narrow and scrolling views.
+                var fixedLines=new UIE.TextField{multiline=true};
+                var movingLines=new UIE.TextField{multiline=true,verticalScrollerVisibility=UIE.ScrollerVisibility.AlwaysVisible};
+                foreach(var field in new[]{fixedLines,movingLines}){
+                    field.style.width=300;
+                    field.style.height=96;
+                    host.Add(field);
+                }
                 panel.visualTree.Add(host);
                 measure();
                 var basis=VisualValues(host.resolvedStyle);
@@ -81,6 +115,34 @@ namespace PolySpecs.Editor
                 }
                 var normal=elements.Select(e=>Read(e,null)).ToArray();
                 for(int i=0;i<elements.Length;i++)defaults[elements[i].GetType().Name]=normal[i];
+                void Entry(UIE.VisualElement field,string id)
+                {
+                    var input=UIE.UQueryExtensions.Q<UIE.VisualElement>(field,className:"unity-base-text-field__input");
+                    var leaf=input!=null?UIE.UQueryExtensions.Q<UIE.TextElement>(input):null;
+                    if(leaf==null)return;
+                    JObject Box(UIE.VisualElement element){
+                        var style=VisualValues(element.resolvedStyle);
+                        // Preserve zero values when switching between layouts.
+                        return new JObject(style.Properties().Where(p=>
+                            p.Name.StartsWith("padding",StringComparison.Ordinal)||
+                            p.Name.StartsWith("margin",StringComparison.Ordinal)||
+                            p.Name.StartsWith("border",StringComparison.Ordinal)&&p.Name.EndsWith("Width",StringComparison.Ordinal)));
+                    }
+                    var box=Box(input);
+                    box["unityTextAlign"]=(int)input.resolvedStyle.unityTextAlign;
+                    var row=new JObject{{"input",box},{"text",Box(leaf)}};
+                    if(!ReferenceEquals(leaf.parent,input))row["shell"]=Box(leaf.parent);
+                    if(field==movingLines){
+                        var scroll=UIE.UQueryExtensions.Q<UIE.ScrollView>(input);
+                        float gutter=input.contentRect.width-(scroll?.contentViewport?.layout.width??input.contentRect.width);
+                        if(gutter>=0&&float.IsFinite(gutter))row["gutter"]=gutter;
+                    }
+                    defaults["$input"+id]=row;
+                }
+                foreach(var e in elements)
+                    if(e is UIE.TextField or UIE.FloatField or UIE.IntegerField)Entry(e,e.GetType().Name);
+                Entry(fixedLines,"Multiline");
+                Entry(movingLines,"Scroll");
                 void Save(string selector)
                 {
                     measure();
@@ -119,7 +181,7 @@ namespace PolySpecs.Editor
                 {"flexDirection",(int)s.flexDirection},{"flexGrow",s.flexGrow},{"flexShrink",s.flexShrink},
                 {"justifyContent",(int)s.justifyContent},{"alignItems",(int)s.alignItems},
                 {"alignSelf",(int)s.alignSelf},{"alignContent",(int)s.alignContent},{"flexWrap",(int)s.flexWrap},
-                {"unityBackgroundImageTintColor",V(s.unityBackgroundImageTintColor)},{"letterSpacing",s.letterSpacing},{"whiteSpace",(int)s.whiteSpace},{"unityTextAlign",(int)s.unityTextAlign},
+                {"unityBackgroundImageTintColor",V(s.unityBackgroundImageTintColor)},{"letterSpacing",s.letterSpacing},{"wordSpacing",s.wordSpacing},{"unityParagraphSpacing",s.unityParagraphSpacing},{"whiteSpace",(int)s.whiteSpace},{"unityTextAlign",(int)s.unityTextAlign},
                 {"textOverflow",(int)s.textOverflow},{"fontSize",s.fontSize},
                 {"unityTextOutlineWidth",s.unityTextOutlineWidth},{"unityTextOutlineColor",V(s.unityTextOutlineColor)},
                 {"rotate",s.rotate.angle.ToDegrees()},{"scale",V(s.scale.value)},
@@ -128,6 +190,7 @@ namespace PolySpecs.Editor
                 {"rowGap",s.rowGap},{"columnGap",s.columnGap},{"zIndex",s.zIndex.keyword==UIE.StyleKeyword.Undefined?(JToken)s.zIndex.value:new JObject{{"keyword",(int)s.zIndex.keyword}}},
                 {"backgroundImage",s.backgroundImage.gradient.IsEmpty()?new JObject():new JObject{{"gradient",SavedGradient(s.backgroundImage.gradient)}}},
                 {"boxShadow",SavedShadow(s.boxShadow)},
+                {"unityCurvature",SavedCurvature(s.unityCurvature)},
 #endif
                 {"paddingTop",s.paddingTop},{"paddingRight",s.paddingRight},{"paddingBottom",s.paddingBottom},{"paddingLeft",s.paddingLeft},
                 {"marginTop",s.marginTop},{"marginRight",s.marginRight},{"marginBottom",s.marginBottom},{"marginLeft",s.marginLeft},

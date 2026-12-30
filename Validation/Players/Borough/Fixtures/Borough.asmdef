@@ -1,0 +1,7 @@
+{
+  "name": "Borough",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

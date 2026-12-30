@@ -10,7 +10,7 @@ function setup(){
         return {name:family.replace(' ',''),fontSize:10,lineHeight:12,ascent:8,dynamic:true,world,rows:{10:[metrics]}};
     }
     const fonts=[face('Legacy',5,0),face('Ocean Wide',9,1)];
-    const s=polyScene({v:1,nodes:[],fonts,typography:true,worldText:true,mutableMeshes:[],
+    const s=polyScene({v:1,nodes:[],fonts,fontEngine:{faces:fonts.map((f,font)=>({font,family:f.world.names[0],file:"Regular.ttf",style:"Regular",bytes:"AA=="}))},typography:true,worldText:true,mutableMeshes:[],
         types:{$factory:{}},ui:true,graphicMeshes:true,canvasApi:true,pictures:true,meshes:true,layout:true,legacyFont:0,characters:' ?A'},[],{});
     const run=(f,key,...args)=>s.call('Font',key,f,args);
     const make=(name,size=20)=>run(null,'CreateDynamicFontFromOSFont',name,size);
@@ -54,4 +54,25 @@ test('clones of dynamic labels retain the runtime Font and refresh when replaced
     const label=s.call('GameObject','AddComponent',body,[],'TextMesh');
     s.call('TextMesh','set_font',label,[f]);
     assert.ok(s.duplicate(label.$node,[]).worldText.font===f);
+});
+
+test('a Font constructor accepts a packaged path and a new family refreshes only consumers of that Font',()=>{
+    const {s,run,make}=setup();
+    const [regular,wide]=run(null,'GetPathsToOSFonts');
+    const chosen=run(null,'.ctor',wide);
+    assert.deepEqual([...run(chosen,'get_fontNames')],['Ocean Wide']);
+    const go=s.call('GameObject','.ctor',null,['Status']);
+    const label=s.call('GameObject','AddComponent',go,[],'UI.Text');
+    const set=(name,...args)=>s.call('UI.Text',name,label,args);
+    set('set_font',chosen);set('set_fontSize',20);set('set_text','AA');
+    assert.equal(set('get_preferredWidth'),36);
+    const names=['Legacy'];
+    run(chosen,'set_fontNames',names); names[0]='Ocean Wide';
+    assert.deepEqual([...run(chosen,'get_fontNames')],['Legacy']);
+    assert.equal(set('get_preferredWidth'),20);
+    assert.equal(make('Ocean Wide').id,1);
+    assert.equal(run(null,'.ctor',regular).id,0);
+    run(chosen,'set_fontNames',['Ocean Wide']);
+    assert.equal(set('get_preferredWidth'),36);
+    assert.equal(run(null,'.ctor').id,0);
 });

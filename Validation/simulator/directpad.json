@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.directpad",
-  "packageSha256": "e7a75c6f1033a910892348e716ddc80a3c78331e0dd930c8e75f4b9551a891ae",
-  "scriptSha256": "7167aef553393fe688cbaa70f51ade3094578301879f6235ea16f58893aad601",
-  "packageBytes": 3246830,
+  "packageSha256": "e498538284c5e75fb7c4b4062e9a37d9d4e018c68e8c8e83cc44bc264a412db5",
+  "scriptSha256": "df06fbfa97d25d6bfc9b72c54d1dfc9252be822dba89bf62dd143a01105c2456",
+  "packageBytes": 3261295,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 214,
@@ -34,7 +34,7 @@
     "DirectPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "f72f7812b7e389e70054259590af9721734788c6e0de897fb84ea3b6fcf6ad14",
+    "id": "9ae77e30207db68ed2535ab5ee6b7dba385bdf95dcfd1ebca9aae826bef24620",
     "slots": 196,
     "methods": 139,
     "bits": "/xi6h///////4/8/PAAW9vz/5xPhv/98vIEf+A0PcF+MhtH/v/2vD3xu",

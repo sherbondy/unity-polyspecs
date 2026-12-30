@@ -1,0 +1,8 @@
+{
+  "name": "Operators",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

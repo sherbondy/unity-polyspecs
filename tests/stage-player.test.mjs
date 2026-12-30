@@ -52,6 +52,30 @@ assert (parent/'Menus/Assets/Menus.uxml').read_bytes() == Path('Validation/Runti
 `);
 });
 
+test('Touch input is explicit in both individual and shared projects, independently of color space',()=>{
+    run(`
+settings = tools['settings']
+single = build('Pinhole', parent)
+config = (single/'ProjectSettings/ProjectSettings.asset').read_text()
+assert 'activeInputHandler: 1' in config and 'm_ActiveColorSpace' not in config
+for flag in ('framework', 'linear', 'tweens'):
+    assert 'activeInputHandler: 0' in settings('Legacy', {flag:True})
+assert 'activeInputHandler: 0' in settings('Logbook')
+assert 'activeInputHandler: 2' in settings('Lexicon')
+assert settings('Wisp') is None
+# Use the local subset so the test needs no downloads or purchased content.
+tools['COHORTS']['PanelTrials'] = ['Pinhole', 'Strobe']
+group = build('PanelTrials', parent)
+assert 'activeInputHandler: 1' in (group/'ProjectSettings/ProjectSettings.asset').read_text()
+tools['COHORTS']['Conflict'] = ['Pinhole', 'Strobe']
+tools['PROBES']['Strobe']['inputBackend'] = 'Legacy'
+rejects(ValueError, 'Conflict', parent)
+tools['PROBES']['Strobe']['inputBackend'] = 'unknown'
+rejects(ValueError, 'Strobe', parent)
+assert not (parent/'Strobe').exists()
+`);
+});
+
 test('Input System scenes that ship SimpleLit.shader compile against the same URP as Playground',()=>{
     run(`
 samples = runpy.run_path('tools/stage-input-system.py')['SAMPLES']

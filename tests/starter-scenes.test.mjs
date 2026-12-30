@@ -35,3 +35,78 @@ refuse({**files, path + '.meta':files[second + '.meta']})
 refuse({k:v for k,v in files.items() if k != path})
 `]);
 });
+
+test('the Arcade starter omits CLI dependencies and resolves shared packages at the right depth',()=>{
+    execFileSync('python3',['-B','-c',String.raw`
+import json, sys
+sys.path.insert(0, 'tools')
+from starter import scan, starter_packages
+original, _ = scan()
+files = original.copy()
+paths = ['Packages/manifest.json', 'Packages/packages-lock.json']
+cli = 'com.unity.pipeline'
+def graph(source):
+    return [json.loads(source[p])['dependencies'] for p in paths]
+starter_packages(files)
+before, lock = graph(original)
+after, installed = graph(files)
+assert cli not in after and cli not in installed
+assert after == {k:v for k,v in before.items() if k != cli}
+assert installed.keys() == lock.keys() - {cli}
+assert files.keys() == original.keys() and all(files[k] == v for k,v in original.items() if k not in paths)
+for key, pkg in installed.items():
+    assert {**lock[key], 'depth':pkg['depth']} == pkg
+    assert {dep for dep in pkg['dependencies']} <= installed.keys()
+    if key in after or pkg['source'] == 'embedded':
+        assert pkg['depth'] == 0
+    else:
+        assert pkg['depth'] == 1 + min(p['depth'] for p in installed.values() if key in p['dependencies'])
+second = files.copy()
+starter_packages(second)
+assert files == second
+def reject(edit):
+    data = json.loads(original[paths[1]])
+    edit(data['dependencies'])
+    copy = {**original, paths[1]:json.dumps(data).encode()}
+    try: starter_packages(copy)
+    except ValueError: return
+    raise AssertionError('Accepted an inconsistent package graph')
+reject(lambda d:d[cli].update(version='0.0.0'))
+reject(lambda d:d['com.polyspecs.bridge']['dependencies'].update({cli:'1.1.0'}))
+reject(lambda d:d['com.unity.collections'].update(depth=99))
+reject(lambda d:d.pop('com.unity.nuget.mono-cecil'))
+`]);
+});
+
+test('the direct verification script uses the two published checks and refuses existing Editor files',()=>{
+    execFileSync('python3',['-B','-c',String.raw`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import runpy
+module = runpy.run_path('tools/verify-arcade.py')
+with TemporaryDirectory() as parent:
+    root = Path(parent).resolve() / 'PolySpecsArcade'
+    (root/'Packages').mkdir(parents=True)
+    (root/'Assets/PolySpecs Arcade').mkdir(parents=True)
+    for name in ('manifest.json','packages-lock.json'):
+        (root/'Packages'/name).write_text('{"dependencies":{}}')
+    lock = root/'Temp/UnityLockfile'
+    lock.parent.mkdir()
+    lock.touch()
+    def refuse():
+        try: module['prepare'](root)
+        except ValueError: return
+        raise AssertionError('Modified occupied starter')
+    refuse()
+    lock.unlink()
+    module['prepare'](root)
+    file = root/'Assets/Editor/VerifyPolySpecsStarter.cs'
+    code = file.read_text()
+    for name in ('CheckStarter','BuildArcade'):
+        script = Path('Validation/Editor',name+'.cs').read_text()
+        assert code.count(script[script.index('\nif('):].strip())==1
+    assert code.count('using BuildOptions=')==1 and 'public static void Export()' in code
+    refuse()
+    assert file.read_text()==code
+`]);
+});

@@ -1,0 +1,8 @@
+{
+  "name": "Orders",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "BagelGame"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Bookcase",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

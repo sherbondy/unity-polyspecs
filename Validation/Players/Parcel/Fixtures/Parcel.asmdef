@@ -1,0 +1,7 @@
+{
+  "name": "Parcel",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

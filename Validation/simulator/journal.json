@@ -1,0 +1,110 @@
+{
+  "label": "journal",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.journal",
+  "packageSha256": "7f3d589eb69428f45111fa38168294017d0349fec0f0ddc99df421e00911fe4b",
+  "scriptSha256": "1a92b6c3eee48bfc6da6afea3f9ebce5a78e79380d9f746ee0fabb695a69d776",
+  "packageBytes": 1368698,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "JournalClient ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Journal | 8 checks, 77 measurements PASS"
+  ],
+  "usage": {
+    "id": "303535b65cb80ec13d4e2ce205019313aae59b87db4210edcf51f2b1399248d9",
+    "slots": 41,
+    "methods": 7,
+    "bits": "/////8//",
+    "siteDeclarations": 41,
+    "reached": 39,
+    "emittedMethods": 7,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "journal": {
+    "source": [
+      "677d2e4e1f9b43a4b067b8158e5fdafba3473b8fb3b57e2c12a524adeb702402",
+      "024ebf798660eea188bc3351047c1b23533d7742d4b0e3d5ed946bc3a0b74d2b",
+      "fcb03782512495936f8e834e61c1b95b19425206944f2f4a3dec6f0ca195721e",
+      "6ae6a6446cdf1a530054ec1caf30d806c89deae4fcef9a403d26e6f766926738",
+      "5a5a4bab614c48f2ba9f9897e79cfe93e67b36e1c3a0051f8685be56017b66d8",
+      "24fc9c3a40ca82201c05dd29f0e8843e5bb457f2eeea87dd48f6244cc17d4886"
+    ],
+    "desktop": "CAAAAAgAAAAKAAAAFAAAACAAAAAmAAAALwAAAD0AAABFAAAATQAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAQAAAgD8AABBBAAAAAAAA+EEAAABAAAD4QQAAAEAAAPhBAAAAQAAA+EEAAABAAAD4QQAAAAAAAAAAAAAAQAAAxEEAAAAAAACAPwAAgD8AAIhBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAAEEAAIA/AACAPwAAgD8AAIA/AAAAQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAYEEAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAD8AAIA/AACAPwAAAEAAAMA/",
+    "desktopSha256": "f707b47fcc9f58d9a6853e43a5889bb611d32dfcf8853e19d940c2d3ef70d4e0",
+    "lens": "CAAAAAgAAAAKAAAAFAAAACAAAAAmAAAALwAAAD0AAABFAAAATQAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAQAAAgD8AABBBAAAAAAAA+EEAAABAAAD4QQAAAEAAAPhBAAAAQAAA+EEAAABAAAD4QQAAAAAAAAAAAAAAQAAAxEEAAAAAAACAPwAAgD8AAIhBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAAEEAAIA/AACAPwAAgD8AAIA/AAAAQQAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAYEEAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAD8AAIA/AACAPwAAAEAAAMA/",
+    "lensSha256": "f707b47fcc9f58d9a6853e43a5889bb611d32dfcf8853e19d940c2d3ef70d4e0",
+    "summary": [
+      {
+        "stage": "Discovery",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Lists",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Boxes",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Conversion",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dictionaries",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Changes",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Sets",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Arrays",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -5,12 +5,17 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     const watched=new Set();
     const fail=msg=>{throw S.exception('ListView: '+msg)};
     const kinds=new Set(['TreeView','BaseTreeView','TreeViewController','BaseTreeViewController','ListView','BaseListView','BaseVerticalCollectionView','CollectionViewController','ListViewController','BaseListViewController']);
-    const count=e=>e.list.itemsSource?.length||0;
-    const itemValue=(e,i)=>e.list.itemsSource?.[e.list.multi?columns.actual(e.list,i):i]??null;
-    function source(e,i){
-        const a=e.list.itemsSource,value=itemValue(e,i);
-        return a&&S.boxes&&i>=0&&i<a.length?S.boxes.load(a,value):value;
+    const length=l=>l.access?l.access.length:l.itemsSource?.length||0;
+    const count=e=>length(e.list);
+    function itemValue(e,i,boxed=false){
+        const l=e.list;
+        if(!Number.isInteger(i)||i<0||i>=length(l))return null;
+        const index=l.multi?columns.actual(l,i):i;
+        if(l.access)return l.access.get(index,boxed);
+        const v=l.itemsSource[index]??null;
+        return boxed&&S.boxes?S.boxes.load(l.itemsSource,v):v;
     }
+    const source=(e,i)=>itemValue(e,i,true);
     const row=(e,i)=>e.list.visible.get(i)||null;
     const send=(fn,...args)=>fn==null?undefined:S.broadcast(fn,args);
     const tag=(item,key,value)=>{if(value)item.classes.add(key);else item.classes.delete(key)};
@@ -103,10 +108,12 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         if(e.panel&&l.height&&!l.updating)update(e,l.height);
     }
     function setSource(e,source){
-        if(source!=null&&!Array.isArray(source))fail('Use an array or a List<T> for itemsSource');
         const l=e.list;
         if(l.itemsSource===source)return;
+        const access=S.collections.indexed(source);
+        if(source!=null&&!access&&!Array.isArray(source))fail('Expected an IList for itemsSource');
         l.itemsSource=source??null;
+        l.access=access;
         if(l.multi)columns.sort(e);
         l.lastIndex=-1;
         if(source==null){l.savedIndices=l.indices;l.indices=[]}
@@ -199,7 +206,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     // only when a newly measured height changes the estimate.
     function top(l,i){
         if(!l.virtualizationMethod)return i*l.fixedItemHeight;
-        const count=l.itemsSource?.length||0;
+        const count=length(l);
         if(count>65536)fail('Use fixed height for more than 65536 variable rows');
         if(!l.offsets||l.offsets.length!==count+1){
             const a=l.offsets=new Float64Array(count+1);
@@ -209,7 +216,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     }
     function indexAt(l,y){
         if(!l.virtualizationMethod)return Math.floor(y/l.fixedItemHeight);
-        let lo=0,hi=l.itemsSource?.length||0;
+        let lo=0,hi=length(l);
         while(lo<hi){
             const middle=(lo+hi)>>>1;
             if(top(l,middle+1)<=y)lo=middle+1;

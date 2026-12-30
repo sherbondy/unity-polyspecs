@@ -1,0 +1,7 @@
+{
+  "name": "Overprint",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

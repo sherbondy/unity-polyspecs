@@ -1,15 +1,17 @@
+function polyTextCategory(categories,cp){
+    let a=0,b=categories.length;
+    while(a+1<b){
+        const m=(a+b)>>>1;
+        if((categories[m]>>>5)<=cp)a=m;else b=m;
+    }
+    return categories[a]&31;
+}
+
 // Logical indices are UTF-16 offsets. A cursor may cross several code units
 // in one step. Keep the offset map separate from the visual ordering of glyphs.
 function polyTextBoundaries(S,input){
     const categories=S.doc.categories;
-    function category(cp){
-        let a=0,b=categories.length;
-        while(a+1<b){
-            const m=(a+b)>>>1;
-            if((categories[m]>>>5)<=cp)a=m;else b=m;
-        }
-        return categories[a]&31;
-    }
+    const category=cp=>polyTextCategory(categories,cp);
     const clusters=[],tokens=[],words=[];
     const at=new Int32Array(input.length+1);
     let previous=-1,flags=0;

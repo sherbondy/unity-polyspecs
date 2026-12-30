@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "505dcface9683a18480c9b678680fac3f7c82f2cd5f7f6d1220b823a12690008",
+  "sourcesSha256": "7657a2dd5ba7ab3c7decfcd6037a09d874b43a27a8341e6a81c32d464c4d947e",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 14607,
-      "matchingNameUnused": 12646
+      "matchingName": 14736,
+      "matchingNameUnused": 12775
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 16064,
-      "matchingNameUnused": 15677
+      "matchingName": 16081,
+      "matchingNameUnused": 15694
     },
     ".NET": {
       "methods": 24194,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4483,
-      "matchingNameUnused": 3032
+      "matchingName": 4566,
+      "matchingNameUnused": 3115
     },
     "UniTask": {
       "methods": 1835,
@@ -21206,6 +21206,11 @@
         10
       ],
       "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
         "CreateDynamicFontFromOSFont": [
           2,
           0,
@@ -21220,6 +21225,16 @@
           1,
           1,
           1
+        ],
+        "GetOSInstalledFontNames": [
+          1,
+          0,
+          0
+        ],
+        "GetPathsToOSFonts": [
+          1,
+          0,
+          0
         ],
         "HasCharacter": [
           1,
@@ -21277,6 +21292,11 @@
           0
         ],
         "set_characterInfo": [
+          1,
+          0,
+          0
+        ],
+        "set_fontNames": [
           1,
           0,
           0
@@ -44005,6 +44025,26 @@
           0,
           0
         ],
+        "get_allowRoll": [
+          1,
+          0,
+          0
+        ],
+        "get_applyActiveColorSpace": [
+          1,
+          0,
+          0
+        ],
+        "get_cameraVelocityScale": [
+          1,
+          0,
+          0
+        ],
+        "get_enableGPUInstancing": [
+          1,
+          0,
+          0
+        ],
         "get_flip": [
           1,
           0,
@@ -44020,6 +44060,16 @@
           0,
           0
         ],
+        "get_maskInteraction": [
+          1,
+          0,
+          0
+        ],
+        "get_maxParticleSize": [
+          1,
+          0,
+          0
+        ],
         "get_mesh": [
           1,
           0,
@@ -44031,6 +44081,11 @@
           0
         ],
         "get_meshDistribution": [
+          1,
+          0,
+          0
+        ],
+        "get_minParticleSize": [
           1,
           0,
           0
@@ -44055,7 +44110,17 @@
           0,
           0
         ],
+        "get_shadowBias": [
+          1,
+          0,
+          0
+        ],
         "get_sortMode": [
+          1,
+          0,
+          0
+        ],
+        "get_sortingFudge": [
           1,
           0,
           0
@@ -44075,6 +44140,26 @@
           0,
           0
         ],
+        "set_allowRoll": [
+          1,
+          0,
+          0
+        ],
+        "set_applyActiveColorSpace": [
+          1,
+          0,
+          0
+        ],
+        "set_cameraVelocityScale": [
+          1,
+          0,
+          0
+        ],
+        "set_enableGPUInstancing": [
+          1,
+          0,
+          0
+        ],
         "set_flip": [
           1,
           0,
@@ -44090,12 +44175,27 @@
           0,
           0
         ],
+        "set_maskInteraction": [
+          1,
+          0,
+          0
+        ],
+        "set_maxParticleSize": [
+          1,
+          0,
+          0
+        ],
         "set_mesh": [
           1,
           0,
           0
         ],
         "set_meshDistribution": [
+          1,
+          0,
+          0
+        ],
+        "set_minParticleSize": [
           1,
           0,
           0
@@ -44120,7 +44220,17 @@
           0,
           0
         ],
+        "set_shadowBias": [
+          1,
+          0,
+          0
+        ],
         "set_sortMode": [
+          1,
+          0,
+          0
+        ],
+        "set_sortingFudge": [
           1,
           0,
           0
@@ -62729,6 +62839,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "GetNumericValue": [
           2,
           0,
@@ -65608,6 +65723,89 @@
           0
         ],
         "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Diagnostics.StackFrame": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          6,
+          0,
+          0
+        ],
+        "GetFileColumnNumber": [
+          1,
+          0,
+          0
+        ],
+        "GetFileLineNumber": [
+          1,
+          0,
+          0
+        ],
+        "GetFileName": [
+          1,
+          0,
+          0
+        ],
+        "GetILOffset": [
+          1,
+          0,
+          0
+        ],
+        "GetMethod": [
+          1,
+          0,
+          0
+        ],
+        "GetNativeOffset": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Diagnostics.StackTrace": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          9,
+          0,
+          0
+        ],
+        "GetFrame": [
+          1,
+          0,
+          0
+        ],
+        "GetFrames": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_FrameCount": [
           1,
           0,
           0
@@ -69639,6 +69837,70 @@
         ]
       }
     },
+    "System.ModuleHandle": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetRuntimeFieldHandleFromMetadataToken": [
+          1,
+          0,
+          0
+        ],
+        "GetRuntimeMethodHandleFromMetadataToken": [
+          1,
+          0,
+          0
+        ],
+        "GetRuntimeTypeHandleFromMetadataToken": [
+          1,
+          0,
+          0
+        ],
+        "ResolveFieldHandle": [
+          2,
+          0,
+          0
+        ],
+        "ResolveMethodHandle": [
+          2,
+          0,
+          0
+        ],
+        "ResolveTypeHandle": [
+          2,
+          0,
+          0
+        ],
+        "get_MDStreamVersion": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.NotImplementedException": {
       "totals": [
         3,
@@ -70590,6 +70852,11 @@
         1
       ],
       "members": {
+        "GetCurrentMethod": [
+          1,
+          0,
+          0
+        ],
         "GetGenericArguments": [
           1,
           0,
@@ -70778,12 +71045,57 @@
           0,
           0
         ],
+        "ResolveField": [
+          2,
+          0,
+          0
+        ],
+        "ResolveMember": [
+          2,
+          0,
+          0
+        ],
+        "ResolveMethod": [
+          2,
+          0,
+          0
+        ],
+        "ResolveType": [
+          2,
+          0,
+          0
+        ],
         "get_Assembly": [
           1,
           0,
           0
         ],
+        "get_MDStreamVersion": [
+          1,
+          0,
+          0
+        ],
+        "get_MetadataToken": [
+          1,
+          0,
+          0
+        ],
+        "get_ModuleHandle": [
+          1,
+          0,
+          0
+        ],
+        "get_ModuleVersionId": [
+          1,
+          0,
+          0
+        ],
         "get_Name": [
+          1,
+          0,
+          0
+        ],
+        "get_ScopeName": [
           1,
           0,
           0
@@ -72076,6 +72388,113 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "System.RuntimeFieldHandle": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.RuntimeMethodHandle": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.RuntimeTypeHandle": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetModuleHandle": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          2,
+          0,
+          0
         ]
       }
     },
@@ -76074,6 +76493,16 @@
           0,
           0
         ],
+        "GetNestedType": [
+          2,
+          0,
+          0
+        ],
+        "GetNestedTypes": [
+          2,
+          0,
+          0
+        ],
         "GetProperties": [
           2,
           0,
@@ -76098,6 +76527,11 @@
           1,
           1,
           1
+        ],
+        "GetTypeHandle": [
+          1,
+          0,
+          0
         ],
         "IsAssignableFrom": [
           1,
@@ -76443,6 +76877,11 @@
           1,
           1,
           1
+        ],
+        "get_TypeHandle": [
+          1,
+          0,
+          0
         ],
         "get_UnderlyingSystemType": [
           1,
@@ -83473,6 +83912,40 @@
         ]
       }
     },
+    "UI.ICanvasElement": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "GraphicUpdateComplete": [
+          1,
+          0,
+          0
+        ],
+        "IsDestroyed": [
+          1,
+          0,
+          0
+        ],
+        "LayoutComplete": [
+          1,
+          0,
+          0
+        ],
+        "Rebuild": [
+          1,
+          0,
+          0
+        ],
+        "get_transform": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UI.IClippable": {
       "totals": [
         6,
@@ -84886,7 +85359,22 @@
           0,
           0
         ],
+        "GraphicUpdateComplete": [
+          1,
+          0,
+          0
+        ],
         "IsActive": [
+          1,
+          0,
+          0
+        ],
+        "LayoutComplete": [
+          1,
+          0,
+          0
+        ],
+        "Rebuild": [
           1,
           0,
           0
@@ -85170,6 +85658,16 @@
           0,
           0
         ],
+        "GraphicUpdateComplete": [
+          1,
+          0,
+          0
+        ],
+        "LayoutComplete": [
+          1,
+          0,
+          0
+        ],
         "OnBeginDrag": [
           1,
           0,
@@ -85196,6 +85694,11 @@
           0
         ],
         "OnPointerUp": [
+          1,
+          0,
+          0
+        ],
+        "Rebuild": [
           1,
           0,
           0
@@ -85517,6 +86020,16 @@
           0,
           0
         ],
+        "GraphicUpdateComplete": [
+          1,
+          0,
+          0
+        ],
+        "LayoutComplete": [
+          1,
+          0,
+          0
+        ],
         "OnDrag": [
           1,
           0,
@@ -85533,6 +86046,11 @@
           0
         ],
         "OnPointerDown": [
+          1,
+          0,
+          0
+        ],
+        "Rebuild": [
           1,
           0,
           0
@@ -85904,6 +86422,16 @@
         6
       ],
       "members": {
+        "GraphicUpdateComplete": [
+          1,
+          0,
+          0
+        ],
+        "LayoutComplete": [
+          1,
+          0,
+          0
+        ],
         "OnPointerClick": [
           1,
           0,
@@ -85913,6 +86441,11 @@
           1,
           1,
           1
+        ],
+        "Rebuild": [
+          1,
+          0,
+          0
         ],
         "SetIsOnWithoutNotify": [
           1,
@@ -87464,6 +87997,11 @@
           0,
           0
         ],
+        "get_iconImage": [
+          1,
+          0,
+          0
+        ],
         "get_text": [
           1,
           0,
@@ -87475,6 +88013,11 @@
           0
         ],
         "set_clickable": [
+          1,
+          0,
+          0
+        ],
+        "set_iconImage": [
           1,
           0,
           0
@@ -89749,6 +90292,26 @@
           0,
           0
         ],
+        "get_backgroundPositionX": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundPositionY": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundRepeat": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundSize": [
+          1,
+          0,
+          0
+        ],
         "get_borderBottomColor": [
           1,
           0,
@@ -90024,6 +90587,11 @@
           0,
           0
         ],
+        "get_unityParagraphSpacing": [
+          1,
+          0,
+          0
+        ],
         "get_unitySliceBottom": [
           1,
           0,
@@ -90045,6 +90613,11 @@
           0
         ],
         "get_unitySliceTop": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceType": [
           1,
           0,
           0
@@ -90085,6 +90658,11 @@
           0
         ],
         "get_width": [
+          1,
+          0,
+          0
+        ],
+        "get_wordSpacing": [
           1,
           0,
           0
@@ -90143,6 +90721,26 @@
           0
         ],
         "get_backgroundImage": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundPositionX": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundPositionY": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundRepeat": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundSize": [
           1,
           0,
           0
@@ -90442,6 +91040,11 @@
           0,
           0
         ],
+        "get_unityParagraphSpacing": [
+          1,
+          0,
+          0
+        ],
         "get_unitySliceBottom": [
           1,
           0,
@@ -90467,7 +91070,17 @@
           0,
           0
         ],
+        "get_unitySliceType": [
+          1,
+          0,
+          0
+        ],
         "get_unityTextAlign": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextAutoSize": [
           1,
           0,
           0
@@ -90507,6 +91120,11 @@
           0,
           0
         ],
+        "get_wordSpacing": [
+          1,
+          0,
+          0
+        ],
         "set_alignContent": [
           1,
           0,
@@ -90528,6 +91146,26 @@
           0
         ],
         "set_backgroundImage": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundPositionX": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundPositionY": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundRepeat": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundSize": [
           1,
           0,
           0
@@ -90827,6 +91465,11 @@
           0,
           0
         ],
+        "set_unityParagraphSpacing": [
+          1,
+          0,
+          0
+        ],
         "set_unitySliceBottom": [
           1,
           0,
@@ -90852,7 +91495,17 @@
           0,
           0
         ],
+        "set_unitySliceType": [
+          1,
+          0,
+          0
+        ],
         "set_unityTextAlign": [
+          1,
+          0,
+          0
+        ],
+        "set_unityTextAutoSize": [
           1,
           0,
           0
@@ -90888,6 +91541,11 @@
           0
         ],
         "set_width": [
+          1,
+          0,
+          0
+        ],
+        "set_wordSpacing": [
           1,
           0,
           0
@@ -90951,6 +91609,11 @@
           0,
           0
         ],
+        "get_touchScreenKeyboard": [
+          1,
+          0,
+          0
+        ],
         "set_autoCorrection": [
           1,
           0,
@@ -91003,6 +91666,20 @@
         ]
       }
     },
+    "UIElements.ITextElementExperimentalFeatures": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "SetRenderedText": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.ITextSelection": {
       "totals": [
         23,
@@ -91040,6 +91717,16 @@
           0,
           0
         ],
+        "get_cursorPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_doubleClickSelectsWord": [
+          1,
+          0,
+          0
+        ],
         "get_isSelectable": [
           1,
           0,
@@ -91065,12 +91752,22 @@
           0,
           0
         ],
+        "get_tripleClickSelectsLine": [
+          1,
+          0,
+          0
+        ],
         "set_cursorColor": [
           1,
           0,
           0
         ],
         "set_cursorIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_doubleClickSelectsWord": [
           1,
           0,
           0
@@ -91096,6 +91793,11 @@
           0
         ],
         "set_selectionColor": [
+          1,
+          0,
+          0
+        ],
+        "set_tripleClickSelectsLine": [
           1,
           0,
           0
@@ -93273,6 +93975,11 @@
           0,
           0
         ],
+        "get_elasticAnimationIntervalMs": [
+          1,
+          0,
+          0
+        ],
         "get_elasticity": [
           1,
           0,
@@ -93299,6 +94006,11 @@
           0
         ],
         "get_mouseWheelScrollSize": [
+          1,
+          0,
+          0
+        ],
+        "get_nestedInteractionKind": [
           1,
           0,
           0
@@ -93343,6 +94055,11 @@
           0,
           0
         ],
+        "set_elasticAnimationIntervalMs": [
+          1,
+          0,
+          0
+        ],
         "set_elasticity": [
           1,
           0,
@@ -93364,6 +94081,11 @@
           0
         ],
         "set_mouseWheelScrollSize": [
+          1,
+          0,
+          0
+        ],
+        "set_nestedInteractionKind": [
           1,
           0,
           0
@@ -94673,12 +95395,72 @@
           0,
           0
         ],
+        "MarkDirtyText": [
+          1,
+          0,
+          0
+        ],
+        "MeasureTextSize": [
+          1,
+          0,
+          0
+        ],
+        "get_displayTooltipWhenElided": [
+          1,
+          0,
+          0
+        ],
+        "get_emojiFallbackSupport": [
+          1,
+          0,
+          0
+        ],
+        "get_enableRichText": [
+          1,
+          0,
+          0
+        ],
         "get_experimental": [
           1,
           0,
           0
         ],
+        "get_isElided": [
+          1,
+          0,
+          0
+        ],
+        "get_parseEscapeSequences": [
+          1,
+          0,
+          0
+        ],
+        "get_selection": [
+          1,
+          0,
+          0
+        ],
         "get_text": [
+          1,
+          0,
+          0
+        ],
+        "set_displayTooltipWhenElided": [
+          1,
+          0,
+          0
+        ],
+        "set_emojiFallbackSupport": [
+          1,
+          0,
+          0
+        ],
+        "set_enableRichText": [
+          1,
+          0,
+          0
+        ],
+        "set_parseEscapeSequences": [
           1,
           0,
           0
@@ -94736,6 +95518,11 @@
         0
       ],
       "members": {
+        "MeasureTextSize": [
+          1,
+          0,
+          0
+        ],
         "SelectAll": [
           1,
           0,
@@ -94751,12 +95538,37 @@
           0,
           0
         ],
+        "SetVerticalScrollerVisibility": [
+          1,
+          0,
+          0
+        ],
         "get_autoCorrection": [
           1,
           0,
           0
         ],
+        "get_cursorColor": [
+          1,
+          0,
+          0
+        ],
         "get_cursorIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_cursorPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_doubleClickSelectsWord": [
+          1,
+          0,
+          0
+        ],
+        "get_emojiFallbackSupport": [
           1,
           0,
           0
@@ -94811,6 +95623,11 @@
           0,
           0
         ],
+        "get_selectionColor": [
+          1,
+          0,
+          0
+        ],
         "get_text": [
           1,
           0,
@@ -94826,12 +95643,37 @@
           0,
           0
         ],
+        "get_touchScreenKeyboard": [
+          1,
+          0,
+          0
+        ],
+        "get_tripleClickSelectsLine": [
+          1,
+          0,
+          0
+        ],
+        "get_verticalScrollerVisibility": [
+          1,
+          0,
+          0
+        ],
         "set_autoCorrection": [
           1,
           0,
           0
         ],
         "set_cursorIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_doubleClickSelectsWord": [
+          1,
+          0,
+          0
+        ],
+        "set_emojiFallbackSupport": [
           1,
           0,
           0
@@ -94882,6 +95724,16 @@
           0
         ],
         "set_selectIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_tripleClickSelectsLine": [
+          1,
+          0,
+          0
+        ],
+        "set_verticalScrollerVisibility": [
           1,
           0,
           0
@@ -95896,6 +96748,11 @@
           0,
           0
         ],
+        "GetFirstOfType": [
+          1,
+          0,
+          0
+        ],
         "GetHierarchicalDataSourceContext": [
           1,
           0,
@@ -95917,6 +96774,11 @@
           0
         ],
         "MarkDirtyRepaint": [
+          1,
+          0,
+          0
+        ],
+        "Overlaps": [
           1,
           0,
           0
@@ -95947,6 +96809,11 @@
           0
         ],
         "RemoveFromHierarchy": [
+          1,
+          0,
+          0
+        ],
+        "SendEvent": [
           1,
           0,
           0
@@ -96036,6 +96903,16 @@
           0,
           0
         ],
+        "get_dataSourceType": [
+          1,
+          0,
+          0
+        ],
+        "get_disablePlayModeTint": [
+          1,
+          0,
+          0
+        ],
         "get_enabledInHierarchy": [
           1,
           0,
@@ -96062,6 +96939,11 @@
           0
         ],
         "get_hierarchy": [
+          1,
+          0,
+          0
+        ],
+        "get_languageDirection": [
           1,
           0,
           0
@@ -96101,6 +96983,11 @@
           0,
           0
         ],
+        "get_scaledPixelsPerPoint": [
+          1,
+          0,
+          0
+        ],
         "get_schedule": [
           1,
           0,
@@ -96136,12 +97023,27 @@
           0,
           0
         ],
+        "get_viewDataKey": [
+          1,
+          0,
+          0
+        ],
         "get_visible": [
           1,
           0,
           0
         ],
+        "get_visualTreeAssetSource": [
+          1,
+          0,
+          0
+        ],
         "get_worldBound": [
+          1,
+          0,
+          0
+        ],
+        "get_worldTransform": [
           1,
           0,
           0
@@ -96156,12 +97058,27 @@
           0,
           0
         ],
+        "set_dataSourceType": [
+          1,
+          0,
+          0
+        ],
+        "set_disablePlayModeTint": [
+          1,
+          0,
+          0
+        ],
         "set_enabledSelf": [
           1,
           0,
           0
         ],
         "set_generateVisualContent": [
+          1,
+          0,
+          0
+        ],
+        "set_languageDirection": [
           1,
           0,
           0
@@ -96187,6 +97104,11 @@
           0
         ],
         "set_userData": [
+          1,
+          0,
+          0
+        ],
+        "set_viewDataKey": [
           1,
           0,
           0
@@ -128653,6 +129575,76 @@
         ]
       }
     },
+    "Unity.Properties.IDictionaryElementProperty": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_ObjectKey": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IDictionaryElementProperty`1": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_Key": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IIndexedProperties`1": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetProperty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IKeyedProperties`2": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetProperty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IListElementProperty": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_Index": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Properties.INamedProperties`1": {
       "totals": [
         1,
@@ -128739,6 +129731,34 @@
         ]
       }
     },
+    "Unity.Properties.ISetElementProperty": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_ObjectKey": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.ISetElementProperty`1": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_Key": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Properties.PropertyBag": {
       "totals": [
         23,
@@ -128758,6 +129778,41 @@
         ],
         "Register": [
           1,
+          0,
+          0
+        ],
+        "RegisterArray": [
+          2,
+          0,
+          0
+        ],
+        "RegisterDictionary": [
+          2,
+          0,
+          0
+        ],
+        "RegisterHashSet": [
+          2,
+          0,
+          0
+        ],
+        "RegisterIDictionary": [
+          2,
+          0,
+          0
+        ],
+        "RegisterIList": [
+          2,
+          0,
+          0
+        ],
+        "RegisterISet": [
+          2,
+          0,
+          0
+        ],
+        "RegisterList": [
+          2,
           0,
           0
         ],
@@ -128946,6 +130001,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "Pop": [
           1,
           0,
@@ -129002,6 +130062,11 @@
         ],
         "Equals": [
           2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
           0,
           0
         ],
@@ -129096,6 +130161,40 @@
         ]
       }
     },
+    "Unity.Properties.ReflectedMemberProperty`2": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "GetValue": [
+          1,
+          0,
+          0
+        ],
+        "SetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Properties.TypeConversion": {
       "totals": [
         3,
@@ -129103,6 +130202,11 @@
         0
       ],
       "members": {
+        "Convert": [
+          1,
+          0,
+          0
+        ],
         "Register": [
           1,
           0,

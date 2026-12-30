@@ -298,7 +298,7 @@ function polyInputEvents(M,S,h){
             const x=panel.read(contactName(i));
             if(x.phaseId!==1&&x.phaseId!==2&&x.phaseId!==5)continue;
             x.phaseId=4;x.flags&=~(8|16|32|64);
-            panel.replace(i,x,now());
+            panel.replace(i,x,now(),true);
             contactChange(d,i);
         }
         panel.finish();

@@ -149,10 +149,18 @@ function polyParticles(M,S){
         const x=value(c.sizeSpeed.x,at,p.k);
         return c.sizeSpeed.separateAxes?mul(size,v(x,value(c.sizeSpeed.y,at,p.k),value(c.sizeSpeed.z,at,p.k))):scale(size,x);
     }
+    // Particle color modules feed an 8-bit pipeline. The modulation
+    // factor is an unsigned 8.8 step, so a white channel preserves every
+    // input value while successive modules round independently.
+    const channelByte=x=>Math.round(fp(clamp(x)*255));
+    const attenuate=(a,b)=>(channelByte(a)*(channelByte(b)+1)>>8)/255;
+    function modulate(a,b){
+        return color(attenuate(a.r,b.r),attenuate(a.g,b.g),attenuate(a.b,b.b),attenuate(a.a,b.a));
+    }
     function colorAt(c,p,t){
-        let paint=!c.live&&c.colorLife&&c.colorOn!==false?times(p.base,tint(c.colorLife,t,p.u)):p.base;
+        let paint=!c.live&&c.colorLife&&c.colorOn!==false?modulate(p.base,tint(c.colorLife,t,p.u)):p.base;
         if(!c.live&&enabled(c.colorSpeed))
-            paint=times(paint,tint(c.colorSpeed.tint,phaseOf(c.colorSpeed.range,len(p.total||p.velocity)),p.u));
+            paint=modulate(paint,tint(c.colorSpeed.tint,phaseOf(c.colorSpeed.range,len(p.total||p.velocity)),p.u));
         return paint;
     }
     const appearance=(c,p,t,tint)=>({dimensions:sizeAt(c,p,t,true),rgba:times(colorAt(c,p,t),tint)});
@@ -231,7 +239,7 @@ function polyParticles(M,S){
     // PlaybackState describes the emitter, not its live particle buffer.
     // A reusable checkpoint owns copies of the previous origin and velocity
     // so resuming cannot change a saved state or a second emitter.
-    const checkpoints=['clock','elapsed','fraction','first','wrap','state','scroll','shapeTravel','cursor','serial'];
+    const checkpoints=['clock','elapsed','wait','fraction','first','wrap','state','scroll','shapeTravel','cursor','serial'];
     function playback(f,saved){
         const write=saved!==undefined;
         const target=write?f:{$type:'ParticleSystem+PlaybackState',$struct:true};
@@ -260,12 +268,12 @@ function polyParticles(M,S){
     function begin(f,restart=false,due=null){
         allocate(f);
         if(restart)clear(f);
-        if(!restart&&f.paused){f.paused=false;active.add(f);return}
+        if(!restart&&f.paused){f.paused=false;f.running=true;active.add(f);return}
         if(f.running&&!restart)return;
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
         f.running=true;f.paused=false;f.elapsed=0;f.scroll=0;f.shapeTravel=0;
         if(f.emitterTable)f.emitterTable.cursor=0;
-        f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;f.wrap=false;
+        f.clock=0;f.wait=Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;f.wrap=false;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
         if(f.cfg.prewarm&&f.cfg.loop){
@@ -473,12 +481,14 @@ function polyParticles(M,S){
             if(f.links?.enabled)links.feed(f,p,dt);
         }
     }
-    function fire(f,a,b,dist,remaining,frame,clock=f,source=null,duration=f.cfg.duration){
+    function fire(f,a,b,dist,remaining,frame,clock=f,source=null,duration=f.cfg.duration,span=null){
         const c=f.cfg,dur=fp(Math.max(.0001,duration)),phase=clamp(b/dur);
         if(c.emitting){
             const rate=Math.max(0,fp(value(c.rate,phase,rand(f))));
             const travel=Math.max(0,value(c.distance,phase,rand(f)))*dist;
-            const elapsed=fp(b-a);
+            // Use the step supplied by the simulator. Subtracting two
+            // absolute floats loses the fractional emission debt on long runs.
+            const elapsed=span??fp(b-a);
             clock.fraction=fp(clock.fraction+fp(rate*elapsed)+travel);
             const count=Math.floor(clock.fraction);
             clock.fraction-=count;
@@ -504,7 +514,7 @@ function polyParticles(M,S){
         }
         clock.first=false;clock.wrap=false;
     }
-    function step(f,dt,batch){
+    function step(f,dt,batch,manual=false){
         const c=f.cfg,emitter=S.world(f.n),w=c.custom?space(f):emitter,dur=fp(Math.max(.0001,c.duration));
         const displacement=f.last?sub(emitter.p,f.last):null;
         if(c.inherit?.enabled||enabled(c.lifeSpeed)||S.particleApi){
@@ -522,23 +532,30 @@ function polyParticles(M,S){
         // so its new and retiring particles must be advanced together.
         if(!c.ringBufferMode)advance(f,dt,w,batch);
         const first=f.items.length;
-        if(f.running){
-            f.elapsed=(f.elapsed||0)+dt;
+        // A stopped emitter can still have particles draining, or be
+        // stepped explicitly after Emit / SetParticles. Advancing its time
+        // and scheduling new births are separate operations.
+        // Only playback at the start of the cycle counts down startDelay.
+        // Manually placed particles still age while their emitter is waiting.
+        const waiting=f.wait>0;
+        if((f.running||manual||f.items.length)&&(!waiting||f.running&&f.clock===0)){
+            const elapsed=c.loop?dt:Math.min(dt,Math.max(0,dur-f.clock+(f.wait||0)));
+            f.elapsed=(f.elapsed||0)+elapsed;
             const delta=displacement?len(displacement):0;
             let left=fp(dt);
-            if(f.clock<0){
-                const skip=Math.min(-f.clock,left);
-                f.clock=fp(f.clock+skip);left=fp(left-skip);
+            if(waiting){
+                const skip=Math.min(f.wait,left);
+                f.wait=fp(f.wait-skip);left=fp(left-skip);
             }
-            for(let cycle=0;left>0&&cycle<128&&f.running;cycle++){
+            for(let cycle=0;left>0&&cycle<128;cycle++){
                 const a=fp(f.clock),end=fp(a+left);
-                const b=Math.min(dur,end);
+                const b=Math.min(dur,end),span=fp(Math.min(left,dur-a));
                 left=fp(Math.max(0,end-dur));
-                fire(f,a,b,delta*(b-a)/dt,left,dt);
+                if(f.running&&span>0)fire(f,a,b,delta*(b-a)/dt,left,dt,f,null,dur,c.loop?null:span);
                 f.clock=b;
                 if(b>=dur){
                     if(c.loop){f.clock=0;f.first=true;f.wrap=true}
-                    else f.running=false;
+                    else{f.running=false;break}
                 }else break;
             }
         }
@@ -546,14 +563,14 @@ function polyParticles(M,S){
         else if(f.items.length>first)advance(f,dt,w,batch,first);
         if(f.overlap?.enabled)triggers.step(f,w);
         if(c.trails?.enabled||f.history)trails?.step(f,dt,w);
-        if(!f.running&&!f.items.length){
+        if(!manual&&!f.running&&!f.items.length){
             if(batch)batch.space=null; // a stop callback can move a collider and restart
             finish(f);
         }
     }
-    function simulateGroup(root,t,restart,fixed){
+    function simulateGroup(root,t,restart,fixed,children){
         const group=[];
-        each(root.n,true,f=>group.push(f));
+        each(root.n,children,f=>group.push(f));
         // Restart every child before the first parent burst. A linked
         // child has a buffer and lifetime but no independent startup rate.
         const limit=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
@@ -562,7 +579,7 @@ function polyParticles(M,S){
         for(const fx of group){
             if(restart){
                 if(links.linked(fx)){
-                    clear(fx);fx.running=false;fx.clock=0;fx.elapsed=0;fx.state=fx.cfg.seed||1;
+                    clear(fx);fx.running=false;fx.clock=fx.wait=0;fx.elapsed=0;fx.state=fx.cfg.seed||1;
                 }else begin(fx,true);
             }
             contacts?.begin(fx);triggers?.begin(fx);
@@ -570,33 +587,35 @@ function polyParticles(M,S){
         let left=duration;
         while(left>1e-8){
             const d=Math.min(dt,left);
-            for(const fx of group)if(!fx.n.dead&&(fx.items.length||fx.running))step(fx,d,null);
+            for(const fx of group)if(!fx.n.dead)step(fx,d,null,true);
             left-=d;
         }
         for(const fx of group)if(!fx.n.dead){
             contacts?.flush(fx);triggers?.flush(fx);fx.paused=true;
         }
     }
-    function simulate(f,t,fixed){
-        simulateSteps(f,t,fixed,null).next();
+    function simulate(f,t,fixed,manual=false){
+        simulateSteps(f,t,fixed,null,manual).next();
     }
     // Only automatic prewarm inside a sliced scene switch can yield.
     // Ordinary Simulate, Play and the initial scene finish synchronously.
-    function* simulateSteps(f,t,fixed,due){
+    function* simulateSteps(f,t,fixed,due,manual=false){
         contacts?.begin(f);triggers?.begin(f);
         let left=Math.min(Math.max(t,0),60);
         const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(fp(fp(left)/fp(max))));
         const batch=contacts&&(left>dt||f.cfg.contacts)?{}:null;
-        while(left>1e-8&&(f.items.length||f.running)){
-            const d=Math.min(dt,left);step(f,d,batch);left-=d;
+        while(left>1e-8&&!f.n.dead&&(manual||f.items.length||f.running)){
+            const d=Math.min(dt,left);step(f,d,batch,manual);left-=d;
             if(due&&left>1e-8&&due())yield;
         }
         contacts?.flush(f);triggers?.flush(f);
     }
     function attach(n,raw){
         const cfg=S.decode(raw),c=S.attach(n,'ParticleSystem');
-        const f=n.fx={n,c,cfg,items:[],cursor:0,serial:1,state:cfg.seed||1,running:false,paused:false,clock:0,enabled:false};
+        const f=n.fx={n,c,cfg,items:[],cursor:0,serial:1,state:cfg.seed||1,running:false,paused:false,
+            clock:0,elapsed:0,fraction:0,first:true,wrap:false,
+            wait:Math.max(0,value(cfg.delay,0,.5)),enabled:false};
         if(cfg.motion)f.overrideMotion=vec(cfg.motion);
         if(cfg.live)live(n,cfg.live);
     }
@@ -638,8 +657,20 @@ function polyParticles(M,S){
         });
         if(n.fx.cfg.trails?.enabled)trails?.stream(n.fx,before);
     }
-    function each(n,include,fn){
-        if(n.fx&&!n.fx.graph)fn(n.fx);
+    function each(n,include,fn,seen=null){
+        if(n.fx&&!n.fx.graph){
+            // A linked sub-emitter belongs to its parent's playback group
+            // even when other transform children were excluded. Multiple
+            // slots may point at the same system. Advance that clock once.
+            if(seen?.has(n.fx))return;
+            if(!include&&n.fx.links?.enabled&&!seen)seen=new Set();
+            if(seen)seen.add(n.fx);
+            fn(n.fx);
+            if(!include&&n.fx.links?.enabled)for(const row of n.fx.links.slots){
+                const child=row.child;
+                if(child&&!child.n.dead)each(child.n,false,fn,seen);
+            }
+        }
         if(include)for(const child of S.childNodes(n))each(child,true,fn);
     }
     function call(type,name,x,args){
@@ -668,7 +699,7 @@ function polyParticles(M,S){
             case 'get_main':case 'get_emission':return {$type:'ParticleSystem+'+(k==='main'?'Main':'Emission')+'Module',$node:f.n};
             case 'get_particleCount':return f.items.length;
             case 'get_isPlaying':return +!!(!f.paused&&(f.running||f.items.length&&active.has(f)));
-            case 'get_isEmitting':return +!!(c.emitting&&f.running&&!f.paused&&f.clock>=0);
+            case 'get_isEmitting':return +!!(c.emitting&&f.running&&!f.paused);
             case 'get_isPaused':return +f.paused;
             case 'get_isStopped':return +(!f.running&&!f.paused&&(!f.items.length||!active.has(f)));
             case 'get_totalTime':return fp(f.elapsed||0);
@@ -678,7 +709,12 @@ function polyParticles(M,S){
             case 'get_hasNonUniformParticleSizes':return +(!!f.widths||
                 f.items.some(p=>p.height!==undefined&&p.width!==p.height||p.depth!==undefined&&p.width!==p.depth));
             case 'get_time':return Math.max(0,f.clock);
-            case 'set_time':f.clock=clamp(a,0,c.duration);return;
+            case 'set_time':{
+                const time=Math.max(0,a);
+                f.elapsed=c.loop?time:Math.min(time,c.duration);
+                f.clock=c.loop&&c.duration>0?fp(time%c.duration):f.elapsed;
+                return;
+            }
             case 'get_randomSeed':return c.seed||f.state;
             case 'set_randomSeed':c.seed=f.state=a>>>0;return;
             case 'get_useAutoRandomSeed':return +!c.seed;
@@ -689,10 +725,10 @@ function polyParticles(M,S){
                 if(f.paused){f.paused=false;f.running=false}
                 emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
             case 'Simulate':
-                if(links&&(b===undefined||b))return simulateGroup(f,a,d===undefined||d,fixed===undefined||fixed);
+                if(links&&(b===undefined||b||f.links?.enabled))return simulateGroup(f,a,d===undefined||d,fixed===undefined||fixed,b===undefined||b);
                 each(f.n,b===undefined||b,fx=>{
                 if(d===undefined||d)begin(fx,true);
-                simulate(fx,a,fixed===undefined||fixed);fx.paused=true;
+                simulate(fx,a,fixed===undefined||fixed,true);fx.paused=true;
             });return;
         }
         let alive=false;
@@ -708,7 +744,7 @@ function polyParticles(M,S){
                     break;
                 case 'Pause':if(fx.running||fx.items.length&&active.has(fx))fx.paused=true;break;
                 case 'Clear':clear(fx);if(!fx.running)finish(fx,false);break;
-                case 'IsAlive':alive=alive||fx.running||!!(fx.items.length);break;
+                case 'IsAlive':alive=alive||fx.running||fx.paused||!!fx.items.length;break;
             }
         });
         if(name==='IsAlive')return +alive;
@@ -786,10 +822,35 @@ function polyParticles(M,S){
         const middle=(Math.floor(mantissa*bins)+.5)/bins;
         return Math.round(256/Math.sqrt(middle))*2/(511*base);
     }
-    function sheetAxes(n,w,iq,c,p,point,eye,right,up,width,height){
+    // Width and height limits are fractions of the camera's horizontal
+    // span at particle depth. Clamp the largest axis once, keeping the
+    // particle's aspect ratio before spin, pivot and velocity stretching.
+    function spriteView(c,camera,right,up){
+        const view={forward:unit(cross(right,up)),min:c.minParticleSize||0,max:c.maxParticleSize??.5};
+        if(camera?.projection&&S.cameras){
+            const l=camera.projection,m=l.customProjection;
+            const lens=m?null:S.cameras.optics(l);
+            view.ortho=m?!!m.m33:l.ortho;
+            view.span=m&&m.m00?2/Math.abs(m.m00):lens?
+                2*lens.aspect*(l.ortho?l.size:Math.tan(lens.fov*M.rad*.5)):0;
+            if(c.mode==='Stretch'&&c.cameraVelocityScale)
+                view.motion=scale(S.cameras.call('get_velocity',camera,[]),c.cameraVelocityScale);
+        }
+        // Roll is applied after the facing basis for each billboard.
+        if(c.allowRoll===false&&(!c.align||c.align==='View'||c.align==='Facing')&&c.mode==='Billboard'){
+            const l=Math.hypot(right.y,up.y);
+            if(l>1e-6)view.roll=[up.y/l,right.y/l];
+        }
+        return view;
+    }
+    function unroll(right,up,[c,s]){
+        return [sub(scale(right,c),scale(up,s)),add(scale(up,c),scale(right,s))];
+    }
+    function sheetAxes(n,w,iq,c,p,point,eye,right,up,width,height,view,originalHeight){
         const face=unit(cross(right,up));
         const ray=eye&&len(sub(point,eye))>.00001?unit(sub(point,eye)):face;
-        const velocity=vector(n.fx,p.total||p.velocity||v());
+        const source=vector(n.fx,p.total||p.velocity||v());
+        const velocity=view.motion?sub(source,view.motion):source;
         const local=axis=>div(rotate(iq,axis),w.s);
         const length=len(velocity||v());
         const r=c.mode==='Stretch'?(c.stretchOptions||c.stretch||{length:2,velocity:0,free:false,rotate:true}):null;
@@ -798,10 +859,10 @@ function polyParticles(M,S){
             // extend backward along velocity, and ignore startRotation.
             if(!(length>1e-18))return null;
             const direction=scale(velocity,1/length);
-            const x=scale(velocity,-height*r.length*stretchInverse(Math.fround(M.dot(velocity,velocity)))-r.velocity);
+            const x=scale(velocity,-originalHeight*r.length*stretchInverse(Math.fround(M.dot(velocity,velocity)))-r.velocity);
             const edge=cross(direction,ray);
             const across=unit(sub(edge,scale(face,M.dot(edge,face))));
-            return {x:local(x),y:local(scale(across,width)),shift:.5,
+            return {x:local(x),y:local(scale(across,width)),shift:.5,classic:true,
                 radius:len(x)+Math.abs(width)};
         }
         if(r&&!(length>1e-18))return null;
@@ -816,7 +877,7 @@ function polyParticles(M,S){
             const tangent=speed>1e-6?scale(flat,1/speed):up;
             stretchDir=scale(velocity,1/length);
             const speedScale=1/stretchInverse(Math.fround(M.dot(velocity,velocity)));
-            gain=r.length-1+speedScale*r.velocity/Math.max(1e-8,Math.abs(height));
+            gain=r.length-1+speedScale*r.velocity/Math.max(1e-8,Math.abs(originalHeight));
             if(r.rotate){right=scale(tangent,-1);up=unit(cross(tangent,ray))}
             else{
                 const q=M.look(ray,up);
@@ -824,8 +885,9 @@ function polyParticles(M,S){
             }
         }else if(horizontal){width*=Math.SQRT1_2;height*=Math.SQRT1_2}
         else if(c.align==='Facing'||c.align==='Velocity'&&length){
-            const q=M.look(c.align==='Facing'?ray:unit(velocity),up);
+            const q=c.align==='Facing'?M.look(ray,up):M.look(velocity,v(0,0,1));
             right=rotate(q,v(1));up=rotate(q,v(0,1));
+            if(c.align==='Facing'&&view.roll)[right,up]=unroll(right,up,view.roll);
         }
         const spin=eulerRotation(r||horizontal?0:p.spinX||0,r||horizontal?0:p.spinY||0,-p.spin);
         const forward=cross(right,up);
@@ -864,22 +926,33 @@ function polyParticles(M,S){
         if(!bake&&f.history)items=items.filter(p=>!p.afterglow&&p.age<p.life);
         if(c.mode==='Mesh')return c.models?.length&&models?models.geometry(n,right,up,frame,appearance,items,bake):batches;
         const pivot=c.pivot||[0,0,0],iq=inv(w.q);
-        const camera=S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
+        const camera=bake?.camera||S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
+        const view=spriteView(c,camera,right,up);
         if(c.mode==='HorizontalBillboard'){right=v(1);up=v(0,0,1)}
         else if(c.mode==='VerticalBillboard'){right=unit(v(right.x,0,right.z));up=v(0,1)}
         else if(c.align==='World'){right=v(1);up=v(0,1)}
         else if(c.align==='Local'){right=rotate(w.q,v(1));up=rotate(w.q,v(0,1))}
+        else if(view.roll&&c.align!=='Facing')[right,up]=unroll(right,up,view.roll);
         const axes=bake?[right,up]:[div(rotate(iq,right),w.s),div(rotate(iq,up),w.s)];
         const size=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?n.s:w.s;
         for(const p of items){
             const t=clamp(p.life>0?p.age/p.life:0),img=frame(c,p,t,0,!!bake?.indices);
             const center=bake?bake.place(p.p):toOwner(f,p.p,w);
             const dim=sizeAt(c,p,t,true);
-            const width=dim.x*Math.abs(size.x),h=dim.y*Math.abs(size.y);
+            let width=dim.x*Math.abs(size.x),h=dim.y*Math.abs(size.y);
+            const originalHeight=h;
             const aligned=c.mode==='HorizontalBillboard'||c.mode==='VerticalBillboard'||c.align==='Facing'||
                 c.align==='Velocity'||c.mode==='Stretch'||p.spinX||p.spinY;
-            const point=aligned||S.visibility?.enabled?(c.world?p.p:S.project(spaceNode(f),p.p)):null;
-            const sheet=aligned?sheetAxes(n,w,iq,c,p,point,eye,right,up,width,h):null;
+            const point=aligned||view.span||S.visibility?.enabled?(c.world?p.p:S.project(spaceNode(f),p.p)):null;
+            if(view.span>0&&eye){
+                const depth=view.ortho?1:M.dot(sub(point,eye),view.forward);
+                const span=view.span*depth,extent=Math.max(Math.abs(width),Math.abs(h));
+                if(span>0&&extent>0){
+                    const bounded=Math.min(view.max*span,Math.max(view.min*span,extent));
+                    if(bounded!==extent){const ratio=bounded/extent;width*=ratio;h*=ratio}
+                }
+            }
+            const sheet=aligned?sheetAxes(n,w,iq,c,p,point,eye,right,up,width,h,view,originalHeight):null;
             if(aligned&&!sheet)continue;
             if(!bake&&S.visibility?.enabled){
                 const radius=sheet?sheet.radius*(1+Math.hypot(...pivot)):
@@ -894,7 +967,9 @@ function polyParticles(M,S){
             const x=sheet?(bake?worldAxis(sheet.x):sheet.x):scale(sub(scale(axes[0],cos),scale(axes[1],sin)),width);
             const y=sheet?(bake?worldAxis(sheet.y):sheet.y):scale(add(scale(axes[0],sin),scale(axes[1],cos)),h);
             const dead=p.afterglow||p.age>=p.life;
-            const normals=bake||c.normalDirection!==undefined?corners(x,y,pivot,c.normalDirection??1,dead,right,up):null;
+            // Classic streaks use a flat normal independent of the stretched length.
+            const normals=sheet?.classic&&!dead?Array(4).fill(cross(unit(y),unit(x))):
+                bake||c.normalDirection!==undefined?corners(x,y,pivot,c.normalDirection??1,dead,right,up):null;
             let part=batches.get(img.texture);
             if(!part){part={vertices:[],indices:[]};batches.set(img.texture,part)}
             const base=part.vertices.length/12;

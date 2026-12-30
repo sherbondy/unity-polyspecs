@@ -1,0 +1,8 @@
+{
+  "name": "Turbine",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ]
+}

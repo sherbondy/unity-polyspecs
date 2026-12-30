@@ -1,0 +1,7 @@
+{
+  "name": "Hatch",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

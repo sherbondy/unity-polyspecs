@@ -1,0 +1,7 @@
+{
+  "name": "Permit",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

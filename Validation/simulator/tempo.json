@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tempo",
-  "packageSha256": "861a84d226aeb1af431f208008c6f2efd616835ad4c00daf549ee4a8c1b1b8ac",
-  "scriptSha256": "7515559b069fc7b2789cc29b577480f877c0d79937ae02e4dfe35d5e860d0b0a",
-  "packageBytes": 1243059,
+  "packageSha256": "d38a33658a6bb22974fc6461255da6100e11e354da5177a8ec537094ad017801",
+  "scriptSha256": "44679502a723c69edc6987de5265e1b95e91c131da6836734cca0a02fb8fd6db",
+  "packageBytes": 1251044,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -27,7 +27,7 @@
     "Tempo | 42 checks, 924 measurements PASS"
   ],
   "usage": {
-    "id": "e846ebe7e727f5e590b8c2684ce89eb70127181b10381213928a109e504daf2b",
+    "id": "7febde0a5ba690519205c1843df6398da1fbabfb23556ce34eade862ab7791cd",
     "slots": 42,
     "methods": 11,
     "bits": "////D/78Hg==",

@@ -107,6 +107,10 @@ function polyScroll(M,S,local,project,set,update){
         stop(c);
         p.scroll={c,start,content:copy(at(c.content).p),direct:!!tip,moved:false};
         c.pointer=p;
+        if(c.$node.element?.scrolling){
+            c.panelElapsed=0;c.panelSpring=null;
+            p.scroll.chain=panelChain(p,c,ray,tip);
+        }
     }
     function contact(p,tip,cfg){
         if(!p.scroll?.direct||!tip||!ready(p.scroll.c))return false;
@@ -114,9 +118,100 @@ function polyScroll(M,S,local,project,set,update){
         return cfg.nativePoke?pos.signed<cfg.depth*.025&&pos.depth<=cfg.depth:
             pos.depth<=(cfg.pokeRadius??.008)*1.45;
     }
+    // Each scroll view has its own orientation, axes and panel scale.
+    // Sample all starting points before the first drag. Once an inner
+    // view consumes a delta, an ancestor must not replay that same travel.
+    function panelChain(p,c,ray,tip){
+        const chain=[];
+        for(let e=c.$node.element;e;e=e.parent){
+            const view=e.node?.scroll;
+            if(!e.scrolling||!ready(view)||view.pointer&&view.pointer!==p)continue;
+            const start=point(view,ray,tip);
+            if(start)chain.push({c:view,start,content:copy(at(view.content).p),time:S.time.unscaledTime});
+        }
+        return chain;
+    }
+    function elastic(origin,delta,b){
+        const size=b.size;
+        if(size<=0)return origin;
+        let edge=clamp(origin,b.low,b.high),outside=origin-edge;
+        // Undo rubber-banding when a gesture interrupts a spring before
+        // applying the new travel. The inverse is bounded at one viewport.
+        if(outside)delta+=outside*size/Math.max(.0001,size-Math.abs(outside));
+        const raw=edge+delta;
+        edge=clamp(raw,b.low,b.high);
+        outside=raw-edge;
+        return edge+outside*size/(size+Math.abs(outside));
+    }
+    // A hand ray can move across a world panel while the originating
+    // device's 2D screen position stays fixed. Test travel on the same
+    // plane as the gesture, in UI Toolkit points along enabled axes.
+    function panelThreshold(p,ray,tip){
+        const d=p.scroll;
+        for(const entry of d.chain){
+            const c=entry.c;
+            if(!ready(c))continue;
+            const pos=point(c,ray,d.direct?tip:null);
+            if(!pos)continue;
+            const dx=c.horizontal?pos.x-entry.start.x:0;
+            const dy=c.vertical?pos.y-entry.start.y:0;
+            const dist=dx*dx+dy*dy;
+            if(!d.direct&&dist>1000000){
+                entry.start=pos;entry.content=copy(at(c.content).p);
+                continue;
+            }
+            if(dist>=100)return true;
+        }
+        return false;
+    }
+    function panelDrag(p,ray,tip){
+        const d=p.scroll;
+        let taken=false;
+        for(const entry of d.chain){
+            const c=entry.c,e=c.$node.element;
+            if(!ready(c)||!e?.panel||c.pointer&&c.pointer!==p)continue;
+            const pos=point(c,ray,d.direct?tip:null);
+            if(!pos)continue;
+            const s=e.scrolling,sign=s.touchScrollDirection===1?-1:1;
+            const t=at(c.content),time=S.time.unscaledTime;
+            const dx=c.horizontal?sign*(pos.x-entry.start.x):0;
+            const dy=c.vertical?sign*(pos.y-entry.start.y):0;
+            const dist=dx*dx+dy*dy;
+            if(taken||(!d.direct&&dist>1000000)){
+                entry.start=pos;entry.content=copy(t.p);entry.time=time;
+                if(c.pointer===p)stop(c);
+                continue;
+            }
+            if(!entry.moved&&dist<100)continue;
+            let changed=false;
+            for(let i=0;i<2;i++){
+                if(!c[fields[i]])continue;
+                const k=keys[i],b=bounds(c,i),delta=i?dy:dx;
+                const origin=entry.content[k];
+                const next=c.movementType===1?elastic(origin,delta,b):c.movementType===2?
+                    clamp(origin+delta,b.low,b.high):origin+delta;
+                const travel=next-t.p[k];
+                if(Math.abs(travel)>.00001)changed=true;
+                if(c.inertia){
+                    const weight=1-clamp(10*(time-entry.time));
+                    c.velocity[k]=c.velocity[k]*weight*(1-10*.004167)+travel*10;
+                    if(c.movementType===2&&(next===b.low||next===b.high))c.velocity[k]=0;
+                }else c.velocity[k]=0;
+                t.p[k]=next;
+            }
+            entry.time=time;
+            if(changed){
+                c.pointer=p;
+                entry.moved=d.moved=true;
+                c.panelElapsed=0;c.panelSpring=null;
+                taken=true;
+            }else if(entry.moved&&s.nestedInteractionKind!==2)taken=true;
+        }
+    }
     function drag(p,ray,tip){
         const d=p.scroll,c=d.c;
         if(!ready(c)||d.direct&&!tip){end(p,true);return}
+        if(d.chain)return panelDrag(p,ray,tip);
         const pos=point(c,ray,d.direct?tip:null);if(!pos)return;
         const t=at(c.content);
         for(let i=0;i<2;i++){
@@ -151,6 +246,12 @@ function polyScroll(M,S,local,project,set,update){
     function end(p,canceled){
         if(!p.scroll)return;
         const c=p.scroll.c;
+        if(p.scroll.chain)for(const item of p.scroll.chain){
+            const view=item.c;
+            if(view.pointer!==p)continue;
+            if(canceled||!item.moved)stop(view);
+            view.pointer=null;
+        }
         if(canceled||!p.scroll.moved)stop(c);
         c.pointer=null;p.scroll=null;
     }
@@ -210,6 +311,12 @@ function polyScroll(M,S,local,project,set,update){
             const dt=c.processed===S.time.frameCount?0:S.time.unscaledDeltaTime;
             c.processed=S.time.frameCount;
             const t=at(c.content);
+            if(c.$node.element?.scrolling){
+                if(!c.pointer)S.toolkit.scrollers.glide(c,dt,bounds);
+                c.previous=copy(t.p);
+                sync(c,true);
+                continue;
+            }
             for(let i=0;i<2;i++){
                 const k=keys[i];
                 if(!c[fields[i]]){c.velocity[k]=0;continue}
@@ -250,6 +357,14 @@ function polyScroll(M,S,local,project,set,update){
     }
     function call(c,name,a){
         switch(name){
+            case 'Rebuild':
+                if(a===0)c.sizes=null;
+                if(a===2&&ready(c)){
+                    sync(c,false);
+                    c.previous=copy(at(c.content).p);
+                }
+                return;
+            case 'LayoutComplete':case 'GraphicUpdateComplete':return;
             case 'StopMovement':return stop(c);
             case 'get_layoutPriority':case 'get_minWidth':case 'get_minHeight':case 'get_preferredWidth':
             case 'get_preferredHeight':case 'get_flexibleWidth':case 'get_flexibleHeight':return -1;
@@ -291,5 +406,5 @@ function polyScroll(M,S,local,project,set,update){
         }
         throw Error('Unsupported ScrollRect API '+name);
     }
-    return {attach,hydrate,ready,call,begin,contact,drag,wheel,end,layout,dispose,setAxis};
+    return {attach,hydrate,ready,call,begin,contact,drag,wheel,end,layout,dispose,setAxis,panelThreshold};
 }

@@ -87,7 +87,7 @@ namespace PolySpecs.Editor
                     }
                     var pops=op.StackBehaviourPop;
                     if(pops==StackBehaviour.Varpop)throw new NotSupportedException("Variable stack operation "+i.code);
-                    int removed=pops==StackBehaviour.Pop0?0:pops.ToString().Split('_').Length;
+                    int removed=pops==StackBehaviour.Pop0?i.consumed:pops.ToString().Split('_').Length;
                     if(removed>0){
                         i.input=stack[stack.Count-removed];
                         stack.RemoveRange(stack.Count-removed,removed);

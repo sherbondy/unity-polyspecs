@@ -1,0 +1,7 @@
+{
+  "name": "Mailroom",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

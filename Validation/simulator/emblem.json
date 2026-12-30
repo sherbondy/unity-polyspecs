@@ -1,0 +1,82 @@
+{
+  "label": "emblem",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.emblem",
+  "packageSha256": "ca29daf3ba0fff191403ccd095f9c570632f2004a121192e639d3292c71a7209",
+  "scriptSha256": "55360ac6bde46a280683e147df6d83a41fd546f106bf494a6ef0ac46abd00292",
+  "packageBytes": 1035241,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "EmblemClient ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Emblem | 7 checks, 82 measurements PASS"
+  ],
+  "usage": {
+    "id": "b3751947e0a8a4aa6714fb284d300b606c70fbdda44b7cda45981d3d2d20618d",
+    "slots": 28,
+    "methods": 7,
+    "bits": "//9//gc=",
+    "siteDeclarations": 28,
+    "reached": 26,
+    "emittedMethods": 7,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "emblem": {
+    "source": [
+      "1b3d71120743fd4ef2561625bd2e74a956ac174a6fa78f2df645475bfe719a78",
+      "9f02f696a3fd14a7877acd59282bf0881065e6f6c707d5d9e30162631e6bcffe",
+      "f3251c4f59ee8b9baf2312168c0a3234b30b58433a4ff0a37e90568e86fc0b8e",
+      "fe2f24af946990fd5eacf4d1cdcde3038c8a55eed458a31bf26e8abb152540c6",
+      "60996bbe0df1a412077ae6569d2598abcb96e0dad4f89c345217df175d429fe1",
+      "7b6105134edef88763d0663c1520161ce426d00a134f2c59ef423756a630b1d3"
+    ],
+    "desktop": "BAAAAAcAAAASAAAAIQAAAC0AAABSAAAAAACAPwAAgD8AAKBAAACAQAAAgD8AAKBAAACAPwAAoEAAAIA/AACgQAAAgD8AAOBAAACAPwAAgL8AAIC/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAEBAAACAPwAAgEAAAIA/AACAvwAAgL8AAIA/AACAPwAAgD8AAABAAACAQAAAgD8AAEBAAACAPwAAgL8AAIC/AACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAACAQAAAgD8AAKBAAACAPwAAoEAAAIA/AACgQAAAgD8AAOBAAACAPwAAoEAAAKBAAACAPwAAgD8AAAAAAAAAQAAAQEAAAIA/AACAQAAAgD8AAABAAAAAQAAAgD8AAIA/AAAAAAAAAEAAAIBAAACAPwAAQEAAAIA/AAAAQAAAAEAAAIA/AABAQQ==",
+    "desktopSha256": "cd510485339af760709711fca18332ef6eb5ec9b5990d70642a6ea050eeeb2ed",
+    "lens": "BAAAAAcAAAASAAAAIQAAAC0AAABSAAAAAACAPwAAgD8AAKBAAACAQAAAgD8AAKBAAACAPwAAoEAAAIA/AACgQAAAgD8AAOBAAACAPwAAgL8AAIC/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAEBAAACAPwAAgEAAAIA/AACAvwAAgL8AAIA/AACAPwAAgD8AAABAAACAQAAAgD8AAEBAAACAPwAAgL8AAIC/AACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAACAQAAAgD8AAKBAAACAPwAAoEAAAIA/AACgQAAAgD8AAOBAAACAPwAAoEAAAKBAAACAPwAAgD8AAAAAAAAAQAAAQEAAAIA/AACAQAAAgD8AAABAAAAAQAAAgD8AAIA/AAAAAAAAAEAAAIBAAACAPwAAQEAAAIA/AAAAQAAAAEAAAIA/AABAQQ==",
+    "lensSha256": "cd510485339af760709711fca18332ef6eb5ec9b5990d70642a6ea050eeeb2ed",
+    "summary": [
+      {
+        "stage": "Nested",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Names",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Widen",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Closed",
+        "count": 37,
+        "equal": 37,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

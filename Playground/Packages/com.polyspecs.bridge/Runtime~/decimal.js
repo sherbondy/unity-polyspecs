@@ -70,6 +70,12 @@ function polyDecimal(S){
     }
     const constant=n=>n==='Zero'?raw('0'):n==='One'||n==='MinusOne'?raw('1',0,n==='MinusOne'):
         n==='MaxValue'||n==='MinValue'?raw(max,0,n==='MinValue'):fail('Unknown Decimal field '+n,'MissingFieldException');
+    // Decimal.Equals ignores trailing zeros, scale and the sign of zero.
+    function valueKey(x){
+        if(x.d==='0')return '0';
+        const n=compact(x);
+        return (n.neg?'-':'')+n.d+':'+n.s;
+    }
     const negate=x=>raw(x.d,x.s,!x.neg);
     function pair(x,y){
         const s=Math.max(x.s,y.s);
@@ -255,5 +261,5 @@ function polyDecimal(S){
         const parts=bits(value);
         for(let i=0;i<16;i++)bytes[i]=(parts[i>>>2]>>>(i%4*8))&255;
     }
-    return {call,constant,format,compare,store};
+    return {call,constant,format,compare,store,valueKey};
 }

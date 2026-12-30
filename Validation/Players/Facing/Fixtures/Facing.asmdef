@@ -1,0 +1,7 @@
+{
+  "name": "Facing",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

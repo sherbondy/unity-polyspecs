@@ -363,7 +363,7 @@ namespace PolySpecs.Editor
             }
             if(!assets.forward&&!live&&!program.Contains("\"Shader\""))return;
             var lights=nodes.Where(n=>n["light"]!=null).ToArray();
-            bool clones=lights.Any(n=>n["prefab"]!=null)||program.Contains("\"Instantiate\"");
+            bool clones=lights.Any(n=>n["prefab"]!=null)||scripts.CopiesHierarchy;
             // Forward can use one main and eight additional lights. Specialize
             // smaller scenes to the number that can actually be active.
             const int maximum=9,projectors=4;

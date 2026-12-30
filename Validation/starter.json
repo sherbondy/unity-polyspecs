@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.71.0.zip",
-  "sha256": "4c6541ee00b91876769014ad3e6e8706af383fcda9c1410ab76d8813f7c81de0",
-  "bytes": 17243551,
+  "file": "polyspecs-arcade-0.72.0.zip",
+  "sha256": "80be59b8d5d10e21b6546b0887a3cf8216cfbfa9025a1cb46a005341c45cf7ac",
+  "bytes": 17382513,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.71.0",
+      "version": "0.72.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.71.0",
+      "version": "0.72.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.71.0",
+      "version": "0.72.0",
       "source": "Embedded"
     }
   ],
@@ -52,7 +52,7 @@
     {
       "scene": "Cloud Post",
       "objects": 138,
-      "methods": 913,
+      "methods": 915,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -106,7 +106,7 @@
     {
       "scene": "Hand Lab",
       "objects": 247,
-      "methods": 1085,
+      "methods": 1095,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -120,7 +120,7 @@
     {
       "scene": "Beacon Atlas",
       "objects": 170,
-      "methods": 912,
+      "methods": 914,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -185,7 +185,7 @@
     {
       "scene": "Pocket Rail",
       "objects": 74,
-      "methods": 911,
+      "methods": 913,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -197,7 +197,7 @@
     {
       "scene": "Glowbrook",
       "objects": 90,
-      "methods": 919,
+      "methods": 921,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -209,7 +209,7 @@
     {
       "scene": "Field Notes",
       "objects": 125,
-      "methods": 916,
+      "methods": 918,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -239,10 +239,9 @@
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 4,
+      "diagnostics": 3,
       "codes": [
         "PS500",
-        "PS107",
         "PS329",
         "PS452"
       ]
@@ -277,7 +276,7 @@
     {
       "scene": "Wind Chimes",
       "objects": 74,
-      "methods": 364,
+      "methods": 365,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -314,6 +313,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 2981965,
-  "packageSha256": "3f71dda818f1d859f9bcc266dd467f7dfb460a3ff0a095a0108b97fad6bb421b"
+  "packageBytes": 2993636,
+  "packageSha256": "104a7ca77f4c4ba1118d5010bd9649cdc211a2269750f162b2f4ffa28b33254d"
 }

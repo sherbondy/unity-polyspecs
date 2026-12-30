@@ -125,9 +125,14 @@ namespace PolySpecs.Editor
             internal JArray Describe()
             {
                 var row=new JArray(slot,key,kind,width);
-                if(global)row.Add(1);
+                if(global&&kind=="keyword")row.Add(1);
                 if(defaultMap!=0||filter>=0||wrap>=0)row.Add(defaultMap);
                 if(filter>=0||wrap>=0){row.Add(filter);row.Add(wrap);}
+                // The sampler default, filter and wrap fields occupy 4–6.
+                if(global&&kind!="keyword"){
+                    while(row.Count<7)row.Add(JValue.CreateNull());
+                    row.Add(1);
+                }
                 return row;
             }
         }
@@ -146,6 +151,10 @@ namespace PolySpecs.Editor
         internal bool UsesMasks=>!mesh&&inputs.Any(i=>i.kind=="mask");
         internal bool UsesLighting=>lit||inputs.Any(i=>i.kind=="light");
         internal readonly List<(string slot,string port)> vertexOutputs=new List<(string,string)>();
+        // Use generated identifiers only. User-facing interpolator names
+        // are lookup keys, never part of a GLSL variable or graph port.
+        internal readonly List<string> varyings=new List<string>();
+        internal int vertexChannels,pixelChannels,flatChannels;
         internal string Vertex=>vertex.Code;
         internal string Pixel=>fragment.Code;
         internal string Glsl(bool vert)=>(vert?vertex:fragment).Helpers;
@@ -154,6 +163,7 @@ namespace PolySpecs.Editor
             var info=new JObject{{"parameters",new JArray(inputs.Where(i=>i.kind!="forward").Select(i=>i.Describe()))},{"lit",lit}};
             if(UsesOpaque)info["opaque"]=true;
             if(toolkit)info["toolkit"]=true;
+            if((vertexChannels|pixelChannels)!=0)info["panelUV"]=vertexChannels|pixelChannels;
             if(mesh){
                 info["mesh"]=true;info["forward"]=forward;
                 if(tangent)info["tangent"]=true;
@@ -445,7 +455,7 @@ namespace PolySpecs.Editor
                 return Input(child,output,slot);
             }
 
-            Expr Binding(string name,string kind,int width,JToken fallback=null,Texture texture=null)
+            Expr Binding(string name,string kind,int width,JToken fallback=null,Texture texture=null,bool external=false)
             {
                 var param=graph.inputs.FirstOrDefault(i=>i.key==name&&i.kind==kind);
                 if(param==null){
@@ -454,6 +464,7 @@ namespace PolySpecs.Editor
                     graph.inputs.Add(param);
                 }
                 if(width!=param.width)throw Gap("material property type collision");
+                if(external)param.global=true;
                 if(vert)param.vertex=true;else param.pixel=true;
                 return width==0?new Expr(param.slot+"Input",0):new Expr(param.slot+"Input",4).Cast(width);
             }
@@ -525,10 +536,13 @@ namespace PolySpecs.Editor
                 var key=(string)property["m_OverrideReferenceName"];
                 if(string.IsNullOrEmpty(key))key=(string)property["m_DefaultReferenceName"];
                 if(string.IsNullOrEmpty(key)||key.Length>256)throw Gap("property reference");
+                bool external=(bool?)property["overrideHLSLDeclaration"]==true
+                    ?(int?)property["hlslDeclarationOverride"]==1
+                    :(bool?)property["m_GeneratePropertyBlock"]==false;
                 if(size==0){
                     if(graph.mesh){
                         int mode=(int?)property["m_DefaultType"]??0;
-                        var tex=Binding(key,mode==3?"normal":"texture",0);
+                        var tex=Binding(key,mode==3?"normal":"texture",0,external:external);
                         var p=graph.inputs.First(i=>i.key==key&&i.Sampler);
                         p.defaultMap=mode;
                         p.tiling=(bool?)property["useTilingAndOffset"]??false;
@@ -537,7 +551,7 @@ namespace PolySpecs.Editor
                     if(key=="_MainTex"||key=="_BaseMap")return new Expr("baseTexture",0);
                     string role=key=="_CameraSortingLayerTexture"?"back":key=="_MaskTex"?"mask":
                                 key=="_NormalMap"||key=="_BumpMap"?"normal":"texture";
-                    return Binding(key,role,0);
+                    return Binding(key,role,0,external:external);
                 }
                 if(size<0)throw Gap(type);
                 var val=property["m_Value"];
@@ -547,12 +561,42 @@ namespace PolySpecs.Editor
                     val=a;
                 }
                 bool color=type.StartsWith("Color",StringComparison.Ordinal);
-                var value=Binding(key,color?"color":"value",size,val);
+                var value=Binding(key,color?"color":"value",size,val,external:external);
                 if((graph.mesh||graph.toolkit)&&graph.linear&&color&&(int?)property["m_ColorMode"]!=1){
                     library.Add("decode");
                     return new Expr("vec4(psLinear("+value+".rgb),"+value+".a)",4);
                 }
                 return value;
+            }
+            Expr Interpolator(JObject node,int port)
+            {
+                if(vert||port!=0)throw Gap("custom interpolation outside a fragment");
+                var name=(string)node["customBlockNodeName"];
+                int width=(int?)node["serializedType"]??0;
+                if(string.IsNullOrEmpty(name)||width<1||width>4)throw Gap("custom interpolator descriptor");
+                return graph.vertex.Varying(name,width);
+            }
+            Expr Varying(string name,int width)
+            {
+                int index=graph.varyings.IndexOf(name);
+                string descriptor="VertexDescription."+name+"#"+width+"#";
+                var block=main.source.nodes.FirstOrDefault(b=>Kind(b)=="Block"&&
+                    (string)b["m_Name"]=="VertexDescription.CustomInterpolator"&&
+                    ((string)b["m_SerializedDescriptor"]??"").StartsWith(descriptor,StringComparison.Ordinal));
+                if(block==null)throw Gap("missing custom interpolator block");
+                var mode=((string)block["m_SerializedDescriptor"]).Substring(descriptor.Length);
+                if(mode!=""&&mode!="linear"&&mode!="nointerpolation")throw Gap("custom interpolation qualifier");
+                if(index<0){
+                    if(graph.varyings.Count>=8)throw Gap("custom interpolator limit");
+                    var pin=main.source.Pins(block).FirstOrDefault();
+                    if(pin==null||Dimension(Kind(pin))!=width)throw Gap("invalid custom interpolator slot");
+                    var value=Input(main,block,(int)pin["m_Id"]);
+                    index=graph.varyings.Count;
+                    graph.varyings.Add(name);
+                    if(mode=="nointerpolation")graph.flatChannels|=1<<index;
+                    Emit("psSend"+index+" = "+value.Cast(width).As(4)+";");
+                }
+                return new Expr("psReceive"+index,4).Cast(width);
             }
             Expr Block(string name,Expr fallback)
             {
@@ -573,7 +617,9 @@ namespace PolySpecs.Editor
                     if(Wired("VertexDescription.Position")){
                         var p=Block("VertexDescription.Position",default);
                         graph.vertexOutputs.Add(("point","WorldPosition"));
-                        Emit("point = (system.getMatrixWorld() * vec4("+p.As(3)+" * vec3(1.0,1.0,-1.0), 1.0)).xyz;");
+                        var obj=graph.toolkit?"(("+p.As(3)+" - vec3("+PanelRow()+".zw*0.5,0.0)) * vec3(1.0,-1.0,-1.0))":
+                            p.As(3)+" * vec3(1.0,1.0,-1.0)";
+                        Emit("point = (system.getMatrixWorld() * vec4("+obj+", 1.0)).xyz;");
                     }
                     if(Wired("VertexDescription.Normal")){
                         var n=Block("VertexDescription.Normal",default);

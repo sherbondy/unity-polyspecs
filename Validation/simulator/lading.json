@@ -1,0 +1,106 @@
+{
+  "label": "lading",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lading",
+  "packageSha256": "2b5872b45dd6a0613268e6f6ce21af5d8657f9f5484bcab5377c52bfcc2ae286",
+  "scriptSha256": "3acd10509e83529a384c32414197ec6385dfc6578f1d4a536bdf80665a8c0eb4",
+  "packageBytes": 1268706,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 26,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "LadingClient ready | 2 objects | 0 meshes | 26 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Lading | 8 checks, 32 measurements PASS"
+  ],
+  "usage": {
+    "id": "eb672111ce60e7f3df19a80d379a85da13db1827c19fbac2a7a0c0327b321280",
+    "slots": 45,
+    "methods": 26,
+    "bits": "/////5////9/",
+    "siteDeclarations": 45,
+    "reached": 43,
+    "emittedMethods": 26,
+    "entered": 26,
+    "enteredPublicDeclarations": 15
+  },
+  "lading": {
+    "source": [
+      "435c6340bb68d743ef7e0502487091db77c744375280bfc4eec258ad96b61956",
+      "51ba00c19a7a708eca8c4d6c5ec7f1f01ca6fbb3c745f4fb3ac859c961a20e2b",
+      "64fd81f17f627e08ae478c5ed3235a0d9963bca183847ea8f6fe3b003c698f42",
+      "9734868f57903356d2c565ac7e1a85b0216059dd5c7ee173e15ca2136d8cd7ee",
+      "718b8a8042c8dc89889c55456b504baee649135de186a60797f832aa62112a85",
+      "1b20c2db5b891f96595d5846a49cabea8c7c0eb78f3d066da7fd9a2f0f3c888b"
+    ],
+    "desktop": "BwAAAAgAAAADAAAACwAAABIAAAAYAAAAHQAAAB4AAAAgAAAAAACAPwAAgD8AAABAAACAPwAAUEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAABAAAAAQAAAgD8AAAAAAACAPwAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAOBAAABQQQAAIEE=",
+    "desktopSha256": "1424ac392016b3b9abac88219954fb6423e20c1876c410907765f64ea9892286",
+    "lens": "BwAAAAgAAAADAAAACwAAABIAAAAYAAAAHQAAAB4AAAAgAAAAAACAPwAAgD8AAABAAACAPwAAUEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAABAAAAAQAAAgD8AAAAAAACAPwAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAOBAAABQQQAAIEE=",
+    "lensSha256": "1424ac392016b3b9abac88219954fb6423e20c1876c410907765f64ea9892286",
+    "summary": [
+      {
+        "stage": "Load",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Type",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Children",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Deferred",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keys",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reject",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unload",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

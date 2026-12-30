@@ -1,5 +1,26 @@
 .ea{container-type:inline-size;font-variant-numeric:tabular-nums;--ea-gray:color-mix(in srgb,var(--text) 15%,var(--subtle));--ea-built:light-dark(#85620b,#f4cf6b);margin:1.6rem 0 2.1rem;min-width:0}
 .ea [hidden]{display:none}
+.ea-build{margin-top:1rem;padding:1rem;border:1px solid var(--bound);border-radius:12px}
+.ea .ea-file,.ea-filters [role=group]{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.ea-file>div{flex:1 1 17rem}
+.ea .ea-build p,.ea-notice{margin:.16rem 0 0;font:400 .86rem/1.53 var(--font);color:var(--body)}
+.ea .ea-build strong{color:var(--text);font-weight:550}
+.ea .ea-build code{font-size:.79rem}
+.ea-notice:not(:empty){border-top:1px solid var(--bound);margin-top:.92rem;padding-top:.83rem;color:var(--text);font-weight:520}
+.ea-filters [role=group]{margin:.75rem 0}
+.ea .ea-build .ea-outside{color:var(--dim);margin-top:.55rem;font-size:.81rem}
+.ea-build button{min-height:2.55rem;padding:.45rem .75rem;min-width:0;cursor:pointer;background:var(--subtle);color:var(--text);font:500 .88rem/1.4 var(--font);border:1px solid var(--bound);border-radius:8px}
+.ea-filters b{font:500 .79rem var(--mono);margin-left:.16rem}
+.ea-build button:hover{border-color:var(--strong)}
+.ea-build button[aria-pressed=true],.ea-build button.ea-open{border-color:color-mix(in srgb,var(--mint) 60%,var(--bound));color:var(--text);background:color-mix(in srgb,var(--mint) 12%,var(--subtle))}
+.ea-build button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.ea .ea-path{color:var(--dim);font-size:.79rem;line-height:1.55}
+@container (max-width:430px){
+    .ea .ea-file{align-items:stretch}
+    .ea-file>div{flex-basis:100%;margin-bottom:.48rem}
+    .ea-file button,.ea-filters button{flex-grow:1}
+    .ea-build button{min-height:2.8rem}
+}
 .ea-head{padding:clamp(1rem,3vw,1.5rem);border-radius:var(--round);background:var(--subtle);border:1px solid var(--bound)}
 .ea-version,.ea-meta,.ea-summary,.ea-replay,.ea-page,.ea-type small,.ea-module{font-size:.875rem;color:var(--dim)}
 .ea-version{font-family:var(--mono);font-size:.8rem}

@@ -760,7 +760,15 @@ function polyVisual(M,S){
             if(desired===channelType)x.values[property]=property==='roughness'?1-value:record[key];
         }
         if(!block){
-            if(name.startsWith('Set'))ops?.remember(x,propertyName(a),desired,key,record===x.values);
+            if(name.startsWith('Set')){
+                const id=propertyName(a);
+                if(ops)ops.remember(x,id,desired,key,record===x.values);
+                else if(S.doc.panelShaders){
+                    // Small programs can omit the Material reflection tables.
+                    // Keep the explicit type writes distinct from baked defaults.
+                    (x.localUniforms||(x.localUniforms=new Set())).add(desired+id);
+                }
+            }
             if(desired==='f')ops?.surface(x);
             refresh(x);
         }
@@ -789,7 +797,22 @@ function polyVisual(M,S){
         if(Array.isArray(result))result=color(...result);
         return result;
     }
-    function globalParameter(key){
+    function globalParameter(key,width,material){
+        if(material){
+            const type=width===0?4:width===1?0:2;
+            const entry=material.uniforms?.[type]?.get(key);
+            if(entry)return (entry.local?material.values:material)[entry.slot];
+            if(material.localUniforms?.has((type===4?'t':type===0?'f':'v')+key))
+                return material.values['@'+key];
+        }
+        if(width===0){
+            const slot='Texture:'+key;
+            if(!globals.has(slot))return undefined;
+            const t=globals.get(slot);
+            return t&&!t.$dead?t.id:null;
+        }
+        if(width===1)return globals.get('Float:'+key)??globals.get('Integer:'+key);
+        if(width>=2&&width<=4)return globals.get('Vector:'+key);
         for(const kind of ['Float','Integer','Vector','Matrix','FloatArray','VectorArray','MatrixArray']){
             const slot=kind+':'+key;
             if(globals.has(slot))return globals.get(slot);

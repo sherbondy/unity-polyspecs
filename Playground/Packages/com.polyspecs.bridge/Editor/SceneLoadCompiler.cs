@@ -51,7 +51,7 @@ namespace PolySpecs.Editor
         readonly Dictionary<int,LoadRoutine> loadRoutines=new Dictionary<int,LoadRoutine>();
         StringBuilder LinkSceneLoads(StringBuilder input)
         {
-            if(loadRoutines.Count==0||!SliceSceneLoads&&!loadRoutines.Values.Any(r=>r.reads.Count!=0))return input;
+            if(!needsFrames&&(loadRoutines.Count==0||!SliceSceneLoads&&!loadRoutines.Values.Any(r=>r.reads.Count!=0)))return input;
             var callers=new Dictionary<int,List<int>>();
             foreach(var pair in loadRoutines){
                 foreach(var edge in pair.Value.calls){
@@ -85,8 +85,9 @@ namespace PolySpecs.Editor
             var drawing=Trace(loadRoutines.Keys.Where(i=>loadRoutines[i].reads.Count!=0));
             var selected=new HashSet<int>(loading);
             selected.UnionWith(drawing);
-            if(selected.Count==0)return input;
+            if(selected.Count==0&&!needsFrames)return input;
             var edits=new List<(int offset,int count,string text)>();
+            if(needsFrames)foreach(var site in frameSites)edits.Add((site.offset,0,"R.frames.at("+site.pc+");"));
             foreach(int i in selected.OrderBy(i=>i)){
                 var row=loadRoutines[i];
                 if(loading.Contains(i))loadSteps.Add(i);
@@ -118,6 +119,7 @@ namespace PolySpecs.Editor
             int Relocate(int position){
                 int index=locations.BinarySearch(position);
                 if(index<0)index=~index;
+                else while(index>0&&locations[index-1]==position)index--;
                 return index==0?position:position+changes[index-1];
             }
             foreach(var method in protectedMethods){

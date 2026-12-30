@@ -18,6 +18,9 @@ namespace PolySpecs.Editor
     internal sealed partial class SceneCompiler
     {
         int cameraViewportWidth;
+        // Zero means no screen panel has requested a pixel grid. A negative
+        // value records a conflict, independent of document traversal order.
+        int panelViewportWidth;
         readonly List<(Component instance,Scene scene,JObject row)> scenePhysics=new List<(Component,Scene,JObject)>();
         readonly List<(Component instance,Scene scene,JObject row)> sceneScripts=new List<(Component,Scene,JObject)>();
         readonly SavedOrder savedOrder=new SavedOrder();
@@ -49,6 +52,7 @@ namespace PolySpecs.Editor
             options=opts;
             live=opts.mode==BuildMode.Live;
             report=result;
+            if(Standalone&&opts.viewportWidth>0)data["viewportWidth"]=opts.viewportWidth;
             if(opts.apiUsageFrame!=0&&opts.mode==BuildMode.Standalone){
                 report.apiUsageSlots=new List<string>();
                 report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
@@ -56,6 +60,7 @@ namespace PolySpecs.Editor
             scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){
                 IncludeGizmos=opts.drawGizmos,
                 DevelopmentPlayer=opts.profileFrames,
+                IncludeSourceLocations=opts.includeSourceLocations,
                 FixedPlatform=live?(int?)null:(int)(opts.playerProfile==PlayerProfile.Mobile?
                     RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64)
             };
@@ -431,6 +436,9 @@ namespace PolySpecs.Editor
                 if(scripts.UsesCloth&&data["fabric"]==null)FabricSettings();
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesTextFields)EnablePanelFields();
+                if(scripts.UsesPanelSelection)data["panelSelection"]=true;
+                if(scripts.UsesPanelIcons)data["panelIcons"]=true;
+                if(scripts.UsesPanelMetrics)data["panelMetrics"]=true;
                 if(scripts.UsesLists)EnableLists();
                 if(scripts.UsesTrees)data["trees"]=true;
                 if(scripts.UsesColumns)data["columns"]=true;
@@ -443,6 +451,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesPanelNavigation)data["panelNavigation"]=true;
                 if(scripts.UsesPanelViews)data["panelViews"]=true;
                 if(scripts.UsesPanelClips)PanelClips();
+                if(scripts.UsesPanelBackgrounds)data["panelBackgrounds"]=true;
+                if(scripts.UsesPanelFilters)data["panelFilters"]=true;
                 if(scripts.UsesPanelGrid)data["panelGrid"]=true;
                 if(scripts.UsesPanelRanges)data["panelRanges"]=true;
                 if(scripts.UsesPanelSurfaces)data["panelSurfaces"]=true;
@@ -450,6 +460,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesStyleNames)Toolkit()["propertyIds"]=PanelPropertyIds();
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelMeshes)data["panelMeshes"]=true;
+                if(scripts.UsesPanelCurves)EnablePanelCurves();
                 if(scripts.UsesPanelData)data["panelData"]=true;
                 if(scripts.Localization!=null)data["localization"]=scripts.Localization;
                 if(scripts.UsesPrimitives)CapturePrimitives();
@@ -514,6 +525,7 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesDecimal)data["decimal"]=true;
                 if(scripts.UsesFontEngine)CaptureFontEngine();
+                else if(data["panelMetrics"]!=null&&options.native)CaptureFontEngine(true);
                 if(scripts.UsesTextCore)data["textCore"]=true;
                 if(scripts.UsesScheduling)data["scheduling"]=true;
                 if(scripts.UsesWorkQueue)data["workQueue"]=true;
@@ -840,7 +852,11 @@ namespace PolySpecs.Editor
                 if(scripts.UsesTextEvents)data["textEvents"]=true;
                 if(scripts.UsesSoftInput){
                     data["keyboard"]=data["ui"]=true;
-                    report.Warn("PS334","Software keyboard","SPECS provides text, selection and edit callbacks. The floating keyboard has no screen rectangle. Appearance, correction and IME placement are host controlled.");
+                    string targetNote=options.playerProfile==PlayerProfile.Mobile&&
+                        report.playerTarget!=nameof(BuildTarget.Android)&&report.playerTarget!=nameof(BuildTarget.iOS)
+                        ?" Check keyboard cancellation. The Mobile profile sets Application.platform at runtime. Select the Android script target for code inside UNITY_ANDROID."
+                        :"";
+                    report.Warn("PS334","Software keyboard","SPECS provides text, selection and edit callbacks. The floating keyboard has no screen rectangle. Appearance, correction and IME placement are host controlled."+targetNote);
                 }
                 if(scripts.UsesIMGUI){
                     data["imgui"]=assets.Quad(new Rect(-.5f,-.5f,1f,1f),Color.white)[0];
@@ -932,6 +948,12 @@ namespace PolySpecs.Editor
                 if(QualitySettings.activeColorSpace==ColorSpace.Gamma)data["gammaSprites"]=true;
             }
             if(data["toolkit"]!=null)assets.PanelSprites();
+            if(data["panelFilters"]!=null){
+                data["hasDisplay"]=true;
+#if UNITY_6000_7_OR_NEWER
+                data["panelFilterDefs"]=FilterDefinitions();
+#endif
+            }
             if(Standalone)CaptureLegacyInput();
             if(Standalone&&data["hasDisplay"]!=null)
             {
@@ -1021,7 +1043,8 @@ namespace PolySpecs.Editor
             }
             if(Standalone&&!live&&collisionMeshIds.Count>0)PackCollisionMeshes();
             if(Standalone&&!live&&editableIds.Count>0)PackEditableMeshes();
-            if(cameraViewportWidth>0&&data["viewportWidth"]==null)data["viewportWidth"]=cameraViewportWidth;
+            int measuredWidth=cameraViewportWidth>0?cameraViewportWidth:panelViewportWidth;
+            if(measuredWidth>0&&data["viewportWidth"]==null)data["viewportWidth"]=measuredWidth;
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
             if(assets.textureInfo.Count>0)data["textureInfo"]=assets.textureInfo;

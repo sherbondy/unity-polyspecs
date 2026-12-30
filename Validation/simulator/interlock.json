@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.interlock",
-  "packageSha256": "e1a10c4f9e844f003dd4a5774705ad1ccb7ea04f1ecc1831e41a888841ee80f9",
-  "scriptSha256": "22dd7035ece28d1abc0e9a2eef172e8c70fee7f79e3aec23d849619e87d0ec69",
-  "packageBytes": 3474853,
+  "packageSha256": "c284a4200757aaa8dda0edc0df0b16b872c32add99f414e9306cc7c158e0eb21",
+  "scriptSha256": "562eb1b649cd5690a08f0cc131f293ebec2603e047026b8144df5b8214132561",
+  "packageBytes": 3521897,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -14,7 +14,7 @@
   "nativeBytes": 2318824,
   "objects": 8,
   "scripts": 5,
-  "methods": 1092,
+  "methods": 1094,
   "diagnostics": [
     "PS405",
     "PS499"
@@ -22,19 +22,19 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "interlock ready | 8 objects | 0 meshes | 1092 methods | NDK | PhysX 4.1.2 | 3 runtime objects",
+    "interlock ready | 8 objects | 0 meshes | 1094 methods | NDK | PhysX 4.1.2 | 3 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 11 objects",
     "Interlock | 28 checks, 50 measurements PASS"
   ],
   "usage": {
-    "id": "7515cffded7c6f3ef06ae2cb904792554268c5a0ab28beac54d61bba69af0695",
-    "slots": 847,
-    "methods": 1092,
-    "bits": "////////n40EFiz8CEAAWDD3/+//LswJeHwAFEUOwAC+/Z8C7woQLFwHACQgAAePwQAAAgAAAIDB6wEA6AvAAIAAX2cAJAABIAYAgCsAAMDH///f/4OAAQAA8P9/AVESwE0AEAEMAAAAgL+IAAjAwf3h/5f/AxQA8A9AeQCQBwAAAIDc/xuH/+OPQwT/D1AE7xsAYAFGAAAA8D5J/m+JQD9qAAAAyDFpkg8AAABg/H8CAAAAAADYORnAAAEoDM0AAADgZfog4AEAOAAA+M+HPwAAAMCB///HPwgALgAwAEDC//8FAAAA+wAAAAAAAAAAAAAA",
-    "siteDeclarations": 847,
+    "id": "2186a52cbda36275e003a9555d5432ad18e79cdff92446d09a14f3750d29ce8c",
+    "slots": 850,
+    "methods": 1094,
+    "bits": "////////n40EFiz8CEAAWDD3/+//LswJeHwAFEUOwAC+/Z8C7woQLFwHACQgAAePwQAAAgAAAIDB6wEA6AvAAIAAX2cAJAABIAYAgCsAAADg4///7/9BwAAAAP7/LyBKArgJACKAAQAAAPxFBEAADu4P/7/8H6AAgH8AygOAPAAAAADk/t84/B9/HCL4f4AieN8AAAswAgAAgPdJ8n9LBPpRAwAAQI5Jk3wAAAAA4/8TAAAAAADAzskABghAYWgGAAAAL9MHAQ8AwAEAAP/58AcAAAA48P//+AcBwAUABgBI+P+/AAAAYB8AAAAAAAAAAAAA",
+    "siteDeclarations": 850,
     "reached": 313,
-    "emittedMethods": 1092,
+    "emittedMethods": 1094,
     "entered": 351,
     "enteredPublicDeclarations": 83
   },

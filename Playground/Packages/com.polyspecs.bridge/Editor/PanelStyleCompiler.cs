@@ -59,6 +59,8 @@ namespace PolySpecs.Editor
         }
         void FinishStyles(string path)
         {
+            if(!scripts.ClearsPanelStyles)
+                foreach(var (node,_,_) in sheetNodes)node.Remove("withoutInline");
             if(!scripts.UsesStyleSheets&&data["styleSheets"]==null)return;
             bool missing=false;
             foreach(var (node,sheets,locks) in sheetNodes){
@@ -215,7 +217,7 @@ namespace PolySpecs.Editor
                     if(words[0]!=null&&ColorUtility.TryParseHtmlString(words[0],out var tint)){output[key]=V(tint);return true;}
                     return false;
                 case "borderTopWidth":case "borderRightWidth":case "borderBottomWidth":case "borderLeftWidth":
-                case "zIndex":case "letterSpacing":
+                case "zIndex":case "letterSpacing":case "wordSpacing":case "unityParagraphSpacing":
                 case "unityTextOutlineWidth":case "opacity":case "fontSize":case "flexGrow":case "flexShrink":case "rotate":
                     if(!Number(a))return false;
                     output[key]=a;return true;
@@ -401,7 +403,7 @@ namespace PolySpecs.Editor
                             // The function length counts direct children,
                             // including commas. A nested var() or minmax()
                             // consumes several handles but only one child.
-                            if(index==3||index>=16&&index<=19){
+                            if(index>=3&&index<=14||index>=16&&index<=19){
                                 if(offset>=end)return null;
                                 var handle=sequence[offset++];
                                 if(handle.FindPropertyRelative("m_ValueType").intValue!=2)return null;
@@ -409,7 +411,7 @@ namespace PolySpecs.Editor
                                 if(length<=0||length>end-offset)return null;
                                 var args=Tokens(sequence,ref offset,end,depth+1,length);
                                 if(args==null||args.Count!=length)return null;
-                                data[index>=17?"panelGrid":"panelSurfaces"]=true;
+                                data[index>=17?"panelGrid":index>=4&&index<=14?"panelFilters":"panelSurfaces"]=true;
                                 result.Add(new JArray(10,index,args));break;
                             }
                             if(index!=1||offset+1>=end)return null;
@@ -454,7 +456,9 @@ namespace PolySpecs.Editor
                     "color" or "backgroundColor" or "unityBackgroundImageTintColor" or
                     "gridRow" or "gridColumn" or "gridAutoFlow" or "gridAutoColumns" or "gridAutoRows" or
                     "gridTemplateColumns" or "gridTemplateRows" or "gridRowStart" or "gridRowEnd" or "gridColumnStart" or "gridColumnEnd" or
-                    "boxShadow" or "zIndex" or "unityFontDefinition" or "unityFont" or "letterSpacing" or
+                    "boxShadow" or "unityCurvature" or "zIndex" or "unityFontDefinition" or "unityFont" or "letterSpacing" or "wordSpacing" or "unityParagraphSpacing" or
+                    "filter" or "backdropFilter" or "aspectRatio" or "backgroundPosition" or "backgroundPositionX" or "backgroundPositionY" or
+                    "backgroundSize" or "backgroundRepeat" or "unitySliceType" or
                     "cursor" or "unityMaterial" or "backgroundImage" or "flex" or "flexBasis" or "minWidth" or "minHeight" or "maxWidth" or "maxHeight" or
                     "unitySliceTop" or "unitySliceBottom" or "unitySliceLeft" or "unitySliceRight" or "unitySliceScale" or
                     "opacity" or "fontSize" or "flexGrow" or "flexShrink" or "rotate" or "translate" or "scale" or "transformOrigin" or
@@ -502,17 +506,24 @@ namespace PolySpecs.Editor
                     }
                     bool animated=name=="animation"||name.StartsWith("animation-",StringComparison.Ordinal)||name=="-unity-animation-clip";
                     if(animated)PanelClips();
-                    bool surface=name is "box-shadow" or "letter-spacing" or "z-index" or "-unity-font-definition" or "-unity-font";
+                    bool surface=name is "box-shadow" or "letter-spacing" or "z-index" or "-unity-font-definition" or "-unity-font" or "-unity-material";
                     if(surface)data["panelSurfaces"]=true;
                     bool grid=name.StartsWith("grid-",StringComparison.Ordinal);
                     if(grid||name is "justify-self" or "justify-items")data["panelGrid"]=true;
-                    if(variable||animated||grid||surface||name=="text-shadow"||name=="-unity-text-outline"||name=="transform-origin"||
+                    bool background=name is "aspect-ratio" or "background-position" or "background-position-x" or
+                        "background-position-y" or "background-size" or "background-repeat" or "-unity-slice-type";
+                    if(background)data["panelBackgrounds"]=true;
+                    if(name=="-unity-curvature")EnablePanelCurves();
+                    bool filter=name is "filter" or "backdrop-filter";
+                    if(filter)data["panelFilters"]=true;
+                    if(variable||animated||grid||surface||background||filter||name=="-unity-curvature"||name=="text-shadow"||name=="-unity-text-outline"||name=="transform-origin"||
                         name is "flex" or "background-image"||name=="cursor"&&(sequence.Length>1||sequence.Length==1&&sequence[0].FindPropertyRelative("m_ValueType").intValue is 5 or 6 or 12)||keyword&&name is ("flex-basis" or "min-width" or "min-height" or
                             "max-width" or "max-height" or "width" or "height" or "left" or "top" or "right" or "bottom")||
                         sequence.Any(v=>v.FindPropertyRelative("m_ValueType").intValue==10)){
                         int offset=0;
                         var tokens=Tokens(sequence,ref offset,sequence.Length);
                         if(tokens==null||tokens.Count==0){warnings.Add(name);continue;}
+                        if(variable&&name=="--unity-image")data["panelIcons"]=true;
                         if(variable)variables[name]=tokens;
                         else{
                             var expression=Expression(name,tokens);

@@ -872,3 +872,83 @@ with TemporaryDirectory() as name:
     assert compact(root, keep=keep)['runs']==0
 `]);
 });
+
+test('Preview cleanup requires a closed project, matching code and a signed Simulator receipt',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+from unittest.mock import patch
+import json, os, runpy
+sweep = runpy.run_path('tools/clean-validation.py')['compact_previews']
+with TemporaryDirectory() as work:
+    root = Path(work).resolve()
+    lab = root/'.work/Unity67/Rigs'
+    for name in ['Packages','ProjectSettings','Temp','Assets','Builds']:
+        (lab/name).mkdir(exist_ok=True, parents=True)
+    (lab/'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+    manifest = lab/'Packages/manifest.json'
+    deps = {'com.polyspecs.bridge':'file:'+str(root/'Builds/Unity/com.polyspecs.bridge-0.72.0.tgz')}
+    manifest.write_text(json.dumps(dict(dependencies=deps)))
+    proof = root/'Validation/simulator'
+    proof.mkdir(parents=True)
+    def create(i):
+        p = lab/'Builds'/('Staged-'+format(i, '032x'))
+        if i%2 == 0: p /= 'scene'
+        cache = p/'Project/Cache'
+        (cache/'PreviewSimulator/lib').mkdir(parents=True)
+        (cache/'PreviewSimulator/bundle').write_bytes(b'generated')
+        (cache/'PreviewSimulator/lib/sdk').symlink_to('/Applications/Lens Studio.app/Contents/Frameworks/libsample.dylib')
+        (p/'Project/Assets').mkdir()
+        scene = p/'Project/PolySpecs.esproj'
+        scene.write_text('project')
+        (p/'Project/ls-live-instance.json').write_text(json.dumps(dict(projectPath=str(scene))))
+        label = 'scene'+str(i)
+        (p/'Project/Assets/Bridge.js').write_bytes(label.encode())
+        (p/'PolySpecs.spk').write_bytes(b'archive')
+        doc = dict(packageId='dev.polyspecs.tests.'+label, mode='Standalone', signatureVerified=True,
+                   accepted=True, unity='6000.7.1f1', sha256=sha256(b'archive').hexdigest())
+        (p/'report.json').write_text(json.dumps(doc))
+        doc.update(label=label, runner='Lens Studio Simulator', errors=0, checkpoints=['ok'],
+                   scriptSha256=sha256(label.encode()).hexdigest(), packageSha256=doc['sha256'])
+        (proof/(label+'.json')).write_text(json.dumps(doc))
+        return cache
+    a,b,c,d,e,f,g,h,i,j,k,l,m,n,o = [create(v) for v in range(15)]
+    (c/'.keep').touch()
+    (d.parent/'Assets/Bridge.js').write_bytes(b'edits')
+    (e.parent.parent/'PolySpecs.spk').write_bytes(b'changed')
+    (proof/'scene5.json').unlink()
+    (g/'PreviewSimulator/foreign').symlink_to(root)
+    (h/'Notes').mkdir()
+    (i.parent/'.git').mkdir()
+    (j/'PreviewSimulator/lib/external').symlink_to('/tmp/test.dylib')
+    (k.parent/'ls-live-instance.json').write_text('{}')
+    real = l.rename(l.with_name('Hold'))
+    l.symlink_to(real, target_is_directory=True)
+    keep=[n.parent/'Assets/Bridge.js']
+    switch = root/'.work/switching-lens-editor'
+    lock = lab/'Temp/UnityLockfile'
+    assert not sweep(root, True, keep)
+    for pin in (lock, switch):
+        pin.touch()
+        assert not sweep(root, True, keep, 0)
+        pin.unlink()
+    assert sweep(root, False, keep, 0)['runs'] == 4
+    with patch('subprocess.check_output', side_effect=OSError()):
+        try: sweep(root, True, keep, 0)
+        except RuntimeError: pass
+        else: raise AssertionError('missing lsof must block deletion')
+    def clients(*args, **kwargs):
+        (o/'.keep').touch() # changed after planning
+        return b'p101'+bytes([10])+b'n'+os.fsencode(m.parent/'Assets/Bridge.js')+bytes([10])
+    with patch('subprocess.check_output', side_effect=clients):
+        size = 18 + sum((q/'PreviewSimulator/lib/sdk').lstat().st_size for q in (a,b))
+        assert sweep(root, True, keep, 0) == dict(runs=2,files=4,bytes=size)
+    for cache in [a,b]:
+        assert not cache.exists()
+        assert (cache.parent/'Assets/Bridge.js').is_file()
+        assert (cache.parent.parent/'PolySpecs.spk').read_bytes() == b'archive'
+    for cache in [c,d,e,f,g,h,i,j,k,l,m,n,o]:
+        assert (cache/'PreviewSimulator/bundle').read_bytes() == b'generated'
+`]);
+});

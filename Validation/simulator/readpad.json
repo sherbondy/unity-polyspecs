@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.readpad",
-  "packageSha256": "3467c281f0d5f4b734d74ebbdcf6c82aad16eac9da9d0a6b172ad3b2b1d1a23a",
-  "scriptSha256": "c4bf6638f654d82e7141e662b8841a90148779488077b93a7c04b508540de8be",
-  "packageBytes": 3158785,
+  "packageSha256": "a41fa4099c1bf55ea12aff6a582211b266648a3d186d1fe5346737e7971e09f0",
+  "scriptSha256": "db471c6678645d8edbb3a7e8dc5a8219d3e6a62f7b9566930b2362896c754a64",
+  "packageBytes": 3172556,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 212,
@@ -33,7 +33,7 @@
     "ReadPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "3ce556996cb6c879b67e592e10f9de0dc6a550cf09ce12c9bd7cca940702482b",
+    "id": "4d1ec37d3bcf179b3790cec8389c6912530d4ad9fda6785b3235c552864148c0",
     "slots": 147,
     "methods": 92,
     "bits": "/////////////wt7/pXw338+/r+/htH/v/2vD3xu",

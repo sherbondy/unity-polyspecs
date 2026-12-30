@@ -150,7 +150,10 @@ function polyPanelMeshes(M,S,fail){
         for(let p=e;p;p=p.parent)if(p.modifiers)for(const m of p.modifiers){
             if(p===e||m.recursive)(found||(found=[])).push(m);
         }
-        return found?.sort((a,b)=>a.priority-b.priority||a.id-b.id);
+        found?.sort((a,b)=>a.priority-b.priority||a.id-b.id);
+        const bend=S.toolkit?.curves?.shape(e);
+        if(bend)(found??=[]).unshift(bend);
+        return found;
     }
     function fromBatch(ctx,b){
         const stride=b.stride||8,raw=b.vertices,vertices=[],t=b.ink||color();
@@ -165,14 +168,78 @@ function polyPanelMeshes(M,S,fail){
     }
     function entry(ctx,b){
         const data=b.mesh||fromBatch(ctx,b);
-        const item={$type:'$panelDraw',texture:S.visual.texture(b.texture)||null,userData:b.userData||0,
+        const item={$type:'$panelDraw',coverage:b.coverage,texture:S.visual.texture(b.texture)||null,userData:b.userData||0,
             renderType:b.renderType??(b.texture?1:0),phase:b.phase??2};
         for(const k of all)item[k]=data[k]||missing();
         return item;
     }
+    // Clip after modifiers, in the element's original coverage space.
+    // Rebuilding a mesh without coverage coordinates opts out. Do not
+    // change the public slices, UVs or tint that the next modifier sees.
+    function trim(ctx,item){
+        const {get}=S.buffers,n=length(item.vertices);
+        if(!n||!get(item.vertices,0).layoutUV)return;
+        const vertices=Array.from({length:n},(_,i)=>get(item.vertices,i));
+        if(vertices.some(x=>!x.layoutUV))return;
+        const data={vertices},present=[];
+        for(const k of extras)if(length(item[k])){
+            if(length(item[k])!==n)fail('inconsistent extra channel '+k);
+            data[k]=Array.from({length:n},(_,i)=>get(item[k],i));
+            present.push(k);
+        }
+        let source=[];
+        const count=length(item.indices);
+        if(count%3)fail('bad replacement geometry');
+        for(let i=0;i<count;i++){
+            const id=get(item.indices,i);
+            if(!Number.isInteger(id)||id<0||id>=n)fail('index outside modified mesh');
+            source.push(id);
+        }
+        // Reuse shared intersections, including edges between two triangles.
+        function cut(key,limit,positive){
+            const distance=i=>positive?vertices[i].layoutUV[key]-limit:limit-vertices[i].layoutUV[key];
+            const seen=new Map(),output=[];
+            function cross(a,b,u,w){
+                const edge=Math.min(a,b)*65536+Math.max(a,b);
+                if(seen.has(edge))return seen.get(edge);
+                const index=vertices.length,t=u/(u-w);
+                if(index>=65535)fail('too many clipped panel vertices');
+                const vertex=interpolate([vertices[a],vertices[b],t],false);
+                vertex.layoutUV[key]=limit;
+                vertices.push(vertex);
+                for(const k of present){
+                    const list=data[k],a0=list[a],a1=list[b],p=copy(a0);
+                    for(const f of ['x','y','z','w'])if(f in p)p[f]=Math.fround(a0[f]+(a1[f]-a0[f])*t);
+                    list.push(p);
+                }
+                seen.set(edge,index);return index;
+            }
+            for(let i=0;i<source.length;i+=3){
+                const a=source[i],b=source[i+1],c=source[i+2];
+                const x=distance(a),y=distance(b),z=distance(c);
+                if(x>=0&&y>=0&&z>=0){output.push(a,b,c);continue}
+                if(x<=0&&y<=0&&z<=0)continue;
+                const poly=[];
+                const line=(i,j,u,w)=>{
+                    if(u>=0)poly.push(i);
+                    if(u*w<0)poly.push(cross(i,j,u,w));
+                };
+                line(a,b,x,y);line(b,c,y,z);line(c,a,z,x);
+                for(let j=2;j<poly.length;j++)output.push(poly[0],poly[j-1],poly[j]);
+            }
+            source=output;
+        }
+        cut('x',0,true);cut('x',ctx.w,false);cut('y',0,true);cut('y',ctx.h,false);
+        const used=new Map();
+        for(const id of source)if(!used.has(id))used.set(id,used.size);
+        const keep=Array.from(used.keys());
+        for(const key of Object.keys(data))item[key]=borrow(ctx,key,keep.map(i=>data[key][i]));
+        item.indices=borrow(ctx,'indices',source.map(i=>used.get(i)));
+    }
     function finish(ctx){
         const out=[];
         for(const item of ctx.entries){
+            if(item.coverage)trim(ctx,item);
             const count=length(item.vertices),total=length(item.indices);
             if(!count||!total)continue;
             if(count>65535||total>1048575||total%3)fail('bad replacement geometry');
@@ -186,7 +253,7 @@ function polyPanelMeshes(M,S,fail){
             for(let i=0;i<count;i++){
                 const {position:p,uv,tint:t}=S.buffers.get(item.vertices,i);
                 const n=normal?S.buffers.get(item.normal,i):null;
-                b.vertices.push(p.x-ctx.w/2,ctx.h/2-p.y,-p.z,n?n.x:0,n?-n.y:0,n?-n.z:1,
+                b.vertices.push(p.x-ctx.w/2,ctx.h/2-p.y,item.bendPixels?p.z*item.bendPixels:-p.z,n?n.x:0,n?-n.y:0,n?-n.z:1,
                     uv.x,uv.y,t.r/255,t.g/255,t.b/255,t.a/255);
             }
             for(let i=0;i<total;i++){
@@ -206,6 +273,46 @@ function polyPanelMeshes(M,S,fail){
         }
         return out;
     }
+    // Unity supplies a tessellated border around solid rectangles to mesh
+    // modifiers. The fragments outside the source rectangle are coverage
+    // samples, not extra area in the solid. Retain the source coordinates
+    // independently of UV edits and displacement by user callbacks.
+    function solid(ctx,ink){
+        const {w,h}=ctx,F=Math.fround,vertices=[];
+        const tint=color(...M.ar(ink).map(c=>M.round(F(clamp(c)*255))));
+        const iw=F(1/w),ih=F(1/h);
+        function point(x,y){
+            const position=v(F(x),F(y),0),uv=v2(F(position.x*iw),F(1-F(position.y*ih)));
+            vertices.push(value('Vertex',{position,uv,tint:copy(tint),layoutUV:v2(position.x,position.y)}));
+        }
+        let indices;
+        if(w>8&&h>8){
+            for(let i=0;i<2;i++){
+                point(2,2);point(w-2,2);point(w-2,h-2);point(2,h-2);
+            }
+            for(const [x,y] of [[-2,-2],[w+2,-2],[w+2,h+2],[-2,h+2]]){
+                point(x,y);point(x,y);
+            }
+            indices=[0,1,2,0,2,3,9,10,4,4,10,5,11,12,5,5,12,6,13,14,6,6,14,7,15,8,7,7,8,4];
+        }else if(w<=8&&h<=8){
+            const length=F(Math.hypot(w,h)),x=F(2*w/length),y=F(2*h/length);
+            const corners=[[-x,-y],[w+x,-y],[w+x,h+y],[-x,h+y]];
+            for(let i=0;i<4;i++){
+                point(...corners[(i+3)%4]);point(...corners[i]);point(w/2,h/2);
+            }
+            indices=vertices.map((_,i)=>i);
+        }else{
+            if(h<=8){
+                point(-2,-2);point(w+2,-2);point(w+2,h+2);point(-2,h+2);
+                for(let i=0;i<2;i++){point(h/2,h/2);point(w-h/2,h/2)}
+            }else{
+                point(w+2,-2);point(w+2,h+2);point(-2,h+2);point(-2,-2);
+                for(let i=0;i<2;i++){point(w/2,w/2);point(w/2,h-w/2)}
+            }
+            indices=[0,1,4,4,1,5,2,3,5,5,3,4,3,0,6,1,2,7];
+        }
+        return {coverage:true,mesh:{vertices:borrow(ctx,'vertices',vertices),indices:borrow(ctx,'indices',indices)}};
+    }
     function quad(n,part){
         const [x,y,w,h]=n.rect,[u,v,s,t]=part.uv||[1,1,0,0];
         return {stride:8,indices:[0,1,2,2,3,0],
@@ -217,7 +324,7 @@ function polyPanelMeshes(M,S,fail){
         const {label,parts,rect,ui}=e.node;
         const stamp=[signature(e),...modifiers,alpha,...rect];
         for(const p of parts)stamp.push(p.picture,p.texture,...M.ar(p.color),...(p.uv||[]));
-        if(label)stamp.push(label.text,label.size,label.face,label.letterSpacing,label.weight,label.italic,ui.alignment,...M.ar(label.color));
+        if(label)stamp.push(label.text,label.size,label.face,label.letterSpacing,label.panelLayout,label.weight,label.italic,ui.alignment,...M.ar(label.color));
         return stamp;
     }
     function changed(a,b){
@@ -235,7 +342,9 @@ function polyPanelMeshes(M,S,fail){
             for(let i=0;i<n.parts.length;i++){
                 const p=n.parts[i];
                 if(p.color.a<=0)continue;
-                items.push(entry(ctx,{...p.picture||quad(n,p),ink:ink(p.color),texture:p.texture,phase:i?1:e.kind==='Image'?2:0}));
+                const solidColor=!i&&!p.picture&&!p.texture&&ctx.w>0&&ctx.h>0&&ctx.modifiers.some(m=>!m.chain);
+                const geometry=p.picture||(solidColor?solid(ctx,ink(p.color)):quad(n,p));
+                items.push(entry(ctx,{...geometry,ink:ink(p.color),texture:p.texture,phase:i?1:e.kind==='Image'?2:0}));
             }
             if(n.label?.text&&S.worldText){
                 const b=S.worldText.caption(n.label,n.ui.alignment,ctx.w,ctx.h,ink(n.label.color));
@@ -248,7 +357,10 @@ function polyPanelMeshes(M,S,fail){
         for(const b of ctx.batches)if(b.indices.length||b.mesh)items.push(entry(ctx,b));
         if(ctx.modifiers){
             const arg=value('MeshModificationContext',{ctx});
-            for(const modifier of ctx.modifiers)S.broadcast(modifier.fn,[arg]);
+            for(const modifier of ctx.modifiers){
+                if(modifier.chain)S.toolkit.curves.deform(ctx,modifier,allocate,replace,all,interpolate);
+                else S.broadcast(modifier.fn,[arg]);
+            }
         }
         return finish(ctx);
     }

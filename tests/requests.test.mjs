@@ -98,14 +98,14 @@ test('abort, timeout, disposal, teardown and more than eight concurrent requests
     const a=get(),b=get(),c=get();
     call(b,'set_timeout',1);
     const op=send(a);watch(op);send(b);send(c);
-    call(a,'Abort');assert.equal(a.result,2);
+    call(a,'Abort');assert.equal(a.result,0);assert.equal(op.isDone,0);
     assert.equal(calls[0].ticket.finish,null);
     assert.equal(calls[0].canceled,true);
     assert.deepEqual(events,[]);
     s.release(c);s.release(c);
     assert.equal(calls[2].canceled,true);
     s.time.timeScale=0;
-    tick(.8);assert.deepEqual(events,[op]);assert.equal(b.isDone,0);
+    tick(.8);assert.equal(a.result,2);assert.deepEqual(events,[op]);assert.equal(b.isDone,0);
     tick(.21);assert.equal(b.error,'Request timeout');
     assert.equal(calls[1].canceled,true);
     for(let i=0;i<16;i++)watch(send(get()));

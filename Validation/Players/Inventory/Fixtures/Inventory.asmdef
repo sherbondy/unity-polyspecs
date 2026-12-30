@@ -1,0 +1,7 @@
+{
+  "name": "Inventory",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

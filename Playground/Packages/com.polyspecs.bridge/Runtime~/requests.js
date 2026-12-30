@@ -97,8 +97,10 @@ function polyRequests(S){
     }
     function ticket(r){
         retire(r);
-        const t=r.ticket={packet:null,reported:false,report:n=>{t.reported=true;t.length=n},
-            finish:packet=>{if(!t.packet)t.packet=packet||{error:'Empty transport response'}}};
+        // A transport can hold the function itself past Abort or a redirect.
+        // Never attach a late response buffer to a retired operation.
+        const t=r.ticket={packet:null,reported:false,report:n=>{if(t.report){t.reported=true;t.length=n}},
+            finish:packet=>{if(t.finish&&!t.packet)t.packet=packet||{error:'Empty transport response'}}};
         return t;
     }
     function settle(r,result,error){
@@ -106,22 +108,47 @@ function polyRequests(S){
         if(r.client)http.release(r);
         r.result=result;r.isDone=1;r.downloadProgress=r.uploadProgress=1;r.error=error;
         if(r.downloadHandler&&!r.downloadHandler.disposed){
-            r.downloadHandler.isDone=1;
+            // A terminal request can have no complete payload. Remote
+            // protocol errors can still supply an HTTP response body.
+            // Scripts receive CompleteContent separately from isDone.
+            const h=r.downloadHandler;
+            if(!h.scripted&&(result===1||result===3&&!r.hop?.uri?.IsFile))h.isDone=1;
             if(result===4)r.downloadHandler.error=error;
         }
         r.operation.progress=1;r.operation.isDone=1;
         r.hop=r.chunk=null;
         retire(r);
     }
-    function cancel(r,why){
-        if(!r.operation||r.isDone)return;
-        settle(r,2,why);
+    // Abort immediately retires the transport. Unity publishes the
+    // canceled result through the player loop, so code which unsubscribes,
+    // awaits or disposes on completion sees one consistent transition.
+    let advancing=null;
+    function interrupt(r){
+        if(r.interrupted)return;
+        r.interrupted=true;
+        // A queued request may need this origin before our own update.
+        if(r.client)http.release(r);
+        retire(r);
         if(r.cancel){const stop=r.cancel;r.cancel=null;try{stop()}catch{}}
         handlers.abort(r.downloadHandler);
     }
+    function cancel(r,why){
+        if(!r.operation||r.isDone)return;
+        settle(r,2,why);
+        interrupt(r);
+    }
+    function abort(r){
+        if(!r.operation||r.isDone||r.interrupted)return;
+        // A managed download callback runs inside this very update and
+        // may not access any more handler data after cancellation.
+        if(advancing===r)return cancel(r,'Request aborted');
+        interrupt(r);
+    }
     function dispose(x){
-        if(!x||x.disposed)return;
-        if(x.$type!==requestType&&!x.$request)return handlers.dispose(x);
+        if(!x)return;
+        // Unity calls DisposeHandlers before checking the request pointer.
+        // A retained handler can be opted back in on a later Dispose.
+        if(x.$type!==requestType&&!x.$request){if(!x.disposed)handlers.dispose(x);return}
         if(x.disposeDownloadHandlerOnDispose)dispose(x.downloadHandler);
         if(x.disposeUploadHandlerOnDispose)dispose(x.uploadHandler);
         destroy(x);
@@ -342,7 +369,9 @@ function polyRequests(S){
         if(!pending.size)return;
         for(const r of Array.from(pending)){
             if(!r.isDone)try{
-                if(r.timeout&&S.time.realtimeSinceStartup-r.started>=r.timeout)cancel(r,'Request timeout');
+                advancing=r;
+                if(r.interrupted)settle(r,2,'Request aborted');
+                else if(r.timeout&&S.time.realtimeSinceStartup-r.started>=r.timeout)cancel(r,'Request timeout');
                 else if(r.phase==='queued')dispatch(r);
                 else if(r.phase==='upload'){
                     if(r.uploadHandler.disposed)cancel(r,'Upload stream disposed');
@@ -357,7 +386,7 @@ function polyRequests(S){
             }catch(e){
                 if(!S.catchable(e))throw e;
                 settle(r,4,e.message);
-            }
+            }finally{advancing=null}
             if(!r.isDone)continue;
             pending.delete(r);
             r.cancel=null;completed.push(r.operation);
@@ -396,7 +425,7 @@ function polyRequests(S){
     }
     function boundary(name,x,args){
         const [a,b]=args;
-        if(x?.disposed)fail('Web request is disposed','ObjectDisposedException');
+        if(x?.disposed)fail('Web request is disposed','NullReferenceException');
         switch(name){
             case 'Create':return ++nextHandle;
             case 'InternalSetDefaults':{
@@ -451,8 +480,12 @@ function polyRequests(S){
         if(type==='System.Text.Encoding'||type==='System.Convert')return urls.convert(name,x,args,signature);
         if(type==='WWWForm'||type.includes('MultipartForm'))return forms.call(type,name,x,args,signature);
         if(name==='Dispose')return dispose(x);
-        if(x?.disposed&&!/^get_(?:dispose.*OnDispose|downloadHandler|uploadHandler|certificateHandler)$/.test(name))
-            fail('Web request or transfer handler is disposed');
+        if(x?.disposed&&(x.$type===requestType||x.$request)){
+            // These are managed fields. Other request members marshal the
+            // released pointer and Unity raises NullReferenceException.
+            if(!/^(?:[gs]et_dispose(?:Download|Upload|Certificate)HandlerOnDispose|get_(?:download|upload|certificate)Handler)$/.test(name))
+                fail('Web request is disposed','NullReferenceException');
+        }
         if(type===operationType){
             if(name==='.ctor')return {$type:operationType,webRequest:null,isDone:0,progress:0,priority:0,allowSceneActivation:1};
             return x.webRequest;
@@ -491,7 +524,7 @@ function polyRequests(S){
                 return clearCookies(uri?.Host,uri?.AbsolutePath==='/'?null:uri?.AbsolutePath);
             }
             case 'Send':case 'SendWebRequest':return send(x);
-            case 'Abort':return cancel(x,'Request aborted');
+            case 'Abort':return abort(x);
             case 'SetRequestHeader':return header(x,a,b);
             case 'GetRequestHeader':return x.headers.get(a?.toLowerCase())??null;
             case 'GetResponseHeader':return x.response?.get(a?.toLowerCase())??null;
@@ -535,5 +568,5 @@ function polyRequests(S){
         send(request);
         return request;
     }
-    return {call,boundary,http,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches,movie};
+    return {call,boundary,http,tick,notify,close,dispose,destroy,download:handlers.download,checked:handlers.checked,releaseData:handlers.releaseData,matches,movie};
 }

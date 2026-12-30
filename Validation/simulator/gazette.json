@@ -1,0 +1,103 @@
+{
+  "label": "gazette",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.gazette",
+  "packageSha256": "ef5fdcfe40d4c45136672a93f2af046cc0b50a157320df321f4e65fb065920cc",
+  "scriptSha256": "2838fea348a152bc4a0d69f27fb8040de698399788ebbfddc63e8d3e932a932d",
+  "packageBytes": 1066605,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "GazetteClient ready | 2 objects | 0 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Gazette | 4 checks, 76 measurements PASS"
+  ],
+  "usage": {
+    "id": "09f429c2212f682209f329b52158b97cab9499b6f83d6c89b7798912d5eb6ba2",
+    "slots": 69,
+    "methods": 29,
+    "bits": "////////f/v///8PAA==",
+    "siteDeclarations": 69,
+    "reached": 67,
+    "emittedMethods": 29,
+    "entered": 23,
+    "enteredPublicDeclarations": 2
+  },
+  "gazette": {
+    "source": [
+      "2247b59089b6237ac2bc3f6d18a23b56dce7f58a99b4dcc09b6604e646781dff",
+      "4b178fefb5391fc618c0028a0f2ad587d6d09f1da4b20e15849b07706f4c3d65",
+      "522d83c1b349b2d5c859a6dc399f3b672c6788d42acbe65fa51db84ff947adcd",
+      "5f074ece002535bf009f97b5d545c78a22890c1f7e86ee1581f6dd927a4b6e8e",
+      "4751e74ce57bc8ab5caa3194245f1a8f67ed26e7ecca8b114626785b946865ea",
+      "4a20a03c8b68aaf3e54e0b15a612964ef8bd87990232e142513e1536c974656a"
+    ],
+    "desktop": "BwAAAAQAAAAGAAAADwAAABcAAAAgAAAALwAAAEIAAABMAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAgACAR4AAgEcAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABDAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgEAAAIA/AAAAAAAAAAAAAAAAAACAPwAAEEEAAIA/AACAPwAAAEEAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAQAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAEEAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAQAAAAEAAAABAAAAAQAAAAEAAABBBAAAQQQAAQEAAABBBAAAAQA==",
+    "desktopSha256": "3e89120abcb70dcf0e32ed60b4b97f4c79944b8aab7af7cf9a9932ffe7385bde",
+    "lens": "BwAAAAQAAAAGAAAADwAAABcAAAAgAAAALwAAAEIAAABMAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAgACAR4AAgEcAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABDAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgEAAAIA/AAAAAAAAAAAAAAAAAACAPwAAEEEAAIA/AACAPwAAAEEAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAQAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAEEAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAQAAAAEAAAABAAAAAQAAAAEAAABBBAAAQQQAAQEAAABBBAAAAQA==",
+    "lensSha256": "3e89120abcb70dcf0e32ed60b4b97f4c79944b8aab7af7cf9a9932ffe7385bde",
+    "summary": [
+      {
+        "stage": "Owner",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Metadata",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Type",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Routine",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Definition",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Errors",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

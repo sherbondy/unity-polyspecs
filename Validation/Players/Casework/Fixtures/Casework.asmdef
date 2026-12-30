@@ -1,0 +1,7 @@
+{
+  "name": "Casework",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

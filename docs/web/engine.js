@@ -1,3 +1,4 @@
+import {maxReportBytes,compareBuild} from './report-evidence.js';
 import {sitePath} from './site-path.js';
 // The module table renders at build time. Load individual signatures and
 // Unity's page IDs only when a reader drills down or searches.
@@ -112,7 +113,7 @@ const form=root.querySelector('form');
 const {q,module:assembly,state}=form.elements;
 const list=root.querySelector('.ea-list');
 const results=root.querySelector('.ea-results');
-const summary=root.querySelector('[role=status]');
+const summary=root.querySelector('.ea-summary');
 const pageSize=40;
 let entries,loading,iteration=0;
 const count=v=>v.toLocaleString('en-US');
@@ -162,9 +163,89 @@ function anchor(text,href,klass){
 function reference(label,page){
     return anchor(label+' ↗','https://docs.unity3d.com/6000.7/Documentation/ScriptReference/'+page+'.html','ea-ref');
 }
-function link(params){
+// Match only public declarations. Never retain the file, put local searches
+// in the URL or pass a report-derived string to a link or a request.
+const box=root.querySelector('.ea-build');
+const chooser=box.querySelector('input');
+const openReport=box.querySelector('.ea-open');
+const remove=box.querySelector('.ea-remove');
+const controls=box.querySelector('.ea-filters');
+const explanation=box.querySelector('.ea-help');
+const note=box.querySelector('.ea-notice');
+const buttons=[...controls.querySelectorAll('button')];
+const explanations={
+    '':'Each result compares an exact method and its path in your build with public replays. Test behavior in your own scene.',
+    match:'A signed replay reached this overload through the same binding or C# body. The replay may use different inputs.',
+    test:'No public replay reached this overload through the path used by your build. A replay may have exercised a different path.',
+    inspect:'The exporter marked these entries seen, blocked or unavailable. Read the build issues before relying on them.'
+};
+let local=null,view='',request=0,localURL;
+function selectBuild(next){
+    view=next;
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.outcome===view));
+    explanation.textContent=explanations[view];
+    // Switching the set starts with its full count. Subsequent search,
+    // type, page and public evidence filters apply within that set.
+    display(new URL(sitePath('/engine/'),location.href));
+}
+function forget(){
+    request++;
+    local=null;localURL=null;
+    chooser.value='';
+    controls.hidden=remove.hidden=true;
+    openReport.textContent='Open report';
+    note.textContent='';
+}
+async function inspectFile(file){
+    const id=++request;
+    note.textContent='Reading report…';
+    try{
+        if(file.size>maxReportBytes)throw Error('size');
+        const text=await file.text();
+        if(id!==request)return;
+        let parsed;
+        try{parsed=JSON.parse(text)}catch{throw Error('syntax')}
+        if(!entries){
+            try{
+                loading??=load();
+                entries=await loading;
+            }catch{loading=undefined;throw Error('inventory')}
+        }
+        if(id!==request)return;
+        const {rows,matched,pending,unresolved,fields,outside}=compareBuild(parsed,entries);
+        local=rows;
+        note.textContent=count(rows.size)+' exact engine method matches in the public inventory.';
+        const counts={'':rows.size,match:matched,test:pending,inspect:unresolved};
+        for(const b of buttons)b.querySelector('b').textContent=count(counts[b.dataset.outcome]);
+        box.querySelector('.ea-outside').textContent='Excluded from this view · '+count(fields)+' fields and '+count(outside)+' references outside the inventory.';
+        controls.hidden=remove.hidden=false;
+        openReport.textContent='Replace';
+        selectBuild('');
+    }catch(error){
+        if(id!==request)return;
+        forget();
+        display(new URL(location.href));
+        note.textContent=error.message==='size'?'Choose a report under 32 MiB.':
+            error.message==='inventory'?'The public method inventory could not load. Check the connection and try again.':
+            error.message==='syntax'?'This file could not be read as JSON. Choose report.json.':
+            'Choose a Unity 6.7 PolySpecs report with a valid apiReferences table.';
+    }
+}
+for(const button of buttons)button.onclick=()=>selectBuild(button.dataset.outcome);
+openReport.onclick=()=>chooser.click();
+chooser.onchange=()=>{
+    const file=chooser.files[0];
+    chooser.value='';
+    if(file)inspectFile(file);
+};
+remove.onclick=()=>{
+    forget();display(new URL(location.href));openReport.focus();
+};
+box.hidden=false;
+
+function link(params,privateQuery=false){
     const query=new URLSearchParams();
-    for(const [key,value] of Object.entries(params))if(value)query.set(key,value);
+    for(const [key,value] of Object.entries(params))if(value&&(key!=='q'||!local||privateQuery))query.set(key,value);
     return sitePath('/engine/')+(query.size?'?'+query:'');
 }
 function destination(item){
@@ -222,6 +303,11 @@ function show(page,matching,params){
         tag.append(node('i',null),document.createTextNode(kinds[item.status]));
         evidence.append(tag);
         for(const path of item.paths)evidence.append(witness(...path));
+        if(local){
+            const {path,status}=local.get(item);
+            const meaning=status==='inspect'?'Check report':status==='match'?'Same path ran':'Needs a test';
+            evidence.append(node('span','Your build · '+path+' · '+meaning,'ea-path'));
+        }
         method.append(body,evidence);
         const detail=samples(item);
         if(detail)method.append(detail);
@@ -244,12 +330,13 @@ const clean=(el,value)=>{
 };
 async function display(url,scroll=false){
     const current=++iteration;
+    if(local)localURL=url;
     const {searchParams:values}=url;
     const module=clean(assembly,values.get('module')),kind=clean(state,values.get('state'));
     const type=values.get('type')||'';
     const text=clean(q,values.get('q'));
     const needles=text.trim().split(/\s+/).map(findKey).filter(Boolean);
-    const browse=!module&&!type&&!kind&&!needles.length;
+    const browse=!local&&!module&&!type&&!kind&&!needles.length;
     list.hidden=!browse;
     results.hidden=browse;
     if(scroll){
@@ -280,7 +367,8 @@ async function display(url,scroll=false){
         }
         if(current!==iteration)return;
     }
-    const matching=entries.filter(e=>(!module||module===e.group)&&(!kind||kind===presentKinds[e.status])
+    const matching=entries.filter(e=>(!local||local.has(e)&&(!view||local.get(e).status===view))
+        &&(!module||module===e.group)&&(!kind||kind===presentKinds[e.status])
         &&(!type||e.owner===type)&&needles.every(s=>e.search.includes(s)));
     if(needles.length){
         const rank=e=>needles.reduce((n,s)=>n+(e.path.endsWith('.'+s)||e.path===s?0:e.path.includes(s)?1:2),0);
@@ -291,25 +379,27 @@ async function display(url,scroll=false){
 }
 function navigate(target,{replace=false,scroll=false}={}){
     const url=new URL(target,location.href);
-    history[replace?'replaceState':'pushState']({},'',url);
+    if(!local)history[replace?'replaceState':'pushState']({},'',url);
     display(url,scroll);
 }
 function filter(replace=false){
-    const scope=new URL(location.href).searchParams;
+    const scope=(localURL||new URL(location.href)).searchParams;
     navigate(link({q:q.value,module:assembly.value,state:state.value,
-        type:assembly.value===scope.get('module')?scope.get('type'):''}),{replace});
+        type:assembly.value===scope.get('module')?scope.get('type'):''},true),{replace});
 }
 root.addEventListener('click',event=>{
     const internal=event.target.closest('a[href^="'+sitePath('/engine/?')+'"]');
     if(!internal||event.button||event.altKey||event.metaKey||event.shiftKey||event.ctrlKey)return;
     event.preventDefault();
-    navigate(internal.href,{scroll:true});
+    const next=new URL(internal.href);
+    if(local&&q.value&&(internal.closest('.ea-page')||internal.closest('.ea-scope')))next.searchParams.set('q',q.value);
+    navigate(next,{scroll:true});
 });
 form.addEventListener('reset',e=>{e.preventDefault();navigate(sitePath('/engine/'));q.focus()});
 form.addEventListener('submit',e=>{e.preventDefault();filter(true)});
 q.addEventListener('input',()=>filter(true));
 for(const el of [state,assembly])el.addEventListener('change',()=>filter());
-window.addEventListener('popstate',()=>display(new URL(location.href)));
+window.addEventListener('popstate',()=>{forget();display(new URL(location.href))});
 summary.tabIndex=-1;
 form.hidden=false;
 display(new URL(location.href));

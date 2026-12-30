@@ -75,8 +75,12 @@ def additional_players():
                    for name, row in t['labs'].items() if 'difference' in row}
     exports = {}
     seen = set()
+    profiles = read(ROOT / 'Validation/Players/probes.json')
     for group in catalog['groups']:
         lab = group['lab']
+        project = group.get('project', lab)
+        check(project == profiles.get(lab, {}).get('project', lab) and
+              re.fullmatch(r'[A-Z][a-zA-Z0-9]+', project), 'Unrecognized source project')
         check(re.fullmatch(r'[A-Z][a-zA-Z0-9]+', lab), 'Invalid lab')
         for name, folder in group['clients'].items():
             check(name not in seen and re.fullmatch(r'[a-z][a-z0-9]+', name) and
@@ -86,7 +90,7 @@ def additional_players():
                 check(group['module'] == 'paired-probes' and lab.lower() == name,
                       'Unexpected difference entry')
             else:
-                exports[name] = (lab, folder)
+                exports[name] = (project, folder)
     check(differences <= seen, 'Unknown comparison')
     return exports
 
@@ -240,22 +244,22 @@ def module_scope(roots):
     owners, versions, methods = {}, {}, {}
     for lab, folder in roots.items():
         path = folder / 'Builds' / ('api-' + lab + '.tsv')
-        with path.open(encoding='utf-8-sig') as rows:
-            for line in rows:
-                if not line.startswith(('A\tUnityEngine.', 'M\tUnityEngine.')):
-                    continue
-                kind, assembly, *fields = line.rstrip('\r\n').split('\t')
-                if not re.fullmatch(r'UnityEngine\.[a-zA-Z0-9]+Module', assembly):
-                    continue
-                if kind == 'A':
-                    check(versions.setdefault(assembly, fields[0]) == fields[0],
-                          'Mixed assemblies in ' + assembly)
-                    continue
-                _, owner, member = fields
-                signature = owner + '::' + member
-                check(owners.setdefault(signature, assembly) == assembly,
-                      'Ambiguous module declaration in ' + assembly)
-                methods.setdefault(assembly, set()).add(signature)
+        size = read(path.with_suffix('.tsv.json'))['size']
+        for line in audit['inventory_rows'](path, size):
+            if not line.startswith(('A\tUnityEngine.', 'M\tUnityEngine.')):
+                continue
+            kind, assembly, *fields = line.rstrip('\r\n').split('\t')
+            if not re.fullmatch(r'UnityEngine\.[a-zA-Z0-9]+Module', assembly):
+                continue
+            if kind == 'A':
+                check(versions.setdefault(assembly, fields[0]) == fields[0],
+                      'Mixed assemblies in ' + assembly)
+                continue
+            _, owner, member = fields
+            signature = owner + '::' + member
+            check(owners.setdefault(signature, assembly) == assembly,
+                  'Ambiguous module declaration in ' + assembly)
+            methods.setdefault(assembly, set()).add(signature)
     return methods
 
 
@@ -382,13 +386,142 @@ def verify_engine(engine, programs, rows, captures):
                     bits[label, bit] = key
                     paths[i * 2 + 1].add(key)
     check(rows == module_coverage(keys, *paths), 'Inconsistent engine evidence')
+    return ownership, paths[0] | paths[2], paths[1] | paths[3], bits
 
 
-def collect(root, testing, *, engine=None):
+# Preserve the dependency universe of the five installed packages. A call
+# in another project can exercise the same overload without ever loading
+# the package. Keep that evidence separate from the installed runs.
+DEPENDENCIES = OUTPUT.with_name('package-api67.json')
+
+
+def package_targets(path):
+    public, refs, _, excluded = audit['inventory'](('CompatLab',), path)
+    check(not excluded, 'Ambiguous package dependencies')
+    allowed = {k for k, v in public.items() if v[0] in libraries['platform']}
+    return {lib: refs[lib] & allowed for lib in libraries['libraries']}
+
+
+def remember_dependencies(targets, uses, name, report, proof, present, direct, entered):
+    # Keep the installed-library survey's call-or-entry evidence separate
+    # from the stricter engine rule. A virtual call can target an abstract
+    # declaration and enter a different method on the actual receiver.
+    candidates = targets & present
+    if not candidates:
+        return
+    slots = report['apiUsageSlots']
+    sites = {key: i for i, key in enumerate(slots) if key in candidates and key in direct}
+    bits = b64decode(proof['usage']['bits'], validate=True)
+    installed = name not in PROBES
+    for key in candidates:
+        row = uses.setdefault(key, [name, None, None])
+        site = sites.get(key)
+        state = report['apiReferences'][key]
+        body = None
+        if key in entered:
+            indexes = (len(slots) + i for i in report['emittedDeclarations'][key])
+            body = min(i for i in indexes if bits[i // 8] & (1 << (i % 8)))
+        executed = body if state == 'managed' else site
+        invoked = executed if executed is not None else (site if site is not None else body)
+        if installed and invoked is not None and row[1] is None:
+            row[1] = [name, invoked]
+        if executed is not None and (row[2] is None or (installed and row[2][0] in PROBES)):
+            row[2] = [name, executed]
+            if installed:
+                row[1] = row[2]
+        # Prefer an execution witness, then an installed test, then any
+        # exact declaration included by a signed build.
+        if row[2] or row[1]:
+            row[0] = (row[2] or row[1])[0]
+
+
+def dependency_index(targets, uses):
+    # The index contains only public platform signatures and anonymous bit
+    # positions in public reports. Source paths and vendor code stay local.
+    packages = list(libraries['libraries'])
+    entries = []
+    for key in sorted(set().union(*targets.values())):
+        labels = [i for i, lib in enumerate(packages) if key in targets[lib]]
+        entries.append([key, labels, *uses.get(key, (None, None, None))])
+    return dict(schema=1, packages=packages, entries=entries)
+
+
+def dependency_summary(index, original, captures, engine=None):
+    packages = list(libraries['libraries'])
+    check(isinstance(index, dict) and set(index) == {'schema', 'packages', 'entries'}
+          and type(index['schema']) is int and index['schema'] == 1 and index['packages'] == packages
+          and isinstance(index['entries'], list), 'Check package API index')
+    groups = {name: set() for name in packages}
+    built, observed, installed, installed_run, keys = set(), set(), set(), set(), set()
+    witnesses = {}
+
+    def replay(key, pair):
+        check(isinstance(pair, list) and len(pair) == 2, 'Invalid dependency witness')
+        label, bit = pair
+        check(isinstance(label, str) and label in captures and type(bit) is int and bit >= 0,
+              'Invalid dependency witness')
+        _, end, payload = captures[label]
+        check(bit < end and len(payload) == (end + 7) // 8
+              and payload[bit // 8] & (1 << (bit % 8)) and witnesses.setdefault((label, bit), key) == key,
+              'Missing or repeated replay bit for package dependency')
+        if engine is not None:
+            check(engine[3].get((label, bit), key) == key, 'Conflicting replay bit in the engine inventory')
+        return label
+
+    previous = ''
+    for entry in index['entries']:
+        check(isinstance(entry, list) and len(entry) == 5, 'Invalid dependency record')
+        key, ids, program, survey, execution = entry
+        check(isinstance(key, str) and key.count('::') == 1 and key > previous
+              and isinstance(ids, list) and ids and all(type(i) is int and 0 <= i < len(packages) for i in ids)
+              and ids == sorted(set(ids)), 'Invalid dependency')
+        previous = key
+        keys.add(key)
+        for i in ids:
+            groups[packages[i]].add(key)
+        if program is None:
+            check(survey is None and execution is None, 'Uncompiled declaration has replay evidence')
+            continue
+        check(isinstance(program, str) and program in captures, 'Missing package dependency build')
+        built.add(key)
+        if survey is not None:
+            check(replay(key, survey) in original['packages'], 'Expected an installed package replay')
+            installed.add(key)
+        if execution is not None:
+            check(replay(key, execution) == program, 'Mismatched execution and build')
+            observed.add(key)
+            if program in original['packages']:
+                check(survey == execution, 'Check installed package execution')
+                installed_run.add(key)
+        elif survey is not None:
+            check(survey[0] == program, 'Mismatched invocation and build')
+    if engine is not None:
+        # The two indexes may pick different example programs for a method.
+        # Its compilation and execution status must still agree in both.
+        owners, compiled_methods, reached_methods, _ = engine
+        shared = keys & owners
+        check(shared & built == shared & compiled_methods and shared & observed == shared & reached_methods,
+              'Engine and package API measurements disagree')
+    result = {}
+    for name, scope in {**groups, 'unique': keys}.items():
+        baseline = original['unique'] if name == 'unique' else original['platformDependencies'][name]
+        check(len(scope) == baseline['declarations'] and digest(scope) == baseline['declarationsSha256']
+              and len(scope & installed) == baseline['observed'] and len(scope & built) >= baseline['compiled'],
+              'Installed dependency evidence changed for ' + name)
+        result[name] = dict(declarations=len(scope), installed=len(scope & installed),
+                            installedRun=len(scope & installed_run), compiled=len(scope & built),
+                            observed=len(scope & observed), unobserved=len(scope - observed))
+    return result
+
+
+def collect(root, testing, *, engine=None, dependencies=None):
     paths = ({}, {})
     roots = {name: testing / name for name in CLIENTS if name in ISOLATED}
     roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
+    targets = package_targets(root / '.work')
+    signatures = set().union(*targets.values())
+    witnesses = {}
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
     bound, called, managed, executed = set(), set(), set(), set()
@@ -408,6 +541,7 @@ def collect(root, testing, *, engine=None):
         external = {k for k in present if refs[k] == 'binding'}
         bodies = {k for k in present if refs[k] == 'managed'}
         remember_paths(paths, name, report, proof, external, bodies, direct, entered)
+        remember_dependencies(signatures, witnesses, name, report, proof, present, direct, entered)
         bound.update(external)
         called.update(external & direct)
         managed.update(bodies)
@@ -423,9 +557,12 @@ def collect(root, testing, *, engine=None):
     index = engine_index(scopes, programs, paths)
     if engine is not None:
         engine.update(index)
+    packages = dependency_index(targets, witnesses)
+    if dependencies is not None:
+        dependencies.update(packages)
     modules = module_coverage(scopes, bound, called, managed, executed)
     return dict(schema=1, modules=modules, modulesSha256=signature(modules),
-                engineSha256=signature(index),
+                engineSha256=signature(index), dependenciesSha256=signature(packages),
                 survey=survey, surveySha256=signature(survey), inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
                 programs=programs, bindingUsage=data, usageSha256=signature(data))
 
@@ -434,7 +571,7 @@ def signature(data):
     return sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def verify(data, engine=None):
+def verify(data, engine=None, dependencies=None):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
     check(data['ambiguous'] == 0 and set(data['inputs']) == set(CLIENTS) | {'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
@@ -464,12 +601,17 @@ def verify(data, engine=None):
     if engine is None:
         engine = read(ENGINE)
     check(signature(engine) == data['engineSha256'], 'Check player methods')
-    verify_engine(engine, programs, data['modules'], captures)
+    method_status = verify_engine(engine, programs, data['modules'], captures)
+    if dependencies is None:
+        dependencies = read(DEPENDENCIES)
+    check(signature(dependencies) == data['dependenciesSha256'], 'Check package API witnesses')
+    coverage = dependency_summary(dependencies, original, captures, method_status)
     usage = data['bindingUsage']
     check(signature(usage) == data['usageSha256'], 'Check method counts')
     audit['verify_method_counts'](usage)
     check(len(usage) > 1000 and all(usage[k]['totals'][2] > 0 for k in (
         'Transform', 'Vector3', 'Quaternion', 'InputSystem.InputAction')), 'Missing observed overloads')
+    return coverage
 
 
 if __name__ == '__main__':
@@ -483,9 +625,16 @@ if __name__ == '__main__':
         print(inventory_script(args.inventory), end='')
         raise SystemExit
     engine = {} if args.record else read(ENGINE)
-    data = collect(*(folder.resolve() for folder in args.record), engine=engine) if args.record else read(OUTPUT)
-    verify(data, engine)
+    dependencies = {} if args.record else read(DEPENDENCIES)
+    data = collect(*(folder.resolve() for folder in args.record), engine=engine,
+                   dependencies=dependencies) if args.record else read(OUTPUT)
+    coverage = verify(data, engine, dependencies)
     if args.record:
+        DEPENDENCIES.write_text(json.dumps(dependencies, separators=(',', ':')) + '\n')
         ENGINE.write_text(json.dumps(engine, separators=(',', ':')) + '\n')
         OUTPUT.write_text(json.dumps(data, separators=(',', ':')) + '\n')
+    for name, row in coverage.items():
+        print(name, row['installed'], 'installed calls,', row['installedRun'], 'installed executions,',
+              row['observed'], '/', row['declarations'],
+              'platform dependencies observed across the suite')
     print(len(data['programs']), 'signed programs,', len(data['bindingUsage']), 'declaring types')

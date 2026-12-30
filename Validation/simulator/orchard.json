@@ -1,0 +1,146 @@
+{
+  "label": "orchard",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.orchard",
+  "packageSha256": "df4620cc1d0ab316730a70eb1e35d39199e3a82fd3052bcf80faf41f29cc87b2",
+  "scriptSha256": "6ec18ffa6083ad2ee5f93639d938b9c2bdf54a72a5dbfdd2b28a91677fc97950",
+  "packageBytes": 3088008,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 3,
+  "nativeBytes": 1209384,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1043,
+  "diagnostics": [
+    "PS335",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS167",
+    "PS153",
+    "PS327"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "OrchardClient ready | 2 objects | 0 meshes | 1043 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Orchard | 14 checks, 205 measurements PASS"
+  ],
+  "usage": {
+    "id": "ac933af2b946957b2e4b08c389c753bbe9054bcdd077bec83bf815686ab1c681",
+    "slots": 1182,
+    "methods": 1043,
+    "bits": "//////////////////7///+f//9/4Pv/D/+A/9/9//9cEADsfwTxf/v/9nd//fL/2P99yP9tAfJ/NMIxfXz///xh7v//3X8fBP7+P6CY/////////////2EvAIBgQvAHE0YP8AcBIAAAwNP//7//B35+gF8gAUAO4YGABg4fAxhgwAMFAMABAADgAwAAAAAAAAAAwP//////////fwD0//87fr7/BwGg8P/7z59m/v8IPv/3///s+BA4nP2X3x4AX1FG+79BcCCAF/v/rwUCAAAQMALwB0gFkxgQgAkAAAAAAAAAw78PuJ8/DWiAAIABBqD8AAAAAAAA/MOH8MMBAIchQQAAcAAAAADAEgAAAAAAAAAAAAAA",
+    "siteDeclarations": 1182,
+    "reached": 697,
+    "emittedMethods": 1043,
+    "entered": 427,
+    "enteredPublicDeclarations": 199
+  },
+  "orchard": {
+    "source": [
+      "f78fb97cb7a7075e195115cba7e0adabe29a8f2d3596b4c306cb8d8b9f5b9912",
+      "d0f75b3bd16ea09c73e4b128e211f573187499c6d9639a874a3cc7f545c101b8",
+      "21be479986dbdbe0a6fb9bbf4eb619c0f7bfaadb69a48a590ae127a007486447",
+      "27a0ba2a48b612719764ffc0e57d74ea642811f3aad6802eb52809db50cfc53f",
+      "b220ec63a7ddec52dab1f0d83a2c87aefe72733e9709aac158e0567af6eef5b5"
+    ],
+    "desktop": "DAAAAA4AAAALAAAAHAAAACcAAAAyAAAAPQAAAEgAAABTAAAAXwAAAIAAAAChAAAAwgAAAM0AAAAAAAAAAACAPwAAgL8AAAAAAAAAAAAAgD8AAAAAAABAQAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAvwAAAAAAAAAAAACAPwAAAAAAAEBAAAAAAAAAQEAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAABAAACAPwAAAAAAAAAAAACAPwAAQEAAAAAAAABAQAAAgD8AAAAAAAAAQAAAAEAAAIA/AAAAAAAAAAAAAIA/AABAQAAAAAAAAAAAAAAAAAAAgD8AAABAAAAAQAAAgD8AAAAAAAAAAAAAgD8AAEBAAAAAAAAAQEAAAIA/AAAAAAAAAEAAAABAAACAPwAAAAAAAAAAAACAPwAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAAAAAABAQAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACgQAAAoEAAAABAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAgD8AAKBAAACgQAAAAEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAA4EAAAEBAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAgD8AAOBAAADgQAAAQEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIBAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAA",
+    "desktopSha256": "f838fbd93b68468522751aca2dda2d4e152ed9a8bfbd747089569162b207b6e1",
+    "lens": "DAAAAA4AAAALAAAAHAAAACcAAAAyAAAAPQAAAEgAAABTAAAAXwAAAIAAAAChAAAAwgAAAM0AAAAAAAAAAACAPwAAgL8AAAAAAAAAAAAAgD8AAAAAAABAQAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAvwAAAAAAAAAAAACAPwAAAAAAAEBAAAAAAAAAQEAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAABAAACAPwAAAAAAAAAAAACAPwAAQEAAAAAAAABAQAAAgD8AAAAAAAAAQAAAAEAAAIA/AAAAAAAAAAAAAIA/AABAQAAAAAAAAAAAAAAAAAAAgD8AAABAAAAAQAAAgD8AAAAAAAAAAAAAgD8AAEBAAAAAAAAAQEAAAIA/AAAAAAAAAEAAAABAAACAPwAAAAAAAAAAAACAPwAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAAAAAABAQAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACgQAAAoEAAAABAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAgD8AAKBAAACgQAAAAEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAA4EAAAEBAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAgD8AAOBAAADgQAAAQEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAoEAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIBAAAAAAAAAAAAAAAAAAABAQAAAAAAAAKBAAACAPwAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAA",
+    "lensSha256": "f838fbd93b68468522751aca2dda2d4e152ed9a8bfbd747089569162b207b6e1",
+    "summary": [
+      {
+        "stage": "Setup",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Open",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Choose",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Hide",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "More",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Cancel",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reset",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Multiple",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Include",
+        "count": 33,
+        "equal": 33,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "All",
+        "count": 33,
+        "equal": 33,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "None",
+        "count": 33,
+        "equal": 33,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Finish",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

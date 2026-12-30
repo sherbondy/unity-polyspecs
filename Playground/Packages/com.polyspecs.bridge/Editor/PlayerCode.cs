@@ -126,7 +126,152 @@ namespace PolySpecs.Editor
                 if(take.Value){il[i].code="br";il[i].opcode=OpCodes.Br;}
                 else Erase(il[i]);
             }
+            FoldPlayerBranches(il,body,escaped);
         }
+
+        // Roslyn can lower the same condition into a stack merge, a
+        // Boolean temporary, or a switch. Once we find a fixed player
+        // fact, track it through the control-flow graph until all incoming
+        // edges agree. Unknown is sticky at joins, including loop headers.
+        // This is a conservative optimization. Unusual or very large IL
+        // simply keeps its original branches.
+        void FoldPlayerBranches(List<Instruction> il,MethodBody body,HashSet<int> escaped)
+        {
+            int locals=body.LocalVariables.Count,width=locals+body.MaxStackSize;
+            if(width<=0||(long)width*il.Count>262144)return;
+            var at=new Dictionary<int,int>();
+            for(int i=0;i<il.Count;i++)at[il[i].offset]=i;
+            var states=new int?[il.Count][];
+            var tops=new int[il.Count];
+            var pending=new Queue<int>();
+            var queued=new bool[il.Count];
+            var choices=new int?[il.Count];
+            var pops=new int[il.Count];
+            var values=new int?[width];
+            int top=locals;
+            bool valid=true;
+            void Edge(int index)
+            {
+                if((uint)index>=il.Count){valid=false;return;}
+                var other=states[index];
+                if(other==null){
+                    states[index]=(int?[])values.Clone();
+                    tops[index]=top;
+                }else{
+                    if(tops[index]!=top){valid=false;return;}
+                    bool changed=false;
+                    for(int j=0;j<top;j++)
+                        if(other[j].HasValue&&other[j]!=values[j]){other[j]=null;changed=true;}
+                    if(!changed)return;
+                }
+                if(queued[index])return;
+                queued[index]=true;
+                pending.Enqueue(index);
+            }
+            void Target(int offset)
+            {
+                if(at.TryGetValue(offset,out int index))Edge(index);
+                else valid=false;
+            }
+            Edge(0);
+            foreach(var region in body.ExceptionHandlingClauses){
+                bool exception=region.Flags is ExceptionHandlingClauseOptions.Clause or ExceptionHandlingClauseOptions.Filter;
+                top=locals+(exception?1:0);
+                if(top>width)return;
+                if(region.Flags==ExceptionHandlingClauseOptions.Filter)Target(region.FilterOffset);
+                Target(region.HandlerOffset);
+            }
+            int budget=1048576;
+            while(pending.Count>0){
+                if(!valid||(budget-=width)<0)return;
+                int index=pending.Dequeue();
+                queued[index]=false;
+                var step=il[index];
+                var op=step.code;
+                top=tops[index];
+                Array.Copy(states[index],values,top);
+                if(op is "throw" or "rethrow" or "ret" or "endfinally" or "endfilter")continue;
+                if(op=="leave"){
+                    // A finally can write any local on the way out.
+                    top=locals;Array.Clear(values,0,locals);
+                    Target((int)step.operand);continue;
+                }
+                if(op=="br"){Target((int)step.operand);continue;}
+                if(op=="dup"){
+                    if(top==width||top==locals)return;
+                    values[top]=values[top-1];top++;Edge(index+1);continue;
+                }
+                if(!StackEffect(step,out int pop,out int push))return;
+                int? result=op=="call"&&push==1?FeatureValue((MethodBase)step.operand):SmallConstant(step);
+                if(pop>top-locals||top-pop+push>width)return;
+                top-=pop;
+                int? a=pop>0?values[top]:null,b=pop>1?values[top+1]:null;
+                if(op.StartsWith("stloc",StringComparison.Ordinal)){
+                    var local=Slot(step);
+                    var t=body.LocalVariables[local].LocalType;
+                    if(t.IsEnum)t=Enum.GetUnderlyingType(t);
+                    // Do not assume the value survives narrowing, taking an
+                    // address, boxing or passing a by-ref local to a call.
+                    bool exact=t==typeof(int)||t==typeof(uint)||t==typeof(bool)&&a is 0 or 1;
+                    values[local]=exact&&!escaped.Contains(local)?a:null;
+                }else if(op!="ldloca"&&op.StartsWith("ldloc",StringComparison.Ordinal))result=values[Slot(step)];
+                if(op=="switch"){
+                    var offsets=(int[])step.operand;
+                    choices[index]=a is int key?((uint)key<offsets.Length?offsets[key]:-1):(int?)null;
+                    pops[index]=pop;
+                    if(!a.HasValue)foreach(var offset in offsets)Target(offset);
+                    if(choices[index] is int chosen&&chosen>=0)Target(chosen);
+                    else Edge(index+1);
+                    continue;
+                }
+                bool? test=op switch {
+                    "brtrue" when a!=null=>a!=0,
+                    "brfalse" when a!=null=>a==0,
+                    _=>null
+                };
+                // Both operands have already been evaluated. These masks
+                // determine the result even if the other operand is dynamic.
+                if(op=="and"&&(a==0||b==0))result=0;
+                if(op=="or"&&(a==-1||b==-1))result=-1;
+                if(a is int left&&b is int right){
+                    test=op switch {
+                        "ceq" or "beq"=>left==right,"bne.un"=>left!=right,
+                        "cgt" or "bgt"=>left>right,"cgt.un" or "bgt.un"=>(uint)left>(uint)right,
+                        "clt" or "blt"=>left<right,"clt.un" or "blt.un"=>(uint)left<(uint)right,
+                        "bge"=>left>=right,"bge.un"=>(uint)left>=(uint)right,
+                        "ble"=>left<=right,"ble.un"=>(uint)left<=(uint)right,
+                        _=>null
+                    };
+                    result=test.HasValue?(test.Value?1:0):op switch {
+                        "and"=>left&right,"or"=>left|right,"xor"=>left^right,
+                        "add"=>unchecked(left+right),"sub"=>unchecked(left-right),
+                        _=>result
+                    };
+                }
+                if(step.opcode.FlowControl==FlowControl.Cond_Branch){
+                    int offset=(int)step.operand;
+                    choices[index]=test.HasValue?(test.Value?offset:-1):(int?)null;
+                    pops[index]=pop;
+                    if(test!=false)Target(offset);
+                    if(test==true)continue;
+                }else if(step.opcode.FlowControl==FlowControl.Branch)return;
+                if(push==1)values[top++]=result;
+                Edge(index+1);
+            }
+            if(!valid)return;
+            // Keep operand evaluation, including side effects and exception
+            // boundaries. The emitter uses stack slots, so only the trace
+            // needs to consume the original condition at this offset.
+            for(int i=0;i<il.Count;i++){
+                if(!(choices[i] is int target))continue;
+                var item=il[i];
+                item.consumed=pops[i];
+                item.code=target<0?"nop":"br";
+                item.opcode=target<0?OpCodes.Nop:OpCodes.Br;
+                item.operand=target<0?null:(object)target;
+            }
+        }
+
 
         readonly Dictionary<Assembly,Assembly> playerCopies = new Dictionary<Assembly,Assembly>();
         readonly Dictionary<MethodBase,MethodBase> playerMethods = new Dictionary<MethodBase,MethodBase>();
@@ -175,7 +320,18 @@ namespace PolySpecs.Editor
             if(File.Exists(Path.Combine(folder,"UnityEngine.CoreModule.dll")))engineDirectory=folder;
         }
 
-        static object EngineProperty(object item,string name)=>item.GetType().GetProperty(name).GetValue(item);
+        // Cecil definitions hide some reference properties with narrower
+        // return types. Resolve one level at a time just as a typed read
+        // would, so that a method defined in this module and an imported
+        // member both expose their declaring type unambiguously.
+        static object EngineProperty(object item,string name)
+        {
+            for(Type type=item.GetType();type!=null;type=type.BaseType){
+                var property=type.GetProperty(name,BindingFlags.DeclaredOnly|BindingFlags.Instance|BindingFlags.Public);
+                if(property!=null)return property.GetValue(item);
+            }
+            throw new MissingMemberException(item.GetType().FullName,name);
+        }
         static System.Collections.IList EngineList(object item,string name)=>(System.Collections.IList)EngineProperty(item,name);
         static string EngineName(object type)=>((string)EngineProperty(type,"FullName")).Replace('/','+');
 
@@ -206,6 +362,160 @@ namespace PolySpecs.Editor
             .GetMethod(nameof(NoEngineLocals),BindingFlags.NonPublic|BindingFlags.Static).GetMethodBody();
         static void NoEngineLocals(){}
 
+        static object EngineMethodBody(ILookup<string,object> methods,MethodInfo declaration)
+        {
+            object found=null;
+            foreach(var candidate in methods[declaration.Name]){
+                if((bool)EngineProperty(candidate,"IsStatic")!=declaration.IsStatic||
+                    (bool)EngineProperty(candidate,"HasGenericParameters")||
+                    !(bool)EngineProperty(candidate,"HasBody")||
+                    EngineName(EngineProperty(candidate,"ReturnType"))!=SignatureType(declaration.ReturnType))continue;
+                var parameters=EngineList(candidate,"Parameters");
+                if(!parameters.Cast<object>().Select(p=>EngineName(EngineProperty(p,"ParameterType")))
+                    .SequenceEqual(declaration.GetParameters().Select(p=>SignatureType(p.ParameterType))))continue;
+                if(found!=null)return null; // ambiguous across type forwarding or modifiers
+                found=candidate;
+            }
+            return found==null?null:EngineProperty(found,"Body");
+        }
+
+        // A public convenience method on a host-backed object can be a
+        // small program over existing bindings. Use its IL only after
+        // proving that the reference and the target player agree, including
+        // the closed signature of every call and the layout of its locals.
+        // Never interpret a missing native implementation as a forwarder.
+        readonly Dictionary<MethodInfo,bool> forwards=new Dictionary<MethodInfo,bool>();
+
+        // Keep forwarding restricted to Unity player modules. Do not follow a
+        // user-defined type in a similar namespace or a reflection helper.
+        static bool ForwardOwner(Type type) => type!=null&&!type.IsGenericType&&
+            (type.Namespace=="UnityEngine"||type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)==true)&&
+            type.Assembly.GetName().Name.StartsWith("UnityEngine.",StringComparison.Ordinal)&&
+            type.Assembly.GetName().Name.EndsWith("Module",StringComparison.Ordinal);
+
+        static bool ForwardSignature(MethodBase m)
+        {
+            static bool Regular(Type t)=>!t.IsByRef&&!t.IsPointer&&!t.IsByRefLike&&!t.ContainsGenericParameters;
+            return !m.IsGenericMethod&&(m.CallingConvention&CallingConventions.VarArgs)==0&&
+                (!(m is MethodInfo method)||Regular(method.ReturnType))&&
+                m.GetParameters().All(p=>Regular(p.ParameterType));
+        }
+
+        bool ForwardingBody(MethodBase method)
+        {
+            if(engineDirectory==null||method is not MethodInfo m||!m.IsPublic||m.IsVirtual||
+                m.IsGenericMethod||m.DeclaringType==null||m.DeclaringType.IsGenericType||
+                m.DeclaringType.IsArray||!ForwardOwner(m.DeclaringType))
+                return false;
+            if(forwards.TryGetValue(m,out bool known))return known;
+            if(!bindings.TryGetValue(Format.TypeKey(m.DeclaringType),out var names)||
+                names.Split(' ').Contains(m.Name))return forwards[m]=false;
+            var frame=ManagedBody(m);
+            if(frame==null||frame.ExceptionHandlingClauses.Count!=0||frame.LocalVariables.Count>16||
+                !ForwardSignature(m))
+                return forwards[m]=false;
+            var methods=EngineDeclarations(m.DeclaringType);
+            var player=methods==null?null:EngineMethodBody(methods,m);
+            if(player==null||(bool)EngineProperty(player,"HasExceptionHandlers"))return forwards[m]=false;
+            var code=EngineList(player,"Instructions");
+            if(code.Count==0||code.Count>96)return forwards[m]=false;
+            var locals=EngineList(player,"Variables");
+            if(locals.Count!=frame.LocalVariables.Count||locals.Count!=0&&
+               (bool)EngineProperty(player,"InitLocals")!=frame.InitLocals)return forwards[m]=false;
+            for(int i=0;i<locals.Count;i++)
+                if(frame.LocalVariables[i].IsPinned||frame.LocalVariables[i].LocalType.IsByRef||
+                   frame.LocalVariables[i].LocalType.IsPointer||frame.LocalVariables[i].LocalType.IsByRefLike||
+                   EngineName(EngineProperty(locals[i],"VariableType"))!=
+                    SignatureType(frame.LocalVariables[i].LocalType))return forwards[m]=false;
+            return forwards[m]=SameForwarder(m,frame,code);
+        }
+
+        bool SameForwarder(MethodInfo caller,MethodBody body,System.Collections.IList code)
+        {
+            // Reject storage access, exceptions, arbitrary addresses, dynamic
+            // dispatch, loops, reflection and calls to unbound methods.
+            // A vector component is a read of an inline scalar. Check its
+            // exact owner, declaration and type in both assemblies below.
+            for(int i=0;i<code.Count;i++){
+                var raw=EngineProperty(code[i],"OpCode");
+                if(!Ops.TryGetValue((short)EngineProperty(raw,"Value"),out var op))return false;
+                switch(op.Name){
+                    case "nop":case "ret":case "dup":case "pop":
+                    case "ldarg.0":case "ldarg.1":case "ldarg.2":case "ldarg.3":
+                    case "ldloc.0":case "ldloc.1":case "ldloc.2":case "ldloc.3":
+                    case "ldloc":case "ldloc.s":case "ldloca":case "ldloca.s":
+                    case "stloc.0":case "stloc.1":case "stloc.2":case "stloc.3":
+                    case "stloc":case "stloc.s":
+                    case "ldnull":case "ldstr":case "ldc.i4.m1":
+                    case "ldc.i4.0":case "ldc.i4.1":case "ldc.i4.2":case "ldc.i4.3":
+                    case "ldc.i4.4":case "ldc.i4.5":case "ldc.i4.6":case "ldc.i4.7":
+                    case "ldc.i4.8":case "ldc.i4.s":case "ldc.i4":case "ldc.i8":
+                    case "ldc.r4":case "ldc.r8":
+                    case "add":case "sub":case "mul":case "div":case "neg":
+                    case "conv.i4":case "conv.u4":case "conv.r4":case "conv.r8":
+                    case "ceq":case "cgt":case "clt":case "cgt.un":case "clt.un":
+                    case "br":case "br.s":case "brtrue":case "brtrue.s":
+                    case "brfalse":case "brfalse.s":case "blt":case "blt.s":
+                    case "bge":case "bge.s":
+                    case "ldfld":case "call":case "callvirt":case "newobj":break;
+                    default:return false;
+                }
+            }
+            List<Instruction> il;
+            try{il=Read(caller,body);}
+            catch(Exception e)when(e is TypeLoadException or MissingMemberException or FileNotFoundException){return false;}
+            if(il.Count!=code.Count)return false;
+            bool calls=false;
+            for(int i=0;i<il.Count;i++){
+                var item=il[i];var op=item.opcode;
+                var entry=code[i];
+                if((short)EngineProperty(EngineProperty(entry,"OpCode"),"Value")!=op.Value||
+                    (int)EngineProperty(entry,"Offset")!=item.offset)return false;
+                var value=EngineProperty(entry,"Operand");
+                switch(op.OperandType){
+                    case OperandType.InlineField:
+                        if(op!=OpCodes.Ldfld||item.operand is not FieldInfo field||!field.IsPublic||field.IsStatic||
+                           field.FieldType!=typeof(float)||
+                           field.DeclaringType!=typeof(UnityEngine.Vector2)&&field.DeclaringType!=typeof(UnityEngine.Vector3)&&
+                           field.DeclaringType!=typeof(UnityEngine.Vector4)&&field.DeclaringType!=typeof(UnityEngine.Color)&&
+                           field.DeclaringType!=typeof(UnityEngine.Quaternion)||
+                           EngineName(EngineProperty(value,"DeclaringType"))!=SignatureType(field.DeclaringType)||
+                           (string)EngineProperty(value,"Name")!=field.Name||
+                           EngineName(EngineProperty(value,"FieldType"))!=SignatureType(field.FieldType))return false;
+                        continue;
+                    case OperandType.InlineMethod:
+                        if(item.operand is not MethodBase target||!target.IsPublic||!ForwardSignature(target)||
+                           !ForwardOwner(target.DeclaringType)||target==caller||
+                           !bindings.TryGetValue(Format.TypeKey(target.DeclaringType),out var members)||
+                           !members.Split(' ').Contains(target.Name)||
+                           target is ConstructorInfo&&(!target.DeclaringType.IsValueType||op!=OpCodes.Newobj)||
+                           op==OpCodes.Callvirt&&target.IsVirtual&&!target.IsFinal||
+                           (bool)EngineProperty(value,"HasThis")==target.IsStatic||
+                           EngineName(EngineProperty(value,"DeclaringType"))!=SignatureType(target.DeclaringType)||
+                           (string)EngineProperty(value,"Name")!=target.Name||
+                           EngineName(EngineProperty(value,"ReturnType"))!=SignatureType(target is MethodInfo func?func.ReturnType:typeof(void))||
+                           !EngineList(value,"Parameters").Cast<object>().Select(p=>EngineName(EngineProperty(p,"ParameterType")))
+                              .SequenceEqual(target.GetParameters().Select(p=>SignatureType(p.ParameterType))))return false;
+                        calls=true;continue;
+                    case OperandType.InlineVar:case OperandType.ShortInlineVar:
+                        value=Convert.ToInt32(EngineProperty(value,"Index"));break;
+                    case OperandType.ShortInlineBrTarget:case OperandType.InlineBrTarget:
+                        value=EngineProperty(value,"Offset");
+                        if((int)value<=item.offset)return false;
+                        break;
+                    case OperandType.ShortInlineI:value=Convert.ToInt32(value);break;
+                    case OperandType.ShortInlineR:
+                        if(BitConverter.SingleToInt32Bits((float)value)!=BitConverter.SingleToInt32Bits((float)item.operand))return false;
+                        continue;
+                    case OperandType.InlineR:
+                        if(BitConverter.DoubleToInt64Bits((double)value)!=BitConverter.DoubleToInt64Bits((double)item.operand))return false;
+                        continue;
+                }
+                if(!Equals(value,item.operand))return false;
+            }
+            return calls;
+        }
+
         List<Instruction> EngineProgram(MethodBase method,ref MethodBody frame)
         {
             if(engineDirectory==null||method.DeclaringType==null||method.IsGenericMethod||
@@ -220,20 +530,8 @@ namespace PolySpecs.Editor
                 return new List<Instruction>{new Instruction{code="ret",opcode=OpCodes.Ret}};
             }
             if(method is not MethodInfo declaration)return null;
-            object found=null;
-            foreach(var candidate in methods[method.Name]){
-                if((bool)EngineProperty(candidate,"IsStatic")!=method.IsStatic||
-                    (bool)EngineProperty(candidate,"HasGenericParameters")||
-                    !(bool)EngineProperty(candidate,"HasBody")||
-                    EngineName(EngineProperty(candidate,"ReturnType"))!=SignatureType(declaration.ReturnType))continue;
-                var parameters=EngineList(candidate,"Parameters");
-                if(!parameters.Cast<object>().Select(p=>EngineName(EngineProperty(p,"ParameterType")))
-                    .SequenceEqual(method.GetParameters().Select(p=>SignatureType(p.ParameterType))))continue;
-                if(found!=null)return null; // ambiguous across type forwarding or modifiers
-                found=candidate;
-            }
-            if(found==null)return null;
-            var body=EngineProperty(found,"Body");
+            var body=EngineMethodBody(methods,declaration);
+            if(body==null)return null;
             // Reuse the regular instruction compiler for closed programs.
             // Metadata tokens, local slots and handlers must never address
             // a different module. Leave those on the managed binding path.
@@ -262,6 +560,7 @@ namespace PolySpecs.Editor
         internal static BuildTarget ManagedTarget(ScriptTarget choice,BuildTarget active)=>choice switch {
             ScriptTarget.Active=>active,
             ScriptTarget.Linux64=>BuildTarget.StandaloneLinux64,
+            ScriptTarget.Android=>BuildTarget.Android,
             _=>throw new ArgumentOutOfRangeException(nameof(choice))
         };
 
@@ -356,6 +655,8 @@ namespace PolySpecs.Editor
             report.playerTarget=target.ToString();
             if(playerModules.Count==0)return;
             var group = BuildPipeline.GetBuildTargetGroup(target);
+            if(target==BuildTarget.Android&&!BuildPipeline.IsBuildTargetSupported(group,target))
+                throw new InvalidOperationException("Install Android Build Support for this Unity Editor or select an installed script target. The Mobile player profile alone changes Application.platform at runtime.");
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
             var defines=PlayerDefines(profileFrames);
             var backend=PlayerSettings.GetScriptingBackend(named);
@@ -384,6 +685,7 @@ namespace PolySpecs.Editor
                     imageScope=null;
                     images.Clear();
                     identityImages.Clear();
+                    CapturePlayerSymbols(candidates,dir);
                     BindImages(sources,candidates,dir);
                     deferred.Clear();
                     foreach(var pair in candidates)deferred.Add(pair.Key,pair.Value);
@@ -462,7 +764,7 @@ namespace PolySpecs.Editor
         // Retain the real contract for reflection on the implementation.
         Type ResolveContract(Type type,Type contract)
         {
-            if(contract.IsAssignableFrom(type))return contract;
+            if(ContractAccepts(contract,type))return contract;
             // The actual base or interface can still belong to the host
             // domain if its consumer was linked in an earlier batch. Resolve
             // the contract on the receiver, preserving closed type arguments.
@@ -470,6 +772,139 @@ namespace PolySpecs.Editor
             for(var p=type;p!=null;p=p.BaseType)if(SameClosedType(p,contract))return p;
             return null;
         }
+        // Index candidates by the nominal type at each step of the CLR
+        // hierarchy. ContractAccepts is still authoritative. A full metadata
+        // walk can retain tens of thousands of types, and comparing every
+        // pair repeats interface and variance work for unrelated families.
+        internal sealed class ContractIndex
+        {
+            readonly HashSet<Type> targets=new HashSet<Type>();
+            readonly Dictionary<Type,List<Type>> forms=new Dictionary<Type,List<Type>>();
+            readonly Dictionary<Type,Type> nullable=new Dictionary<Type,Type>();
+            readonly List<Type> arrays=new List<Type>(),pointers=new List<Type>(),references=new List<Type>();
+
+            internal ContractIndex(IEnumerable<Type> requested)
+            {
+                foreach(var t in requested){
+                    if(!targets.Add(t))continue;
+                    if(t.IsArray)arrays.Add(t);
+                    else if(t.IsPointer)pointers.Add(t);
+                    else if(t.IsByRef)references.Add(t);
+                    else if(t.IsGenericType){
+                        var def=t.GetGenericTypeDefinition();
+                        if(!forms.TryGetValue(def,out var list))forms[def]=list=new List<Type>();
+                        list.Add(t);
+                        if(Nullable.GetUnderlyingType(t) is Type value)nullable[value]=t;
+                    }
+                }
+            }
+
+            internal IEnumerable<Type> Matches(Type source)
+            {
+                var visited=new HashSet<Type>();
+                var seen=new HashSet<Type>();
+                void Include(Type t)
+                {
+                    if(t==null||!visited.Add(t))return;
+                    if(targets.Contains(t))seen.Add(t);
+                    if(t.IsArray){
+                        seen.UnionWith(arrays);
+                        // Mono also tests array interfaces on non-vector
+                        // arrays that omit them from GetInterfaces().
+                        Include(typeof(IEnumerable<>));
+                        Include(typeof(IList<>));
+                        Include(typeof(ICollection<>));
+                        Include(typeof(IReadOnlyCollection<>));
+                        Include(typeof(IReadOnlyList<>));
+                    }
+                    else if(t.IsByRef)seen.UnionWith(references);
+                    else if(t.IsPointer)seen.UnionWith(pointers);
+                    else if(t.IsGenericType&&forms.TryGetValue(t.GetGenericTypeDefinition(),out var list))
+                        seen.UnionWith(list);
+                    if(t.IsGenericParameter)
+                        foreach(var p in t.GetGenericParameterConstraints())Walk(p);
+                }
+                void Walk(Type t)
+                {
+                    if(visited.Contains(t))return;
+                    for(var b=t;b!=null;b=b.BaseType)Include(b);
+                    foreach(var i in t.GetInterfaces())Include(i);
+                }
+                // Arrays have runtime-provided variant conversions even to
+                // invariant interfaces. Pointer and byref element types may
+                // also be equivalent under the CLI reduced type rules.
+                Walk(source);
+                Include(typeof(object));
+                if(nullable.TryGetValue(source,out var lifted))seen.Add(lifted);
+                foreach(var t in seen)
+                    if(t!=source&&ContractAccepts(t,source))yield return t;
+            }
+        }
+
+        // Metadata walks can compare two open parameters from unrelated
+        // definitions. On Unity Mono, comparing recursive constraints such
+        // as T : IComparable<T> and U : IComparable<U> can recurse in native
+        // variance checks until the Editor exits. Keep ordinary CLR checks
+        // for concrete calls. For two open signatures, follow declared edges.
+        internal static bool ContractAccepts(Type target,Type source)
+        {
+            if(source==null)return false;
+            if(source==target)return true;
+            if(!target.ContainsGenericParameters||!source.ContainsGenericParameters)
+                return target.IsAssignableFrom(source);
+            return OpenAssignment(target,source,new HashSet<(Type,Type)>());
+        }
+
+        static bool OpenAssignment(Type target,Type source,HashSet<(Type,Type)> path)
+        {
+            if(target==source)return true;
+            if(!target.ContainsGenericParameters||!source.ContainsGenericParameters)
+                return target.IsAssignableFrom(source);
+            if(!path.Add((target,source)))return false;
+            try{
+                if(target.IsPointer||target.IsByRef||source.IsPointer||source.IsByRef)return false;
+                // Matching bounds alone do not let an instance of U stand
+                // for T. A declaration such as "where U : T" does.
+                if(target.IsGenericParameter)
+                    return source.IsGenericParameter&&source.GetGenericParameterConstraints()
+                        .Any(t=>t.IsGenericParameter&&OpenAssignment(target,t,path));
+                if(source.IsGenericParameter)
+                    return source.GetGenericParameterConstraints().Any(t=>OpenAssignment(target,t,path));
+                bool Reference(Type t)=>t.IsGenericParameter?
+                    (t.GenericParameterAttributes&GenericParameterAttributes.ReferenceTypeConstraint)!=0||
+                    (t.BaseType!=null&&t.BaseType!=typeof(object)&&t.BaseType!=typeof(ValueType)&&t.BaseType!=typeof(Enum)):
+                    !t.IsValueType&&!t.IsPointer&&!t.IsByRef;
+                bool Converts(Type to,Type from)=>to==from||Reference(from)&&!to.IsValueType&&OpenAssignment(to,from,path);
+                if(target.IsArray)
+                    return source.IsArray&&target.GetArrayRank()==source.GetArrayRank()&&
+                        (target==target.GetElementType().MakeArrayType())==(source==source.GetElementType().MakeArrayType())&&
+                        Converts(target.GetElementType(),source.GetElementType());
+                bool Matches(Type candidate)
+                {
+                    if(target==candidate)return true;
+                    if(!target.IsGenericType||!candidate.IsGenericType||target.IsGenericTypeDefinition)return false;
+                    var definition=target.GetGenericTypeDefinition();
+                    if(definition!=candidate.GetGenericTypeDefinition())return false;
+                    var formal=definition.GetGenericArguments();
+                    var left=target.GetGenericArguments();
+                    var right=candidate.GetGenericArguments();
+                    for(int i=0;i<left.Length;i++){
+                        if(left[i]==right[i])continue;
+                        var variance=formal[i].GenericParameterAttributes&GenericParameterAttributes.VarianceMask;
+                        if(variance==GenericParameterAttributes.Covariant||source.IsArray&&target.IsInterface){
+                            if(!Converts(left[i],right[i]))return false;
+                        }else if(variance==GenericParameterAttributes.Contravariant){
+                            if(!Converts(right[i],left[i]))return false;
+                        }else return false;
+                    }
+                    return true;
+                }
+                if(target.IsInterface)return Matches(source)||source.GetInterfaces().Any(Matches);
+                for(var t=source;t!=null;t=t.BaseType)if(Matches(t))return true;
+                return false;
+            }finally{path.Remove((target,source));}
+        }
+
         // Scene components are Editor objects. Method arguments and casts
         // may use the corresponding private player type. Build assignment
         // edges from the exact CLR contracts in both domains. Project the

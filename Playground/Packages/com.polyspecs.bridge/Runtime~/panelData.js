@@ -134,53 +134,103 @@ function polyPanelData(M,S){
     function handles(type,name){
         if(type.startsWith(properties))return true;
         if(!type.startsWith(api))return false;
-        if(type==='UIElements.VisualElement')return name.includes('Component')||name.includes('Binding')||name.includes('dataSource')||name.includes('DataSource');
+        if(type==='UIElements.VisualElement')return name.includes('Component')||name.includes('Binding')||name.endsWith('_dataSource')||name.endsWith('_dataSourcePath')||name.includes('DataSource');
         if(type==='UIElements.CallbackEventHandler')return name==='NotifyPropertyChanged';
         return uiTypes.has(type.slice(api.length));
     }
     const part=(kind,value)=>({$type:properties+'PropertyPathPart',kind,value});
-    const partName=p=>!p.kind?p.value:'['+(p.kind===2?JSON.stringify(p.value):p.value)+']';
-    const partsPath=parts=>parts.map((p,i)=>(!p.kind&&i?'.':'')+partName(p)).join('');
+    // Keys preserve their managed type. The integer 5 and the string
+    // "5" print the same way, but only one can look up an int key.
+    const partName=p=>{
+        if(!p.kind)return p.value;
+        if(p.kind===1)return '['+p.value+']';
+        const raw=p.value==null?'':typeof p.value==='string'?p.value:S.call('System.Object','ToString',p.value,[]);
+        return '["'+raw+'"]';
+    };
+    function partsPath(parts){
+        let s='';
+        for(const p of parts)s+=(!p.kind&&s?'.':'')+(partName(p)??'');
+        return s;
+    }
+    const unboxPath=v=>v?.$box?v.value:v;
+    function equalPart(p,q){
+        if(!q||p.kind!==q.kind||p.empty!==q.empty)return false;
+        return p.value===q.value||p.kind===2&&!!S.boxes?.equal(p.value,q.value);
+    }
+    function equalPath(a,b){
+        return !!a?.parts&&!!b?.parts&&a.parts.length===b.parts.length&&a.parts.every((p,i)=>equalPart(p,b.parts[i]));
+    }
+    function hashPart(p){
+        const code=p.kind===1?p.value:p.value==null?0:S.boxes.hash(p.value);
+        return (p.kind*397)^code;
+    }
     function path(value='',type=prop){
         if(value?.parts)return {$type:type,path:value.path,parts:value.parts};
         const parts=[];
         if(Array.isArray(value))return {$type:type,path:partsPath(value),parts:value};
         const text=value==null?'':String(value);
-        const pattern=/([^.[\]]+)|\[(?:(\d+)|"((?:[^"\\]|\\.)*)")\]/g;
-        let m,last=0;
-        while((m=pattern.exec(text))){
-            if(m.index!==last&&!(m.index===last+1&&last>0&&text[last]==='.'&&m[1]))fail('bad path '+text);
-            if(m[1])parts.push(part(0,m[1]));
-            else if(m[2])parts.push(part(1,+m[2]));
-            else parts.push(part(2,JSON.parse('"'+m[3]+'"')));
-            last=pattern.lastIndex;
+        const bad=(kind='ArgumentException')=>{throw S.exception('bad path '+text,'System.'+kind)};
+        if(text.trim()!=='')for(let i=0;i<text.length;){
+            // Unity ignores leading spaces on each name, but trailing
+            // spaces belong to the name. A key uses literal quotes.
+            while(text[i]===' ')i++;
+            if(i===text.length)break;
+            if(text[i]==='.'||text[i]==='"')bad();
+            if(text[i]!=='['){
+                const start=i;
+                while(i<text.length&&text[i]!=='.'&&text[i]!=='[')i++;
+                parts.push(part(0,text.slice(start,i)));
+            }else if(text[++i]==='"'){
+                const end=text.indexOf('"',++i);
+                if(end<0)bad('IndexOutOfRangeException');
+                if(text[end+1]!==']')bad();
+                parts.push(part(2,text.slice(i,end)));
+                i=end+2;
+            }else{
+                const end=text.indexOf(']',i);
+                if(end<0)bad('IndexOutOfRangeException');
+                const raw=text.slice(i,end);
+                if(!/^[\t-\r ]*[+-]?[0-9]+[\t-\r ]*$/.test(raw))bad();
+                const index=Number(raw);
+                if(index<0||index>2147483647)bad();
+                parts.push(part(1,index|0));
+                i=end+1;
+            }
+            if(text[i]==='.')i++;
+            else if(i<text.length&&text[i]!=='[')bad();
         }
-        if(last!==text.length)fail('bad path '+text);
         return {$type:type,path:partsPath(parts),parts};
     }
     const key=id=>typeof id==='string'?id:S.get(id)?.path||'';
     function pathCall(type,name,x,args,generic,param,set){
         const [a,b,c]=args.map(S.get),k=name.slice(4);
+        x=unboxPath(x);
         if(type===properties+'PropertyPathPart'){
             if(name==='.ctor')return set(part(param==='System.String'?0:param==='System.Int32'?1:2,a));
             if(name==='ToString')return partName(x);
-            if(name==='Equals')return +(x.kind===a?.kind&&x.value===a.value);
+            if(name==='Equals')return +(a?.$type===type&&equalPart(x,unboxPath(a)));
+            if(name==='GetHashCode')return hashPart(x);
             if(k==='Kind')return x.kind;
             if(k.startsWith('Is'))return +(x.kind===['IsName','IsIndex','IsKey'].indexOf(k));
-            if(x.kind!==['Name','Index','Key'].indexOf(k))fail('wrong property path segment kind');
+            if(x.kind!==['Name','Index','Key'].indexOf(k))throw S.exception('Wrong property path segment kind','System.InvalidOperationException');
             return x.value;
         }
         if(name==='.ctor')return set(path(a,type));
         if(name==='op_Implicit')return generic==='System.String'?key(a):path(a,generic||type);
         if(name==='ToString')return key(x);
-        if(name==='Equals')return +(a?.$type===x.$type&&key(a)===key(x));
-        if(name.startsWith('op_'))return +((key(a)===key(b))===(name==='op_Equality'));
+        if(name==='Equals')return +(a?.$type===x.$type&&equalPath(x,unboxPath(a)));
+        if(name==='GetHashCode')return x.parts.reduce((n,p)=>(Math.imul(n,31)+hashPart(p))|0,19);
+        if(name.startsWith('op_'))return +(equalPath(a,b)===(name==='op_Equality'));
         if(k==='Length')return x.parts.length;
         if(k==='IsEmpty')return +!x.parts.length;
         if(k==='Item')return S.at(x.parts,a);
-        if(name==='Pop')return path(a.parts.slice(0,-1));
+        if(name==='Pop'){
+            if(!a.parts.length)throw S.exception('length','System.ArgumentOutOfRangeException');
+            return path(a.parts.slice(0,-1));
+        }
         if(name==='SubPath'){
-            if(b<0||b>a.parts.length||c<0||b+c>a.parts.length)fail('subpath outside bounds');
+            if(b<0||b>a.parts.length)throw S.exception('startIndex','System.ArgumentOutOfRangeException');
+            if(c<0||b+c>a.parts.length)throw S.exception('length','System.ArgumentOutOfRangeException');
             return path(a.parts.slice(b,c===undefined?undefined:b+c));
         }
         if(name==='Combine')return path(a.parts.concat(path(b).parts));
@@ -206,6 +256,151 @@ function polyPanelData(M,S){
     const bags=new Map(),entries=S.doc.types?.$bagEntries||Object.create(null);
     const bagName=properties+'ContainerPropertyBag`1',bagItem=properties+'Property`2';
     const items=properties+'PropertyCollection`1',cursor=items+'+Enumerator';
+    const reflectedName=properties+'ReflectedMemberProperty`2';
+    function reflectedProperty(x,info,name,spec){
+        if(!info)throw S.exception('info','System.ArgumentNullException');
+        const field=info.$type==='System.Reflection.FieldInfo';
+        if(!field&&info.$type!=='System.Reflection.PropertyInfo')invalid('Expected a retained field or property');
+        const item=x||{$type:reflectedName};
+        item.$member={...spec,name,info,readOnly:!!(info.propertyReadOnly||(field?(info.attributes&96):!info.set))};
+        item.attributes=propertyAttributes(info);
+        return item;
+    }
+    function propertyAttributes(info){
+        const custom=info.custom?.filter(entry=>Number.isInteger(entry.ctor));
+        // Construct each retained attribute once per property, in metadata
+        // order. Access through the reflection implementation also preserves
+        // named constructor arguments and attribute object identity.
+        if(!custom?.length)return [];
+        return Array.from(S.call('System.Reflection.MemberInfo','GetCustomAttributes',
+            {...info,custom},[0]));
+    }
+    function reflectedValue(spec,target,write,value){
+        const info=spec.info,element=S.get(target);
+        if(write&&spec.readOnly)throw S.exception('Property is ReadOnly.','System.InvalidOperationException');
+        const instance=S.boxes.toObject(element,spec.owner);
+        if(!write){
+            const result=S.call(info.$type,'GetValue',info,[instance]);
+            return S.boxes.fromObject(result,spec.shape);
+        }
+        S.call(info.$type,'SetValue',info,[instance,S.boxes.toObject(value,spec.shape)]);
+        if(spec.owner[1])S.write(target,S.boxes.fromObject(instance,spec.owner));
+    }
+    // A registered collection is identified by its closed runtime type.
+    // Index and key entries address the caller's current container, so
+    // retaining a property never holds on to a stale copy of the value.
+    function registerCollection(spec){
+        const {container,kind,key,data}=spec;
+        if(!container||!kind)invalid('Missing closed collection type');
+        const name=kind==='array'?'ArrayPropertyBag`1':kind==='list'?'ListPropertyBag`1':
+            kind==='set'?'HashSetPropertyBag`1':'DictionaryPropertyBag`2';
+        if(kind!=='pair')bags.set(container,{$type:properties+name,container,collection:spec,map:new Map()});
+        if(kind!=='dictionary'&&kind!=='pair'||bags.has(spec.value))return;
+        const pair={$type:properties+'KeyValuePairPropertyBag`2',map:new Map(),container:spec.value};
+        for(const [name,shape] of [['Key',key],['Value',data]]){
+            pair.map.set(name,{$type:bagItem,attributes:[],$member:{name,container:pair.container,
+                readOnly:true,member:{type:shape[0],field:true,readOnly:true},value:shape[0],shape}});
+        }
+        bags.set(spec.value,pair);
+    }
+    function collectionItem(spec,key,readOnly=false){
+        const name=key==null?'':spec.kind==='set'||spec.kind==='dictionary'?
+            S.call('System.Object','ToString',S.boxes.toObject(key,spec.key||spec.shape),[]):String(key);
+        return {$type:bagItem,attributes:[],$member:{...spec,name,readOnly:readOnly||spec.kind==='set',slot:M.copy(key)}};
+    }
+    // Registered IList<T> bags use the typed interface even when a
+    // different implementation is exposed to UI through IList.
+    const setName='System.Collections.Generic.HashSet`1',mapName='System.Collections.Generic.Dictionary`2';
+    function keyedAccess(spec,o,op,args){
+        const id=spec.keyed?.[op];
+        if(Number.isInteger(id)&&S.overridden(id,o))
+            return S.run(S.method(id,o),[S.receiver(o),...args]);
+        if(spec.kind==='set')return S.collections.call(setName,'Contains',o,args);
+        const name=op==='get'?'get_Item':op==='set'?'set_Item':op==='keys'?'get_Keys':'ContainsKey';
+        return S.collections.call(mapName,name,o,args);
+    }
+    function lookupItem(spec,owner,arg){
+        if(spec.kind==='array'||spec.kind==='list')
+            return Number.isInteger(arg)&&arg>=0&&arg<indexCount(spec,owner)?collectionItem(spec,arg):null;
+        const shape=spec.key||spec.shape;
+        const key=shape[1]?S.boxes.read(shape[0],arg,shape[1]===2):S.boxes.test(arg,shape[0],true);
+        return keyedAccess(spec,owner,'contains',[key])?collectionItem(spec,key):null;
+    }
+    function indexCount(spec,owner){
+        const id=spec.index?.count;
+        const n=Number.isInteger(id)&&S.overridden(id,owner)?
+            S.run(S.method(id,owner),[S.receiver(owner)]):
+            S.collections?.indexed(owner)?.length??(Array.isArray(owner)?owner.length:S.collections.items(owner).length);
+        if(!Number.isInteger(n)||n<0||n>1000000)invalid('Invalid indexed property count');
+        return n;
+    }
+    function collectionAccess(spec,o,write,value){
+        const {kind,slot,readOnly}=spec;
+        if(write&&readOnly)throw S.exception('Property is ReadOnly.','System.InvalidOperationException');
+        if(kind==='set')return M.copy(slot);
+        if(kind==='dictionary'){
+            if(write)return keyedAccess(spec,o,'set',[M.copy(value.Key),M.copy(value.Value)]);
+            const data=keyedAccess(spec,o,'get',[M.copy(slot)]);
+            const pair={$type:'System.Collections.Generic.KeyValuePair`2',$struct:true,Key:M.copy(slot),Value:M.copy(data)};
+            return S.boxes.tag(pair,spec.value);
+        }
+        const id=write?spec.index?.set:spec.index?.get;
+        if(Number.isInteger(id)&&S.overridden(id,o)){
+            const args=[S.receiver(o),slot];
+            if(write)args.push(M.copy(value));
+            return M.copy(S.run(S.method(id,o),args));
+        }
+        const rows=S.collections?.indexed(o);
+        if(rows)return write?rows.set(slot,value):rows.get(slot,spec.shape?.[1]===0);
+        if(Array.isArray(o)){
+            if(slot<0||slot>=o.length)throw S.exception('index','System.ArgumentOutOfRangeException');
+            if(write)S.put(o,slot,M.copy(value));
+            else return M.copy(o[slot]);
+            return;
+        }
+        return S.collections.call('System.Collections.Generic.List`1',write?'set_Item':'get_Item',o,
+            write?[slot,value]:[slot]);
+    }
+    function collectionKeys(bag,owner){
+        const {kind}=bag.collection;
+        if(owner==null)return [];
+        if(kind==='list'||kind==='array'){
+            const n=indexCount(bag.collection,owner);
+            return Array.from({length:n},(_,i)=>i);
+        }
+        const access=bag.collection.keyed;
+        if(access){
+            const keys=kind==='set'?owner:keyedAccess(bag.collection,owner,'keys',[]);
+            return S.collections.items(S.collections.sequence(keys,access.open,access.move,access.current));
+        }
+        return S.collections.items(owner).map(entry=>kind==='set'?entry:entry.Key);
+    }
+    // Collection implementations share JS operations, but casts distinguish
+    // both the closed container and element types. IKeyedProperties exposes
+    // an object key and unboxes it at lookup, even for value-type keys.
+    function collectionMatches(x,type){
+        if(!type.startsWith(properties))return false;
+        const id=type.slice(properties.length);
+        const accepts=(name,...args)=>id===name||id===name+'<'+args.join(',')+'>';
+        const bag=x.collection,item=x.$member;
+        if(bag){
+            const {kind,container,value,key,data}=bag;
+            if(id==='IPropertyBag'||accepts('IPropertyBag`1',container)||accepts('PropertyBag`1',container))return true;
+            if(kind==='list'||kind==='array'){
+                return accepts('IIndexedProperties`1',container)||accepts('IListPropertyBag`2',container,value);
+            }
+            if(accepts('IKeyedProperties`2',container,'System.Object'))return true;
+            return kind==='set'?accepts('ISetPropertyBag`2',container,value):
+                accepts('IDictionaryPropertyBag`3',container,key[0],data[0]);
+        }
+        if(!item)return false;
+        if(id==='IProperty'||accepts('IProperty`1',item.container)||
+            accepts('Property`2',item.container,item.value))return true;
+        if(item.info&&accepts('ReflectedMemberProperty`2',item.container,item.value))return true;
+        if(id==='IListElementProperty')return item.kind==='list'||item.kind==='array';
+        return item.kind==='set'&&(id==='ISetElementProperty'||accepts('ISetElementProperty`1',item.value))||
+            item.kind==='dictionary'&&(id==='IDictionaryElementProperty'||accepts('IDictionaryElementProperty`1',item.key[0]));
+    }
     function itemSpec(entry){
         const spec=entry.$member||entries[entry.$type];
         if(!spec)invalid('Property metadata unavailable for '+entry.$type);
@@ -213,17 +408,20 @@ function polyPanelData(M,S){
     }
     function itemMethod(entry,name,...args){
         const spec=itemSpec(entry);
-        if(!spec.member&&!spec.segment)return S.run(spec[name],[entry,...args]);
+        if(!spec.member&&!spec.segment&&!spec.info&&!spec.kind)return S.run(spec[name],[entry,...args]);
         if(name==='get_Name')return spec.name;
         if(name==='get_IsReadOnly')return +!!spec.readOnly;
         const o=S.get(args[0]);
+        if(spec.info)return reflectedValue(spec,args[0],name==='SetValue',args[1]);
+        if(spec.kind)return collectionAccess(spec,o,name==='SetValue',args[1]);
         const slot=spec.segment?leaf(o,spec.segment,args[0]):memberSlot(o,spec.name,spec.member);
         if(name==='GetValue')return slot.get();
         if(!slot.set)invalid('Read-only property '+spec.name);
         slot.set(args[1]);
     }
     function itemSlot(o,entry,location){
-        const slot={type:itemSpec(entry).value};
+        const spec=itemSpec(entry);
+        const slot={type:spec.value,shape:spec.shape,entry};
         const ref=location?.$ref?location:S.ref([o],0);
         slot.get=()=>itemMethod(entry,'GetValue',ref);
         if(!itemMethod(entry,'get_IsReadOnly'))slot.set=v=>itemMethod(entry,'SetValue',ref,v);
@@ -231,6 +429,11 @@ function polyPanelData(M,S){
     }
     function reflectedBag(type){
         if(bags.has(type))return bags.get(type);
+        const collection=S.doc.types?.$collections?.[type];
+        if(collection){
+            registerCollection(collection);
+            return bags.get(type);
+        }
         const record=sources[type];
         if(!record)return null;
         const bag={$type:bagName,map:new Map(),container:type};
@@ -238,14 +441,26 @@ function polyPanelData(M,S){
             const member=record.members[name];
             const readOnly=member.field?!!member.readOnly:member.set==null;
             const spec={container:type,name,member,readOnly,value:member.type,shape:member.shape};
-            bag.map.set(name,{$type:bagItem,$member:spec,attributes:[]});
+            bag.map.set(name,{$type:bagItem,$member:spec,attributes:propertyAttributes(member)});
         }
         bags.set(type,bag);
         return bag;
     }
+    // IProperty<T>.SetValue invokes TypeConversion.Convert<object,TValue>.
+    // A boxed number must have exactly the destination type unless a
+    // converter exists. ReflectedMemberProperty<T,V> takes a typed V.
+    function objectValue(value,shape){
+        const key=signature('System.Object',shape[0]),converter=propertyConverters.get(key);
+        if(converter)return S.broadcast(converter,[S.ref([value],0)]);
+        if(value!=null&&shape[0]===str&&typeof value!=='string')return S.call('System.Object','ToString',value,[]);
+        if(value!=null&&S.boxes.test(value,shape[0])==null)invalid('Cannot convert System.Object to '+shape[0]);
+        return S.boxes.fromObject(value,shape);
+    }
     function bagCall(type,name,x,args,generic,set){
         const [a,b,c]=args;
+        if(type===reflectedName&&name==='.ctor')return reflectedProperty(x,a,b,generic);
         if(type===properties+'PropertyBag'){
+            if(name.startsWith('Register')&&name!=='Register')return registerCollection(generic);
             if(name==='Register'){
                 if(!a)throw S.exception('propertyBag','System.ArgumentNullException');
                 if(!a.map)invalid('Expected a container property bag');
@@ -255,7 +470,7 @@ function polyPanelData(M,S){
             }
             if(name==='Exists')return +bags.has(generic||a);
             if(name==='TryGetPropertyBagForValue'){
-                const v=S.get(a),bag=v==null?null:reflectedBag(v.$type||generic);
+                const v=S.get(a),bag=v==null?null:reflectedBag(S.boxes?.name(v)||v.$type||generic)||bags.get(generic);
                 S.write(b,bag);
                 return +!!bag;
             }
@@ -269,6 +484,21 @@ function polyPanelData(M,S){
             if(x.map.has(id))throw S.exception('Duplicate property '+id,'System.ArgumentException');
             x.map.set(id,a);
             return;
+        }
+        if(x?.collection&&(name==='GetProperties'||name==='TryGetProperty')){
+            const owner=S.get(a),spec=x.collection;
+            // The property has a setter. A read-only IList implementation
+            // can still reject the assignment at the point of mutation.
+            const make=key=>collectionItem(spec,key);
+            if(name==='GetProperties')return {$type:items,$struct:true,list:collectionKeys(x,owner).map(make)};
+            const entry=lookupItem(spec,owner,b);
+            S.write(c,entry);
+            return +!!entry;
+        }
+        if(name==='get_Index'||name==='get_Key')return itemSpec(x).slot;
+        if(name==='get_ObjectKey'){
+            const spec=itemSpec(x);
+            return S.boxes.toObject(spec.slot,spec.key||spec.shape);
         }
         if(name==='GetProperties')return {$type:items,$struct:true,list:Array.from(x.map.values())};
         if(name==='TryGetProperty'){
@@ -294,16 +524,20 @@ function polyPanelData(M,S){
         }
         if(name==='GetAttribute'||name==='HasAttribute'||name==='GetAttributes'){
             const attrs=generic?x.attributes.filter(attr=>S.matches(attr,generic)):x.attributes.slice();
-            return name==='HasAttribute'?+!!attrs.length:name==='GetAttribute'?attrs[0]??null:attrs;
+            if(name==='HasAttribute'){
+                const info=x.$member?.info||x.$member?.member;
+                return +(!!attrs.length||!!info?.custom?.some(a=>a.parents.includes(generic)));
+            }
+            return name==='GetAttribute'?attrs[0]??null:attrs;
         }
         if(name==='DeclaredValueType')return itemSpec(x).shape[0];
         if(name==='get_Name'||name==='get_IsReadOnly')return itemMethod(x,name);
         if(name==='GetValue'){
             const value=itemMethod(x,name,a);
-            return type===bagItem?value:S.boxes.toObject(value,itemSpec(x).shape);
+            return type===bagItem||type===reflectedName?value:S.boxes.toObject(value,itemSpec(x).shape);
         }
         if(name==='SetValue'){
-            itemMethod(x,name,a,type===bagItem?b:S.boxes.fromObject(b,itemSpec(x).shape));
+            itemMethod(x,name,a,type===bagItem||type===reflectedName?b:objectValue(b,itemSpec(x).shape));
             return;
         }
         invalid('Unsupported property operation '+type+'.'+name);
@@ -320,19 +554,38 @@ function polyPanelData(M,S){
         }
         return slot;
     }
-    function leaf(o,p,location){
+    function leaf(o,p,location,declared){
         if(o==null||o.$dead)return null;
-        const k=p.value;
+        const k=p.value,type=S.boxes?.name(o)||o.$type;
+        const bag=bags.get(type)||(S.doc.types?.$collections?.[type]&&reflectedBag(type))||
+            declared&&reflectedBag(declared)||bags.get(o.$type);
+        if(p.kind&&bag?.collection){
+            const spec=bag.collection,indexed=spec.kind==='list'||spec.kind==='array';
+            if((p.kind===1)!==indexed)return null;
+            const entry=lookupItem(spec,o,k);
+            return entry?itemSlot(o,entry,location):null;
+        }
         if(p.kind===1){
+            const rows=S.collections?.indexed(o);
+            if(rows){
+                // An erased IList can drive a ListView without being an
+                // indexed Unity.Properties bag. Only IList<T> supplies a
+                // default element property.
+                if(!rows.element||k<0||k>=rows.length)return null;
+                const cell={type:rows.element||valueType(rows.get(k)),get:()=>rows.get(k)};
+                if(!rows.readOnly)cell.set=v=>rows.set(k,v);
+                return cell;
+            }
             if(!Array.isArray(o)||k<0||k>=o.length)return null;
             return {type:valueType(o[k]),get:()=>o[k],set:v=>S.put(o,k,v)};
         }
         if(p.kind===2){
             if(!(o.map instanceof Map)||o.isSet||!S.collections)return null;
-            const d='System.Collections.Generic.Dictionary`2',entry=o.map.get(S.collections.key(k));
-            return !entry?null:{type:valueType(entry.Value),get:()=>entry.Value,set:v=>S.collections.call(d,'set_Item',o,[k,v])};
+            // Legacy payloads can lack a closed collection descriptor.
+            if(!S.collections.call(mapName,'ContainsKey',o,[k]))return null;
+            const get=()=>S.collections.call(mapName,'get_Item',o,[k]);
+            return {type:valueType(get()),get,set:v=>S.collections.call(mapName,'set_Item',o,[k,v])};
         }
-        const bag=bags.get(o.$type);
         if(bag){
             const entry=bag.map.get(k);
             if(entry)return itemSlot(o,entry,location);
@@ -356,19 +609,25 @@ function polyPanelData(M,S){
             return {type:fieldTypes[k],get:()=>S.toolkit.call(api+'IResolvedStyle','get_'+k,o,[]),
                 set:v=>S.toolkit.call(api+'IStyle','set_'+k,o,[v])};
         }
+        if(bag?.collection||S.doc.types?.$listAccess?.[o.$type])return null;
         if((Array.isArray(o)||typeof o==='string')&&(k==='Count'||k==='Length'))return {type:int,get:()=>o.length};
+        if(k==='Count'){
+            const rows=S.collections?.indexed(o);
+            if(rows)return {type:int,get:()=>rows.length};
+        }
         if((o.x!==undefined||o.r!==undefined)&&own(o,k)&&['x','y','z','w','r','g','b','a','width','height'].includes(k))
             return {type:float,get:()=>o[k],set:v=>o[k]=v};
         return null;
     }
-    function resolve(root,route,location){
+    function resolve(root,route,location,declared){
         if(!route.parts.length)return {type:valueType(root),get:()=>root};
         // Write changed nested value types back through property setters.
         const parents=[];
         let o=root;
         for(let i=0;i<route.parts.length;i++){
-            const slot=leaf(o,route.parts[i],i===0?location:null);
+            const slot=leaf(o,route.parts[i],i===0?location:null,declared);
             if(!slot)return null;
+            declared=slot.type;
             if(i===route.parts.length-1){
                 if(parents.length&&slot.set){
                     const put=slot.set;
@@ -379,7 +638,14 @@ function polyPanelData(M,S){
             }
             if(!slot.get)return null;
             o=slot.get();
-            if(o?.$struct||['Vector2','Vector3','Vector4','Color','Rect'].includes(slot.type)){
+            if(o?.$box){
+                // Editing a struct stored through object replaces its box.
+                // Other references to the original box retain the old value.
+                const shape=[S.boxes.name(o),1];
+                declared=shape[0];
+                o=M.copy(o.value);
+                parents.push([{set:slot.set&&((v)=>slot.set(S.boxes.toObject(v,shape)))},o]);
+            }else if(o?.$struct||['Vector2','Vector3','Vector4','Color','Rect'].includes(slot.type)){
                 o=M.copy(o);parents.push([slot,o]);
             }else parents.length=0;
         }
@@ -403,10 +669,15 @@ function polyPanelData(M,S){
         }else if(source!==api+name.slice(5))return missing;
         return {$style:true,$struct:true,$type:dest.split('<')[0],keyword:0,value:M.copy(raw)};
     }
-    function convert(value,source,dest,group,registry=globalConverters){
+    function convert(value,source,dest,group,registry=globalConverters,shape){
         const sig=signature(source,dest);
         const converter=group?.map.get(sig)||registry.get(sig);
         if(converter)return S.broadcast(converter,[S.ref([M.copy(value)],0)]);
+        if(registry===propertyConverters&&shape&&S.boxes){
+            if(dest===objType)return S.boxes.toObject(value,shape);
+            if(source===objType)return convertedProperty(value,[objType,0],shape);
+        }
+        if(registry===propertyConverters&&S.numbers&&primitive(source)&&primitive(dest))return primitiveValue(value,source,dest);
         if(dest===source||dest==='System.Object'||dest==='System.Collections.IList'&&Array.isArray(value))return M.copy(value);
         if(value==null)return refType(dest)?null:missing;
         if(registry===globalConverters&&dest.startsWith(api+'Style'))return styleValue(value,source,dest);
@@ -473,6 +744,104 @@ function polyPanelData(M,S){
     // Calling TryConvert on a ConverterGroup is a lookup in that group
     // alone. Applying the group to a binding also allows the UI defaults.
     const propertyConverters=new Map();
+    // Unity.Properties performs unchecked primitive casts. Its string
+    // conversion first tries the destination's invariant parser, then
+    // tries invariant Double. Failed primitive parses write default(T)
+    // and still count as a supported conversion.
+    const system='System.',objType=system+'Object',ch=system+'Char';
+    const primitive=t=>t===str||t===bool||t===ch||/^System\.(Single|Double|S?Byte|U?Int(16|32|64))$/.test(t);
+    const wide=t=>t===system+'Int64'||t===system+'UInt64';
+    const real=t=>t===float||t===system+'Double';
+    let invariant;
+    function parseNumber(type,input,style){
+        if(!S.numbers)invalid('Missing numeric conversion module');
+        if(!invariant)invariant=S.numbers.info('.ctor',null,[]);
+        const dest=S.ref([0],0);
+        return S.numbers.call(type,'TryParse',null,[input,style,invariant,dest])?S.get(dest):missing;
+    }
+    function primitiveValue(value,source,dest){
+        if(source===dest)return value;
+        if(dest===str){
+            if(source===bool)return value?'true':'false';
+            if(source===ch)return String.fromCharCode(value);
+            if(!invariant)invariant=S.numbers.info('.ctor',null,[]);
+            return S.numbers.format(source,value,null,invariant);
+        }
+        if(source===str){
+            if(dest===ch)return value?.length?value.charCodeAt(0):0;
+            if(dest===bool){
+                if(/^\s*(true|false)\s*$/i.test(value))return +(value.trim().toLowerCase()==='true');
+            }else{
+                const parsed=parseNumber(dest,value,real(dest)?167:7);
+                if(parsed!==missing)return parsed;
+            }
+            value=parseNumber(system+'Double',value,167);
+            if(value===missing)return 0;
+            source=system+'Double';
+        }
+        if(dest===bool)return +(value!==0);
+        if(source===system+'UInt32')value>>>=0;
+        if(real(dest)){
+            const x=wide(source)?S.i64.value(value,source===system+'UInt64'):value;
+            return dest===float?Math.fround(x):x;
+        }
+        if(wide(dest)){
+            if(wide(source))return value;
+            return real(source)?S.i64.fromFloat(value,dest===system+'UInt64'):S.i64.from(value);
+        }
+        // Small unsigned targets clamp in a machine-wide word before
+        // narrowing. Signed integer inputs wrap rather than saturate.
+        const smallUnsigned=dest===ch||dest===system+'Byte'||dest===system+'UInt16';
+        const x=!real(source)?value:smallUnsigned?S.i64.fromFloat(value,true):
+            M.fromFloat(value,dest===system+'UInt32');
+        switch(dest.slice(7)){
+            case 'SByte':return x<<24>>24;
+            case 'Byte':return x&255;
+            case 'Int16':return x<<16>>16;
+            case 'Char':case 'UInt16':return x&65535;
+            case 'Int32':return x|0;
+            case 'UInt32':return x>>>0;
+        }
+        return missing;
+    }
+    function convertedProperty(value,from,to){
+        const src=from[0],dst=to[0],sourceKey=from[2]||src,targetKey=to[2]||dst;
+        if(sourceKey===targetKey)return M.copy(value);
+        if(to[1]===2){
+            if(value==null)return null;
+            if(src===dst)return M.copy(value);
+        }
+        if(from[1]===2&&value==null)return dst===objType||dst===str?null:missing;
+        if(src===dst)return M.copy(value);
+        if(from[1]!==2&&to[1]!==2&&primitive(src)&&primitive(dst))return primitiveValue(value,src,dst);
+        const scalar=S.doc.types?.$enumStorage?.[dst];
+        if(scalar&&value!=null){
+            if(src===str){
+                const result=S.ref([0],0);
+                return S.call('System.Enum','TryParse',null,[value,result],dst)?S.get(result):missing;
+            }
+            if(primitive(src)&&src!==bool&&src!==ch)return primitiveValue(value,src,scalar);
+        }
+        if(dst===objType)return S.boxes.toObject(value,from);
+        if(value==null)return S.boxes.fromObject(null,to);
+        const obj=S.boxes.toObject(value,from);
+        if(S.boxes.test(obj,dst)!=null)return S.boxes.fromObject(obj,to);
+        if(dst===str)return S.call('System.Object','ToString',obj,[]);
+        return missing;
+    }
+    function typeConversion(name,args,pair){
+        const [from,to]=pair,[source,result]=args;
+        const key=signature(from[2]||from[0],to[2]||to[0]);
+        if(name==='Register'){propertyConverters.set(key,source);return}
+        const custom=propertyConverters.get(key);
+        const value=custom?S.broadcast(custom,[source]):convertedProperty(S.get(source),from,to);
+        if(name==='Convert'){
+            if(value===missing)invalid('Cannot convert '+from[0]+' to '+to[0]);
+            return value;
+        }
+        S.write(result,value===missing?S.boxes.fromObject(null,to):value);
+        return +(value!==missing);
+    }
     function direct(source,dest,x,from,to,propertiesOnly=false){
         const key=signature(source,dest);
         const registry=propertiesOnly?propertyConverters:x?x.map:globalConverters;
@@ -484,55 +853,89 @@ function polyPanelData(M,S){
         S.write(to,v===missing?zero(dest):v);
         return +(v!==missing);
     }
-    function descriptor(root,route,location){
-        if(root==null||!route.parts.length)return null;
-        let owner=root;
+    // A PathVisitor enters every property, including the final getter
+    // of a write. Unwind in reverse order. A readonly parent suppresses
+    // only its own writeback. Reference children can still change.
+    let availableInspectors=0;
+    function inspectPath(root,owner,route,declared,write,inspect,finish){
+        const parents=[];
+        let o=owner,ref=root;
         for(let i=0;i<route.parts.length;i++){
-            const p=route.parts[i];
-            if(!owner||owner.$dead)return null;
-            if(i===route.parts.length-1){
-                if(p.kind===0){
-                    const entry=reflectedBag(owner.$type)?.map.get(p.value);
-                    if(entry)return entry;
-                }
-                const slot=leaf(owner,p,i===0?location:null);
-                if(!slot)return null;
-                const name=partName(p),value=slot.type;
-                return {$type:bagItem,attributes:[],$member:{container:valueType(owner),
-                    name,value,readOnly:!slot.set,shape:[value],segment:p}};
+            if(o==null||o.$dead)break;
+            if(o.$box){
+                declared=S.boxes.name(o);
+                const shape=[declared,1],storage=ref;
+                const copy=M.copy(o.value);
+                o=copy;
+                if(storage?.$ref)parents.push(()=>S.write(storage,S.boxes.toObject(copy,shape)));
+                ref=null;
             }
-            const parent=leaf(owner,p,i===0?location:null);
-            if(!parent?.get)return null;
-            owner=parent.get();
+            const p=route.parts[i],slot=leaf(o,p,ref,declared);
+            if(!slot)break;
+            const data=slot.get?.();
+            if(i===route.parts.length-1){
+                if(inspect){
+                    const value=slot.type;
+                    const entry=slot.entry||{$type:bagItem,attributes:[],$member:{container:valueType(o),
+                        name:partName(p),value,readOnly:!slot.set,shape:slot.shape||[value],segment:p}};
+                    finish(slot,data,entry);
+                }else finish(slot,data);
+                break;
+            }
+            if(data==null)break;
+            declared=slot.type;
+            ref=null;
+            if(data.$box){
+                declared=S.boxes.name(data);
+                const shape=[declared,1],copy=M.copy(data.value);
+                o=copy;
+                if(write&&slot.set)parents.push(()=>slot.set(S.boxes.toObject(copy,shape)));
+            }else{
+                const copy=M.copy(data);
+                o=copy;
+                if(write&&slot.set)parents.push(()=>slot.set(copy));
+            }
         }
-        return null;
+        for(let i=parents.length-1;i>=0;i--)parents[i]();
     }
     function property(name,args,generic,group,registry=propertyConverters){
         const [root,route,value,code]=args,owner=S.get(root),parts=path(S.get(route));
-        const type=generic.split('|')[1],read=name.includes('Get'),optional=name.startsWith('Try');
-        if(name==='TryGetProperty'||name==='GetProperty'){
-            const entry=descriptor(owner,parts,root);
-            const error=owner==null?1:!entry?4:0;
-            if(code)S.write(code,error);
-            if(!optional){
-                if(error)fail('cannot access '+key(route));
-                return entry;
-            }
-            S.write(value,entry);
-            return +!error;
+        const pair=Array.isArray(generic)?generic:null;
+        const [declared,type]=pair?[pair[0][2],pair[1][2]]:generic.split('|');
+        const read=name.includes('Get'),optional=name.startsWith('Try');
+        const inspect=name==='TryGetProperty'||name==='GetProperty';
+        let error=owner==null?1:4,result;
+        function apply(slot,data,entry){
+            if(inspect){result=entry;error=0;return}
+            if(read?!slot.get:!slot.set){error=6;return}
+            const src=read?slot.type:type,dst=read?type:slot.type,raw=read?data:value;
+            const converted=pair&&slot.shape&&!registry.has(signature(src,dst))?
+                read?convertedProperty(raw,slot.shape,pair[1]):convertedProperty(raw,pair[1],slot.shape):
+                convert(raw,src,dst,group,registry,slot.shape);
+            if(converted===missing){error=5;return}
+            if(read)result=converted;
+            else slot.set(converted);
+            error=0;
         }
-        const slot=parts.parts.length?resolve(owner,parts,root):null;
-        const src=read?slot?.type:type,dst=read?type:slot?.type;
-        let error=!parts.parts.length?4:owner==null?1:!slot?4:read&&!slot.get||!read&&!slot.set?6:0;
-        // Read-only and missing destinations must not invoke a converter.
-        const converted=error?missing:convert(read?slot.get():value,src,dst,group,registry);
-        if(!error&&converted===missing)error=5;
+        if(owner!=null&&parts.parts.length){
+            if(registry===propertyConverters){
+                // Unity resets GetPropertyVisitor to readonly on pool
+                // release. A newly allocated inspector starts writable.
+                const fresh=inspect&&availableInspectors===0;
+                if(inspect&&!fresh)availableInspectors--;
+                try{inspectPath(root,owner,parts,declared,!read||fresh,inspect,apply)}
+                finally{if(inspect)availableInspectors++}
+            }else{
+                const slot=resolve(owner,parts,root,declared);
+                if(slot)apply(slot,read&&slot.get?slot.get():null);
+            }
+        }
         if(code)S.write(code,error);
         if(error&&!optional)fail('cannot access '+key(route));
         if(read){
-            if(!optional)return converted;
-            S.write(value,error?zero(type):converted);
-        }else if(!error)slot.set(converted);
+            if(!optional)return result;
+            S.write(value,error?inspect?null:zero(type):result);
+        }
         return optional?+!error:undefined;
     }
     function converters(type,name,x,args,generic){
@@ -702,6 +1105,7 @@ function polyPanelData(M,S){
             return property(name,args,generic);
         }
         if(type===properties+'TypeConversion'){
+            if(Array.isArray(generic))return typeConversion(name,args,generic);
             if(name==='Register'){propertyConverters.set(generic,a);return}
             const [source,dest]=generic.split('|');
             return direct(source,dest,null,a,b,true);
@@ -766,5 +1170,5 @@ function polyPanelData(M,S){
         }
         fail('unsupported '+kind+'.'+name);
     }
-    return {call,handles,restore,restoreParts,releaseParts,changed,attach,detach,update,path};
+    return {call,handles,restore,restoreParts,releaseParts,changed,attach,detach,update,path,collectionMatches};
 }

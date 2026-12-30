@@ -14,7 +14,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 912,
+      "methods": 914,
       "objects": 170
     },
     {
@@ -24,7 +24,6 @@
       "rendererFeatures": [],
       "warnings": [
         "PS500",
-        "PS107",
         "PS452"
       ],
       "errors": [
@@ -45,7 +44,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 913,
+      "methods": 915,
       "objects": 138
     },
     {
@@ -93,7 +92,7 @@
       "rendererFeatures": [],
       "warnings": [],
       "errors": [],
-      "methods": 916,
+      "methods": 918,
       "objects": 125
     },
     {
@@ -113,7 +112,7 @@
       "rendererFeatures": [],
       "warnings": [],
       "errors": [],
-      "methods": 919,
+      "methods": 921,
       "objects": 90
     },
     {
@@ -128,7 +127,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 1085,
+      "methods": 1095,
       "objects": 247
     },
     {
@@ -178,7 +177,7 @@
       "rendererFeatures": [],
       "warnings": [],
       "errors": [],
-      "methods": 911,
+      "methods": 913,
       "objects": 74
     },
     {
@@ -283,7 +282,7 @@
       "rendererFeatures": [],
       "warnings": [],
       "errors": [],
-      "methods": 364,
+      "methods": 365,
       "objects": 74
     },
     {
@@ -302,7 +301,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 912,
+      "methods": 914,
       "objects": 170
     },
     {
@@ -314,7 +313,6 @@
       ],
       "warnings": [
         "PS500",
-        "PS107",
         "PS329",
         "PS452"
       ],
@@ -339,7 +337,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 913,
+      "methods": 915,
       "objects": 138
     },
     {
@@ -405,7 +403,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 916,
+      "methods": 918,
       "objects": 125
     },
     {
@@ -437,7 +435,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 919,
+      "methods": 921,
       "objects": 90
     },
     {
@@ -455,7 +453,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 1085,
+      "methods": 1095,
       "objects": 247
     },
     {
@@ -523,7 +521,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 911,
+      "methods": 913,
       "objects": 74
     },
     {
@@ -661,7 +659,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 364,
+      "methods": 365,
       "objects": 74
     }
   ]

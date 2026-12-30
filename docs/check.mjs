@@ -287,6 +287,8 @@ assert(get('/bindings/unityengine-rendering-rendergraphmodule/index.html').inclu
 }
 assert(get('/terrain/index.html').includes('data-breakwater'));
 assert(get('/terrain/index.html').includes('/assets/breakwater.js'));
+for(const control of ['Compare your build','aria-label="PolySpecs build report"','Open report','Same path ran','Needs a test','Check report','/usage/#record-calls-in-a-running-lens'])
+    assert(get('/engine/index.html').includes(control),control);
 assert(get('/bindings/unityengine/index.html').includes('Terrain and heightmaps'));
 assert(get('/bindings/unityengine/index.html').includes('TerrainData.SetHeights.html'));
 assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html').includes('Groups and membership'));
@@ -296,7 +298,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/input/#follow-two-touches" aria-label="Follow two touches in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/toolkit/#compare-panel-filters" aria-label="Compare UI Toolkit filters in Unity and Lens Studio"'));
     assert(routes.get('/input/').has('follow-two-touches')&&get('/input/index.html').includes('data-touch-trace'));
     assert(routes.get('/hands/').has('trace-a-poke')&&get('/hands/index.html').includes('data-poke'));
     assert(routes.get('/animation/').has('compare-a-jump')&&get('/animation/index.html').includes('data-movement'));
@@ -461,6 +463,14 @@ assert(get('/playables/index.html').includes('data-rail'));
 assert(get('/playables/index.html').includes('/assets/rail.js'));
 assert(get('/playables/index.html').includes('id="drive-pocket-rail"'));
 assert(get('/toolkit/index.html').includes('data-sky'));
+assert(get('/toolkit/index.html').includes('data-panel-samples'));
+assert(get('/toolkit/index.html').includes('id=\"compare-panel-filters\"'));
+const filterSamples=JSON.parse(get('/reports/panel-samples.json'));
+assert.deepEqual(filterSamples.runs.map(set=>set.rows.length),[15,14]);
+for(const trial of filterSamples.runs){
+    assert(get(trial.report));
+    for(const row of trial.rows)assert.deepEqual(row.images.map(code=>Buffer.from(code,'base64').length),[1560,1560]);
+}
 assert(get('/toolkit/index.html').includes('/assets/sky.js'));
 assert(get('/toolkit/index.html').includes('id="play-sky-dial"'));
 assert(get('/forms/index.html').includes('id="play-ferry-desk"'));
@@ -1188,7 +1198,7 @@ for(const quality of ['Mobile','PC']){
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
         const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),
-            ...(litSamples.has(row.scene)?['PS500']:[]),...(row.scene==='Breakwater'?['PS107']:[]),
+            ...(litSamples.has(row.scene)?['PS500']:[]),
             ...(quality==='PC'?['PS329']:[])];
         if(litSamples.has(row.scene))expected.push('PS452');
         assert.deepEqual(row.warnings,expected);
@@ -1365,8 +1375,13 @@ with zipfile.ZipFile(folder/'polyspecs-usage.zip') as scanner:
 base='PolySpecsArcade/'
 sys.path.insert(0,'tools')
 sys.dont_write_bytecode=True
-from starter import scan, allow
+from starter import scan, allow, starter_packages
 files, groups=scan()
+# The source index covers the checkout. The downloadable project excludes
+# the optional Unity CLI package and resolves the remaining lockfile depths.
+starter_packages(files)
+for path in ('Packages/manifest.json', 'Packages/packages-lock.json'):
+    assert 'com.unity.pipeline' not in json.loads(files[path])['dependencies']
 uri_source='Packages/com.polyspecs.bridge/Runtime~/webValues.js'
 for marker in [b"file:///home/person/data",b"FILE:/volume/input",b"file://host/asset"]:
     try: allow(uri_source,b"const url='"+marker+b"';")

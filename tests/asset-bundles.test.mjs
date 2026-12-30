@@ -161,11 +161,15 @@ test('bad CRC or invalid UnityFS metadata settles once as data processing failur
 test('aborting a deferred AssetBundle handler does not populate a cache or expose content',()=>{
     const {s,request}=platform(null);
     const {r,h}=request();
+    assert.equal(h.isDone,0);
+    assert.equal(h.isDownloadComplete,0);
     s.call('Networking.UnityWebRequest','Abort',r,[]);
+    assert.equal(r.result,0);
+    assert.equal(h.isDone,1);
     s.tick(.01);
     assert.equal(r.result,2);
     assert.equal(h.isDone,1);
-    assert.equal(h.isDownloadComplete,0);
+    assert.equal(h.isDownloadComplete,1);
     assert.equal(s.bundles.call(h.kind,'get_assetBundle',h,[]),null);
     s.call('Networking.UnityWebRequest','Dispose',r,[]);
     assert.throws(()=>s.bundles.call(h.kind,'get_assetBundle',h,[]),/disposed/);

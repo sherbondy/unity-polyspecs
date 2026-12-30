@@ -13,22 +13,25 @@ function polyStorage(M,S){
     const temporary=new Map(),files=new Map(S.doc.streamFiles||[]);
     const cache={has:k=>temporary.has(k),getString:k=>temporary.get(k),
         putString:(k,v)=>temporary.set(k,v),remove:k=>temporary.delete(k)};
+    const fonts=S.fontEngine?.files;
+    const fontKey=k=>'/data/Fonts/'+k.slice(6);
     const stream={
-        has:k=>files.has(k.slice(7)),
-        getString:k=>marker+S.doc.streamBlocks[files.get(k.slice(7))],
+        has:k=>k.startsWith('fonts/')?!!fonts?.has(fontKey(k)):files.has(k.slice(7)),
+        getString:k=>marker+(k.startsWith('fonts/')?fonts.get(fontKey(k)).bytes:S.doc.streamBlocks[files.get(k.slice(7))]),
         putString:readonly,remove:readonly
     };
-    function readonly(){throw S.exception('StreamingAssets is read-only')}
-    const volume=k=>k.startsWith('cache/')?cache:k.startsWith('stream/')?stream:store;
+    function readonly(){throw S.exception('Packaged files are read-only','System.UnauthorizedAccessException')}
+    const volume=k=>k.startsWith('cache/')?cache:k.startsWith('stream/')||k.startsWith('fonts/')?stream:store;
     function fileKey(path){
         if(S.volumes&&typeof path==='string'&&!path.startsWith('/'))path=S.volumes.relative(path);
         if(typeof path!=='string'||/[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))
             throw S.exception('Invalid game file path');
-        const base=path.startsWith('/cache/')?'/cache':path.startsWith('/data/StreamingAssets/')?'/data/StreamingAssets':root;
+        const base=path.startsWith('/cache/')?'/cache':path.startsWith('/data/StreamingAssets/')?'/data/StreamingAssets':
+            fonts?.size&&path.startsWith('/data/Fonts/')?'/data/Fonts':root;
         if(!path.startsWith(base+'/'))throw S.exception('Use persistentDataPath, temporaryCachePath or streamingAssetsPath');
         const parts=path.slice(base.length+1).split('/').filter(x=>x!==''&&x!=='.');
         if(!parts.length||parts.includes('..')||path.endsWith('/.'))throw S.exception('Invalid game file path');
-        return (base===root?prefix:base==='/cache'?'cache/':'stream/')+parts.join('/');
+        return (base===root?prefix:base==='/cache'?'cache/':base==='/data/Fonts'?'fonts/':'stream/')+parts.join('/');
     }
     function read(k){
         const store=volume(k);
@@ -112,6 +115,7 @@ function polyStorage(M,S){
         for(const key of store.getAllKeys?.()||[])if(key.startsWith(prefix))result.push(root+'/'+key.slice(prefix.length));
         for(const key of temporary.keys())result.push('/cache/'+key.slice(6));
         for(const key of files.keys())result.push('/data/StreamingAssets/'+key);
+        if(fonts)for(const path of fonts.keys())result.push(path);
         return result;
     }
     function catalogue(source){

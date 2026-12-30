@@ -9,10 +9,11 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         bool constructorLookup,invokeConstructor,queryParameters,listMembers,reflectEvents,accessEvents;
-        bool assemblyAttributes;
+        bool assemblyAttributes,lookupLinkedMethods;
         bool SignatureRequest(Type owner,string name)
         {
             bool all=owner==typeof(Type)&&name is "GetMembers" or "GetMember";
+            lookupLinkedMethods|=all||owner==typeof(Type)&&name is "GetMethods" or "GetMethod";
             bool ctors=owner==typeof(ConstructorInfo)||owner==typeof(Type)&&name is "GetConstructor" or "GetConstructors";
             bool parameters=owner==typeof(ParameterInfo)||owner==typeof(MethodBase)&&(name=="GetParameters"||
                 name.StartsWith("get_",StringComparison.Ordinal)&&name is not ("get_IsStatic" or "get_IsPublic"))||

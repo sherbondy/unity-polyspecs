@@ -89,6 +89,24 @@ namespace PolySpecs.Editor
             return values;
         }
 
+        // Graph imports need not expose their resource as a subasset.
+        // Look up the importer's existing object without instantiating or
+        // unloading the asset. Older editors can omit this API entirely.
+        static Object GraphResource(string file,VisualEffectAsset asset)
+        {
+            foreach(var resource in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(file))
+                if(resource&&resource.GetType().FullName=="UnityEditor.VFX.VisualEffectResource")return resource;
+            var type=Type.GetType("UnityEditor.VFX.VisualEffectResource, UnityEditor.VFXModule",false);
+            var find=type?.GetMethod("GetResourceAtPath",new[]{typeof(string)});
+            var owner=type?.GetProperty("asset");
+            if(find==null||!find.IsStatic||find.ReturnType!=type||owner?.PropertyType!=typeof(VisualEffectAsset))return null;
+            try{
+                var imported=find.Invoke(null,new object[]{file}) as Object;
+                return imported&&owner.GetValue(imported) as VisualEffectAsset==asset?imported:null;
+            }
+            catch(System.Reflection.TargetInvocationException){return null;}
+        }
+
         // A graph asset can be shared by components with different
         // overrides. Read the asset defaults on a disabled instance in
         // an isolated scene so ResetOverride never uses another emitter.
@@ -117,14 +135,13 @@ namespace PolySpecs.Editor
             // The graph importer owns the resource. Use its serialized
             // schedule instead of assuming every effect uses scaled time.
             if(!string.IsNullOrEmpty(file)){
-                foreach(var resource in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(file)){
-                    if(!resource||resource.GetType().Name!="VisualEffectResource")continue;
+                var resource=GraphResource(file,asset);
+                if(resource){
                     using var settings=new UnityEditor.SerializedObject(resource);
                     var update=settings.FindProperty("m_Infos.m_UpdateMode");
                     var culling=settings.FindProperty("m_Infos.m_CullingFlags");
                     if(update!=null)meta["update"]=update.intValue;
                     if(culling!=null)meta["culling"]=culling.intValue;
-                    break;
                 }
             }
             if(meta["update"]==null)report.Warn("PS514",path,"VFX update mode unavailable. Playback uses scaled frame time.");

@@ -35,14 +35,21 @@ test('One emitter per live source particle, with isolated clocks, rate, bursts a
     root('Clear',true);assert.equal(items.length,0);
     s.tick(.1);assert.equal(items.length,0);
 });
-test('Death emits once, localizes the world position and survives the parent stop',()=>{
+test('Death emits once and localizes the world position while simulation remains paused',()=>{
     const {root,items,step}=chain([slot(2)],{}, {world:false});
     root('Emit',1);step(.2);assert.equal(items.length,0);
     step(.1);assert.equal(items.length,2);
     assert.deepEqual(items[0].p,v(-2,0,0));
-    assert.equal(root('IsAlive',false),0);assert.equal(root('IsAlive',true),1);
+    // Simulate leaves a paused system even when it has no particles.
+    // Unity 6.7 still reports IsAlive on the empty, paused parent.
+    assert.equal(root('get_particleCount'),0);
+    assert.equal(root('get_isPaused'),1);
+    assert.equal(root('IsAlive',false),1);assert.equal(root('IsAlive',true),1);
     step(.2);assert.equal(items.length,2);
-    step(1);assert.equal(root('IsAlive',true),0);
+    step(1);assert.equal(items.length,0);
+    assert.equal(root('IsAlive',true),1);
+    root('Stop',false,0);
+    assert.equal(root('IsAlive',false),0);assert.equal(root('IsAlive',true),0);
 });
 test('Manual emission accepts a value copy, a list and all live particles. Slot mutations affect the next invocation',()=>{
     const {s,target,links,root,items,owner}=chain([slot(4)]);
@@ -131,4 +138,41 @@ test('Simulating birth chains restarts the child before the new burst and honors
         step(.0625);assert.equal(items.length,7);
     }
     root('Stop',true,0);assert.equal(items.length,0);
+});
+
+test('Linked sub-emitters advance once with the parent when ordinary children are excluded',()=>{
+    const {s,root,call,target,items}=chain([slot(2),slot(2)],{},{},[{auto:false}]);
+    const peer=s.map[3].fx.c;
+    root('Emit',1);
+    root('Simulate',.2,false,false,false);
+    assert.equal(items.length,0);
+    assert.ok(Math.abs(call(target,'get_time')-.2)<1e-6);
+    assert.equal(call(target,'get_isPaused'),1);
+    assert.equal(call(peer,'get_isStopped'),1);
+    assert.equal(call(peer,'get_time'),0);
+    root('Simulate',.1,false,false,false);
+    assert.equal(items.length,4);
+    assert.ok(Math.abs(call(target,'get_time')-.3)<1e-6);
+    root('Stop',false,0);
+    assert.equal(call(target,'get_particleCount'),0);
+    assert.equal(call(target,'get_isStopped'),1);
+    assert.equal(root('IsAlive',true),0);
+});
+test('Manual particles age independently from delayed emission and resume their saved clocks',()=>{
+    const {s,root,owner}=chain([],{delay:.25,duration:.5,life:1.25,loop:true,rate:8},{auto:false});
+    s.call('Time','set_maximumParticleDeltaTime',null,[Math.fround(.03)]);
+    const step=t=>root('Simulate',t,false,false,false);
+    const near=(name,want)=>assert.ok(Math.abs(root(name)-want)<1e-6,name+' '+root(name));
+    root('Emit',1);
+    step(.125);
+    near('get_time',0);near('get_totalTime',0);
+    assert.ok(Math.abs(owner.$node.fx.items[0].age-.125)<1e-6);
+    root('Play',false);
+    step(.125);near('get_time',0);near('get_totalTime',.125);
+    const checkpoint=root('GetPlaybackState');
+    step(.25);near('get_time',.125);near('get_totalTime',.375);
+    assert.equal(root('get_particleCount'),2);
+    root('SetPlaybackState',checkpoint);
+    step(.125);near('get_time',0);near('get_totalTime',.25);
+    step(.125);near('get_time',.125);near('get_totalTime',.375);
 });

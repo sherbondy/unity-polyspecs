@@ -1,0 +1,7 @@
+{
+  "name": "Nominal",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

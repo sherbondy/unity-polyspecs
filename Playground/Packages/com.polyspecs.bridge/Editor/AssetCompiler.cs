@@ -25,6 +25,9 @@ namespace PolySpecs.Editor
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
         readonly Dictionary<Material,int> materialIds=new Dictionary<Material,int>();
+        // Coverage pages are packed after Surface returns. The Editor font
+        // texture is a transient cache and can grow on any glyph request.
+        readonly Dictionary<int,JObject> packedSurfaces=new Dictionary<int,JObject>();
         internal bool highlights,fingers,legacyLines,transparentLit,distanceFields,spriteColors;
         readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
@@ -304,6 +307,7 @@ namespace PolySpecs.Editor
                 if(mat.shader&&mat.shader.name=="Hidden/Universal/CoreBlit")r["copyPass"]=true;
                 if(!materialIds.TryGetValue(mat,out int index))materialIds.Add(mat,index=materialIds.Count);
                 r["materialId"]=index;
+                if(glyphs)packedSurfaces[index]=r;
                 r["name"]=mat.name;
                 if(DistanceField(mat)){
                     r["distanceField"]=distanceFields=true;r["transparent"]=true;

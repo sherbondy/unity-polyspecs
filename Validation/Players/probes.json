@@ -1,4 +1,26 @@
 {
+  "Alignment": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Almanac": {
+    "sections": 29,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Andante": {
     "sections": 24,
     "hz": 30,
@@ -9,6 +31,16 @@
     "packages": {
       "timeline": "6.7.0"
     }
+  },
+  "Aspect": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Atrium": {
     "sections": 18,
@@ -21,6 +53,31 @@
       "render-pipelines.universal": "17.7.0"
     }
   },
+  "Ballast": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "linear": true,
+    "defaultAssembly": true,
+    "tweens": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Barograph": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Bascule": {
     "sections": 34,
     "hz": 30,
@@ -31,6 +88,28 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Baskets": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Bazaar": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Beacons": {
     "sections": 16,
@@ -64,6 +143,16 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Bellows": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Berth": {
     "sections": 20,
     "hz": 30,
@@ -74,6 +163,82 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Billfold": {
+    "sections": 20,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Bindery": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Bookcase": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Borough": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Bowsprit": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Broadcast": {
+    "sections": 3,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Broadside": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Bubbles": {
     "sections": 12,
@@ -96,6 +261,16 @@
     ],
     "packages": {}
   },
+  "Cameo": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Canopy": {
     "sections": 10,
     "hz": 30,
@@ -103,6 +278,17 @@
       800,
       600
     ]
+  },
+  "Cartography": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Cartridge": {
     "sections": 7,
@@ -113,6 +299,28 @@
     ],
     "packages": {}
   },
+  "Casework": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Catalogue": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Chalk": {
     "sections": 9,
     "hz": 30,
@@ -121,6 +329,49 @@
       480
     ],
     "packages": {}
+  },
+  "Chime": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Cinder": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Collage": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Concert": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Coronet": {
     "sections": 14,
@@ -144,6 +395,17 @@
       150
     ]
   },
+  "Cupboard": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Cutout": {
     "sections": 22,
     "hz": 30,
@@ -152,6 +414,26 @@
       480
     ],
     "packages": {}
+  },
+  "Damask": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Daybook": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Daybreak": {
     "sections": 10,
@@ -162,6 +444,16 @@
     ],
     "packages": {}
   },
+  "Deckle": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Deflector": {
     "sections": 10,
     "hz": 30,
@@ -170,6 +462,17 @@
       600
     ],
     "packages": {}
+  },
+  "Docket": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Dockyard": {
     "sections": 6,
@@ -188,6 +491,50 @@
     ],
     "packages": {}
   },
+  "Drizzle": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Emblem": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Escrow": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Estuary": {
+    "sections": 13,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Excursion": {
     "sections": 8,
     "hz": 30,
@@ -198,6 +545,64 @@
     "packages": {
       "ai.navigation": "2.0.17"
     }
+  },
+  "Express": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Facing": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Fanfare": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "linear": true,
+    "defaultAssembly": true,
+    "tweens": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Ferry": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Firework": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Flare": {
     "sections": 5,
@@ -216,6 +621,29 @@
     ],
     "packages": {}
   },
+  "Foil": {
+    "sections": 13,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Footbridge": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
   "Footing": {
     "sections": 50,
     "hz": 30,
@@ -224,6 +652,46 @@
       600
     ],
     "packages": {}
+  },
+  "Frieze": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Frit": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Fusebox": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Galleys": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Gauges": {
     "sections": 8,
@@ -246,6 +714,27 @@
       "xr.hands": "1.10.0"
     }
   },
+  "Gazette": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Gesso": {
+    "sections": 37,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Gimbal": {
     "sections": 16,
     "hz": 30,
@@ -267,6 +756,41 @@
     ],
     "packages": {}
   },
+  "Gouache": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Gyrostat": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "linear": true,
+    "defaultAssembly": true,
+    "tweens": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Halation": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Harbour": {
     "sections": 9,
     "hz": 30,
@@ -276,6 +800,16 @@
     ],
     "packages": {}
   },
+  "Hatch": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Hearth": {
     "sections": 19,
     "hz": 30,
@@ -284,6 +818,28 @@
       600
     ],
     "packages": {}
+  },
+  "Heliograph": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Horizon": {
+    "sections": 40,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Imprint": {
     "sections": 93,
@@ -305,6 +861,27 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Inset": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Inventory": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Iris": {
     "sections": 59,
     "hz": 30,
@@ -315,6 +892,30 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Itinerary": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Journal": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Junction": {
     "sections": 15,
@@ -362,6 +963,19 @@
     ],
     "packages": {}
   },
+  "Keynote": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
   "Keystone": {
     "sections": 75,
     "hz": 30,
@@ -391,6 +1005,70 @@
     ],
     "packages": {}
   },
+  "Lading": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Leaflet": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Letterpress": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Lexicon": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Linotype": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Logbook": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Longbow": {
     "sections": 8,
     "hz": 30,
@@ -399,6 +1077,31 @@
       600
     ],
     "packages": {}
+  },
+  "Magazine": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Mailroom": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "realtime": true,
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Marquee": {
     "sections": 24,
@@ -424,6 +1127,17 @@
     "packages": {
       "render-pipelines.universal": "17.7.0"
     }
+  },
+  "Monastery": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Montage": {
     "sections": 20,
@@ -456,6 +1170,48 @@
     ],
     "packages": {}
   },
+  "Nimbus": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Nocturne": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Nominal": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Notice": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Octave": {
     "sections": 16,
     "hz": 30,
@@ -474,10 +1230,55 @@
     ],
     "packages": {}
   },
+  "Operators": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Orchard": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Orders": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Overlook": {
     "sections": 28,
     "hz": 60,
     "foreground": true
+  },
+  "Overprint": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Overture": {
     "sections": 49,
@@ -488,6 +1289,28 @@
     ],
     "packages": {}
   },
+  "Packet": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "realtime": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Palisade": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Panorama": {
     "sections": 36,
     "hz": 30,
@@ -497,6 +1320,37 @@
     ],
     "packages": {}
   },
+  "Pantry": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Parcel": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Parchment": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Paver": {
     "sections": 10,
     "hz": 30,
@@ -505,6 +1359,38 @@
       600
     ],
     "packages": {}
+  },
+  "Penmanship": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Permit": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Pigeon": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Pigment": {
     "sections": 12,
@@ -538,6 +1424,40 @@
       160
     ]
   },
+  "Pinhole": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials",
+    "inputBackend": "InputSystem"
+  },
+  "Podium": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
+  "Polaris": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Portage": {
     "sections": 19,
     "hz": 30,
@@ -555,6 +1475,40 @@
       600
     ],
     "packages": {}
+  },
+  "Postmark": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "realtime": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Press": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Primer": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Printshop": {
     "sections": 8,
@@ -609,6 +1563,41 @@
     "sections": 5,
     "hz": 60
   },
+  "Recovery": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Repository": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Revive": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
   "Rewind": {
     "sections": 11,
     "hz": 30,
@@ -617,6 +1606,19 @@
       600
     ],
     "packages": {}
+  },
+  "Ribbon": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
   },
   "Ridgeline": {
     "sections": 60,
@@ -649,6 +1651,54 @@
       "render-pipelines.universal": "17.7.0"
     }
   },
+  "Roster": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Satchel": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Satellite": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "realtime": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Scenery": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
   "Sconce": {
     "sections": 29,
     "hz": 30,
@@ -675,6 +1725,16 @@
     ],
     "packages": {}
   },
+  "Scrim": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Searchlight": {
     "sections": 28,
     "hz": 30,
@@ -694,6 +1754,40 @@
       600
     ],
     "packages": {}
+  },
+  "Shore": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Shorthand": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Shuttle": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Sightline": {
     "sections": 21,
@@ -715,6 +1809,26 @@
       "xr.interaction.toolkit": "3.7.0",
       "xr.hands": "1.10.0"
     }
+  },
+  "Slab": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Solstice": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Sonar": {
     "sections": 14,
@@ -743,6 +1857,27 @@
     ],
     "packages": {}
   },
+  "Spool": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Stand": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Starlane": {
     "sections": 63,
     "hz": 30,
@@ -765,6 +1900,27 @@
     ],
     "packages": {}
   },
+  "Strobe": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Studio": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Stylus": {
     "sections": 8,
     "hz": 30,
@@ -773,6 +1929,21 @@
       600
     ],
     "packages": {}
+  },
+  "Sundial": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "linear": true,
+    "defaultAssembly": true,
+    "tweens": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
   },
   "Switchback": {
     "sections": 60,
@@ -786,6 +1957,17 @@
       600
     ],
     "packages": {}
+  },
+  "Taglist": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Tandem": {
     "sections": 12,
@@ -802,6 +1984,18 @@
       "render-pipelines.universal": "17.7.0"
     }
   },
+  "Telegraph": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Thimble": {
     "sections": 30,
     "hz": 30,
@@ -812,6 +2006,29 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Ticket": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Till": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Tincture": {
     "sections": 27,
@@ -833,6 +2050,18 @@
       96
     ],
     "packages": {}
+  },
+  "Tower": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
   },
   "Towline": {
     "sections": 14,
@@ -878,6 +2107,29 @@
     ],
     "packages": {}
   },
+  "Turbine": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "unitask": true,
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Turnkey": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Turnstile": {
     "sections": 12,
     "hz": 30,
@@ -893,6 +2145,30 @@
       "render-pipelines.universal": "17.7.0"
     }
   },
+  "Turntable": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Typecase": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
+  },
   "Typeset": {
     "sections": 9,
     "hz": 60,
@@ -901,6 +2177,37 @@
       600
     ],
     "foreground": true
+  },
+  "Typesetter": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Vault": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Vellum": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
   },
   "Vestige": {
     "sections": 8,
@@ -911,9 +2218,54 @@
     ],
     "packages": {}
   },
+  "Vitrine": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
+  "Wallet": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
+  "Watch": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "framework": true,
+    "project": "ManagedTrials"
+  },
   "Waterline": {
     "sections": 24,
     "hz": 60
+  },
+  "Watermark": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
   },
   "Waybill": {
     "sections": 12,
@@ -933,6 +2285,16 @@
     ],
     "packages": {}
   },
+  "Widening": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "PanelTrials"
+  },
   "Winch": {
     "sections": 10,
     "hz": 30,
@@ -949,5 +2311,29 @@
       800,
       600
     ]
+  },
+  "Wisp": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    }
+  },
+  "Zenith": {
+    "sections": 3,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "project": "LibraryTrials",
+    "inputBackend": "Both"
   }
 }

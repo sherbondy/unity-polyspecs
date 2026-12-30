@@ -1,0 +1,128 @@
+{
+  "label": "pigeon",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pigeon",
+  "packageSha256": "1dadff9456f388f9c1aaab8acab711033692bd10cff6d607cfd9c56c934af720",
+  "scriptSha256": "5ec76bdf081a52a9c4e99e83588df68ad39778a550c69c7eb57ca962418cbd95",
+  "packageBytes": 1868798,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 158,
+  "diagnostics": [
+    "PS333",
+    "PS337",
+    "PS322"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PigeonClient ready | 2 objects | 0 meshes | 158 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Pigeon | 27 checks, 127 measurements PASS"
+  ],
+  "usage": {
+    "id": "64ae8cd687657c8b4628375679490cb357f04feafe8db56a5b6e3b7388c1da05",
+    "slots": 171,
+    "methods": 158,
+    "bits": "/////7/9v///2/32H8ABTwrAAAAA+O//////XwMO/nAOCRAAAAAAAAAA",
+    "siteDeclarations": 171,
+    "reached": 105,
+    "emittedMethods": 158,
+    "entered": 71,
+    "enteredPublicDeclarations": 33
+  },
+  "pigeon": {
+    "source": [
+      "e00dbbe29005e1cf005a0952c39ef5057faff1c8bf323ef2faf4d12a3660db05",
+      "48504aab6617111588a04b38086ccb5ceaeefc0b42ad60f8e251b05e1aa65841",
+      "55e369c3c134aace218c01c7b3d41bb03dcf6e976b7d6e4f9e545833434f47f2",
+      "fa8870579e55abc4e51879f568024ec3765f8d7f337fd22694a87092ce497567",
+      "57c637035a4d0a94af90ab88c8a1f566e5a13a32fb94d20fcfa3b412b97b6847",
+      "b708f172b26f40c27633e11367b0b3c6243959bc963ffbd384d551fa89a15ea9"
+    ],
+    "desktop": "CgAAABsAAAAMAAAAGAAAACQAAAAwAAAAPwAAAE4AAABaAAAAZwAAAHMAAAB/AAAAAACAPwAAgD8AAIA/AABIQwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAoEAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAgEUAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAAEgAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAqEEAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAKhBAABAQAAAgD8AAIA/AACAPwAAgD8AAABAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAEBAAADKQwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AABIQwAAqEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAKhBAACAPwAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "desktopSha256": "0103fe64a4807d46caa0c745fbf26d1f5fb4c416e379c3fdddd25dbe85b920bd",
+    "lens": "CgAAABsAAAAMAAAAGAAAACQAAAAwAAAAPwAAAE4AAABaAAAAZwAAAHMAAAB/AAAAAACAPwAAgD8AAIA/AABIQwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAoEAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAgEUAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAAEgAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIQwAAqEEAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAKhBAABAQAAAgD8AAIA/AACAPwAAgD8AAABAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAEBAAADKQwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AABIQwAAqEEAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAKhBAACAPwAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "lensSha256": "0103fe64a4807d46caa0c745fbf26d1f5fb4c416e379c3fdddd25dbe85b920bd",
+    "summary": [
+      {
+        "stage": "Empty",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Short",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "One page",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Large",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stream",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stream abort",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Write",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "File HEAD",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "File DELETE",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

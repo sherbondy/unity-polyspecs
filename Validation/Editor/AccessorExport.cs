@@ -94,6 +94,10 @@ try{
     ps.themeStyleSheet=AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>("Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss");
     if(!ps.themeStyleSheet)throw new Exception("Expected the Unity runtime panel theme.");
     ps.referenceResolution=new Vector2Int(800,640);
+    // This comparison expects a one-pixel grid. Keep physical scaling on.
+    // When the display supplies no DPI, use the authored reference density.
+    ps.scaleMode=UnityEngine.UIElements.PanelScaleMode.ConstantPhysicalSize;
+    ps.fallbackDpi=ps.referenceDpi;
     AssetDatabase.CreateAsset(ps,ui);panel=true;
     var screen=new GameObject("Screen");screen.SetActive(false);
     client.doc=screen.AddComponent<UnityEngine.UIElements.UIDocument>();

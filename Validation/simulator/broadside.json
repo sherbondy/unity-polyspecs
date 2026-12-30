@@ -1,0 +1,99 @@
+{
+  "label": "broadside",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.broadside",
+  "packageSha256": "06b0898e3c0444f37302dc23b168bfd761d2c7652b56d8c854638efb4e072903",
+  "scriptSha256": "95c5022bc4d56310eeefc7a6d6a03c6dc6f5758aa3c1d1328c6c44081b81a357",
+  "packageBytes": 1864713,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 890,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BroadsideClient ready | 2 objects | 0 meshes | 890 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Broadside | 6 checks, 43 measurements PASS"
+  ],
+  "usage": {
+    "id": "aef0727dc7cc964f009328845a1ddae546b80283cb872543cbb20cde4f38facf",
+    "slots": 303,
+    "methods": 890,
+    "bits": "////////tz/Ofx8e8P8XBvD//+cAAMC3tG9//v8PEwEAAAAAAID/////////f/qf/v//z53b//9hjP4AEeL//ztOGfA/ECmA+AUBAAD/34GYJwDA9z8A/wMIAPxPMrJf/YAPJgCAH4D9H/AAXGew//7xKxAAAH1AgM05AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 303,
+    "reached": 173,
+    "emittedMethods": 890,
+    "entered": 368,
+    "enteredPublicDeclarations": 61
+  },
+  "broadside": {
+    "source": [
+      "a2cde5258d08de84c5911e04d71331a0b05b218b1b3ac980f748f610d8acd3ea",
+      "fd526d96c221f1d159eb963ef69c857172b91f929aae0f4296e4450ab894dce7",
+      "63f71581e0dd45b3db4c75011ea7b524d16c29696d272f488ae507e6471e7e2c",
+      "3df265474162d21e19deba5bd0199c8c91a5d3171642e3e08163e104fb4649f1",
+      "e4ebc8b879a3b6bc90c7b99f2cc8b2f0db33b6a8063d24a509a1661e3c749d25",
+      "8c3c8ba2e8af48299c2be016e531ac3452d2e670055f4b068386df394a02e433"
+    ],
+    "desktop": "BgAAAAYAAAAHAAAAFQAAAB8AAAAjAAAAKAAAACsAAAAAAIBAAACAPwAAEEEAAEBAAABAPwAAgD8AAKBAAAAAAAAAgD8AAAAAAACoQQAAgD8AAJBAAAAAAAAAAEAAAABBAADkQgAAgD8AAAAAAACAPwAA6EEAAAAAAACAPwAAAEAAAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAABAAACAPwAAAAAAAEBAAACAPwAAAAAAAIA/AACAPwAAaEIAAABA",
+    "desktopSha256": "4105454af13c289367a1e433b774a1fcd08fb73641772460d0e8613d43e62943",
+    "lens": "BgAAAAYAAAAHAAAAFQAAAB8AAAAjAAAAKAAAACsAAAAAAIBAAACAPwAAEEEAAEBAAABAPwAAgD8AAKBAAAAAAAAAgD8AAAAAAACoQQAAgD8AAJBAAAAAAAAAAEAAAABBAADkQgAAgD8AAAAAAACAPwAA6EEAAAAAAACAPwAAAEAAAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAABAAACAPwAAAAAAAEBAAACAPwAAAAAAAIA/AACAPwAAaEIAAABA",
+    "lensSha256": "4105454af13c289367a1e433b774a1fcd08fb73641772460d0e8613d43e62943",
+    "summary": [
+      {
+        "stage": "Collect",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Launch",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Race",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Recover",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Abort",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Review",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}
