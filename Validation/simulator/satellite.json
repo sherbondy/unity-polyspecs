@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.satellite",
-  "packageSha256": "f1e465d20fa570c9737530831ce70d02bf7584434c67cf473569e51686e54e4f",
-  "scriptSha256": "e9295a0f49a35f62b772a200041d8b25ec059ee90537a16b7e79dc42f41d122f",
-  "packageBytes": 2027548,
+  "packageSha256": "706c6890102afff4d5d2bd47ae204275fe77c214ef1ec770b892083047b2e16e",
+  "scriptSha256": "945359131d29fe2ab643d037a6a4dda8f58bf53c4b472b47d44ce1ae0af60cba",
+  "packageBytes": 2034821,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Satellite | 8 checks, 35 measurements PASS"
   ],
   "usage": {
-    "id": "8f5a75603d67d789ece1729114912d5e5bd845084f0be828d68730276496699e",
+    "id": "f980bfe7450f9c8c88b27cc02bea9001f9411f8a8ffd69e1ad5981cbcd9c7f40",
     "slots": 377,
     "methods": 619,
     "bits": "///f/r8/LOD//////+WOH977j78H+/eeAzv/e+x//gEcgPC1wAAAQAAA/vz/wwTf//l9cfD///0Lk/niZ/+P3u8DAGjaf/++Pt4yv+Ae9326YAD0DkAAVz5AAB0kBxkADv5wDgkQAAAAAAAAAAAAAH7/+BUIAIA+IMD83A4=",

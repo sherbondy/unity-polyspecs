@@ -162,14 +162,9 @@ function polyComputeImages(M,S){
     // Native image IDs are shared with compute.hpp. A typed Vulkan storage
     // image must have exactly the format declared by the SPIR-V instruction.
     // Convert on upload/commit when an HLSL float4 writes to an RGBA8 surface.
-    const graphics={4:14,8:1,57:14,59:1,52:2,48:3,49:4,50:5,46:6,45:7,5:8,6:9,41:10,44:11,37:12,40:13,21:15,22:16,24:17};
+    const {graphics,texture,strides,resource}=fmt.storage;
     const spirv={1:2,2:3,3:4,4:1,6:5,7:6,9:7,13:9,15:8,10:17,12:16,14:15,21:11,24:10,30:13,33:12};
-    const texture=[0,4,20,17,18,19,16,15,63,62,0,0,0,0,4,9,72,74];
-    const strides=[0,4,16,8,4,8,4,2,1,2,4,16,4,16,4,2,4,8];
     function supports(g){return !!graphics[g]&&graphics[g]!==14}
-    function resource(bytes,id){
-        return {data:bytes,stride:strides[id],format:texture[id],view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
-    }
     function convert(bytes,from,to,curve=null){
         if(from===to)return bytes;
         if(!texture[from]||!texture[to])fail('Integer compute images require matching formats');
@@ -217,14 +212,7 @@ function polyComputeImages(M,S){
             const c=fmt.read(src,level,y*width+x);
             return gamma?M.color(M.gammaToLinear(c.r),M.gammaToLinear(c.g),M.gammaToLinear(c.b),c.a):c;
         }
-        const address=(x,n,mode)=>{
-            if(mode===0)return (x%n+n)%n;
-            if(mode===2){
-                const j=(x%(n*2)+2*n)%(2*n);
-                return j<n?j:n*2-1-j;
-            }
-            return clamp(mode===3&&x<0?-x-1:x,0,n-1);
-        };
+        const address=fmt.address;
         const u=x=>address(x,width,t.wrapU??t.wrap),v=y=>address(y,height,t.wrapV??t.wrap);
         return (x,y,w,h)=>{
             if(w===width&&h===height)return at(x,y);
@@ -322,15 +310,6 @@ function polyComputeImages(M,S){
             else{t.computePixels=raw;t.computeId=id}
         }:null};
     }
-    function readTarget(src,t,sx,sy,x,y,w,h){
-        if(!src.computePixels||!texture[src.computeId])return false;
-        const obj=resource(src.computePixels,src.computeId),l={offset:0,width:src.width,height:src.height};
-        for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-            const c=fmt.read(obj,l,(sy+j)*src.width+sx+i);
-            fmt.write(t,t.levels[0],(y+j)*t.levels[0].width+x+i,c.r,c.g,c.b,c.a);
-        }
-        return true;
-    }
     function sampler(name,bound){
         const link=name.replace(/^sampler/i,''),lower=name.toLowerCase();
         const tex=bound.get(link)?.texture||bound.get('_'+link)?.texture;
@@ -340,6 +319,6 @@ function polyComputeImages(M,S){
         return wrap*21|(lower.includes('point')?0:64);
     }
     function sample3D(t,u,v,w){return blend(t,t.levels[0],u,v,w)}
-    return {call,bind,sampler,initialize,readTarget,release,asset,supports,sample3D,
+    return {call,bind,sampler,initialize,readTarget:fmt.readTarget,release,asset,supports,sample3D,
         layout:id=>({format:texture[id],stride:strides[id]})};
 }

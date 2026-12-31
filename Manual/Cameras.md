@@ -16,7 +16,8 @@ Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a por
 2. Expand **Field Notes** and select **Viewfinder**. The camera is initially disabled. In Play Mode the sample gives it a 640 × 360 color texture and enables it. Its culling mask includes only layer 28, the forest and birds. The main camera excludes that layer.
 3. Select **Journal / Live**. Its [RawImage](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/UnityEngine.UI.RawImage.html) displays the texture. Select a bird and compare the camera’s orthographic size with the value under the browser demo. It moves from 3.375 to 1.42.
 4. Press **Shutter**. [FieldNotes.Shoot](https://polyspecs.dev/api/fieldnotes/#Shoot) blits the completed frame into a separate 256 × 144 texture. The live texture keeps changing. A second reference to it would change every photo too.
-5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**, select **Analyze**, build a standalone SPK and open the generated project in Lens Studio. Repeat the sequence in **Simulator**. Test the same SPK on glasses before judging frame time or target size.
+5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview** and select **Analyze**. Expect [PS153](https://polyspecs.dev/diagnostics/#PS153) because `Graphics.Blit` includes the texture transfer code. The warning describes the memory and precision limits for [readable textures](Sprites.md). It does not mean a photo exceeded the limit.
+6. Build a standalone SPK and open the generated project in Lens Studio. In **Simulator**, take a photo and pan to a different bird. Confirm that the print stays still as the viewfinder moves. Check frame time and texture quality on glasses.
 
 ![Unity Play Mode. The finch fills the frame and Shutter is available.](../docs/public/images/field-close-1.png)
 
@@ -195,6 +196,48 @@ Here `marker` is the button’s RectTransform. This assumes a full-image UV rect
 
 Field Notes starts with 230,400 color pixels. Its three prints add 110,592 pixels. Together they need about 1.3 MiB of raw RGBA8 color storage before depth, copies and other overhead. Reset returns the count to 230,400. See [Package and sign](Build.md) for the separate artifact limit.
 
+### Preserve values above white
+
+Use a linear half or float target for height fields, light intensities or intermediate effects that need values outside 0–1. Use the same channel count and precision when copying a level. For four 32-bit channels, read a `Color` per texel. A four-channel half target stores eight bytes per texel, so use `GetData<ushort>()` and `Mathf.HalfToFloat` to read its component bits.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Experimental.Rendering;
+
+static class HeightProbe
+{
+    public static void Check()
+    {
+        var desc = new RenderTextureDescriptor(16, 16,
+            GraphicsFormat.R32G32B32A32_SFloat, 0);
+        var map = new RenderTexture(desc);
+        var active = RenderTexture.active;
+        try
+        {
+            if (!map.Create()) throw new System.InvalidOperationException();
+            RenderTexture.active = map;
+            GL.Clear(false, true, new Color(-0.25f, 7.5f, 0f, 1f));
+            var request = AsyncGPUReadback.Request(map, 0);
+            request.WaitForCompletion();
+            if (request.hasError) throw new System.InvalidOperationException();
+            var value = request.GetData<Color>()[0];
+            Debug.Assert(value.r == -0.25f && value.g == 7.5f);
+        }
+        finally
+        {
+            RenderTexture.active = active;
+            map.Release();
+            Object.Destroy(map);
+        }
+    }
+}
+```
+
+This one-shot test waits for a result. For a live effect, [keep the readback alive](GPU.md#keep-a-readback-valid) and consume it on completion. Keep each transfer within 16 MiB. A 512 × 512 four-channel float image uses 4 MiB. Its six cube faces need 24 MiB, so copy one face to a 2D texture first or read a smaller mip.
+
+The CPU path retains half and float storage for one, two or four channels on explicit clears, texture copies, blits, supported offscreen filters, generated mips and equirectangular conversion. Display previews use 8-bit color. A snapshot of a game camera drawn by Lens Studio can already be limited to display precision. Filtering, color conversion, anisotropy and the last bit of a half value can vary by GPU.
+
 ### Resize a target with the camera
 
 Keep camera-relative allocations in one `RTHandleSystem`. Initialize the pool once, then use `SetReferenceSize` at the start of a frame. Read the scaled viewport when sampling. A previously allocated texture can be larger than the active image. Release the handles when the effect is removed, then dispose the pool. A borrowed texture still belongs to its creator.
@@ -286,7 +329,7 @@ Use [Graphics](https://polyspecs.dev/bindings/unityengine/#type-graphics) for a 
 - When drawing a renderer list, check a skinned character entering and leaving the view alongside static geometry. The bridge reuses separate visuals for static meshes, skinned meshes, cloth, editable buffers and blend shapes. The order of the commands still controls the submission order.
 - Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](../Validation/simulator/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
 - [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](../Validation/simulator/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
-- Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Check [render state and attachments](RendererFeatures.md#check-attachments). The bridge can replay instances as individual draws. Exact timing within a Unity render stage, indirect drawing and multiple simultaneous color attachments require separate validation.
+- Use a single color destination. To resample a camera view, [map a source rectangle](RendererFeatures.md#crop-or-mirror-a-camera-view). Camera events are grouped around the Lens draw. Check [render state and attachments](RendererFeatures.md#check-attachments). The bridge can replay instances as individual draws. Exact timing within a Unity render stage, indirect drawing and multiple simultaneous color attachments require separate validation.
 
 ## Update a custom texture
 

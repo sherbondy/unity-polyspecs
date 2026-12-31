@@ -1,7 +1,8 @@
 function polyDecode(def,decode,native,compact=false) {
     const bytes=decode(def.v),indices=decode(def.i);
-    const count=(bytes.length-40)/14;
-    if(!Number.isInteger(count)||count<=0||count>65535||indices.length%6!==0||!indices.length)throw Error('Bad mesh record');
+    const count=(bytes.length-40)/14,mode=def.mode??0;
+    const width=mode===0?3:mode===3?2:mode===4||mode===5?1:0;
+    if(!Number.isInteger(count)||count<=0||count>65535||!width||indices.length%(width*2)!==0||!indices.length||mode===4&&indices.length<4)throw Error('Bad mesh record');
     const source=bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:new Uint8Array(bytes).buffer;
     const output=new Float32Array(count*8);
     if(native) {
@@ -32,6 +33,7 @@ function polyDecode(def,decode,native,compact=false) {
         ix[i/2]=j;
     }
     const result={vertices:compact?output:Array.from(output),indices:ix};
+    if(mode)result.mode=mode;
     if(def.uv1!==undefined){
         const data=decode(def.uv1);
         if(data.length!==8*count)throw Error('Bad secondary UV count');

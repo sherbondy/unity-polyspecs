@@ -47,7 +47,29 @@ A visible beam starts between the tracked thumb and index tips. The targeting ri
 
 SPECS provides camera-relative attachments. Each ObjectTracking3D owner is a child of the tracked world camera. Read each attachment’s world transform, apply the inverse of the game volume and reflect Z once. The inverse volume includes the centimeter scale. GestureModule supplies world-space origin and direction directly. Applying the camera transform again makes the hit drift when you turn your head. Avoid compensating with a fixed offset, parenting the game volume to a hand, or editing the generated camera scale.
 
-A full hand exposes 26 XR Hands pose slots. The palm and four non-thumb metacarpals are estimates derived from neighboring points. Check `SpecsHands.TryGetPose` and the estimated mask when a feature needs measurements. Joint orientation, velocity, radius and provider calibration can differ from other XR systems. Missing joints remove only their incident bones. A ray is insufficient to infer a skeleton.
+A full hand exposes 26 XR Hands pose slots. The palm and four non-thumb metacarpals are estimates derived from neighboring points. Check `SpecsHands.TryGetPose` and the estimated mask when a feature needs measurements. Orientation and provider calibration can differ between XR systems. No joint radius is supplied. Missing joints remove only their incident bones. A ray is insufficient to infer a skeleton.
+
+## Read joint motion
+
+For a swipe or throw, check the return value on each frame. A stationary finger has a valid velocity of zero. A newly tracked finger has no previous pose to compare.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR.Hands;
+
+public static class HandMotion
+{
+    public static bool TryIndexVelocity(XRHand hand, out Vector3 velocity)
+    {
+        velocity = Vector3.zero;
+        if (!hand.isTracked) return false;
+        XRHandJoint tip = hand.GetJoint(XRHandJointID.IndexTip);
+        return tip.TryGetLinearVelocity(out velocity);
+    }
+}
+```
+
+Standalone builds that read linear or angular velocity can estimate both from consecutive valid poses in tracking space. The runtime uses unscaled time and the shorter rotation between orientations. It skips the first sample, tracking gaps and intervals longer than 250 ms. Use `TryGetAngularVelocity` for radians per second. Convert the direction through the XR Origin when moving an object in world space.
 
 ## What the V sign does
 

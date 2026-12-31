@@ -2,7 +2,7 @@
 // assignments live on the style object, above the computed declarations.
 // UXML inline properties stay on the measured element and block a rule.
 function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
-    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFont','unityFontDefinition','unityTextGenerator','letterSpacing','wordSpacing','unityParagraphSpacing'];
+    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFont','unityFontDefinition','unityTextGenerator','unityEditorTextRenderingMode','letterSpacing','wordSpacing','unityParagraphSpacing'];
     const slots=S.ui.slots;
     const sheetType='UIElements.VisualElementStyleSheetSet';
     const resolve=value=>value?.$asset===true?value:S.decode(value);
@@ -84,15 +84,29 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         }
         return false;
     }
+    // A hover or press can change an ancestor without affecting any
+    // declaration on that branch. Record pseudo states actually consulted
+    // by the matched compounds, including unsuccessful tests and imports.
+    // Disabled state is inherited, so it always invalidates descendants.
+    const states={':focus':2,':checked':4,':hover':8,':active':16,':inactive':16};
+    function observed(e,key,scope){
+        if(e.selectorCache)e.selectorCache.watch|=states[key]||0;
+        return hasState(e,key,scope);
+    }
     function test(e,parts,scope){
+        let conditional=false;
         for(let i=1;i<parts.length;i++){
             const part=parts[i];
             switch(part[0]){
                 case '#':if(e.name!==part.slice(1))return false;break;
                 case '.':if(!e.classes.has(part.slice(1)))return false;break;
-                case ':':if(!hasState(e,part,scope))return false;break;
+                case ':':conditional=true;break;
                 default:if(e.kind!==part&&e.$type?.split('.').pop()!==part)return false;
             }
+        }
+        if(conditional)for(let i=1;i<parts.length;i++){
+            const part=parts[i];
+            if(part[0]===':'&&!observed(e,part,scope))return false;
         }
         return true;
     }
@@ -512,7 +526,7 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             for(const k of Object.keys(defaults))if(k[0]!==':')skin[k]=value(k,defaults[k]);
             for(const key of [':focus',':hover',':active',':disabled']){
                 const row=defaults[key];
-                if(row&&hasState(e,key,null))for(const k of Object.keys(row))skin[k]=value(k,row[k]);
+                if(row&&observed(e,key,null))for(const k of Object.keys(row))skin[k]=value(k,row[k]);
             }
         }
         const base=e.raw.styleBase;
@@ -530,7 +544,7 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             k.startsWith('border')&&['Width','Color','Radius'].some(end=>k.endsWith(end)&&inline.includes('border'+end)));
         const parent=e.parent;
         if(parent)for(const k of inherited){
-            const inheritedValue=parent.style[k]??(k==='unityTextGenerator'?parent.raw[k]:null);
+            const inheritedValue=parent.style[k]??(k==='unityTextGenerator'||k==='unityEditorTextRenderingMode'?parent.raw[k]:null);
             if(inheritedValue!=null&&!locked(k))skin[k]=inheritedValue;
         }
         // Text input is a nested control. Preserve the theme on the
@@ -627,19 +641,27 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
     }
     function reusable(e){
         const prior=e.selectorCache,parent=e.parent,version=parent?.styleRevision||0;
-        const state=status(e),custom=e.handlers.CustomStyleResolved,classes=e.classes.version;
-        if(prior&&prior.version===version&&prior.state===state&&prior.name===e.name&&prior.kind===e.kind&&
-           prior.raw===e.raw&&prior.classes===classes&&prior.custom===custom&&prior.listeners===custom?.length&&
+        // Listener identity and count are not selector inputs. Resolve when
+        // the first observer attaches, but do not invalidate every descendant
+        // when an observed container gains or loses another subscriber.
+        const state=status(e),observing=!!e.handlers.CustomStyleResolved?.length,classes=e.classes.version;
+        if(prior&&prior.version===version&&!((prior.state^state)&prior.watch)&&prior.name===e.name&&prior.kind===e.kind&&
+           prior.raw===e.raw&&prior.classes===classes&&prior.observing===observing&&
            prior.sheets.length===e.sheets.length){
             let ok=true;
             for(let i=0;i<e.sheets.length;i++)if(prior.sheets[i]!==e.sheets[i]){ok=false;break}
             if(ok&&parent)for(let i=0;i<inherited.length;i++){
                 if(prior.values[i]!==parent.style[inherited[i]]){ok=false;break}
             }
-            if(ok)return true;
+            if(ok){
+                // Later children may start depending on previously unused
+                // states during this very pass.
+                prior.state=state;
+                return true;
+            }
         }
         e.styleRevision=++stamp;
-        e.selectorCache={version,state,name:e.name,kind:e.kind,raw:e.raw,classes,custom,listeners:custom?.length,
+        e.selectorCache={version,state,watch:1,name:e.name,kind:e.kind,raw:e.raw,classes,observing,
             sheets:e.sheets.slice(),values:parent?inherited.map(k=>parent.style[k]):null};
         return false;
     }

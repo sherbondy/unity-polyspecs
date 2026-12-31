@@ -19,7 +19,7 @@ public sealed class @Name@Capture : MonoBehaviour
         recorder.AddComponent<@Name@Capture>();
     }
 
-    void LateUpdate(){@Pacing@
+@Surface@    void LateUpdate(){@Pacing@
         var owner=GameObject.Find("Client");
         var trial=owner?owner.GetComponent<@Name@Trial>():null;
         if(!trial){

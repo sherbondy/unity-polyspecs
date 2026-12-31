@@ -7,6 +7,7 @@ function polyBindings(M,S) {
     S.subsystem=(method,name,args)=>{
         const x=args[0];
         if(S.xrSystems?.owns(x))return S.xrSystems.call(x,name,args.slice(1));
+        if(S.ar?.meshes?.owns(x))return S.ar.meshes.call(x,name,args.slice(1));
         if(S.spatial?.provider?.owns(x))return S.spatial.call(x.$type,name,x,args.slice(1));
         return S.run(method,args);
     };
@@ -47,6 +48,7 @@ function polyBindings(M,S) {
         else S.collections.call('System.Collections.Generic.List`1','Clear',out,[]);
         if(ar)S.ar?.modules(any?null:generic,out,descriptors,true);
         S.xrSystems?.discover(generic,out,descriptors);
+        S.ar?.meshes?.discover(generic,out,descriptors);
         const services=descriptors?registered:standalone;
         if(services)for(const item of services.values())
             if(any||S.matches(item,generic))S.collections.addList(out,item);
@@ -868,6 +870,11 @@ function polyBindings(M,S) {
         return {center,size:scale(h,2),extents:h,min:sub(center,h),max:add(center,h)};
     }
     function rendererBox(n,local=false){
+        const base=rendererEnvelope(n,local);
+        return !local&&n.fx&&!n.fx.graph&&!n.fixedBox&&!n.localBox&&S.particles?
+            S.particles.volume(n.fx,base):base;
+    }
+    function rendererEnvelope(n,local){
         if(!local&&n.fixedBox)return n.fixedBox;
         if(n.trail)S.trails.refresh(n);
         if(n.worldText)S.worldText.layout(n);
@@ -1113,7 +1120,12 @@ function polyBindings(M,S) {
             case 'Profiling.Sampler':case 'Profiling.Recorder':return profileMember;
         }
         if(type.startsWith('Unity.Profiling.'))return profileMember;
+        if(type.startsWith('InputForUI.')||type==='UIElements.WorldSpaceInput'||type==='UIElements.PointerDeviceState'||
+            type==='UIElements.PanelInputConfiguration')return panelInputMember;
+        if(type.startsWith('UIElements.'))return panelMember;
         if(type.startsWith('System.Collections.')&&!type.endsWith('Exception'))return collectionMember;
+        if(type.startsWith('XR.Interaction.Toolkit.Interactables.')||type.startsWith('XR.Interaction.Toolkit.Interactors.'))
+            return actorMember;
         if(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.'))return interactionMember;
         return otherMember;
     }
@@ -1149,6 +1161,15 @@ function polyBindings(M,S) {
         if(type==='ColliderArray2D')return S.buffers.fixed(type,name,S.get(target),args[0],args[1]);
         const route=routes[type]||(routes[type]=family(type));
         return route(type,name,target,args,generic,param,second);
+    }
+    function panelInputMember(type,name,target,args,generic,param,second){
+        return S.panelSpace.call(type,name,target,args,param,second);
+    }
+    function panelMember(type,name,target,args,generic,param,second){
+        // Some panel interfaces expose both data binding and visual APIs.
+        // Which member owns the operation still depends on the call site.
+        if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
+        return S.toolkit.call(type,name,target,args,generic,param,second);
     }
     function profileMember(type,name,target,args){
         return S.host.profile(type,name,target,args);
@@ -1265,6 +1286,10 @@ function polyBindings(M,S) {
                 return S.ar.images.call(x.$type,name,x,args);
         }
         return S.collections.call(type,name,target,args,generic,param,second);
+    }
+    function actorMember(type,name,target,args,generic,param,second){
+        if(S.interaction)return S.interaction.call(type,name,S.get(target),args,generic);
+        return otherMember(type,name,target,args,generic,param,second);
     }
     function interactionMember(type,name,target,args,generic,param,second){
         const x=S.get(target),a=args[0],b=args[1],c=args[2];
@@ -1509,9 +1534,10 @@ function polyBindings(M,S) {
             if(type==='Jobs.TransformAccess')return S.transformJobs.access(name,target,args);
         }
         if(type==='ScriptableObject'&&name==='CreateInstance'){
-            const aliases=doc.types.$assetNames;
+            const aliases=doc.types?.$assetNames;
             const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
             if(key==='InputSystem.InputActionAsset')return S.actions.setup.asset();
+            if(key==='InputSystem.InputActionReference')return S.actions.call(key,'Create',null,[null]);
             if(S.post?.assetType(key))return S.post.create(key);
             if(key==='GUISkin')return S.imgui.call('GUISkin','.ctor',null,[]);
             return S.createAsset(key);
@@ -1526,6 +1552,9 @@ function polyBindings(M,S) {
             return providerCall(name,a);
         }
         if(type==='SubsystemsImplementation.SubsystemDescriptorStore')return providerCall(name,a);
+        if((type==='ISubsystem'||type==='ISubsystemDescriptor'||type.startsWith('IntegratedSubsystem')||
+            type.startsWith('XR.XRMeshSubsystem'))&&S.ar?.meshes?.owns(x))
+            return S.ar.meshes.call(x,name,args);
         if((type==='ISubsystem'||type==='ISubsystemDescriptor'||type.startsWith('IntegratedSubsystem')||
             type.startsWith('XR.XRInputSubsystem'))&&S.xrSystems?.owns(x))
             return S.xrSystems.call(x,name,args);
@@ -1670,9 +1699,6 @@ function polyBindings(M,S) {
         }
         if(S.localization&&type.startsWith('Unity.Localization.'))return S.localization.call(type,name,target,args,generic);
         if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
-        if(type.startsWith('InputForUI.')||type==='UIElements.WorldSpaceInput'||type==='UIElements.PointerDeviceState'||
-            type==='UIElements.PanelInputConfiguration')return S.panelSpace.call(type,name,target,args,param,second);
-        if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param,second);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args,generic);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
         if(type==='Rendering.SphericalHarmonicsL2')return S.harmonics.call(name,target,args);
@@ -2768,7 +2794,9 @@ function polyBindings(M,S) {
             if(two){
                 if(name==='get_jobOptions')return {$type:'PhysicsJobOptions2D',$struct:true,...doc.jobOptions2D};
                 if(name==='set_jobOptions'){doc.jobOptions2D=copy(a);return}
-                if(name==='Simulate')return S.physics.simulate(a,b);
+                // The explicit overload without a mask always requests
+                // all layers. Only the automatic tick uses simulationLayers.
+                if(name==='Simulate')return S.physics.simulate(a,b??-1);
                 if(name==='GetLayerCollisionMask'||name==='SetLayerCollisionMask')return p.layerMask(a,b);
                 if(name==='get_queriesStartInColliders')return +(doc.queriesStartInColliders!==false);
                 if(name==='set_queriesStartInColliders'){doc.queriesStartInColliders=!!a;return}

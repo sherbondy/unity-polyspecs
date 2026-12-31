@@ -2,7 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {verifyProjector} from '../tools/projector-evidence.mjs';
-import {servePatterns} from '../tools/film-lab.mjs';
+import {projectorPort,servePatterns} from '../tools/film-lab.mjs';
+
+test('Replay reuses the signed video port and rejects other addresses or mismatched origins',()=>{
+    const scene=origin=>({webOrigins:[origin],nodes:[{}, {videoPlayers:[{url:origin+'/Crossing.mp4'}]}]});
+    const origin='http://127.0.0.1:51312';
+    const sample=scene(origin);
+    assert.equal(projectorPort(sample),51312);
+    for(const url of ['http://127.0.0.1:443','http://127.0.0.1:65536','http://localhost:5000',
+        'http://0.0.0.0:51312',origin+'/extra',origin+'@example.com',origin+'?part=1']){
+        assert.throws(()=>projectorPort(scene(url)));
+    }
+    assert.throws(()=>projectorPort({...sample,webOrigins:[origin,origin]}));
+    assert.throws(()=>projectorPort({...sample,nodes:[]}));
+    assert.throws(()=>projectorPort({...sample,webOrigins:['http://127.0.0.1:51556']}));
+});
 
 test('VideoPlayer prepares a URL, seeks, loops and presents a replacement URL, StreamingAssets and cache',()=>{
     const proof=JSON.parse(readFileSync('Validation/simulator/projector.json'));

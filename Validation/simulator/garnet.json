@@ -1,0 +1,139 @@
+{
+  "label": "garnet",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.garnet",
+  "packageSha256": "553f17bbe866c44c3cdb4df9fc0548527b481980bdb3f39a152836a4b3b7895d",
+  "scriptSha256": "1782145f945d826e9f82aab9ba9114ecf93e2180ead0055ec61476734b0c97ff",
+  "packageBytes": 1536475,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 741,
+  "diagnostics": [
+    "PS356"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "GarnetClient ready | 2 objects | 0 meshes | 741 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Garnet | 27 checks, 129 measurements PASS"
+  ],
+  "usage": {
+    "id": "5e9ef21f1c006621ecc2c67c03984e653c7d3ec69d63985f76150c28fe7ea99c",
+    "slots": 330,
+    "methods": 741,
+    "bits": "/98f1+H//////////////y/3AMff/f9vvf/qwYadby/ecth8X/78/zP+n++LA9p///c/////178weR4Qrf3/o//9s383/9Du7L/++n+MGM0b9/Xtu+/7/gFEW+1/a837AYIPthfQ/w/u9rB4AIB7wH0Afwaydn+M7vb/P34JAgCgFwjwz3E=",
+    "siteDeclarations": 330,
+    "reached": 255,
+    "emittedMethods": 741,
+    "entered": 459,
+    "enteredPublicDeclarations": 80
+  },
+  "garnet": {
+    "source": [
+      "a102f244694d521bd194edf8a4e854bc069cfab7e1f5128a3f4382fcf2698c8a",
+      "dd2440e3b240543e9fa70856af72546e61a13f1a3a2a97dea7bea82527761fd7",
+      "627c7f9c5a37a92dc92bfd9d193f4f785bd14ee256569802b94a972eb77a5c52",
+      "c9254e07b22b7bb00592d9b9275c46da5b641712c3c9cf722422eeaa42baecff",
+      "b51cd4315476affd45f45beb374e2016775110be681189f0d7efd619aa8b8577"
+    ],
+    "desktop": "DAAAABsAAAADAAAADQAAADkAAABIAAAAYwAAAG4AAAByAAAAcwAAAHQAAAB5AAAAfAAAAIEAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AABBBAAAwQAAAgEAAAIA/AABAQAAAAMAAAIA/AABAQAAAKEIAAI5CAADKQgAA2kIAAABCAADwQgAAZEIAAABCAABIQgAAOEIAAFxCAABUQgAAPEIAAFBCAAAsQgAAjkIAAMpCAADaQgAAAEIAAPBCAABkQgAAAEIAAEhCAAA4QgAAXEIAAFRCAAA8QgAAUEIAACxCAACaQgAAwkIAAOBCAAAAQgAA8EIAAEhCAAAAQgAAQEIAADhCAABUQgAAQEIAADxCAABYQgAANEIAAIA/AAAAQAAAQEAAAIBAAACgQAAAwEAAAOBAAAAAQQAAEEEAACBBAAAwQQAAQEEAAFBBAABgQQAAcEEAAIA/AABAQAAAokMAAIA/AACAQAAA1kMAAIA/AACAQAAA2EMAAIA/AACAQAAA2kMAAAAAAAAAAAAAAAAAAIA/AACAPwAAUEEAAABAAAAAQAAAYEEAAEBAAABAQAAAcEEAAAAAAACAQAAAQEEAAEBAAABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAEBAAABAQAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAKEIAAIA/AACAPwAAgD8AAChCAAAAQAAAAAA=",
+    "desktopSha256": "720b3f9e362aa65b8c4829439b7737b0939839b59d903dd47fdac8784caf668b",
+    "lens": "DAAAABsAAAADAAAADQAAADkAAABIAAAAYwAAAG4AAAByAAAAcwAAAHQAAAB5AAAAfAAAAIEAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AABBBAAAwQAAAgEAAAIA/AABAQAAAAMAAAIA/AABAQAAAKEIAAI5CAADKQgAA2kIAAABCAADwQgAAZEIAAABCAABIQgAAOEIAAFxCAABUQgAAPEIAAFBCAAAsQgAAjkIAAMpCAADaQgAAAEIAAPBCAABkQgAAAEIAAEhCAAA4QgAAXEIAAFRCAAA8QgAAUEIAACxCAACaQgAAwkIAAOBCAAAAQgAA8EIAAEhCAAAAQgAAQEIAADhCAABUQgAAQEIAADxCAABYQgAANEIAAIA/AAAAQAAAQEAAAIBAAACgQAAAwEAAAOBAAAAAQQAAEEEAACBBAAAwQQAAQEEAAFBBAABgQQAAcEEAAIA/AABAQAAAokMAAIA/AACAQAAA1kMAAIA/AACAQAAA2EMAAIA/AACAQAAA2kMAAAAAAAAAAAAAAAAAAIA/AACAPwAAUEEAAABAAAAAQAAAYEEAAEBAAABAQAAAcEEAAAAAAACAQAAAQEEAAEBAAABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAEBAAABAQAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAKEIAAIA/AACAPwAAgD8AAChCAAAAQAAAAAA=",
+    "lensSha256": "720b3f9e362aa65b8c4829439b7737b0939839b59d903dd47fdac8784caf668b",
+    "summary": [
+      {
+        "stage": "Scheduled task 1",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 2",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 3",
+        "count": 44,
+        "equal": 44,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 4",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 5",
+        "count": 27,
+        "equal": 27,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 6",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 7",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 8",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 9",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 10",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 11",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled task 12",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

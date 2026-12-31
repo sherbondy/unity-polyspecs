@@ -66,6 +66,7 @@ See the [feature matrix](Manual/Compatibility.md), the [40-scenario benchmark](M
 | If your game uses | Start here | Compare in the browser |
 | --- | --- | --- |
 | XR hands and XRI | [Grab, insert and release](Manual/Stations.md) | [Follow the hands](https://polyspecs.dev/xr-examples/#follow-the-hands) · [Trace a poke](https://polyspecs.dev/hands/#trace-a-poke) |
+| Text entry | [Choose a mobile script target](Manual/Build.md#use-a-mobile-keyboard-branch) | [Compare submit and cancel](https://polyspecs.dev/build/#trace-a-keyboard-edit) |
 | Screen input | [Hand rays as touches](Manual/Touch.md#run-the-unity-touch-samples) | [Follow two touches](https://polyspecs.dev/input/#follow-two-touches) |
 | UI Toolkit | [Build a form and list](Manual/Forms.md) | [Inspect a grid](https://polyspecs.dev/elements/#inspect-the-grid) · [Compare filters](https://polyspecs.dev/toolkit/#compare-panel-filters) |
 | 2D gameplay | [Gem Hunter Match](Manual/Projects.md#gem-hunter-match) · [Sprites](Manual/Sprites.md) | [Pinball](https://polyspecs.dev/physics-core-2d/#compare-pinball) · [Tilemap games](https://polyspecs.dev/projects/#compare-a-game-input) |

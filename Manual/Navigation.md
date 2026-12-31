@@ -136,19 +136,21 @@ In Package Manager, select **AI Navigation → Samples → Build And Connect Nav
 
 Each link opens a [recorded comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Routes/Runtime/RoutesTrial.cs) over 240 updates. **Search result** compares the low-level query outcome. **Agent state** includes whether the agent is on a mesh, has a path, has a pending request or is traversing a link. **Worst gap** includes observations after the agents chose different goals.
 
-| Unity example | Search result | Agent state | Within 1 cm | Worst gap | Simulator fps |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Multiple agent sizes](../Validation/simulator/gatewidth.json) | 62 / 62 | 60 / 62 | 27 / 62 | 1.24 m | 57.4 |
-| [Dropping a plank](../Validation/simulator/deckdrop.json) | 31 / 31 | 31 / 31 | 28 / 31 | 286.8 mm | 58.7 |
-| [Surface rotation](../Validation/simulator/bankturn.json) | 31 / 31 | 31 / 31 | 31 / 31 | <1 mm | 57.5 |
-| [Sliding window](../Validation/simulator/endlesspath.json) | 31 / 31 | 31 / 31 | 31 / 31 | 2.4 mm | 46.2 |
-| [Terrain window](../Validation/simulator/islandpath.json) | 31 / 31 | 31 / 31 | 11 / 31 | 89.2 mm | 37.9 |
-| [Changing a mesh](../Validation/simulator/sculptpath.json) | 186 / 186 | 183 / 186 | 65 / 186 | 13.57 m | 46.9 |
-| [Dungeon](../Validation/simulator/tilemaze.json) | 31 / 31 | 31 / 31 | 10 / 31 | 1.02 m | 57.1 |
-| [Stair height](../Validation/simulator/stairpath.json) | 62 / 62 | 62 / 62 | 34 / 62 | 349.7 mm | 57.2 |
-| [Cornering](../Validation/simulator/cornerpace.json) | 31 / 31 | 31 / 31 | 8 / 31 | 183.4 mm | 57.6 |
+| Unity example | Search result | Agent state | Within 1 cm | Worst gap | Simulator fps | Frame p95 | Over 33.33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Multiple agent sizes](../Validation/simulator/gatewidth.json) | 62 / 62 | 62 / 62 | 45 / 62 | 50.8 mm | 55.5 | 18.25 ms | 2 / 240 |
+| [Dropping a plank](../Validation/simulator/deckdrop.json) | 31 / 31 | 31 / 31 | 28 / 31 | 142.8 mm | 56.0 | 18.03 ms | 1 / 240 |
+| [Surface rotation](../Validation/simulator/bankturn.json) | 31 / 31 | 31 / 31 | 31 / 31 | <1 mm | 57.5 | 19.02 ms | 2 / 240 |
+| [Sliding window](../Validation/simulator/endlesspath.json) | 31 / 31 | 31 / 31 | 31 / 31 | 2.4 mm | 45.0 | 20.14 ms | 5 / 240 |
+| [Terrain window](../Validation/simulator/islandpath.json) | 31 / 31 | 31 / 31 | 11 / 31 | 89.2 mm | 36.0 | 70.67 ms | 17 / 240 |
+| [Changing a mesh](../Validation/simulator/sculptpath.json) | 186 / 186 | 183 / 186 | 70 / 186 | 8.88 m | 46.7 | 61.11 ms | 22 / 240 |
+| [Dungeon](../Validation/simulator/tilemaze.json) | 31 / 31 | 31 / 31 | 31 / 31 | <1 mm | 56.9 | 19.33 ms | 2 / 240 |
+| [Stair height](../Validation/simulator/stairpath.json) | 62 / 62 | 62 / 62 | 35 / 62 | 559.5 mm | 57.2 | 19.73 ms | 2 / 240 |
+| [Cornering](../Validation/simulator/cornerpace.json) | 31 / 31 | 31 / 31 | 23 / 31 | 47.7 mm | 57.7 | 18.42 ms | 2 / 240 |
 
-The search result matched at 496 of 496 points. Agent state matched at 491 of 496. Positions matched within 1 cm at 245 of 496. Before each agent’s first destination difference over 1 cm, 207 of 323 positions met that tolerance.
+The search result matched at 496 of 496 points. Agent state matched at 493 of 496. Positions matched within 1 cm at 305 of 496. Before each agent’s first destination difference over 1 cm, 262 of 307 positions met that tolerance.
+
+**Frame p95** is the frame time at the 95th percentile. A run can average over 30 fps and still stutter during a surface rebuild. Check the last column for frames that took longer than 1/30 of a second.
 
 Check **Surface rotation** and **Sliding window** first for a moving surface. Watch the goal as well as the actor in **Changing a mesh**. An earlier arrival can change which agent gets the next random destination. In **Stair height** the states can match while the height differs. Test the exact turn radius, obstacles and slopes you use in the game before driving collisions from an agent.
 

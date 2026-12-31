@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.polaris",
-  "packageSha256": "07a0a25fd3bf7c8c835a717cdd9f6b83bda07134335928c9cb8c6ddb8a33421b",
-  "scriptSha256": "58af44ca771fad92a97f3297bbb7d66e40d4d2c9c756f3e20d1fd18a5529f4cb",
-  "packageBytes": 1008994,
+  "packageSha256": "6c045e43324fadc6f09c06de20ceaa771ec2a0342974452119f6b0a759919c7d",
+  "scriptSha256": "c86b51a47aea5aa3aa4ce3bf619d715f12c481d48af32267b2169c67a6ed726d",
+  "packageBytes": 1014851,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Polaris | 7 checks, 29 measurements PASS"
   ],
   "usage": {
-    "id": "d6d5dd55be8f634b684401ad6b4b81947fb7d16490f90322cc614364b9ab4051",
+    "id": "c79e5b8a189a200a5146f425ba3c60f2eaac281252afc6a52795d0bbc7e283f6",
     "slots": 13,
     "methods": 12,
     "bits": "//b/AQ==",

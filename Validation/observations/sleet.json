@@ -1,0 +1,163 @@
+{
+  "label": "sleet",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sleet",
+  "packageSha256": "a3304defa485ad5fc98895e6c5d476ee01b43bdb3f5e89b8bd356004886d622a",
+  "scriptSha256": "d481a2f0a9b1e170597ebf40152ece742d792e224931fa5bbe46f12a9c8a9c77",
+  "packageBytes": 2221823,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SleetClient ready | 3 objects | 0 meshes | 8 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Sleet | 29 checks, 252 measurements PASS"
+  ],
+  "usage": {
+    "id": "7037d21079b998e5b707d2a9f52b9d8d3374e03478882ee87c0cefeb7651cdac",
+    "slots": 66,
+    "methods": 8,
+    "bits": "///////8////Aw==",
+    "siteDeclarations": 66,
+    "reached": 64,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "sleet": {
+    "source": [
+      "02ffbe1c80937b6ab6edd03dd588639c66c3bdbfec855774afac2e00d353f3d5",
+      "c8c0241b492fb89d8bc85388867fcaae6de90051722fe98bb96280ece66882b2",
+      "5978daf6f5d6fbb1078b65443342cdb052ea8dd9b52d3b9a275dc67fd3f435ac",
+      "f798bae69e48b28fcdf7408748761d73e7b998840d0422efcaf0abf0b5572cf6",
+      "d3fd60c68aa3b271740977f5fff52a0269eb3f582f74ede98486381726ea8e1a",
+      "62c105506dc160a5365dfd5a2c116799ed6ffd68916426c88b2c5749a4fb3690"
+    ],
+    "desktop": "DgAAAB0AAAASAAAAJAAAADYAAABIAAAAWgAAAGwAAAB+AAAAkAAAAKIAAAC0AAAAxgAAANgAAADqAAAA/AAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7y//89mpmZPgAAAAAAACBBAAAAAGZm+kHy//89Zmb6QQAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7y//89mpmZPgAAAAAAACBBAAAAAGZm+kHy//89Zmb6QQAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7y//89mpmZPgAAAAAAACBBAAAAAMP16D7y//89w/XoPgAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7y//89mpmZPgAAAAAAACBBAAAAAMP16D7y//89w/XoPgAAAAAAACBBAAAAAAAAgEAAAAAAAAAAPwAAAAAAAIBAAAAAAJqZmT6ZmYk+mpmZPgAAAAAAACBBAAAAAKZkpj+ZmYk+pmSmPwAAILsAACBBAAAguwAAgEAAAAAAAAAAPwAAgD8AAIBAAAAAAJqZmT6ZmYk+mpmZPgAAAAAAACBBAAAAAKZkpj+ZmYk+pmSmPwAAILsAACBBAAAguwAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHIzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHIzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAMP16D7IzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAMP16D7IzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHIzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHIzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAMP16D7IzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7IzMy8mpmZPgAAAAAAACDBAAAAAMP16D7IzMy8w/XoPgAAAAAAACDBAAAAAA==",
+    "desktopSha256": "22258438bf01475290daa3269d4f419515536b2d3854cb8901548e89d7ed5e54",
+    "lens": "DgAAAB0AAAASAAAAJAAAADYAAABIAAAAWgAAAGwAAAB+AAAAkAAAAKIAAAC0AAAAxgAAANgAAADqAAAA/AAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7z//89mpmZPgAAAAAAACBBAAAAAGZm+kHz//89Zmb6QQAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7z//89mpmZPgAAAAAAACBBAAAAAGZm+kHz//89Zmb6QQAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7z//89mpmZPgAAAAAAACBBAAAAAMP16D7z//89w/XoPgAAAAAAACBBAAAAAAAAgEQAAAAAAAAAPwAAAAAAAIBEAAAAAJqZmT7z//89mpmZPgAAAAAAACBBAAAAAMP16D7z//89w/XoPgAAAAAAACBBAAAAAAAAgEAAAAAAAAAAPwAAAAAAAIBAAAAAAJqZmT6ZmYk+mpmZPgAAAAAAACBBAAAAAGZmpj+ZmYk+ZmamPwAAAAAAACBBAAAAAAAAgEAAAAAAAAAAPwAAgD8AAIBAAAAAAJqZmT6ZmYk+mpmZPgAAAAAAACBBAAAAAGZmpj+ZmYk+ZmamPwAAAAAAACBBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHMzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHMzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAMP16D7MzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAIA/AAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAMP16D7MzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHMzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAGZm+kHMzMy8Zmb6QQAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAMP16D7MzMy8w/XoPgAAAAAAACDBAAAAAAAAgEQAAABAAAAAPwAAAAAAAAAAAACARJqZmT7MzMy8mpmZPgAAAAAAACDBAAAAAMP16D7MzMy8w/XoPgAAAAAAACDBAAAAAA==",
+    "lensSha256": "ab920a399f5d5ad3c225a069b287f808d49e1526b71c308a295e8181d79e19ea",
+    "summary": [
+      {
+        "stage": "Release 1",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 2",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 3",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 4",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 5",
+        "count": 18,
+        "equal": 14,
+        "peak": 0.00244140625,
+        "missed": 4,
+        "first": {
+          "offset": 12,
+          "player": 1.2999465465545654,
+          "lens": 1.2999999523162842
+        }
+      },
+      {
+        "stage": "Release 6",
+        "count": 18,
+        "equal": 14,
+        "peak": 0.00244140625,
+        "missed": 4,
+        "first": {
+          "offset": 12,
+          "player": 1.2999465465545654,
+          "lens": 1.2999999523162842
+        }
+      },
+      {
+        "stage": "Release 7",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 8",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 9",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 10",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 11",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 12",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 13",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Release 14",
+        "count": 18,
+        "equal": 16,
+        "peak": 7.450580596923828e-9,
+        "missed": 0
+      }
+    ]
+  },
+  "status": "different"
+}

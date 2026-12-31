@@ -2,7 +2,7 @@
 // authoring layout separately from the channels consumed by MeshBuilder.
 function polyMeshBuffers(M,S,api){
     const {v,v2,q,color,ar,copy}=M;
-    const {bad,channels,bounds,dirty,part,fill}=api;
+    const {bad,channels,bounds,dirty,part,fill,complete}=api;
     const attrib='Rendering.VertexAttributeDescriptor',sub='Rendering.SubMeshDescriptor';
     const formats=['Float32','Float16','UNorm8','SNorm8','UNorm16','SNorm16','UInt8','SInt8','UInt16','SInt16','UInt32','SInt32'];
     const widths=[4,2,1,1,2,2,1,1,2,2,4,4];
@@ -36,6 +36,41 @@ function polyMeshBuffers(M,S,api){
                 ' basevtx='+x.baseVertex+' bounds=Center: '+vec(x.bounds.center)+', Extents: '+vec(x.bounds.extents)+')';
         }
         bad(type+'.'+name);
+    }
+    // Generic Mesh.Set* consumes T as bytes. Use the same Unity layout as
+    // raw buffer APIs, even for packed, nested or non-vector records. One
+    // scratch record suffices; the mesh owns only the requested snapshot.
+    function nativeChannel(name,source,begin,count){
+        const {layout,$meshSource:array}=source;
+        const codec=storage.codec(layout),size=codec.size;
+        const indices=name==='SetIndices',colors=name==='SetColors',bytes=colors&&size===4;
+        const invalid=message=>{throw S.exception(name+' with NativeArray should use '+message,'System.ArgumentException')};
+        if(indices){
+            if(size!==2&&size!==4)invalid('type is 2 or 4 bytes in size');
+        }else if(colors){
+            if(size!==16&&!bytes)invalid('struct type that is 16 bytes (4x float) or 4 bytes (4x unorm) in size');
+        }else if(name==='SetUVs'){
+            if(size%4)invalid('struct type that is multiple of 4 bytes in size');
+            if(size<4||size>16)invalid('struct type that is 1..4 floats in size');
+        }else{
+            const lanes=name==='SetTangents'?4:3;
+            if(size!==lanes*4)invalid('struct type that is '+(lanes*4)+' bytes ('+lanes+'x float) in size');
+        }
+        if(array?.block)S.buffers.check(array);
+        if(count>(indices?1572864:262144))bad('mesh source too large');
+        const temp=new Uint8Array(size),d=new DataView(temp.buffer),values=new Array(count);
+        for(let i=0;i<count;i++){
+            temp.fill(0);
+            codec.write(d,0,S.buffers.get(array,begin+i));
+            if(indices)values[i]=size===2?d.getUint16(0,true):d.getUint32(0,true);
+            else if(bytes)values[i]=color(temp[0],temp[1],temp[2],temp[3]);
+            else{
+                const x=d.getFloat32(0,true),y=size>=8?d.getFloat32(4,true):0;
+                values[i]=size<=8?v2(x,y):size===12?v(x,y,d.getFloat32(8,true)):
+                    (colors?color:q)(x,y,d.getFloat32(8,true),d.getFloat32(12,true));
+            }
+        }
+        return {values,bytes,width:bytes?4:size/4};
     }
     function layout(m){
         if(!m.layout){
@@ -243,8 +278,10 @@ function polyMeshBuffers(M,S,api){
         const min=v(Infinity,Infinity,Infinity),max=v(-Infinity,-Infinity,-Infinity);
         for(const k of p.indices){
             const index=k+p.base;
-            if(index<lo)lo=index;
-            if(index>hi)hi=index;
+            // firstVertex is relative to baseVertex. Bounds use the
+            // resolved vertex, just as a draw or GetIndices(true) does.
+            if(k<lo)lo=k;
+            if(k>hi)hi=k;
             const point=m.vertices[index];
             if(!calculate||!point)continue;
             for(const axis of ['x','y','z']){
@@ -262,7 +299,7 @@ function polyMeshBuffers(M,S,api){
     function submesh(m,x,flags){
         if(!x)bad('missing submesh');
         const {indexStart:start,indexCount:n,topology:mode,baseVertex:base}=x;
-        if(!Number.isInteger(base)||(mode!==0&&mode!==2)||n%(mode===2?4:3))bad('expected complete triangles or quads');
+        if(!Number.isInteger(base)||!complete(mode,n))bad('expected complete mesh primitives');
         const p={start,mode,base,indices:unpack(m,start,n,!(flags&1),base)};
         p.meta=flags&8?{firstVertex:x.firstVertex,vertexCount:x.vertexCount,bounds:copy(x.bounds)}:summary(m,p);
         return p;
@@ -391,6 +428,6 @@ function polyMeshBuffers(M,S,api){
             default:bad('unknown buffer operation '+name);
         }
     }
-    return {descriptor,call,channel,layout,summary,indexStart,graphics,invalidate,
+    return {descriptor,call,channel,nativeChannel,layout,summary,indexStart,graphics,invalidate,
         vertexData,indexData,unpack,decode,channels,fill};
 }

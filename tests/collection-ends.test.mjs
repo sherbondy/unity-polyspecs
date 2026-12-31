@@ -202,3 +202,36 @@ test('fresh lists keep their exact type through aliases and take snapshots of gr
     assert.throws(()=>s.collections.call(cls+'IList`1','get_Item',array,[0]),verifyType('IndexOutOfRangeException'));
     assert.equal(s.collections.listElement(list,0).z,1);
 });
+
+test('fresh method groups work as keys without equating unrelated receivers or invocation lists',()=>{
+    const type='System.Action',other='System.Predicate`1<System.Int32>';
+    const types={$delegates:[type,other]};
+    const s=polyScene({v:1,types,nodes:[],comparisons:true,collections:true,valueContracts:true},[]);
+    const obj={counter:0},at=(id,receiver=obj,$type=type)=>({$type,id,receiver,args:0});
+    const add=(a,b)=>s.call('System.Delegate','Combine',null,[a,b]);
+    const main=at(8),another=at(8);
+    assert.notEqual(s.boxes.identityHash(main),s.boxes.identityHash(another));
+    assert.equal(s.boxes.hash(main),s.boxes.hash(another));
+    assert.ok(s.boxes.equal(main,another));
+    assert.equal(s.boxes.equal(main,at(8,{counter:0})),false);
+    assert.equal(s.boxes.equal(main,at(8,obj,other)),false);
+    assert.equal(s.collections.equal({id:8,receiver:obj},{id:8,receiver:obj}),false);
+    for(const key of [type,'System.Object',null]){
+        const shape=key?[key,0]:undefined;
+        const map=s.collections.call(dict,'.ctor',null,[],0,undefined,shape);
+        const call=(name,...args)=>s.collections.call(dict,name,map,args,0,undefined,shape);
+        call('Add',main,55);
+        assert.throws(()=>call('Add',another,33),/Duplicate/);
+        call('Add',add(main,at(6)),85);
+        call('Add',add(at(6),main),68);
+        call('Add',add(at(9),main),98);
+        obj.counter++;
+        assert.equal(call('get_Item',at(8)),55);
+        assert.equal(call('get_Item',add(at(8),at(6))),85);
+        assert.equal(call('get_Item',add(at(6),at(8))),68);
+        assert.equal(call('get_Item',add(at(9),at(8))),98);
+        assert.equal(call('Remove',another),1);
+        assert.equal(call('ContainsKey',main),0);
+        assert.equal(call('get_Count'),3);
+    }
+});

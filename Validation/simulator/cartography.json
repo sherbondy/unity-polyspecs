@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cartography",
-  "packageSha256": "99dde3acf3da87d2fd954f3040ecff95b2aecfde96e2ab898712e835dbbb7f4d",
-  "scriptSha256": "47137c17fccee54dff6f88b47a0f4e1f660fcabf8af33e5cecca41b76b09a347",
-  "packageBytes": 1074366,
+  "packageSha256": "fc6fa20e1119ed6b14919f8c631bd95ad050829ec055cff46479b8c847fb4356",
+  "scriptSha256": "3185b0e97abc6a2b255484147dfc714e8049498c2f2335d5a3ecb3c0670c5132",
+  "packageBytes": 1080117,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Cartography | 18 checks, 324 measurements PASS"
   ],
   "usage": {
-    "id": "fed8efff4f944ea2eabe8a05f66aa8ee34e03a2773eecad83953ac69c9f859a7",
+    "id": "4008f0328dee61d48bd189a6824332d1792b2bc68db9ecb20d30b5f3429029e6",
     "slots": 97,
     "methods": 51,
     "bits": "///////////t//H////v////Dw==",

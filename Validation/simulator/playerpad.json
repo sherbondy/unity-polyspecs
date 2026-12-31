@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.playerpad",
-  "packageSha256": "757ee0a8450658ea71fabe4a474cd6cc44328beb3a9d1704fd2f9b29ce36f711",
-  "scriptSha256": "d665192c9f1a13ec15820942c2f499b357ba6af5b10b8c8ef3340845cc76ce5e",
-  "packageBytes": 3305353,
+  "packageSha256": "f35ff2977d5359516c0f13beb23ccad83993200f9e2e0b8dc366e24ab4d92fc5",
+  "scriptSha256": "7144edaca57d3f4af9fc04e9a658c00ab568f47e8e11f5093ffe5c6a46f4a135",
+  "packageBytes": 3313112,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 214,
@@ -34,7 +34,7 @@
     "PlayerPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "7b792c5a907f4f96e4c4d6e0ed5fc8ad8612f0ce889d227acb9482ff31856aef",
+    "id": "a6665aeb35ae27e09038add5c41c5bde7364ca5578ca4cd86b3b06ff5a0b5cc3",
     "slots": 188,
     "methods": 136,
     "bits": "hO5h/P///////z88AP7/hT3HF+G//3w88AP/4QG8D9Yw+v+3//WBzw0=",

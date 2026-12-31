@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.frit",
-  "packageSha256": "205f77c30ac7ee45a20701e94f364c4f085033b737ea5b33ae3fd84c10298372",
-  "scriptSha256": "32b48058d03d83a802c9004f200ad66023ca7a004407779215a9ddc82a04d4c8",
-  "packageBytes": 1581616,
+  "packageSha256": "850b56fce7262012fc9b6b2605dd1663cb8b4c13e4d999aea122e1f8d35bdc0f",
+  "scriptSha256": "16b1164313941bef8bf2539454e8efb8062a14c503d8758e29e7c1ea6d305323",
+  "packageBytes": 1590532,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Frit | 9 checks, 326 measurements PASS"
   ],
   "usage": {
-    "id": "b9d2388979bfa4365a1c0c978cd381cab9188ddc4aad8760fec36fcdec593064",
+    "id": "816b36b98e5977c74aae8a71628fb006f68b79ca084cd82dd1af07371ab89f07",
     "slots": 81,
     "methods": 31,
     "bits": "////////Mz9YHv7/+Vg=",

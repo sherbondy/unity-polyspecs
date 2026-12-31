@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.overprint",
-  "packageSha256": "54e2ee92443eca5e86c80f736c3b7cd3a6d86be532121ea6df109a7d14c908b4",
-  "scriptSha256": "f266bd65cc789a34353e3a2ddf3ab5e29758ee995a463e011836fe8d9eb605d0",
-  "packageBytes": 1403872,
+  "packageSha256": "91d3acb2c7651182f1cdf3dce0d1ba91a50f3947094a3e9e05352da772de50f0",
+  "scriptSha256": "0f5fd8e1978f47db926be6a5105bc75a9e22e5fa143ccd33bc2b4f3f2dac7f75",
+  "packageBytes": 1412498,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "Overprint | 36 checks, 1260 measurements PASS"
   ],
   "usage": {
-    "id": "20e4788d12e98e36730b62175b7b093af0e7ec8f38a4c500b2bc6cc0c605e805",
+    "id": "5097c882a1e1951a97392967c84696435680441b193195d7a8ab01b8898ab22f",
     "slots": 88,
     "methods": 11,
     "bits": "/////////////3v/Bw==",

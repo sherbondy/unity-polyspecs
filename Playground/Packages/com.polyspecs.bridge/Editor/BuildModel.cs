@@ -106,6 +106,8 @@ namespace PolySpecs.Editor
         public PlayerProfile playerProfile = PlayerProfile.Mobile;
         /// <summary>Managed player compilation target. Application.platform and Lens native compilation are independent.</summary>
         public ScriptTarget scriptTarget = ScriptTarget.Active;
+        /// <summary>Extra C# symbols for this standalone build and its Unity build callbacks. Each entry is one symbol.</summary>
+        public string[] extraScriptingDefines = Array.Empty<string>();
         /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
         public PhysicsBackend2D physics2D;
         /// <summary>Select native PhysX or compact 3D simulation.</summary>
@@ -128,6 +130,8 @@ namespace PolySpecs.Editor
         public string addressableKeys = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for local gamepads and per-device rumble.</summary>
         public bool bluetoothGamepad;
+        /// <summary>Allow experimental per-point confidence in private AR point cloud builds. Off by default.</summary>
+        public bool pointCloudConfidence;
         /// <summary>Expose motion-capable Bluetooth gamepads as Input System gyroscopes and accelerometers. Off by default.</summary>
         public bool bluetoothMotion;
         /// <summary>Expose each Bluetooth gamepad touchpad as an independent Input System Touchscreen. Off by default.</summary>
@@ -348,7 +352,21 @@ namespace PolySpecs.Editor
             using var hash=SHA256.Create();
             return BitConverter.ToString(hash.ComputeHash(data)).Replace("-","").ToLowerInvariant();
         }
-        public static string Quote(string s)=>JsonConvert.ToString(s);
+        // CLI user strings may contain any UTF-16 code units, even an
+        // isolated surrogate. Such values cannot round-trip through UTF-8
+        // or Mono's native metadata-name lookup. Keep them intact in JS.
+        internal static bool UnpairedSurrogate(string s)
+        {
+            if(s==null)return false;
+            for(int i=0;i<s.Length;i++){
+                if(!char.IsSurrogate(s[i]))continue;
+                if(!char.IsSurrogatePair(s,i))return true;
+                i++;
+            }
+            return false;
+        }
+        public static string Quote(string s)=>s==null?"null":UnpairedSurrogate(s)?
+            JsonConvert.ToString(s,'"',StringEscapeHandling.EscapeNonAscii):JsonConvert.ToString(s);
         public static string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
         // A compiled assembly needs separate vtables and static storage for
         // each closed generic. Bound engine APIs still share a family key.

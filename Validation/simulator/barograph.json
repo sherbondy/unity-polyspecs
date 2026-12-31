@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.barograph",
-  "packageSha256": "13e2503ddb24638211c685f49f59526e646ece00643903984f10c7d7ff52f6f2",
-  "scriptSha256": "c4165e80b9812238ab876e1b397f30511f5039469102357def0282758dd11c8a",
-  "packageBytes": 988833,
+  "packageSha256": "9c8ad4816fca95569b084d4d473b739eb2ad558bf7e2a982aa26eb3849e323ea",
+  "scriptSha256": "8b40804781f0fc029eac700a9b7f58af78ee7b7450610d0054bfe82e7927c9e5",
+  "packageBytes": 994028,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Barograph | 6 checks, 9 measurements PASS"
   ],
   "usage": {
-    "id": "16d026ee93edf331746ac8bafd625779a134736596b0a597619f42059a24ff7e",
+    "id": "83a54109d8219cc105ee76e77fae62a243999722ac50d7c0692b184351b23899",
     "slots": 10,
     "methods": 10,
     "bits": "3/4P",

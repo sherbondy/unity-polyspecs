@@ -15,12 +15,28 @@ int main(int argc,char** argv){
     };
     if(session.execute({},output)!=101||call(1)!=4||call(3,65)!=0||call(4,1)!=35||call(6,1024)!=35||call(2))return 1;
     if(call(11,'A',1)!=35)return 16;
+    if(argc==3&&std::strcmp(argv[1],"--color")==0){
+        std::ifstream file(argv[2],std::ios::binary);
+        if(!file)return 21;
+        input.insert(input.end(),std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>());
+        for(int size:{40,23,96}){
+            std::int32_t hasColor=-1;
+            std::memcpy(output.data()+10*sizeof(hasColor),&hasColor,sizeof(hasColor));
+            if(size==40?call(1,0,size*64):call(6,size*64))return 22;
+            std::memcpy(&hasColor,output.data()+10*sizeof(hasColor),sizeof(hasColor));
+            if(hasColor!=1)return 23;
+        }
+        if(call(2))return 24;
+    }
     // The optional font is supplied locally. No font file belongs in the SDK.
     if(argc==2){
         std::ifstream file(argv[1],std::ios::binary);
         if(!file)return 2;
         input.insert(input.end(),std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>());
         if(call(1,0,86*64))return 3;
+        std::int32_t hasColor=-1;
+        std::memcpy(&hasColor,output.data()+10*sizeof(hasColor),sizeof(hasColor));
+        if(hasColor!=0&&hasColor!=1)return 20;
         int g=call(3,'A');
         std::int32_t index=-1;
         if(call(11,'A',0)!=4||call(11,-1,1)!=4||call(11,0x110000,1)!=4)return 17;

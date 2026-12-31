@@ -1,0 +1,6 @@
+{
+  "name": "Convoy",
+  "references": [
+    "Unity.Collections"
+  ]
+}

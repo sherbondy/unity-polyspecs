@@ -37,7 +37,15 @@ export function probeSources(root,title,sections){
     const trace=render('Trace.js.in').replace('@BeforeFrame@',()=>before).replace('@Controls@',()=>keys);
     const group=profile.project;
     if(group!==undefined)assert.match(group,/^[A-Z][A-Za-z0-9]+$/);
+    let surface='';
+    if(profile.offscreen){
+        assert(!profile.foreground&&profile.packages?.['render-pipelines.universal']);
+        const dims=profile.window;
+        assert(dims.length===2&&dims.every(v=>Number.isSafeInteger(v)&&v>0&&v<=4096));
+        surface=render('Offscreen.cs.in').replace('@Width@',dims[0]).replace('@Height@',dims[1])+'\n';
+    }
     const capture=render('Capture.cs.in')
+        .replace('@Surface@',()=>surface)
         .replace('@Pacing@',profile.realtime?'\n        System.Threading.Thread.Sleep(2);':'')
         .replace('@OtherProject@',group?'&&!dest.Contains("/'+group+'/Builds/'+title+'-")':'');
     return {trace,capture};
@@ -73,13 +81,17 @@ export function paceLines(rows,title,bounds){
 // Validate both halves of the usage bitmap independently of the reported
 // totals. The declaration prefix need not end on a byte boundary. Counts
 // guard against a missing execution path, never replace the player oracle.
-function verifyCoverage(usage,methods,calls,label){
+function verifyCoverage(usage,methods,calls,label,completeExcept,unreached){
     const {slots,methods:emitted,bits}=usage;
     for(const n of [slots,emitted])assert(Number.isSafeInteger(n)&&n>0&&n<=0x1000000);
     const raw=decode(bits,Math.ceil((slots+emitted)/8));
     let entered=0,reached=0;
+    const gaps=[];
     for(let i=0;i<raw.length*8;i++){
-        if(!(raw[i>>>3]&(1<<(i&7))))continue;
+        if(!(raw[i>>>3]&(1<<(i&7)))){
+            if(completeExcept&&i<slots)gaps.push(i);
+            continue;
+        }
         assert(i<slots+emitted,'Nonzero padding in '+label);
         if(i<slots)reached++;
         else entered++;
@@ -88,12 +100,26 @@ function verifyCoverage(usage,methods,calls,label){
     assert.equal(usage.reached,reached,label+' declaration count differs from the bitmap');
     assert(entered>=methods,label+' entered '+entered+' methods, expected at least '+methods);
     assert(reached>=calls,label+' reached '+reached+' declarations, expected at least '+calls);
+    if(completeExcept){
+        // Changing a wrapper into a direct binding can remove both managed
+        // methods and nested calls. Check every remaining bit, including any
+        // new sites introduced by a subsequent compiler.
+        assert.equal(entered,emitted,label+' did not enter every emitted method');
+        assert(Array.isArray(unreached),'Missing declaration locations for '+label);
+        assert.deepEqual(unreached.map(row=>row[0]),gaps,'Missing or unexpected declaration gaps in '+label);
+        assert.deepEqual(unreached.map(row=>row[1]).sort(),completeExcept.slice().sort(),'Unexpected untouched declarations in '+label);
+    }else assert.equal(unreached,undefined,'Undeclared coverage exceptions for '+label);
 }
 
-export function pairedValues({title,stages,checks,methods,calls,sources,accept}){
+export function pairedValues({title,stages,checks,methods,calls,sources,accept,completeExcept}){
     assert.match(title,/^[A-Z][a-zA-Z0-9]+$/);
     if(calls!==undefined)assert(Number.isSafeInteger(calls)&&calls>0);
     assert.equal(typeof accept,'function');
+    if(completeExcept!==undefined){
+        assert(calls!==undefined&&Array.isArray(completeExcept));
+        assert(completeExcept.every(s=>typeof s==='string'&&s.includes('::')));
+        assert.equal(new Set(completeExcept).size,completeExcept.length,'Repeated coverage exception');
+    }
     for(const n of [checks,methods,stages.length,sources.length])assert(Number.isSafeInteger(n)&&n>0);
     const label=title.toLowerCase();
     let total=0;
@@ -109,6 +135,13 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
     const shared=sources.some(file=>file.startsWith('Players/'+title+'/'));
     const timing=root=>shared?JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title].timing:null;
     const observer=root=>probeSources(root,title,stages.length);
+    function targets(root){
+        if(!shared)return;
+        const {scriptTarget}=JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title];
+        if(scriptTarget===undefined)return;
+        assert(['StandaloneOSX','Android'].includes(scriptTarget),'Unknown managed code target');
+        return {reference:'StandaloneOSX',scriptTarget};
+    }
     const identity=root=>{
         const identities=new Set(sources);
         if(shared){
@@ -165,7 +198,7 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
         assert.equal(p.unity,'6000.7.1f1');
         assert.equal(p.signatureVerified,true);
         assert(Number.isSafeInteger(p.packageBytes)&&p.packageBytes>0&&p.packageBytes<=25_000_000);
-        if(calls!==undefined)verifyCoverage(p.usage,methods,calls,title);
+        if(calls!==undefined)verifyCoverage(p.usage,methods,calls,title,completeExcept,p[label]?.unreached);
         else assert(Number.isSafeInteger(p.usage.entered)&&p.usage.entered>=methods);
         assert.equal(p.errors,0);
         assert.equal(p.warningCount,0);
@@ -173,6 +206,7 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
         assert(p.checkpoints.some(l=>l.startsWith('60 frames |')));
         const block=p[label];
         assert.deepEqual(block.source,identity(root));
+        assert.deepEqual(block.targets,targets(root),'Reference and Lens targets for '+title);
         const a=decode(block.desktop,length),b=decode(block.lens,length);
         assert.equal(block.desktopSha256,digest(a));
         assert.equal(block.lensSha256,digest(b));
@@ -226,7 +260,25 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept})
             filled+=size;
         }
         assert.equal(filled,4*total);
-        p[label]={source:identity(root),desktop:a.toString('base64'),desktopSha256:digest(a),
+        const profile=targets(root);
+        let unreached;
+        if(profile||completeExcept){
+            const report=JSON.parse(readFileSync(join(parent,'report.json'),'utf8'));
+            if(profile)assert.equal(report.playerTarget,profile.scriptTarget,'Unexpected player assembly target');
+            assert.equal(report.sha256,p.packageSha256,'Different signed package');
+            if(completeExcept){
+                const {id,bits,slots,methods:emitted}=p.usage;
+                assert.equal(report.apiUsageId,id,'Different declaration map');
+                assert.equal(report.apiUsageSlots.length,slots);
+                assert.equal(report.methods,emitted);
+                const raw=decode(bits,Math.ceil((slots+emitted)/8));
+                unreached=[];
+                for(let i=0;i<slots;i++){
+                    if(!(raw[i>>>3]&(1<<(i&7))))unreached.push([i,report.apiUsageSlots[i]]);
+                }
+            }
+        }
+        p[label]={source:identity(root),...(unreached?{unreached}:{}),...(profile?{targets:profile}:{}),desktop:a.toString('base64'),desktopSha256:digest(a),
             lens:b.toString('base64'),lensSha256:digest(b),summary:compare(a,b),...(intervalRange?{timing:measured}:{})};
         verify(p,root);
     }

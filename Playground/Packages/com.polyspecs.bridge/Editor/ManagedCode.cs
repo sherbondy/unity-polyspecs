@@ -93,7 +93,47 @@ namespace PolySpecs.Editor
             }
             return false;
         }
-        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||generatedXml.Contains(t.Assembly)||Implements(t)||HttpBody(t)||FrameworkRecord(t);
+        // Use the installed TextCore implementation for character tables,
+        // fallback traversal, atlas growth and packing. Only the boundary
+        // of the native face service belongs to the target runtime.
+        static bool FontProgram(Type t)
+        {
+            if(t.Namespace!="UnityEngine.TextCore.Text"||ModuleName(t.Assembly)!="UnityEngine.TextCoreTextEngineModule")return false;
+            while(t.IsNested)t=t.DeclaringType;
+            return t.Name is "TextAsset" or "FontAsset" or "FontAssetUtilities" or "TextElement" or "Character" or
+                "TextShaderUtilities" or "FontFeatureTable" or "TextResourceManager";
+        }
+        // The player calls its internal native entries directly. The
+        // engine also exposes UpdateNative* wrappers for the same entries.
+        // Match only the static forms on the engine asset itself. In
+        // particular the zero-argument instance methods do managed work.
+        static string FaceEntry(MethodBase m)
+        {
+            if(!m.IsStatic||m.DeclaringType.FullName!="UnityEngine.TextCore.Text.FontAsset"||
+                !FontProgram(m.DeclaringType))return null;
+            return m.Name switch{
+                "Create" when m.GetParameters().Length==15 => "CreateNativeFontAsset",
+                "Destroy" when m.GetParameters().Length==2 => "DestroyNativeFontAsset",
+                "UpdateSourceFontFile" or "UpdateFallbacks" or "UpdateFaceInfo" or "UpdateTabMultiple" or
+                "UpdateRenderMode" or "UpdateNormalSpacingOffset" or "UpdateItalicAngle" or
+                "UpdateBoldWeight" or "UpdateBoldSpacing" or "UpdateIsEditorFont" when
+                    m.GetParameters().Length==2&&m.GetParameters()[0].ParameterType==typeof(IntPtr) =>
+                    m.Name=="UpdateIsEditorFont"?m.Name:"UpdateNative"+m.Name.Substring(6),
+                _ => null
+            };
+        }
+        static bool NativeFaceCall(MethodBase m)
+        {
+            if(!m.IsStatic||m.DeclaringType.FullName!="UnityEngine.TextCore.Text.FontAsset")return false;
+            if(FaceEntry(m)!=null)return true;
+            if(m.Name is "TryGetGlyphIndex" or "TryGetGlyphMetrics")
+                return m.GetParameters().Length==3&&m.GetParameters()[0].ParameterType==typeof(IntPtr);
+            return m.Name is "CreateNativeFontAsset" or "DestroyNativeFontAsset" or "UpdateNativeFallbacks" or
+                "UpdateNativeSourceFontFile" or "UpdateNativeFaceInfo" or "UpdateNativeRenderMode" or
+                "UpdateNativeTabMultiple" or "UpdateNativeNormalSpacingOffset" or "UpdateNativeItalicAngle" or
+                "UpdateNativeBoldWeight" or "UpdateNativeBoldSpacing" or "CreateHbFaceIfNeeded";
+        }
+        bool ScriptBody(Type t)=>FontProgram(t)||scripts.Contains(t.Assembly)||generatedXml.Contains(t.Assembly)||Implements(t)||HttpBody(t)||FrameworkRecord(t);
         // A package may put gameplay components and a native-facing API in
         // the same player assembly. Root the component and its managed base
         // classes without loading the subsystem's private startup callbacks
@@ -572,7 +612,7 @@ namespace PolySpecs.Editor
                 if(owner.Name is "DocumentationInfo" or "DebugManager" or "DebugUpdater" or
                     "DebugUI" or "IDebugData" or "ObservableList`1")return true;
             }
-            if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
+            if(ARManaged(type)||MeshRecord(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // A late-bound player image may refer to the package types
             // already classified by the project's input configuration.
             if(type.FullName?.StartsWith(XriInputs,StringComparison.Ordinal)==true){
@@ -836,7 +876,7 @@ namespace PolySpecs.Editor
 
         internal void RecordTypeName(string text)
         {
-            if(string.IsNullOrEmpty(text)||text.Length>4096)return;
+            if(string.IsNullOrEmpty(text)||text.Length>4096||UnpairedSurrogate(text))return;
             int comma=text.IndexOf(',');
             if(comma<=0||comma==text.Length-1)return;
             int end=text.IndexOf(',',comma+1);
@@ -934,7 +974,7 @@ namespace PolySpecs.Editor
             {
                 foreach(var text in literalNames)
                 {
-                    if(text.Length==0||text.IndexOfAny(new[]{'[',']','*','&','\\','\0'})>=0)continue;
+                    if(text.Length==0||UnpairedSurrogate(text)||text.IndexOfAny(new[]{'[',']','*','&','\\','\0'})>=0)continue;
                     var t=asm.GetType(text,false,false);
                     if(t!=null)wanted.Add(t);
                 }

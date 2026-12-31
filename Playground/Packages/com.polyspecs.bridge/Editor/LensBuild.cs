@@ -44,6 +44,8 @@ namespace PolySpecs.Editor
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
             if(!Enum.IsDefined(typeof(ScriptTarget),options.scriptTarget))report.Error("PS306","Build","Unknown standalone script target.");
+            if(ScriptCompiler.DefineError(options.extraScriptingDefines) is string defineError)
+                report.Error("PS306","Build",defineError);
             if(!Enum.IsDefined(typeof(PlayerProfile),options.playerProfile))report.Error("PS306","Build","Unknown runtime player profile.");
             if(!Enum.IsDefined(typeof(PhysicsBackend3D),options.physics3D))report.Error("PS306","Build","Unknown 3D physics backend.");
             if(options.physics3D==PhysicsBackend3D.PhysX&&!options.native&&options.mode==BuildMode.Standalone)
@@ -90,7 +92,7 @@ namespace PolySpecs.Editor
                 report.Warn("PS319","Experimental HTTP","Unencrypted HTTP is for private development only. Switch to HTTPS and disable Experimental HTTP before distribution.");
             var compiler=new SceneCompiler(options,report);
             if(options.mode==BuildMode.Standalone){
-                try { compiler.scripts.PreparePlayerCode(options.scriptTarget,options.profileFrames); }
+                try { compiler.scripts.PreparePlayerCode(options.scriptTarget,options.profileFrames,options.extraScriptingDefines); }
                 catch(Exception e) {
                     var reason=e is System.Reflection.TargetInvocationException?e.GetBaseException().Message:e.Message;
                     report.Error("PS323","Player scripts","Could not prepare the selected player assemblies. "+reason);
@@ -563,14 +565,14 @@ namespace PolySpecs.Editor
         {
             var resources=new System.Collections.Generic.HashSet<string>();
             foreach(string line in assets){
-                var match=Regex.Match(line??"", @"^- !<(Material|ScreenTexture)/([0-9A-Fa-f-]+)>");
+                var match=Regex.Match(line??"", @"^- !<(Material|ScreenTexture|WorldMesh)/([0-9A-Fa-f-]+)>");
                 if(!match.Success)continue;
-                string key=(match.Groups[1].Value=="ScreenTexture"?"Texture":"Material")+"/"+match.Groups[2].Value;
+                string key=(match.Groups[1].Value switch {"ScreenTexture"=>"Texture","WorldMesh"=>"RenderMesh",_=>"Material"})+"/"+match.Groups[2].Value;
                 if(!resources.Add(key))throw new InvalidDataException("Duplicate generated resource "+key);
             }
-            var slots=Regex.Matches(stage,@"(?m)^      (\w+): !<reference\.(Material|Texture)> ([0-9A-Fa-f-]+)\r?$").Cast<Match>().ToLookup(m=>m.Groups[1].Value);
+            var slots=Regex.Matches(stage,@"(?m)^      (\w+): !<reference\.(Material|Texture|RenderMesh)> ([0-9A-Fa-f-]+)\r?$").Cast<Match>().ToLookup(m=>m.Groups[1].Value);
             var names=new System.Collections.Generic.HashSet<string>();
-            foreach(Match match in Regex.Matches(declarations,@"(?m)^// @input Asset\.(Material|Texture) (\w+)\r?$")){
+            foreach(Match match in Regex.Matches(declarations,@"(?m)^// @input Asset\.(Material|Texture|RenderMesh) (\w+)\r?$")){
                 string name=match.Groups[2].Value;
                 var bindings=slots[name];
                 if(!names.Add(name)||bindings.Count()!=1)
@@ -593,7 +595,7 @@ namespace PolySpecs.Editor
             var text=File.ReadAllText(template).Replace("lensName: PolySpecs","lensName: "+Quote(label))
                 .Replace("dev.polyspecs.arcade",options.packageId).Replace("packageVersion: \"0.1.0\"","packageVersion: "+Quote(options.version));
             if((options.mode==BuildMode.Live&&options.endpoint.StartsWith("ws://",StringComparison.OrdinalIgnoreCase))||
-                (options.mode==BuildMode.Standalone&&(options.bluetoothGamepad||options.allowInsecureWeb)))
+                (options.mode==BuildMode.Standalone&&(options.bluetoothGamepad||options.allowInsecureWeb||scene?.data["ar"]?["pointConfidence"]!=null)))
                 text=text.Replace("  lensName:", "  lensDescriptors: [EXPERIMENTAL_API]\n  lensName:");
             File.WriteAllText(template,text);
             // Use the graph presets shipped with the developer's own installation.
@@ -646,6 +648,13 @@ namespace PolySpecs.Editor
                 (scene?.data["spriteAPI"]!=null||scene?.data["nodes"] is JArray items&&items.Any(n=>(string)n["kind"]=="SpriteRenderer"));
             bool layers=!live&&options.linearTransparency&&QualitySettings.activeColorSpace==ColorSpace.Linear&&
                 (graphics||sprites||scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
+            if(!live&&scene?.data["ar"]?["meshes"]!=null){
+                Copy(Path.Combine(source,"World~"),assets);
+                js.AppendLine("// @input Asset.RenderMesh environment");
+                string stage=Path.Combine(assets,"Stage.scene");
+                File.WriteAllText(stage,File.ReadAllText(stage).Replace("  ScriptTypes:",
+                    "      environment: !<reference.RenderMesh> dd07a1f6-db17-42b1-ab75-32064c2e0bc2\n  ScriptTypes:"));
+            }
             if(layers){
                 Copy(Path.Combine(source,"Screen~"),assets);
                 js.AppendLine("// @input Asset.Texture sceneColor");
@@ -763,6 +772,7 @@ namespace PolySpecs.Editor
             if(scene?.data["listState"]!=null)DepthMaterials(assets,js,scene.data["depthComparisons"] as JArray);
             ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),
                 Directory.EnumerateFiles(assets,"*.mat").Concat(Directory.EnumerateFiles(assets,"*.screenTexture"))
+                    .Concat(Directory.EnumerateFiles(assets,"*.worldmesh"))
                     .Select(path=>File.ReadLines(path).FirstOrDefault()));
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","cameras.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
@@ -1020,7 +1030,7 @@ namespace PolySpecs.Editor
                 if(scene.data["webOrigins"]!=null)js.AppendLine(Source("movieData.js"));
                 js.AppendLine(Source("video.js"));
             }
-            if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
+            if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null||scene?.data["particleCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
             if(scene?.data["screenCapture"]!=null)js.AppendLine(Source("screenCapture.js"));
             if(scene?.data["cullingGroups"]!=null)js.AppendLine(Source("cullingGroups.js"));
@@ -1088,7 +1098,18 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("arValues.js"));
                 js.AppendLine(Source("arTracking.js"));
                 if(ar["records"]!=null)js.AppendLine(Source("arRecords.js"));
-                if((bool)ar["planes"]||(bool)ar["anchors"]||ar["images"]!=null)js.AppendLine(Source("spaceCoords.js"));
+                if((bool)ar["planes"]||(bool)ar["anchors"]||ar["images"]!=null||ar["meshes"]!=null||ar["points"]!=null)
+                    js.AppendLine(Source("spaceCoords.js"));
+                if(ar["points"]!=null){
+                    js.AppendLine(Source("arPoints.js"));
+                    js.AppendLine(Source("lensPoints.js"));
+                    if(ar["pointConfidence"]!=null)
+                        js.AppendLine("function polyPointConfidence(points){return points.confidences}");
+                }
+                if(ar["meshes"]!=null){
+                    js.AppendLine(Source("arMeshes.js"));
+                    js.AppendLine(Source("lensMeshes.js"));
+                }
                 if(ar["images"]!=null){
                     js.AppendLine(Source("arImages.js"));
                     js.AppendLine(Source("lensImages.js"));
@@ -1474,6 +1495,7 @@ namespace PolySpecs.Editor
             opts.addressableKeys=Option("-polyAddressableKeys","");
             opts.deviceLanguage=bool.Parse(Option("-polyDeviceLanguage","false"));
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
+            opts.pointCloudConfidence=bool.Parse(Option("-polyPointCloudConfidence","false"));
             opts.trackedMotion=bool.Parse(Option("-polyTrackedMotion","false"));
             opts.locationServices=bool.Parse(Option("-polyLocationServices","false"));
             opts.bluetoothMotion=bool.Parse(Option("-polyBluetoothMotion","false"));
@@ -1481,6 +1503,7 @@ namespace PolySpecs.Editor
             opts.viewportWidth=int.Parse(Option("-polyViewportWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.scriptTarget=(ScriptTarget)Enum.Parse(typeof(ScriptTarget),Option("-polyScriptTarget","Active"),true);
+            opts.extraScriptingDefines=ScriptCompiler.ParseDefines(Option("-polyDefines",""));
             opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);
             opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);

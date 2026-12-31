@@ -156,10 +156,10 @@ function polyNavAgents(M,S,api){
         for(let i=c.index+1;i<points.length;i++)d+=len(sub(points[i],points[i-1]));
         c.remaining=d;
     }
-    function snapshot(path,from=0,pos=null){
+    function snapshot(path,from=0,pos=null,cell=null){
         const r={...path,corners:path.corners.slice(from).map(copy),areas:path.areas.slice(from),links:path.links.slice(from)};
         if(pos&&r.corners.length)r.corners[0]=copy(pos);
-        N.copyCorridor(path,r);
+        N.copyCorridor(path,r,cell,path.links.slice(0,from).filter(Boolean).length);
         return r;
     }
     function install(c,p){
@@ -283,7 +283,9 @@ function polyNavAgents(M,S,api){
         const goal=path.corners[i+2]||ahead.endPos;
         const {entry,exit}=ahead.edge;
         const endPos=N.portalPoint(exit,c.position,goal);
-        const startPos=N.portalPoint(entry,c.position,endPos);
+        const passed=dot(sub(entry.center,c.position),sub(exit.center,entry.center))<0;
+        const startPos=passed?N.portalPoint(entry,endPos):N.portalPoint(entry,c.position,endPos);
+        if(!c.aim&&c.steeringPoint)c.aim=sub(startPos,c.steeringPoint);
         path.corners[i]=startPos;
         path.corners[i+1]=endPos;
         path.links[i]={...ahead,startPos,endPos,distance:len(sub(startPos,endPos))};
@@ -294,6 +296,7 @@ function polyNavAgents(M,S,api){
         approach(c);
         const ahead=c.path.links[c.index];
         if(ahead&&ahead.link.active&&N.sq(c.position,ahead.startPos)<(radiusOf(c)*2.25)**2){
+            if(!c.autoTraverseOffMeshLink)c.desired=avoid(c,request(c));
             c.index++;
             distance(c);
         }
@@ -806,7 +809,8 @@ function polyNavAgents(M,S,api){
             case 'get_hasPath':return +(!c.landing&&c.follow&&c.remaining>.01);
             case 'get_pathStatus':return c.path.status;
             case 'get_pathEndPosition':return copy(c.path.corners[c.path.corners.length-1]||c.position);
-            case 'get_path':return snapshot(c.path,Math.max(0,c.index-1),c.position);
+            case 'get_path':return c.arc?snapshot(c.path,c.index,c.arc.endPos,c.arc.to):
+                snapshot(c.path,Math.max(0,c.index-1),c.position,c.sample?.cell);
             case 'set_path':install(c,a);return;
             case 'SetPath':return +(!!valid(c)&&install(c,a));
             case 'get_nextPosition':return c.arc&&!c.autoTraverseOffMeshLink&&c.updatePosition?

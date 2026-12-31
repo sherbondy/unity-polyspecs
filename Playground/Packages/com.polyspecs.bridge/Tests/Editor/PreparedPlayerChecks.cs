@@ -194,6 +194,9 @@ namespace PolySpecs.Checks.Editor
                 options.profileFrames=true;
                 Rejected("Scripting symbols");
                 options.profileFrames=false;
+                options.extraScriptingDefines=new[]{"COOP"};
+                Rejected("Scripting symbols");
+                options.extraScriptingDefines=Array.Empty<string>();
                 File.WriteAllText(file,"B");
                 Rejected("contents");
                 File.Delete(file);

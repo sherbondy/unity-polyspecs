@@ -139,7 +139,16 @@ function polyPhysics(M,S) {
             }
         });
     }
+    // Unity copies solver defaults when the body becomes live. Later edits
+    // to Physics.* apply to newly created actors, including pooled prefabs
+    // that have not yet been enabled. A body can override any one limit.
+    const actorDefaults=['iterations','velocityIterations','depenetration','maxAngularVelocity','sleepThreshold'];
     function prime(group){
+        for(const n of group){
+            const b=n.body;
+            if(!b||b.d2||n.articulation||!S.active(n))continue;
+            for(const k of actorDefaults)if(b[k]==null)b[k]=spatialSettings[k];
+        }
         if(!uses(true)&&!uses(false))return;
         S.readSpace(()=>{
             for(const n of group)if(S.physical.has(n)&&S.active(n)&&!n.character){
@@ -558,8 +567,14 @@ function polyPhysics(M,S) {
         else if(world3D)spatial(a.component?.$node)?.ignore(a,b,!!off);
     }
     const validLayer=x=>Number.isInteger(x)&&x>=0&&x<32;
+    function checkLayer2D(index,number){
+        if(validLayer(index))return;
+        const reason='layer'+number+' is out of range. Layer numbers must be in the range 0 to 31.';
+        throw Object.assign(S.exception(reason,'System.ArgumentOutOfRangeException'),{paramName:reason});
+    }
     function layer(a,b,off,two=false){
-        if(!validLayer(a)||!validLayer(b))return false;
+        if(two){checkLayer2D(a,1);checkLayer2D(b,2)}
+        else if(!validLayer(a)||!validLayer(b))return false;
         const matrix=two?layers2D:(S.doc.matrix||(S.doc.matrix=Array(32).fill(-1)));
         if(off===undefined)return !(matrix[a]&(1<<b));
         if(!!off===!(matrix[a]&(1<<b)))return;
@@ -567,9 +582,16 @@ function polyPhysics(M,S) {
         if(two)refilter();
     }
     function layerMask(index,mask){
-        if(!validLayer(index))return 0;
+        checkLayer2D(index,1);
         if(mask===undefined)return layers2D[index];
-        for(let i=0;i<32;i++)layer(index,i,!(mask&(1<<i)),true);
+        // Publish the whole symmetric row before asking any existing
+        // contact graph to re-evaluate pair membership.
+        const delta=layers2D[index]^mask;
+        if(!delta)return;
+        layers2D[index]=mask|0;
+        for(let i=0;i<32;i++)if(i!==index&&(delta&(1<<i)))
+            layers2D[i]=mask&(1<<i)?layers2D[i]|(1<<index):layers2D[i]&~(1<<index);
+        refilter();
     }
     function contactMask(c){
         const body=attached(c)?.body,raw=c.shape;

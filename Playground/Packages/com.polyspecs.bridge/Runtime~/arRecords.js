@@ -6,15 +6,17 @@ function polyARRecords(M,S,C){
     const {v,v2,q,copy,add,rotate}=M;
     const array='Unity.Collections.NativeArray`1',changes=sub+'TrackableChanges`1';
     const plane=sub+'BoundedPlane',anchor=sub+'XRAnchor',ray=sub+'XRRaycast',image=sub+'XRTrackedImage';
+    const cloud=sub+'XRPointCloud';
     const save=sub+'XRSaveAnchorResult',load=sub+'XRLoadAnchorResult';
-    const types={Plane:plane,Raycast:ray,Anchor:anchor,TrackedImage:image};
-    const strides={[plane]:120,[ray]:96,[image]:96,[anchor]:88,[save]:40,[load]:112,[sub+'XREraseAnchorResult']:24};
+    const types={Plane:plane,Raycast:ray,Anchor:anchor,TrackedImage:image,PointCloud:cloud};
+    const strides={[cloud]:72,[plane]:120,[ray]:96,[image]:96,[anchor]:88,[save]:40,[load]:112,[sub+'XREraseAnchorResult']:24};
     const shapes={[plane]:['trackableId','subsumedById','pose','center','size','alignment','classifications','trackingState','nativePtr'],
         // As in the player, XRTrackedImage equality and hash exclude the native pointer and parent ID.
         [image]:['trackableId','sourceImageId','pose','size','trackingState'],
+        [cloud]:['trackableId','pose','trackingState','nativePtr'],
         [anchor]:['trackableId','pose','trackingState','nativePtr','sessionId','parentId'],
         [ray]:['trackableId','pose','trackingState','nativePtr','distance','hitTrackableId']};
-    const owns=type=>type===plane||type===anchor||type===ray||type===image;
+    const owns=type=>type===plane||type===anchor||type===ray||type===image||type===cloud;
     const handles=type=>owns(type)||type===save||type===load||type===changes;
     const fail=(type,reason)=>{throw S.exception(reason,'System.'+type+'Exception')};
     const invalid=why=>fail('InvalidOperation',why);

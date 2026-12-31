@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.geometry",
-  "packageSha256": "4f21253fd095957ce0565659b855a02a792a847ffc63191eaf879560c4bceb0f",
-  "scriptSha256": "082d65d2e1a070e50197083be43097f4f3a64c63b009ce1b93cfa3b226f191fd",
-  "packageBytes": 1406084,
+  "packageSha256": "fa4a0cbf2449dad0951f3d04bee4094dc9d3c6d03a999b3593be20ce33e6eac0",
+  "scriptSha256": "353dcf527f0e6f649780ffa6a8f65684386f76b02fc8fec57b275a3b9bcd4213",
+  "packageBytes": 1416752,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -27,7 +27,7 @@
     "Geometry | 296 checks, 3189 measurements PASS"
   ],
   "usage": {
-    "id": "e5834d7088af5cae498627bab7d5725d6bc9c460e17ee92494a8dac2db1e9384",
+    "id": "2e080a35fea1ca1cd9c6918a677dc847415eafed527e68b3eb5d1824db9cf6a2",
     "slots": 136,
     "methods": 10,
     "bits": "//n/////////////P/7/////Aw==",

@@ -1,0 +1,140 @@
+{
+  "label": "telltale",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.telltale",
+  "packageSha256": "587a65b474ba6f7a496894bfef383a0c8242ff5a430fb6c687da55a9c1529316",
+  "scriptSha256": "cc9d56095152e385b2795b6fac8e6e13cd5b5957f8a2ffcce71645f7830152f1",
+  "packageBytes": 1238098,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [
+    "PS334"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TelltaleClient ready | 2 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Telltale | 27 checks, 225 measurements PASS"
+  ],
+  "usage": {
+    "id": "dd7b47fecf1285b756d515036a8814f6634cf1762e63e44d4a4ef1d9103342e7",
+    "slots": 41,
+    "methods": 9,
+    "bits": "////+/f+Aw==",
+    "siteDeclarations": 41,
+    "reached": 38,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "telltale": {
+    "source": [
+      "1509bc9dfbcd17f118b8ea6819264f33496ab19c6b35451112c0a83ce45c12fc",
+      "41db6dcf39b9689e9054eceefe6fa565d45b70c832311913336d97bac028bc7c",
+      "3a52d6aee72d29f73d265a1c0d43bd9815c679da9bbfda7afc5a1ef558c1c506",
+      "0c0d704c94eeb7908969d35c82b8bf041cbbc2f51c85937dabe73605788b9852",
+      "310bcb37ed87868a71bb71a13a2b7a1726a74dff20dd8b87df0670f82de061a4",
+      "cd52ba60a2819a4bd236925f894c2297763464b1452de8111418bc133bba4c6e"
+    ],
+    "desktop": "CQAAABsAAAAZAAAAMgAAAEsAAABkAAAAfQAAAJYAAACvAAAAyAAAAOEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAA6EAAAMA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAAGhBAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAACuQQAAkEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAA6EEAAMBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAABFCAADwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAuQgAAEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAAS0IAAChBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAAGhCAABAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEA=",
+    "desktopSha256": "e444d08106e574bf8b644765e7ed5baf2dbaf4ba837d87dd8a3aea7c5d13cfc7",
+    "lens": "CQAAABsAAAAZAAAAMgAAAEsAAABkAAAAfQAAAJYAAACvAAAAyAAAAOEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAA6EAAAMA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAAGhBAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAACuQQAAkEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAA6EEAAMBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAABFCAADwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAuQgAAEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAAS0IAAChBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAEAAAGhCAABAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEA=",
+    "lensSha256": "14df8d4ae9be2c62fa24f3c0806b92cad70cf616ed457cb91f852202a0f81ad5",
+    "summary": [
+      {
+        "stage": "Auto with one contact · 1",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "On with multiple contacts · 2",
+        "count": 25,
+        "equal": 24,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 14,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Off with one contact and mouse emulation · 3",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Auto with multiple contacts and mouse emulation · 4",
+        "count": 25,
+        "equal": 24,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 14,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "On with one contact · 5",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Off with multiple contacts · 6",
+        "count": 25,
+        "equal": 24,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 14,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Auto with one contact and mouse emulation · 7",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "On with multiple contacts and mouse emulation · 8",
+        "count": 25,
+        "equal": 24,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 14,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Off with one contact · 9",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  },
+  "status": "different"
+}

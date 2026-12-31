@@ -231,10 +231,14 @@ function polyVisual(M,S){
             if(p.materialId!==undefined&&users[p.materialId])users[p.materialId].delete(p);
         }
     }
+    // Unity accepts Color and Vector4 through one four-float property.
+    // Normalize only the main render channel. Raw uniforms and property
+    // blocks must retain the write type for linear-space shader reads.
+    const tintValue=value=>value?.x!==undefined?color(value.x,value.y,value.z,value.w):value;
     function apply(p){
         const m=p.material,o=p.overrides||{};
         const info=m.shader?.slots;
-        p.color=channel(m,o,info?.color,'color');
+        p.color=tintValue(channel(m,o,info?.color,'color'));
         if(S.doc.shaderInfo&&ops)p.passDisabled=ops.disabled(m);
         p.metallic=channel(m,o,'_Metallic','metallic');
         p.roughness=channel(m,o,ops?.smoothness(m),'roughness');
@@ -318,6 +322,7 @@ function polyVisual(M,S){
     }
     // Link a material to any matching newly instantiated and existing parts.
     function refresh(m){
+        m.color=tintValue(m.color);
         if(m.id!==undefined&&users[m.id])for(const p of users[m.id]){
             if(!p.material)set(p,m,false);
         }
@@ -336,7 +341,6 @@ function polyVisual(M,S){
             const value=(typed+name) in o?o[typed+name]:o['@'+name];
             if(value===undefined)return m[key];
             if((key==='roughness'||key==='metallic')&&typeof value!=='number'||key==='color'&&(typeof value!=='object'||!value))return m[key];
-            if(key==='color'&&value?.x!==undefined)return color(value.x,value.y,value.z,value.w);
             return key==='roughness'?1-value:value;
         }
         return o[key]===undefined?m[key]:o[key];
@@ -484,23 +488,59 @@ function polyVisual(M,S){
         out.length=0;
         if(old)for(const value of old)out.push(copy(value));
     }
+    // Scalar and array accessors share one typed property. A later write
+    // replaces only the supplied prefix. Never mutate the prior array, as
+    // an already submitted draw can still hold the previous property block.
+    function uniformArray(old,source,single){
+        if(!source?.length)throw S.exception('A shader array cannot be empty');
+        const values=old?old.slice():Array(single?1:source.length);
+        for(let i=0;i<Math.min(values.length,source.length);i++)values[i]=copy(source[i]);
+        return values;
+    }
+    function uniformSlot(kind,id){
+        return '$array:'+(kind==='m'?'m':kind==='f'?'f':'')+'@'+id;
+    }
+    function setFirst(values,kind,id,value){
+        const key=uniformSlot(kind,id),array=values[key];
+        if(array)values[key]=uniformArray(array,[value],true);
+    }
+    function propertyArray(type,name,x,a,b){
+        const scalar=name.slice(3,-5),kind=scalar==='Matrix'?'m':scalar==='Float'?'f':'v';
+        const id=propertyName(a),key=uniformSlot(kind,id);
+        const prior=x.values[key];
+        const single=!prior&&call(type,'Has'+scalar,x,[a]);
+        if(name.startsWith('Get')){
+            let values=prior||(single?[call(type,'Get'+scalar,x,[a])]:null);
+            if(kind==='v'&&values){
+                const rgba=scalar==='Color';
+                values=values.map(v=>rgba?color(...ar(v)):M.q(...ar(v)));
+            }
+            return arrayResult(values,b);
+        }
+        const values=uniformArray(prior,b,single);
+        // Keep the first element in the exact slot used by rendering,
+        // including aliases, integer vs float and linear color handling.
+        call(type,'Set'+scalar,x,[a,values[0]],true);
+        x.values[key]=values;
+    }
     function shaderValue(name,a,b){
-        const kind=name.slice(9),storage=kind==='Color'?'Vector':kind==='Int'?'Float':kind;
-        const key=storage+':'+propertyName(a);
-        const old=globals.get(key),array=kind.endsWith('Array');
+        const kind=name.slice(9),array=kind.endsWith('Array');
+        const storage=array?kind.slice(0,-5):kind==='Color'?'Vector':kind==='Int'?'Float':kind;
+        const id=propertyName(a),key=storage+':'+id,slot=storage+'Array:'+id;
+        const old=globals.get(key),list=globals.get(slot);
         if(name.startsWith('Set')){
             if(array){
-                if(!b||!b.length)throw S.exception('A shader array cannot be empty');
-                const value=old||Array(b.length);
-                for(let i=0;i<Math.min(value.length,b.length);i++)value[i]=copy(b[i]);
-                globals.set(key,value);
+                const values=uniformArray(list,b,old!==undefined);
+                globals.set(slot,values);
+                globals.set(key,values[0]);
             }else{
                 const value=kind==='Color'?M.q(...ar(b)):kind==='Texture'?b:copy(b);
+                if(list)globals.set(slot,uniformArray(list,[value],true));
                 globals.set(key,value);
             }
             return;
         }
-        if(array)return arrayResult(old,b);
+        if(array)return arrayResult(list||(old!==undefined?[old]:null),b);
         if(kind==='Texture')return old&&!old.$dead?old:null;
         if(kind==='Color')return old?color(...ar(old)):color(0,0,0,0);
         if(kind==='Vector')return old?copy(old):M.q(0,0,0,0);
@@ -557,7 +597,7 @@ function polyVisual(M,S){
         }
         return ~crc;
     }
-    function call(type,name,x,args){
+    function call(type,name,x,args,arrayWrite=false){
         const [a,b]=args;
         if(type==='Material'&&name==='ComputeCRC'){
             const hash=checksum(x);
@@ -685,21 +725,13 @@ function polyVisual(M,S){
             if(!main||x.values[key]||x.meshShader)x.values[key]=M.q(...uv);
             return refresh(x);
         }
-        if(name.endsWith('Array')){
-            const key='$array:@'+propertyName(a),old=x.values[key];
-            if(name.startsWith('Get'))return arrayResult(old,b);
-            if(!b?.length)throw S.exception('A material array cannot be empty');
-            const values=old?old.map(copy):Array(b.length);
-            for(let i=0;i<Math.min(values.length,b.length);i++)values[i]=copy(b[i]);
-            x.values[key]=values;
-            if(!block)ops?.remember(x,propertyName(a),name==='SetMatrixArray'?'m':name==='SetFloatArray'?'f':'v',key);
-            return;
-        }
+        if(name.endsWith('Array'))return propertyArray(type,name,x,a,b);
         if(name.endsWith('Matrix')){
             const key='$matrix:@'+propertyName(a);
             if(name==='HasMatrix')return +(key in x.values);
             if(name==='SetMatrix'){
                 x.values[key]=copy(b);
+                if(!arrayWrite)setFirst(x.values,'m',propertyName(a),b);
                 if(!block)ops?.remember(x,propertyName(a),'m',key);
                 return;
             }
@@ -724,7 +756,7 @@ function polyVisual(M,S){
         if(!block&&ops&&x.shader.schema&&name.startsWith('Has'))
             return +ops.has(x,propertyName(a),name==='HasProperty'?null:desired);
         if(name==='HasProperty'){
-            if(key in record||!block&&ops?.field(x,propertyName(a)))return 1;
+            if(key in record||('$matrix:@'+propertyName(a)) in x.values||!block&&ops?.field(x,propertyName(a)))return 1;
             return +(['i','f','v','t'].some(k=>('$'+k+(exact||property)) in x.values));
         }
         if(desired==='i'||primary&&desired!==primary){
@@ -751,8 +783,10 @@ function polyVisual(M,S){
             return value===undefined?0:key==='roughness'?1-value:value;
         }
         const value=name.startsWith('set_')?a:b;
+        if(!arrayWrite&&(desired==='f'||desired==='v')&&name.startsWith('Set'))
+            setFirst(x.values,desired,propertyName(a),value);
         record[key]=desired==='t'?value&&value.id:key==='roughness'?1-value:
-            block&&name==='SetVector'&&record[key]?.r!==undefined?color(...ar(value)):copy(value);
+            key==='color'&&!block&&name==='SetVector'?tintValue(value):copy(value);
         if(exact&&key===exact){
             // Preserve a fallback for simple, unreflected surfaces. Named slots
             // above remain independent, including typed writes at the same ID.

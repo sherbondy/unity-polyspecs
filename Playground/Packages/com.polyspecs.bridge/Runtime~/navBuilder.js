@@ -142,6 +142,36 @@ function polyNavBuilder(M,S,api){
             const swap=before;before=after;after=swap;
         }
     }
+    // Bounds are measured in bake space against each original source,
+    // before erosion, voxel padding or terrain simplification. Transforming
+    // an already enlarged world AABB would expand rotated surfaces twice.
+    function sourceBounds(sources,position,rotation,clip){
+        const inverse=inv(rotation);
+        const lo=v(Infinity,Infinity,Infinity),hi=v(-Infinity,-Infinity,-Infinity);
+        for(const source of sources){
+            const obj=source.sourceObject;
+            if(source.shape<=1&&(!obj||obj.$dead))continue;
+            const b=source.shape===1?S.terrain.bounds(obj):
+                source.shape===0&&obj.bounds?obj.bounds:bounds(v(),source.size);
+            // Use the entire local source extent. In particular, area
+            // modifiers are sources too, even though they emit no triangles.
+            const min=b.min||sub(b.center,b.extents),max=b.max||add(b.center,b.extents);
+            const a=v(Infinity,Infinity,Infinity),c=v(-Infinity,-Infinity,-Infinity);
+            for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+                const p=rotate(inverse,sub(point(source.transform,v(x,y,z)),position));
+                for(const k of ['x','y','z']){a[k]=Math.min(a[k],p[k]);c[k]=Math.max(c[k],p[k])}
+            }
+            if(clip&&!overlaps({min:a,max:c},clip))continue;
+            for(const k of ['x','y','z']){
+                lo[k]=Math.min(lo[k],clip?Math.max(a[k],clip.min[k]):a[k]);
+                hi[k]=Math.max(hi[k],clip?Math.min(c[k],clip.max[k]):c[k]);
+            }
+        }
+        if(!Number.isFinite(lo.x))return bounds(v(),v());
+        // NavMeshSurface's automatic collection also encloses its own origin.
+        if(!clip)for(const k of ['x','y','z']){lo[k]=Math.min(lo[k],0);hi[k]=Math.max(hi[k],0)}
+        return bounds(scale(add(lo,hi),.5),sub(hi,lo));
+    }
     function packet(settings,sources,box,position,rotation){
         const unrotate=inv(rotation);
         const min=v(Infinity,Infinity,Infinity),max=v(-Infinity,-Infinity,-Infinity);
@@ -250,12 +280,14 @@ function polyNavBuilder(M,S,api){
         mesh.agentTypeID=settings.agentTypeID;
         mesh.size=M.ar(box.size);mesh.center=M.ar(box.center);
         data.raw=mesh;data.agentTypeID=settings.agentTypeID;dirty();
-        return mesh.areas.length>0;
+        // A valid update can leave no walkable polygons, for instance when
+        // the last floor is removed. It still replaces the previous data.
+        return true;
     }
     function create(settings,sources,box,p,r){
         const data={$asset:true,$clone:true,$type:'AI.NavMeshData',position:copy(p),rotation:copy(r),name:''};
         const input=packet(settings,sources,box,p,r);
-        if(!update(data,input,box,settings))return null;
+        update(data,input,sourceBounds(sources,p,r,box),settings);
         return data;
     }
     function complete(op){
@@ -264,10 +296,11 @@ function polyNavBuilder(M,S,api){
     }
     function start(data,settings,sources,box,async){
         const input=packet(settings,sources,box,data.position,data.rotation);
+        const measured=sourceBounds(sources,data.position,data.rotation,box);
         cancel(data);
-        if(!async)return +update(data,input,box,settings);
+        if(!async)return +update(data,input,measured,settings);
         const op={$type:'AsyncOperation',isDone:0,progress:0,priority:0,allowSceneActivation:1};
-        pending.set(data,{input,settings:copy(settings),box:copy(box),op,frame:S.time.frameCount});
+        pending.set(data,{input,settings:copy(settings),box:measured,op,frame:S.time.frameCount});
         return op;
     }
     function cancel(data){
@@ -304,18 +337,8 @@ function polyNavBuilder(M,S,api){
         let local;
         if(box)local=bounds(s.center,s.size);
         else{
-            const min=v(),max=v(),inverse=inv(w.q);
-            for(const source of sources){
-                // Encapsulate the original eight corners once. Expanding a
-                // world AABB twice inflates the bake on a rotated surface.
-                const b=source.shape===1&&source.sourceObject?S.terrain.bounds(source.sourceObject):
-                    source.sourceObject?.bounds||bounds(v(),source.size);
-                for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){
-                    const p=rotate(inverse,sub(point(source.transform,v(x,y,z)),w.p));
-                    for(const k of ['x','y','z']){min[k]=Math.min(min[k],p[k]);max[k]=Math.max(max[k],p[k])}
-                }
-            }
-            local=sources.length?bounds(scale(add(min,max),.5),add(sub(max,min),v(.1,.1,.1))):bounds(v(),v());
+            local=sourceBounds(sources,w.p,w.q,null);
+            if(sources.length)local=bounds(local.center,add(local.size,v(.1,.1,.1)));
         }
         if(name==='BuildNavMesh'){
             const item=create(settings,sources,local,w.p,w.q);

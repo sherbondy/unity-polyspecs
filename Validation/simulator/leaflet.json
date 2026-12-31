@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.leaflet",
-  "packageSha256": "cc4200b6def002da3fcbd737acdd645ae22fefbc7bc039b21bdb35038402d107",
-  "scriptSha256": "3bcfb0632249beb5822ea70ccc79a244593e63d7d50eb03f065ae4ac644abf0b",
-  "packageBytes": 1372296,
+  "packageSha256": "df42c170b7dab3e0f508f37e35e28a8d3df1fc486f46e3b1151052312c1f0fc6",
+  "scriptSha256": "4a8d3cf1b025332778dc403862f0a6434b5f61baf402a04a1a722be4b3ac7a0b",
+  "packageBytes": 1382954,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Leaflet | 5 checks, 194 measurements PASS"
   ],
   "usage": {
-    "id": "c67176ba36ec818ee82e0b956986d5d5aebf7770f78763c8a63f486017523c3f",
+    "id": "a051350edae6a5a158cd395827785d5e72e52e03d00d47dc5d9307f96bf95e96",
     "slots": 62,
     "methods": 10,
     "bits": "//////////n/",

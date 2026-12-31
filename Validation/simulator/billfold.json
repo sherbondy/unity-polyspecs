@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.billfold",
-  "packageSha256": "ab352413801078782bc0b95f529540dca8622587525edf9b1a60974d8f2d0a22",
-  "scriptSha256": "870e6f7ac0077f1d84d47fe1fb38a8305fa5bc6c44f3c77cd2741e80b9218f32",
-  "packageBytes": 1147519,
+  "packageSha256": "e3f3a27f16d60b98f764d79707c9b28eee6800f8e388f8f8976b16c803e4e1b9",
+  "scriptSha256": "9e2210d422726e71c35df941e491c2f1d6208b5a81e89d236fed5f73d2cf0d55",
+  "packageBytes": 1153358,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Billfold | 15 checks, 340 measurements PASS"
   ],
   "usage": {
-    "id": "09456a13fd425c76ef9c2faaabb83a44f15cb1f6bdae87ad517b7426c08e206b",
+    "id": "2c6ce40c7d52f408807a50b04c67802c1f811761a597b144f92c84099068701b",
     "slots": 50,
     "methods": 57,
     "bits": "////P//////////v/wc=",

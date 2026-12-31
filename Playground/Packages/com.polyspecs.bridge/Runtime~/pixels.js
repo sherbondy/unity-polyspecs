@@ -57,6 +57,42 @@ function polyPixels(M,S){
         pool[id]=attach(t,plan,new Uint8Array(plan.bytes));
         return t;
     }
+    // A renderer can replace two related textures in one operation. Check
+    // both plans against the working set before changing either reference.
+    function outputs(list){
+        const plans=[],seen=new Set();
+        let delta=0;
+        for(const [prior,w,h,format] of list){
+            const t=prior&&!prior.$dead?prior:null,plan=fmt.plan(w,h,format,1,false);
+            if(t){
+                if(t.$type!=='Texture2D'||t.target||t.builtin||seen.has(t))
+                    fail('Expected distinct, writable Texture2D outputs','System.ArgumentException');
+                seen.add(t);
+            }
+            delta+=plan.bytes-(t?.data?t.bytes:0);
+            const same=t?.data&&t.width===w&&t.height===h&&t.format===format&&t.mipmapCount===1;
+            plans.push({t,plan,same});
+        }
+        allocation(delta);
+        for(const row of plans)if(!row.same)row.data=new Uint8Array(row.plan.bytes);
+        return plans.map(({t,plan,same,data})=>{
+            const {width,height}=plan.levels[0];
+            if(!t)t={$type:'Texture2D',id:':pixels:'+(++next),name:'',ignoreMipmapLimit:true};
+            else if(!same){
+                free(t);
+                S.adapter.upload?.(t,null);
+                t.revision=(t.revision||0)+1;
+                t.snapshot=t.uploaded=t.uploadLevels=t.gpuLayout=null;
+            }
+            if(same)t.data.fill(0);
+            else{
+                t.width=t.sourceWidth=width;t.height=t.sourceHeight=height;
+                pool[t.id]=attach(t,plan,data);
+            }
+            t.filter=0;t.wrap=1;t.updateCount=((t.updateCount||0)+1)>>>0;
+            return t;
+        });
+    }
     function readable(t){
         return !!(t&&!t.$dead&&(t.data||t.readable));
     }
@@ -449,5 +485,5 @@ function polyPixels(M,S){
         t.snapshot=t.uploaded=t.uploadLevels=null;
     }
     return {pool,call,destroy,prepare,resident,publish,mip,gpuView,unpack,rgba,row,apply,readable,unload,region,refreshMips,copyStorage,copyPixels,copyUploaded,writeUploaded,
-        make,free,install,slice,index,bilinear,buildMips,fmt,views,planes};
+        make,free,install,outputs,slice,index,bilinear,buildMips,fmt,views,planes};
 }

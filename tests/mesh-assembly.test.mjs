@@ -206,3 +206,26 @@ test('Released data and damaged inputs fail before changing existing mesh buffer
     mesh('CombineMeshes',x,[{mesh:z},{mesh:make(false)}],true,false);
     assert.equal(x.vertexCount,3);
 });
+
+test('CombineMeshes reverses the full triangle view of mirrored quads and skips guide indices',()=>{
+    const {mesh,make,transform,target}=setup();
+    const parts=[];
+    for(const mode of [0,2,3,4,5]){
+        const source=make(false);
+        mesh('set_subMeshCount',source,1);
+        mesh('SetIndices',source,mode===0?[0,1,2,0,2,3]:mode===4?[0,1,2,3,0]:
+            mode===5?[0,1,2,3,4]:[0,1,2,3],mode,0);
+        parts.push({mesh:source,subMeshIndex:0,transform:transform(-1,1,1)});
+    }
+    const triangles=[3,2,0,2,1,0,7,6,4,6,5,4];
+    for(const merge of [0,1]){
+        mesh('CombineMeshes',target,parts,merge,1);
+        assert.equal(target.vertexCount,21);
+        assert.equal(mesh('get_subMeshCount',target),merge?1:5);
+        assert.deepEqual([...mesh('get_triangles',target)],triangles);
+        if(!merge)for(const i of [2,3,4]){
+            assert.equal(mesh('GetTopology',target,i),0);
+            assert.equal(mesh('GetIndices',target,i).length,0);
+        }
+    }
+});

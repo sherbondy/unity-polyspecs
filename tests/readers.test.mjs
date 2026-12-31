@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadExample,play} from '../tools/runtime.mjs';
+import {loadExample,play,polyScene} from '../tools/runtime.mjs';
 import {hand} from '../tools/hands.mjs';
 
 test('XRI value readers run explicit game interfaces and manual buttons wait for the next input frame',()=>{
@@ -46,4 +46,43 @@ test('Per-target pressure reports the closest active fingertip and clears on fin
     move(2,.24);assert.equal(pad.Value.target,null);assert.equal(pad.Value.interactionStrength,0);
     assert.equal(other.Value.target,null);
     assert.equal(g.taps,1);
+});
+
+for(const full of [false,true])test('Serialized action references resolve before their '+(full?'asset':'compact map')+' and follow Set',()=>{
+    const input=[
+        {type:'reference',action:2},
+        {type:'property',reference:0,action:-1},
+        {type:'action',map:3,name:'Select',kind:1,expected:'Button',bindings:[{path:'<Keyboard>/space'}]},
+        {type:'map',name:'Player',actions:[2]},
+        {type:'action',map:5,name:'Cancel',kind:1,expected:'Button',bindings:[{path:'<Keyboard>/escape'}]},
+        {type:'map',name:'UI',actions:[4]},
+        {type:'asset',name:'Game',maps:full?[3,5]:[5]}
+    ];
+    const s=polyScene({v:1,input,nodes:[]},[]),io=s.actions;
+    const [ref,property,select,map,cancel,,asset]=input.map((_,i)=>io.at(i));
+    const set=a=>io.call('InputSystem.InputActionReference','Set',ref,[a]);
+    const confirm=a=>{
+        assert.equal(io.call('InputSystem.InputActionReference','get_action',ref,[]),a);
+        assert.equal(io.call('InputSystem.InputActionProperty','get_action',property,[]),a);
+        assert.equal(io.call('InputSystem.InputActionReference','op_Implicit',null,[ref]),a);
+    };
+    assert.equal(select.map,map);
+    confirm(select);
+    assert.throws(()=>set({name:'Loose'}),/belong/);
+    confirm(select);
+    set(null);
+    confirm(null);
+    if(!full)assert.throws(()=>set(select),/belong/);
+    set(cancel);
+    confirm(cancel);
+    asset.$dead=true;
+    confirm(null);
+});
+
+test('An unassigned reader does not require the Input System runtime',()=>{
+    const s=polyScene({v:1,readers:true,nodes:[]},[]);
+    const api='XR.Interaction.Toolkit.Inputs.Readers.XRInputButtonReader';
+    const empty={button:true,inputSourceMode:2,valueType:'System.Single'};
+    assert.equal(s.readers.call(api,'ReadIsPerformed',empty,[]),0);
+    assert.equal(s.readers.call(api,'ReadValue',empty,[]),0);
 });

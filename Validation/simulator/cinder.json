@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cinder",
-  "packageSha256": "53dc4fde26dd6f092d9518b38ab4e35757734a10d42d2ae2c693f26c40330411",
-  "scriptSha256": "3832883e041c93fe83da920ccad05f0b96d0a933e4120c21aaab167c187302e4",
-  "packageBytes": 1076772,
+  "packageSha256": "38112cbc5cdead306501ffdedeabe40832a29d77c5abb4b96899c18fe140c9d4",
+  "scriptSha256": "20776bb374e29c3466a19c72fddea65962d26f494c915b214f859ebe8c2b5c9f",
+  "packageBytes": 1115716,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Cinder | 77 checks, 770 measurements PASS"
   ],
   "usage": {
-    "id": "b657f97a92d125788f87dfea302c9ca3827021240e5c665b208374ce9ff36102",
+    "id": "205580bc4ab748b5f8c3ae5bc18cb335c8bf2997730ad64dfb1c878f61a9f90d",
     "slots": 50,
     "methods": 10,
     "bits": "//////9//Q8=",

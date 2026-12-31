@@ -39,6 +39,7 @@ namespace PolySpecs.Editor
             var row=new JObject{
                 {"type",shape.shapeType.ToString()},{"enabled",shape.enabled},
                 {"scale",V(shape.scale)},{"offset",V(shape.position)},{"rotation",V(Quaternion.Euler(shape.rotation))},
+                {"rotationDegrees",V(shape.rotation)},
                 {"boxThickness",V(shape.boxThickness)},{"radius",shape.radius},{"thickness",shape.radiusThickness},{"donut",shape.donutRadius},
                 {"arc",shape.arc*Mathf.Deg2Rad},{"angle",shape.angle*Mathf.Deg2Rad},{"length",shape.length},
                 {"random",shape.randomDirectionAmount},{"spherical",shape.sphericalDirectionAmount},
@@ -188,8 +189,8 @@ namespace PolySpecs.Editor
                 program.Contains("\"TriggerSubEmitter\""))data["particleLinks"]=true;
             bool trail=program.Contains("ParticleSystem+Trail")||program.Contains("\"get_trails\"")||program.Contains("\"GetTrails\"")||
                 program.Contains("\"SetTrails\"")||program.Contains("SetParticlesAndTrails")||program.Contains("trailMaterial")||
-                program.Contains("VertexStreams")||program.Contains("BakeTrailsMesh")||
-                (program.Contains("\"ParticleSystemRenderer\"")&&program.Contains("\"BakeMesh\""));
+                program.Contains("VertexStreams")||program.Contains("BakeTrailsMesh")||program.Contains("BakeTrailsTexture")||
+                (program.Contains("\"ParticleSystemRenderer\"")&&(program.Contains("\"BakeMesh\"")||program.Contains("\"BakeTexture\"")));
             if(trail)data["particleTrails"]=true;
             bool models=program.Contains("\"ParticleSystemRenderer\"")&&
                 (program.Contains("\"get_mesh\"")||program.Contains("\"set_mesh\"")||
@@ -214,7 +215,14 @@ namespace PolySpecs.Editor
                 if(Uses("ExternalForces")&&em["external"]==null)ParticleForces(em,ps);
                 if(Uses("Lights")&&em["lights"]==null)ParticleLights(em,ps,path);
                 if(Uses("CustomData")&&em["customChannels"]==null)ParticleCustomData(em,ps);
-                if(Uses("Main")){
+                if(Uses("Collision")||Uses("Trigger")){
+                    // A script can enable a module after startup. Preserve
+                    // configured planes, trigger filters and collision data.
+                    var gaps=new List<string>();
+                    ParticleContacts(em,ps,gaps,Uses("Collision"),Uses("Trigger"));
+                    if(gaps.Count>0)report.Warn("PS142",path,"Particle approximations: "+string.Join(", ",gaps)+".");
+                }
+                if(Uses("Main")||program.Contains("\"get_startRotation3D\"")||program.Contains("\"set_startRotation3D\"")){
                     em["height"]=Range(m.startSizeY);em["depth"]=Range(m.startSizeZ);
                     em["size3D"]=m.startSize3D;
                     em["spinX"]=Range(m.startRotationX);em["spinY"]=Range(m.startRotationY);

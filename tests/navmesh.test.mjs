@@ -618,3 +618,103 @@ test('Disabling a required link trims the path to the reachable bank with automa
     tick(200);
     near(run('get_nextPosition').x,-2.5);
 });
+
+test('Link search spends a separate expansion on the crossing and releases its pending state',()=>{
+    const {nav,run,tick,link}=scene(banks(),[],{autoTraverseOffMeshLink:false});
+    link(2);nav('set_pathfindingIterationsPerFrame',1);
+    run('SetDestination',v(4));
+    tick();assert.equal(run('get_pathPending'),1);
+    tick();assert.equal(run('get_pathPending'),1);
+    tick();assert.equal(run('get_pathPending'),0);assert.equal(run('get_hasPath'),1);
+});
+
+test('A snapshot taken in flight starts on the receiving bank and survives completion and ClearCorners',()=>{
+    const {nav,run,tick,link,state}=scene(banks(),[],{autoTraverseOffMeshLink:false});
+    const get=(p,name='get_corners',...args)=>state.call('AI.NavMeshPath',name,p,args);
+    const id=link(2);
+    run('SetDestination',v(4,0,.4));
+    for(let n=0;n<60&&!run('get_isOnOffMeshLink');n++)tick();
+    assert.equal(run('get_isOnOffMeshLink'),1);
+    const edge=run('get_currentOffMeshLinkData'),snap=run('get_path'),p=get(snap);
+    assert.equal(p.length,2);
+    near(p[0].x,edge.endPos.x);near(p[0].z,edge.endPos.z);
+    const buf=[null];assert.equal(get(snap,'GetCornersNonAlloc',buf),1);
+    near(buf[0].x,edge.endPos.x);buf[0].x=0;p[0].x=1;
+    run('CompleteOffMeshLink');tick(5);
+    nav('RemoveLink',id);
+    near(get(snap)[0].x,edge.endPos.x);
+    get(snap,'ClearCorners');
+    assert.equal(get(snap).length,0);
+    assert.equal(get(snap,'GetCornersNonAlloc',buf),0);
+    assert.equal(buf[0].x,0);
+});
+
+test('One straight segment crosses two wide links at all four portal points',()=>{
+    const {nav,route,state}=scene([platform(-4,0,1.1,3),platform(0,0,1.1,3),platform(4,0,1.1,3)]);
+    for(const x of [-2,2])nav('AddLink',{startPosition:v(x-1.25),endPosition:v(x+1.25),
+        width:3,area:2,bidirectional:true,agentTypeID:0,costModifier:-1});
+    for(const d of [1,-1]){
+        const path=route(v(-4*d,0,-.8*d),v(4*d,0,.8*d));
+        assert.equal(path.status,0);
+        const get=(name,...args)=>state.call('AI.NavMeshPath',name,path,args);
+        const corners=get('get_corners'),array=new Array(7);
+        assert.equal(corners.length,6);assert.equal(get('GetCornersNonAlloc',array),6);
+        for(let i=0;i<6;i++){
+            const expected=d*[-4,-3.25,-.75,.75,3.25,4][i];
+            near(corners[i].x,expected);near(corners[i].z,expected*.2);
+            near(array[i].x,expected);near(array[i].z,expected*.2);
+        }
+        array[1].z=-55;
+        near(get('get_corners')[1].z,-.65*d);
+    }
+});
+
+
+test('Point links retain both endpoints while a grazing tile seam adds no extra turn',()=>{
+    const tiles=[];
+    for(const x of [-10,-6,6,10])for(const z of [-2,2])tiles.push(platform(x,z,2,2));
+    const {state,nav,route}=scene(tiles);
+    nav('AddLink',{startPosition:v(-4),endPosition:v(4),area:2,width:0,bidirectional:true,agentTypeID:0,costModifier:-1});
+    for(const d of [1,-1]){
+        const p=route(v(-9*d),v(9*d));
+        assert.equal(p.status,0);
+        const corners=state.call('AI.NavMeshPath','get_corners',p,[]);
+        assert.equal(corners.length,4);
+        for(let i=0;i<4;i++){near(corners[i].x,[-9,-4,4,9][i]*d);near(corners[i].z,0)}
+    }
+});
+
+test('Runtime bake reports clipped source bounds in data space and snapshots the async inputs',()=>{
+    const {state,tick,nav}=scene(undefined,[],{},doc=>{doc.navMesh.builder=true});
+    const settings=nav('GetSettingsByIndex',0);
+    const builder=(fn,...args)=>state.call('AI.NavMeshBuilder',fn,null,args);
+    const get=asset=>state.call('AI.NavMeshData','get_sourceBounds',asset,[]);
+    const id={x:0,y:0,z:0,w:1};
+    const src=(x,z,shape=2)=>({shape,area:0,size:v(16,2,12),
+        transform:state.call('Matrix4x4','TRS',null,[v(x,-1,z),id,v(1,1,1)])});
+    const clip=(x=60,y=6,z=60)=>({center:v(),min:v(-x,-y,-z),max:v(x,y,z),size:v(2*x,2*y,2*z)});
+    // The test deliberately returns no polygons. The reported bounds
+    // must describe the sources, independently of the output triangles.
+    state.adapter.bakeNavigation=(input,output)=>{
+        new Float32Array(output).set([new Float32Array(input)[0],0,0]);return 3;
+    };
+    const nearby=src(3,-1),modifier=src(25,2,5);
+    const asset=builder('BuildNavMeshData',settings,[nearby,modifier],clip(),v(),id);
+    function expect(center,size){
+        const b=get(asset);
+        for(const k of ['x','y','z']){near(b.center[k],center[k]);near(b.size[k],size[k])}
+    }
+    expect(v(14,-1,.5),v(38,2,15));
+    assert.equal(builder('UpdateNavMeshData',asset,settings,[nearby,modifier],clip(4,1.5,4)),1);
+    expect(v(0,-.75,0),v(8,1.5,8));
+    asset.position=v(3,0,-1);
+    asset.rotation={x:0,y:Math.SQRT1_2,z:0,w:Math.SQRT1_2};
+    const op=builder('UpdateNavMeshDataAsync',asset,settings,[nearby],clip());
+    nearby.size.x=42;
+    expect(v(0,-.75,0),v(8,1.5,8));
+    tick();
+    assert.equal(op.isDone,1);
+    expect(v(0,-1,0),v(12,2,16));
+    assert.equal(builder('UpdateNavMeshData',asset,settings,[],clip()),1);
+    expect(v(),v());
+});

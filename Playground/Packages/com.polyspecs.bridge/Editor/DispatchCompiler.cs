@@ -149,9 +149,15 @@ namespace PolySpecs.Editor
         // engine registry at the boundary, alongside native XR/AR services.
         void ObserveSubsystem(Type t)
         {
-            if(!typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider).IsAssignableFrom(t)&&
-               !typeof(UnityEngine.SubsystemsImplementation.SubsystemWithProvider).IsAssignableFrom(t)&&
-               !typeof(UnityEngine.SubsystemsImplementation.SubsystemProvider).IsAssignableFrom(t))return;
+            // Managed wrappers can implement either interface directly, without
+            // deriving from SubsystemWithProvider. Calls through the inherited
+            // ISubsystem contract still belong to the wrapper. Keep native handles
+            // on the integrated subsystem path, where the receiver is a service.
+            if(typeof(IntegratedSubsystem).IsAssignableFrom(t)||
+               typeof(IntegratedSubsystemDescriptor).IsAssignableFrom(t))return;
+            bool descriptor=typeof(ISubsystemDescriptor).IsAssignableFrom(t);
+            bool service=typeof(ISubsystem).IsAssignableFrom(t);
+            if(!descriptor&&!service&&!typeof(UnityEngine.SubsystemsImplementation.SubsystemProvider).IsAssignableFrom(t))return;
             var module=typeof(UnityEngine.SubsystemsImplementation.SubsystemProvider).Assembly;
             if(t.Assembly==module)return;
             var key=TypeKey(t);
@@ -178,9 +184,15 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Expected a managed subsystem implementation for "+key+"."+name);
                 api[name]=Id(entry);
             }
-            if(typeof(ISubsystemDescriptor).IsAssignableFrom(t)){
-                foreach(var entry in t.GetInterfaceMap(typeof(ISubsystemDescriptor)).TargetMethods)
-                    Route(entry.Name.Split('.').Last(),entry);
+            void Contract(Type contract)
+            {
+                var slots=t.GetInterfaceMap(contract);
+                for(int i=0;i<slots.InterfaceMethods.Length;i++)
+                    Route(slots.InterfaceMethods[i].Name,slots.TargetMethods[i]);
+            }
+            if(descriptor)Contract(typeof(ISubsystemDescriptor));
+            if(service)Contract(typeof(ISubsystem));
+            if(typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider).IsAssignableFrom(t)){
                 var closed=path.FirstOrDefault(p=>p.IsGenericType&&
                     p.GetGenericTypeDefinition()==typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider<,>));
                 if(closed==null)
@@ -192,9 +204,6 @@ namespace PolySpecs.Editor
                 IncludeImplementation(Bases(args[1]));
                 Observe(owner);
             }
-            if(typeof(ISubsystem).IsAssignableFrom(t))
-                foreach(var entry in t.GetInterfaceMap(typeof(ISubsystem)).TargetMethods)
-                    Route(entry.Name.Split('.').Last(),entry);
         }
 
         internal bool Observe(Type t)

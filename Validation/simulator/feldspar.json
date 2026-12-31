@@ -1,0 +1,102 @@
+{
+  "label": "feldspar",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.feldspar",
+  "packageSha256": "895de3e4726769b588c9bf9d0e1f848f3e92f09a191e148e665731a2e753a935",
+  "scriptSha256": "0d2f810086b62a35872a50dda4e28538de9819e8e0cdb261d75cabb69a8feddb",
+  "packageBytes": 1091791,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 13,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FeldsparClient ready | 2 objects | 0 meshes | 13 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Feldspar | 6 checks, 27 measurements PASS"
+  ],
+  "usage": {
+    "id": "4b347a8026924cd6e3688a45154fe7ccef1c1c90c18680f107b08b2f91f5ff0f",
+    "slots": 48,
+    "methods": 13,
+    "bits": "/////59//wM=",
+    "siteDeclarations": 48,
+    "reached": 45,
+    "emittedMethods": 13,
+    "entered": 10,
+    "enteredPublicDeclarations": 3
+  },
+  "feldspar": {
+    "source": [
+      "394d78f3e51ae713196e4bf20bc169feac7f927b5edc995284a2c6e94a739bf5",
+      "7631af755d074572dfd4dc5f74569356c83f4af787fda672ae02ce21fbf03e63",
+      "503505dd73cd2f50e14905eb135fd37458590e2fb8fd37f98570416d8e08a749",
+      "ceac84ac9ee0b7313ff67a871e14fcb698bc0bb78ed66bfccae0098f63ad610d",
+      "0fe2c30c3952e5a0f9f91d27d877a95a38eba11dfa4e5c645fc0c861c178d2c0"
+    ],
+    "desktop": "BwAAAAYAAAAGAAAACwAAAA4AAAASAAAAFgAAABoAAAAbAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/ACqdRgAAAAAAKp1GAAAAQIDS+UcAAIA/gNL5RwAAAED4/4dJAACAP/j/h0kAAOBA",
+    "desktopSha256": "814751c20cb1b7e189fbbb9357a0530c4946f681595e21a5fab78e356f5d7aab",
+    "lens": "BwAAAAYAAAAGAAAACwAAAA4AAAASAAAAFgAAABoAAAAbAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/ACqdRgAAAAAAKp1GAAAAQIDS+UcAAIA/gNL5RwAAAED4/4dJAACAP/j/h0kAAOBA",
+    "lensSha256": "814751c20cb1b7e189fbbb9357a0530c4946f681595e21a5fab78e356f5d7aab",
+    "summary": [
+      {
+        "stage": "Text or type lookup 1",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 2",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 3",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 4",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 5",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 6",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text or type lookup 7",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

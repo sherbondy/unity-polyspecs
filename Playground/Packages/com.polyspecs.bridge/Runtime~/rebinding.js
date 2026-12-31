@@ -20,7 +20,8 @@ function polyRebinding(M,S,h,B){
             if(v!=null&&(typeof v!=='string'||v.length>4096))fail('invalid override');
         }
         try{
-            for(const o of owners){mutations.add(o);h.notify(o,7)}
+            const snapshot=new Map();
+            for(const o of owners){mutations.add(o);snapshot.set(o,h.beforeBindings(o))}
             for(const {binding:b,value} of records)for(const [raw,suffix] of keys){
                 const key=raw==='path'&&b.composite!==undefined?'composite':raw;
                 const original='original'+suffix,next=value?.['override'+suffix];
@@ -31,9 +32,8 @@ function polyRebinding(M,S,h,B){
                     b[key]=b[original];delete b[original];
                 }
             }
-            for(const a of actions)h.change(a);
+            for(const o of owners)h.afterBindings(o,snapshot.get(o));
         }finally{for(const o of owners)mutations.delete(o)}
-        for(const o of owners)h.notify(o,8);
         return records.length;
     }
     function apply(a,index,value){

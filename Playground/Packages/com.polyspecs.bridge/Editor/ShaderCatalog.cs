@@ -83,10 +83,12 @@ namespace PolySpecs.Editor
                 var modeTag=new ShaderTagId("LightMode");
                 string Mode(int sub,int i)=>(sub<0?shader.FindPassTagValue(i,modeTag):shader.FindPassTagValue(sub,i,modeTag)).name;
                 bool BakeOnly(int sub,int i)=>string.Equals(Mode(sub,i),"Meta",System.StringComparison.OrdinalIgnoreCase);
-                string lightMode=null;
+                string lightMode=null;bool motion=false;
                 for(int i=0;i<preview.passCount;i++){
                     if(BakeOnly(-1,i))continue;
-                    if(passes.Count==0)lightMode=Mode(-1,i);
+                    string mode=Mode(-1,i);
+                    if(passes.Count==0)lightMode=mode;
+                    if(string.Equals(mode,"MotionVectors",System.StringComparison.OrdinalIgnoreCase))motion=true;
                     passes.Add(preview.GetPassName(i));
                 }
                 JArray subs=null;
@@ -107,6 +109,7 @@ namespace PolySpecs.Editor
                     {"textures",new JArray(preview.GetTexturePropertyNames())},{"props",properties},
                     {"gi",(int)preview.globalIlluminationFlags}
                 };
+                if(motion)descriptor["motion"]=true;
                 if(IncludeKeywordSpace)descriptor["keywords"]=ShaderKeywords(shader.keywordSpace);
                 if(attributes!=null&&attributes.HasValues)descriptor["attributes"]=attributes;
                 if(IncludePassTags){

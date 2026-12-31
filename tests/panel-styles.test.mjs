@@ -152,3 +152,65 @@ test('Large cascades preserve rule order across name, class, type, state and imp
     s.call(t,'set_name',root,['Other']);tick();opacity(63);
     sheets('Remove',day);tick();opacity(33);
 });
+
+test('Only pseudo states consulted by the branch invalidate its selector cache',()=>{
+    const {s,dawn,root,target,button,sheets,point,tick}=panel();
+    sheets('Add',dawn);tick();
+    const before=[root.styleRevision,target.styleRevision];
+    point(false);
+    assert.deepEqual([root.styleRevision,target.styleRevision],before);
+    assert.equal(button.node.parts[0].color.r,.2);
+    point(true);
+    assert.equal(button.node.parts[0].color.r,.9);
+    assert.deepEqual([root.styleRevision,target.styleRevision],before);
+    s.call(t,'SetEnabled',root,[0]);tick();
+    assert.equal(button.node.parts[0].color.a,.5);
+    s.call(t,'SetEnabled',root,[1]);tick();
+    assert.equal(button.node.parts[0].color.a,.75);
+});
+
+test('A new descendant selector sees a hovered ancestor and its later exit',()=>{
+    const {s,root,dawn,day,button,sheets,tick,point}=panel();
+    day.rules[0].parts=[[0,'#Board',':hover'],[2,'.nested-watch']];
+    day.rules[0].specificity=220;
+    day.declarations[0]={opacity:.25};
+    sheets('Add',dawn);sheets('Add',day);tick();
+    point(false);
+    const before=root.styleRevision;
+    s.call(t,'AddToClassList',button,['nested-watch']);tick();
+    assert.equal(button.node.parts[0].color.a,.25);
+    assert.equal(root.styleRevision,before);
+    s.spatial.update({slot:2,cancel:true});tick();
+    assert.equal(button.node.parts[0].color.a,.75);
+    point(true);
+    assert.equal(button.node.parts[0].color.a,.25);
+});
+
+test('the concrete 6.7 inline style overrides the editor text mode interface defaults',()=>{
+    const {s,button,tick}=panel();
+    const inline=s.call(t,'get_style',button,[]);
+    const resolved=s.call(t,'get_resolvedStyle',button,[]);
+    const key='unityEditorTextRenderingMode';
+    const mode=()=>s.call(api+'IStyle','get_'+key,inline,[]);
+    const read=()=>s.call(api+'IResolvedStyle','get_'+key,resolved,[]);
+    const set=(value,keyword=0)=>s.call(api+'IStyle','set_'+key,inline,[{$style:true,keyword,value}]);
+    assert.equal(mode().keyword,1);
+    assert.equal(read(),0);
+    set(1);tick();
+    assert.equal(mode().value,1);
+    assert.equal(mode().keyword,0);
+    assert.equal(read(),1);
+    set(0,1);tick();
+    assert.equal(mode().keyword,1);
+    assert.equal(read(),0);
+});
+
+test('a generated clip has runtime ownership and a bundled style asset stays protected',()=>{
+    const {s,tick}=panel();
+    const clip=s.call(api+'UIAnimationClip','.ctor',null,[]);
+    const destroy=x=>s.call('Object','Destroy',null,[x]);
+    assert.throws(()=>destroy({$asset:true,$type:api+'UIAnimationClip'}),/bundled/);
+    destroy(clip);tick();
+    assert.ok(clip.$dead);
+    assert.doesNotThrow(()=>destroy(clip));
+});

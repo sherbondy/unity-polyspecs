@@ -916,6 +916,8 @@ namespace PolySpecs.Editor
 #endif
                     if(s.textOverflow==UIE.TextOverflow.Ellipsis)node["textOverflow"]=1;
                     if(s.unityTextOverflowPosition!=UIE.TextOverflowPosition.End)node["unityTextOverflowPosition"]=(int)s.unityTextOverflowPosition;
+                    if(s.unityEditorTextRenderingMode!=UIE.EditorTextRenderingMode.SDF)
+                        node["unityEditorTextRenderingMode"]=(int)s.unityEditorTextRenderingMode;
                     if(s.unityTextGenerator!=UnityEngine.TextGeneratorType.Standard)node["unityTextGenerator"]=(int)s.unityTextGenerator;
                     if(s.unitySliceLeft!=0)node["unitySliceLeft"]=s.unitySliceLeft;
                     if(s.unitySliceRight!=0)node["unitySliceRight"]=s.unitySliceRight;

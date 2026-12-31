@@ -499,7 +499,14 @@ function polyDrawCommands(M,S){
             const a=values[key];
             if(instance<a.length){
                 const prop=key.slice(7),value=a[instance];
-                values[prop]=prop==='color'&&value?.w!==undefined?M.color(...ar(value)):copy(value);
+                const at=prop.indexOf('@');
+                if(at<0)values[prop]=prop==='color'&&value?.w!==undefined?M.color(...ar(value)):copy(value);
+                else{
+                    // Resolve the per-instance value using the same typed
+                    // slot and shader aliases as an ordinary block write.
+                    const kind=prop[0]==='m'?'Matrix':prop[0]==='f'?'Float':value?.r!==undefined?'Color':'Vector';
+                    S.visual.call('MaterialPropertyBlock','Set'+kind,{values},[prop.slice(at+1),value],true);
+                }
             }
         }
         S.visual.call('Renderer','SetPropertyBlock',r,[{values}]);
@@ -630,7 +637,7 @@ function polyDrawCommands(M,S){
         switch(op){
             case 'BeginSample':case 'EndSample':return S.host?.commandSample(op==='BeginSample',a);
             case 'DrawRendererList':return S.features.drawList(a,null,null,context.invertFaces!==undefined,context);
-            case 'FeatureBlit':return S.features.blit(...args);
+            case 'FeatureBlit':return S.features.commandBlit(args,context);
             case 'DrawMultipleMeshes':case 'Internal_DrawMultipleMeshes':return batch(args,context);
             case 'InvokeOnRenderObjectCallbacks':return S.targets.invokeRenderObjects();
             case 'IncrementUpdateCount':{

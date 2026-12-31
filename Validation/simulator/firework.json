@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.firework",
-  "packageSha256": "9f2044079f8ffb46b26769abfde29a11eabc4109f4f10295856388154303b5fe",
-  "scriptSha256": "02419a984f7396cc7512405d2ba0567445617d78d88527ac093facef638840cc",
-  "packageBytes": 1094995,
+  "packageSha256": "1a2050c54c162d6f5706a91074dc086e4ba58adb6da671b6ab0186d17079dfdb",
+  "scriptSha256": "1cd9684657c8b29cefc8702310541d4814e24e9a02f0a9057babfe4ea7c348e4",
+  "packageBytes": 1137525,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Firework | 24 checks, 3000 measurements PASS"
   ],
   "usage": {
-    "id": "b548aae759ca8bdb6374461a4074dcc7350347f892b813c40eb96da183f4eabe",
+    "id": "3a6c3eb1832ea9317790c5d9c09ce8e385f61ccc230686fdec2f1a458c120336",
     "slots": 131,
     "methods": 10,
     "bits": "////////////////////+f8f",

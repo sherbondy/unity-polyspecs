@@ -1,0 +1,119 @@
+{
+  "label": "chert",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.chert",
+  "packageSha256": "437294ae71cb4872a0b9b0e58194f11b2c8f758eaca41992ac37335cb67cbd56",
+  "scriptSha256": "ecdfde348f907edd5e0b7f1dd1de4ac8d10785ec131c96ca01638669e0ffd3d6",
+  "packageBytes": 1278281,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 3,
+  "methods": 45,
+  "diagnostics": [
+    "PS524"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ChertClient ready | 6 objects | 0 meshes | 45 methods | NDK | 1 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects",
+    "Chert | 11 checks, 58 measurements PASS"
+  ],
+  "usage": {
+    "id": "d6d01e2bf515e1127b881a9a05d0a60e2a24e352d187b4e8119e2ccb9432cd4c",
+    "slots": 140,
+    "methods": 45,
+    "bits": "//////////////9H3v4AAgDz9f7/WzkA",
+    "siteDeclarations": 140,
+    "reached": 108,
+    "emittedMethods": 45,
+    "entered": 34,
+    "enteredPublicDeclarations": 14
+  },
+  "chert": {
+    "source": [
+      "3c9dfa104b6c564fffac6fd28d937d1d9c25ccb5f537c1d00a148c0dc49a0f74",
+      "8819c96f867dacbcba0b17537f079f31db5bccb76191a881a6bbcf1ac6a6f91b",
+      "5d9791e8a4e58a90c2f1c0cf2226cdbfb02b8f8ff3f82d6f96a7c3ca80e2b787",
+      "e5bf1a2e5feacf7db0f851ffaa74b7b6e6317ed5931b3af7c31365f568e0e908",
+      "80c24915f6d2bb16a0c330f0d076fc3b621a0fcaa3e9b66868a8551116dc4dda",
+      "7426e562c51615922df36b28c678533e974b76458ea44377bebbadb7d4c2c428"
+    ],
+    "desktop": "CQAAAAsAAAAIAAAADwAAABcAAAAjAAAAKAAAAC8AAAA1AAAANwAAADoAAAAAAIA/AAAAQAAAQEAAAABAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAAAAAACAPwAAAEAAAEBAAACAPwAAAAAAAIA/AAAAAAAAQD8AAOBAAAAAQwAAgD8AAIA/AAB8QgAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/",
+    "desktopSha256": "f09fabc633d3a900c373220cd0ce1de73537c73ec580d74e3c0817fbf9a6c8c7",
+    "lens": "CQAAAAsAAAAIAAAADwAAABcAAAAjAAAAKAAAAC8AAAA1AAAANwAAADoAAAAAAIA/AAAAQAAAQEAAAABAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAAAAAACAPwAAAEAAAEBAAACAPwAAAAAAAIA/AAAAAAAAQD8AAOBAAAAAQwAAgD8AAIA/AAB8QgAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/",
+    "lensSha256": "f09fabc633d3a900c373220cd0ce1de73537c73ec580d74e3c0817fbf9a6c8c7",
+    "summary": [
+      {
+        "stage": "Legacy identity",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Empty cloud",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Native changes",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispose data",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Empty template",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Prefab",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event equality",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Trackable mask",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Provider state",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

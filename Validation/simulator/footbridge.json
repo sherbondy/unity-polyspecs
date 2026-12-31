@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.footbridge",
-  "packageSha256": "d69d577eb0c7ca0ca0f452e54a1b6c02e7786fbcd5e8c9e014d05f8d3f2c9c25",
-  "scriptSha256": "0e909081613e4ef8ddb7b851d5fe24024856083417443b6f898b34a374e6c32e",
-  "packageBytes": 2079820,
+  "packageSha256": "e7d2bcdedddafa0c45cd319cb81ac71059ecac68495c5284ac666cb3e8f5d706",
+  "scriptSha256": "01499240c6bc29f8ac3dea4051d3b5d5a5744b80f3eddeaf3b927afec66895c5",
+  "packageBytes": 2085394,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Footbridge | 28 checks, 260 measurements PASS"
   ],
   "usage": {
-    "id": "ea7e8b26594ade6b004bca59823b2bfae9fc38ef6680cab47a9e7d1029e3f316",
+    "id": "af4a1196e590775a6940c0013cc891f54095b24de6320d0e49fce2eedcea76aa",
     "slots": 151,
     "methods": 81,
     "bits": "///////////fuf///+f////4///////v/f////8=",

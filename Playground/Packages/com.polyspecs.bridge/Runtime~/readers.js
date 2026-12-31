@@ -50,7 +50,7 @@ function polyXRReaders(M,S){
             valid=true;
         }else if(mode===1||mode===2){
             const suffix=x.button?(scalar?'Value':'Performed'):'';
-            const action=mode===1?x['inputAction'+suffix]:x['inputActionReference'+suffix]?.action;
+            const action=mode===1?x['inputAction'+suffix]:S.actions?.referenced(x['inputActionReference'+suffix]);
             if(action){
                 if(scalar){
                     value=x.button&&action.value?.x!==undefined?M.len(action.value):act(action,'ReadValue',x.valueType);

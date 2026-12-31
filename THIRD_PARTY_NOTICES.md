@@ -27,7 +27,7 @@ The host encoder and optional streaming module use the Xiph.Org Foundation's [li
 
 ## Image conversion
 
-The optional image module uses [stb_image, stb_image_write and stb_dxt](https://github.com/nothings/stb/tree/21866938dc8288aec83f31bb02e655a0d3847cd7), [LodePNG](https://github.com/lvandeve/lodepng/tree/95678a980e3f3d5633fa4a58a8d3e7b3854d64ee) and [TinyEXR](https://github.com/syoyo/tinyexr/tree/b9502408878645e830583a87380bd2a3851438f6). The [source manifest](Playground/Packages/com.polyspecs.bridge/Native~/image/sources.json) identifies the inputs by hash. Keep the [copyright and license notices](Playground/Packages/com.polyspecs.bridge/Tools~/images-LICENSE.txt) with the binaries. The exporter copies them into the build’s `Licenses.txt` when it includes this module.
+This software is based in part on the work of the Independent JPEG Group. The optional image module uses [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.2), [stb_dxt](https://github.com/nothings/stb/tree/21866938dc8288aec83f31bb02e655a0d3847cd7), [LodePNG](https://github.com/lvandeve/lodepng/tree/95678a980e3f3d5633fa4a58a8d3e7b3854d64ee) and [TinyEXR](https://github.com/syoyo/tinyexr/tree/b9502408878645e830583a87380bd2a3851438f6). The [source manifest](Playground/Packages/com.polyspecs.bridge/Native~/image/sources.json) identifies the inputs by hash. Keep the [copyright and license notices](Playground/Packages/com.polyspecs.bridge/Tools~/images-LICENSE.txt) with the binaries. The exporter copies them into the build’s `Licenses.txt` when it includes this module.
 
 ## Cloth simulation
 

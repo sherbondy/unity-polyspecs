@@ -260,6 +260,7 @@ PLAYERS = {
     'Belfry': None, 'Kestrel': None, 'Thimble': None, 'Wicket': None, 'Rivet': None,
     'Sconce': None, 'Keycap': None, 'Prism': None, 'Iris': None, 'Bascule': None,
     'Keystone': None, 'Sightline': None,
+    'MineralTrials': None, 'AtomTrials': None,
     'PanelTrials': None, 'ManagedTrials': None, 'LibraryTrials': None, 'Wisp': None,
     'Andante': None, 'Atrium': None, 'Bearing': None, 'Bubbles': None, 'Caliper': None,
     'Cartridge': None, 'Chalk': None, 'Coronet': None, 'Cutout': None, 'Daybreak': None,
@@ -292,12 +293,12 @@ def player_build(path, label, folder, capture):
         'Project/Assets/Bridge.js', 'Project/PolySpecs.esproj', 'scene.json', 'methods.js', 'capture.log'))
 
 
-def expected_player_entry(item, allowed, lab):
+def expected_player_entry(item, allowed, symbol):
     if item.is_symlink():
         return False
     if item.name == 'Project':
         return item.is_dir()
-    if item.name == lab + '_BackUpThisFolder_ButDontShipItWithYourGame' and item.is_dir():
+    if item.name == symbol and item.is_dir():
         # Burst sometimes leaves a symbol report beside a completed build.
         # Other contents, including additional symbol sets, need review.
         symbols = item / 'lib_burst_generated'
@@ -305,6 +306,16 @@ def expected_player_entry(item, allowed, lab):
         return (direct(symbols) and direct(text) and text.is_file()
                 and list(item.iterdir()) == [symbols] and list(symbols.iterdir()) == [text])
     return item.name in allowed and item.is_file()
+
+
+def player_entries(path, allowed, lab, client):
+    # Unity uses either the project name or the output player name for
+    # the Burst report. A build with two reports still needs review.
+    entries = list(path.iterdir())
+    names = {name + '_BackUpThisFolder_ButDontShipItWithYourGame' for name in (lab, client)}
+    reports = [item.name for item in entries if item.name in names]
+    symbol = reports[0] if len(reports) == 1 else None
+    return all(expected_player_entry(item, allowed, symbol) for item in entries)
 
 
 def compact_players(root, apply=False, keep=(), minutes=15, verbose=False):
@@ -346,7 +357,7 @@ def compact_players(root, apply=False, keep=(), minutes=15, verbose=False):
             for path in sorted(base.glob(folder + '-*')):
                 if (protected(path, pins) or not player_build(path, label, folder, capture)
                         or (path / 'report.json').stat().st_mtime_ns >= (latest / 'report.json').stat().st_mtime_ns
-                        or not all(expected_player_entry(x, allowed, name) for x in path.iterdir())):
+                        or not player_entries(path, allowed, name, folder)):
                     continue
                 info = inventory(path, cutoff)
                 if info is None:
@@ -357,7 +368,7 @@ def compact_players(root, apply=False, keep=(), minutes=15, verbose=False):
                     if (not idle_project(base) or not direct(pointer) or Path(pointer.read_text().strip()) != latest
                             or protected(path, current(base)) or not recorded(latest, proofs)
                             or not player_build(path, label, folder, capture) or inventory(path, cutoff) != info
-                            or not all(expected_player_entry(x, allowed, name) for x in path.iterdir())):
+                            or not player_entries(path, allowed, name, folder)):
                         continue
                     shutil.rmtree(path)
                 counts.update(runs=1, files=info[0], bytes=info[1])
@@ -534,6 +545,7 @@ PAYLOAD_RUNS = {
     'Hall': ('Hall',), 'Paddle': ('Pilot',), 'Playroom': ('Pilot', 'Campaign'),
     'Warriors': ('Pilot', 'SkinCase'), 'Carousel': ('Carousel',),
     'Room': ('Rigs',), 'Streams': ('StreamCase', 'SeekCase'),
+    'Rigs': ('crew', 'drive', 'magnets', *(f'cameras{i:02d}' for i in range(20))),
 }
 PAYLOAD_FILES = ('PolySpecs.spk', 'methods.js', 'scene.json')
 

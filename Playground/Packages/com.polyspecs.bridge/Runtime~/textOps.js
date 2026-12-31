@@ -191,16 +191,18 @@ function polyTextOps(S,format,fmt){
         if(name==='ToString')return chr(x??a);
         if(name==='Parse'||name==='TryParse'){
             if(name==='TryParse'){S.write(b,a?.length===1?a.charCodeAt(0):0);return +(a?.length===1)}
-            if(a?.length!==1)fail('Expected one character','System.FormatException');
+            if(a==null)fail('String is required','System.ArgumentNullException');
+            if(a.length!==1)fail('Expected one character','System.FormatException');
             return a.charCodeAt(0);
         }
         if(name==='ConvertFromUtf32'){
             if(a<0||a>0x10ffff||a>=0xd800&&a<0xe000)fail('Invalid Unicode scalar');
             return String.fromCodePoint(a);
         }
+        if(a==null&&args.length>=2)fail('String is required','System.ArgumentNullException');
         if(name==='ConvertToUtf32'){
             if(typeof a==='string'){
-                range(a.length,b,1);const n=a.codePointAt(b);if(n>=0xd800&&n<0xe000)fail('Invalid surrogate pair');return n;
+                range(a.length,b,1);const n=a.codePointAt(b);if(n>=0xd800&&n<0xe000)fail('Invalid surrogate pair','System.ArgumentException');return n;
             }
             if(a<0xd800||a>=0xdc00||b<0xdc00||b>=0xe000)fail('Invalid surrogate pair');
             return (a-0xd800)*1024+b-0xdc00+65536;
@@ -357,7 +359,20 @@ function polyTextOps(S,format,fmt){
                 const n=args.length-(hasMode?1:0);
                 let from=n>=2?b:last?x.length-1:0;
                 let length=n>=3?c:last?from+1:x.length-from;
-                if(last&&from===x.length){from--;length=Math.max(0,length-1)}
+                if(a==null)fail('A search value is required','System.ArgumentNullException');
+                // Mono's reverse character searches skip range validation
+                // only on an empty string. The string overload additionally
+                // accepts a start one past the end, even on non-empty text.
+                if(last){
+                    if(any||param==='System.Char'){
+                        if(!x.length)return -1;
+                        if(from<0||from>=x.length)fail('Invalid search start');
+                    }else{
+                        if(!x.length&&(from===-1||from===0))return a.length?-1:0;
+                        if(from<0||from>x.length)fail('Invalid search start');
+                        if(from===x.length){from--;if(length>0)length--}
+                    }
+                }
                 const start=last?from-length+1:from;
                 const value=fold(part(x,start,length),mode);
                 if(any){
@@ -374,6 +389,7 @@ function polyTextOps(S,format,fmt){
                 return hit<0?-1:hit+start;
             }
             case 'Contains':case 'StartsWith':case 'EndsWith':{
+                if(a==null)fail('A search value is required','System.ArgumentNullException');
                 const method=name==='Contains'?'includes':name==='StartsWith'?'startsWith':'endsWith';
                 const m=hasMode?mode:sig[1]==='System.Boolean'&&b?1:0;
                 return +fold(x,m)[method](fold(display(a,param),m));

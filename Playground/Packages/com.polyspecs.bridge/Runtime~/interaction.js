@@ -1611,7 +1611,31 @@ function polyInteraction(M,S){
             if(x.config?.managedPoke&&name.startsWith('set_'))pokeSettings(x);
             return result;
         }
-        if(name==='GetAttachPointVelocity'||name==='GetAttachPointAngularVelocity')return pokeSpeed(x,name);
+        // Resolve C# virtuals and explicit interface implementations first.
+        // Selection lists are live, including during enter/exit callbacks.
+        switch(name){
+            case 'get_selectMode':return +!!x.config.multiple;
+            case 'set_selectMode':{x.config={...x.config,multiple:args[0]===1};return}
+            case 'IsSelecting':return +(x.cells?x.cells.has(args[0]):x.selected===args[0]);
+            case 'IsHovering':return +(x.visitors?x.visitors.has(args[0]):x.hovered===args[0]);
+            case 'get_isSelected':return +(x.selectors.length>0);
+            case 'get_isHovered':return +(x.hovers.length>0);
+            case 'get_hasSelection':return +!!x.selected;
+            case 'get_hasHover':return +!!x.hovered;
+            case 'get_firstInteractorSelecting':return x.firstSelector||null;
+            case 'get_firstInteractableSelected':return x.firstSelected||null;
+            case 'get_interactorsSelecting':return x.selectors;
+            case 'get_interactorsHovering':return x.hovers;
+            case 'get_interactablesSelected':return x.selectTargets;
+            case 'get_interactablesHovered':return x.hoverTargets;
+            case 'ProcessInteractable':
+                if(type===base+'Interactables.XRBaseInteractable'||type===base+'Interactables.XRGrabInteractable')return;
+                break;
+            case 'GetAttachPointVelocity':case 'GetAttachPointAngularVelocity':return pokeSpeed(x,name);
+        }
+        return member(type,name,x,args,generic);
+    }
+    function member(type,name,x,args,generic){
         if(type===base+'UI.IUIInteractorRegistrationHandler'||
             ['OnUIHoverEntered','OnUIHoverExited','UpdateUIModel','TryGetUIModel','IsOverUIGameObject','TryGetCurrentUIRaycastResult'].includes(name)){
             if(S.ui?.xr)return S.ui.xr.call(type,name,x,args);
@@ -1671,8 +1695,6 @@ function polyInteraction(M,S){
         if(name==='OnRegisteringAsNonGroupMember'){x.group=null;return}
         if(name==='set_activeInteractor'){x.active=args[0];return}
         if(name==='get_groupName')return x.m_GroupName||x.config.groupName||x.$node.name;
-        if(name==='get_selectMode')return +!!x.config.multiple;
-        if(name==='set_selectMode'){x.config={...x.config,multiple:args[0]===1};return}
         if(name==='GetCustomReticle')return x.markers?.get(args[0])?.obj||null;
         if(name==='get_targetPriorityMode')return x.config.priority||0;
         if(name==='set_targetPriorityMode'){x.config={...x.config,priority:args[0]};return}
@@ -1762,8 +1784,6 @@ function polyInteraction(M,S){
                 case 'CanHover':case 'CanSelect':if(x.config.socket)return baseSocket(x,name,args[0]);break;
             }
         }
-        if(name==='IsSelecting')return +(x.cells?x.cells.has(args[0]):x.selected===args[0]);
-        if(name==='IsHovering')return +(x.visitors?x.visitors.has(args[0]):x.hovered===args[0]);
         if(name==='CanHover'||name==='CanSelect'){
             const kind=name==='CanHover'?'hover':'select';
             // The component's base virtual is a policy hook. The manager
@@ -1797,7 +1817,7 @@ function polyInteraction(M,S){
             // Manager membership and ownership are native bridge state. Base
             // Entered/Exited calls publish the corresponding UnityEvent.
             switch(name){
-                case 'Awake':case 'OnEnable':case 'OnDisable':case 'OnDestroy':case 'ProcessInteractable':
+                case 'Awake':case 'OnEnable':case 'OnDisable':case 'OnDestroy':
                 case 'OnHoverEntering':case 'OnHoverExiting':case 'OnSelectEntering':case 'OnSelectExiting':return;
                 case 'OnHoverEntered':case 'OnHoverExited':case 'OnSelectEntered':case 'OnSelectExited':
                 case 'OnActivated':case 'OnDeactivated':return callback(x,name,args[0]);
@@ -1948,16 +1968,6 @@ function polyInteraction(M,S){
         if(name==='get_IsDirectUI')return +!!x.uiNear;
         if(name==='get_IsDirect')return +!!x.near;
         if(name==='get_Target')return S.component(nodeOf(x.hovered),'GameObject');
-        if(name==='get_isSelected')return +(x.selectors.length>0);
-        if(name==='get_isHovered')return +(x.hovers.length>0);
-        if(name==='get_hasSelection')return +!!x.selected;
-        if(name==='get_hasHover')return +!!x.hovered;
-        if(name==='get_firstInteractorSelecting')return x.firstSelector||null;
-        if(name==='get_firstInteractableSelected')return x.firstSelected||null;
-        if(name==='get_interactorsSelecting')return x.selectors;
-        if(name==='get_interactorsHovering')return x.hovers;
-        if(name==='get_interactablesSelected')return x.selectTargets;
-        if(name==='get_interactablesHovered')return x.hoverTargets;
         if(name==='get_transform')return S.component(x.$node,'Transform');
         if(name==='GetAttachTransform'&&x.config?.teleport)return x.teleportAnchorTransform||x.destinationAnchor||S.component(x.$node,'Transform');
         if(name==='GetAttachTransform')return S.component(S.map[x.attach]||x.$node,'Transform');

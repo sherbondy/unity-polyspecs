@@ -85,11 +85,11 @@ namespace PolySpecs.Editor
             if(renderer.sharedMaterials.Length>1)gaps.Add("first material only");
         }
 
-        void ParticleContacts(JObject em,PS system,List<string> gaps)
+        void ParticleContacts(JObject em,PS system,List<string> gaps,bool readContacts=false,bool readTriggers=false)
         {
             var hit=system.collision;
             var trigger=system.trigger;
-            if(Standalone&&(trigger.enabled||trigger.colliderCount>0)){
+            if(Standalone&&em["overlap"]==null&&(readTriggers||trigger.enabled||trigger.colliderCount>0)){
                 data["particleTriggers"]=true;
                 var bounds=new JArray();
                 for(int i=0;i<trigger.colliderCount;i++){
@@ -103,13 +103,16 @@ namespace PolySpecs.Editor
                     {"colliderQueryMode",(int)trigger.colliderQueryMode},{"colliders",bounds}
                 };
             }
-            if(!hit.enabled||live)return;
+            if(live||em["contacts"]!=null||!hit.enabled&&!readContacts)return;
             bool world=hit.type==ParticleSystemCollisionType.World;
             if(world&&hit.mode==ParticleSystemCollisionMode.Collision2D)data["queries2D"]=true;
             var contacts=new JObject{
-                {"enabled",true},{"world",world},{"radiusScale",hit.radiusScale},
+                {"enabled",hit.enabled},{"world",world},{"radiusScale",hit.radiusScale},
                 {"mode",(int)hit.mode},
-                {"maxCollisionShapes",hit.maxCollisionShapes},
+                {"maxCollisionShapes",hit.maxCollisionShapes},{"quality",(int)hit.quality},{"voxelSize",hit.voxelSize},
+#pragma warning disable 0618
+                {"enableInteriorCollisions",hit.enableInteriorCollisions},
+#pragma warning restore 0618
                 {"colliderForce",hit.colliderForce},
                 {"multiplyColliderForceByCollisionAngle",hit.multiplyColliderForceByCollisionAngle},
                 {"multiplyColliderForceByParticleSize",hit.multiplyColliderForceByParticleSize},
@@ -119,7 +122,7 @@ namespace PolySpecs.Editor
                 {"minKillSpeed",hit.minKillSpeed},{"maxKillSpeed",hit.maxKillSpeed},
                 {"messages",hit.sendCollisionMessages}
             };
-            if(!world){
+            if(!world||hit.planeCount>0){
                 var ids=new JArray();
                 for(int i=0;i<hit.planeCount;i++){
                     var plane=hit.GetPlane(i);
@@ -129,7 +132,7 @@ namespace PolySpecs.Editor
                 }
                 contacts["planes"]=ids;
             }
-            if(world&&hit.quality!=ParticleSystemCollisionQuality.High)gaps.Add("world collisions use full geometry instead of the voxel cache");
+            if(world&&hit.quality!=ParticleSystemCollisionQuality.High)gaps.Add("voxel contacts reuse static planes and may differ on moving geometry or under a shared query budget");
             em["contacts"]=contacts;
             data["particleContacts"]=true;
             if(world)data["sweeps"]=true;

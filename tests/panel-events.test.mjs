@@ -428,3 +428,60 @@ test('Input module routes actions to the focused panel only and avoids a second 
     input.navigation.moduleEvent(play.node,{event:'OnSubmit'});
     assert.equal(+toggle.value,1);assert.equal(n,1);
 });
+
+test('A picked leaf without its own manipulator retains its identity when bubbling to a late parent listener',()=>{
+    const {s,root,inner,hit,on,tick}=setup(),seen=[];
+    assert.equal(inner.node.control,undefined);
+    on(root,'PointerDown',e=>seen.push([e.target.name,e.currentTarget===root]));
+    tick();hit(inner,true);hit(inner,false);
+    assert.deepEqual(seen,[['Inner',true]]);
+    assert(!inner.node.control);
+    s.call(el,'set_pickingMode',inner,[1]);
+    tick();hit(inner,true);hit(inner,false);
+    assert(!seen.slice(1).some(([name])=>name==='Inner'));
+});
+
+test('Pending touch capture answers queries before a transfer is delivered on the next pointer event',()=>{
+    const {s,panel,go,stop,on,hit,tick}=setup(),log=[];
+    const claim=(node,id)=>s.call(capture,'CapturePointer',null,[node,id]);
+    on(go,'PointerDown',e=>claim(go,e.pointerId));
+    for(const node of [go,stop])for(const name of ['PointerCapture','PointerCaptureOut'])
+        on(node,name,e=>log.push([node.name,name,e.relatedTarget?.name]));
+    hit(go,true);
+    assert.deepEqual(log,[['Go','PointerCapture',undefined]]);
+    claim(stop,24);claim(go,24);claim(stop,24);
+    assert.equal(s.call(capture,'GetCapturingElement',null,[panel,24]),stop);
+    tick(2);assert.equal(log.length,1);
+    hit(stop,true);
+    assert.deepEqual(log.slice(1),[['Go','PointerCaptureOut','Stop'],['Stop','PointerCapture','Go']]);
+    hit(stop,false);
+    assert.deepEqual(log[3],['Stop','PointerCaptureOut',undefined]);
+});
+
+test('Style scalars separate an inline keyword from its backing value, including zero and unset',()=>{
+    const {s,go}=setup();
+    const keyword='UIElements.StyleKeyword';
+    for(const [kind,value,zero] of [['StyleEnum`1',1,0],['StyleFloat',.25,0],['StyleInt',3,0],
+        ['StyleColor',M.color(.1,.2,.3,.4),M.color(0,0,0,0)]]){
+        const type='UIElements.'+kind;
+        const wrap=(v,p)=>s.call(type,'op_Implicit',null,[v],null,p);
+        const eq=(x,y)=>s.call(type,'op_Equality',null,[x,y]);
+        const none=wrap(1,keyword);
+        const holder=[wrap(value)],ref=s.ref(holder,0);
+        const get=()=>s.call(type,'get_value',ref,[]);
+        assert.equal(eq(holder[0],none),0);
+        assert.equal(eq(holder[0],wrap(typeof value==='object'?{...value}:value)),1);
+        s.call(type,'set_keyword',ref,[1]);
+        assert.deepEqual(get(),zero);
+        assert.equal(eq(holder[0],none),0);
+        s.call(type,'set_value',ref,[zero]);
+        assert.equal(s.call(type,'get_keyword',ref,[]),0);
+        s.call(type,'set_keyword',ref,[1]);
+        assert.equal(eq(holder[0],none),1);
+    }
+    const style=s.call(el,'get_style',go,[]);
+    const shown=s.call('UIElements.IStyle','get_visibility',style,[]);
+    const type='UIElements.StyleEnum`1';
+    const none=s.call(type,'op_Implicit',null,[1],null,keyword);
+    assert.equal(s.call(type,'op_Inequality',null,[shown,none]),0);
+});

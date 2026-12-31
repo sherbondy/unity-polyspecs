@@ -1,0 +1,136 @@
+{
+  "label": "spinel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.spinel",
+  "packageSha256": "58a14a5fb7f2fca8eb4c3b279bbee5ed56b58ff0e4b365cd6439088ac9cf74c8",
+  "scriptSha256": "2ba54acceb3614299a22d461d52fdcf389e93694762d26790d43c3983f1fed58",
+  "packageBytes": 3441600,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 4,
+  "nativeBytes": 1209400,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1321,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS324",
+    "PS153",
+    "PS327",
+    "PS337",
+    "PS334",
+    "PS336",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SpinelClient ready | 2 objects | 0 meshes | 1321 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Spinel | 6 checks, 42 measurements PASS"
+  ],
+  "usage": {
+    "id": "e5729b060d1efc3a7150318e913514707f01f7eee4d29348b5fcdad4b5989c59",
+    "slots": 1385,
+    "methods": 1321,
+    "bits": "/////////7//f6D+//cO+v8P8P+PJwGURBAQ3gEy//k/EOAfAgBcfz//+Pv/L/3/AQACIAjq/0Pz////D/v/538tQP4oQkwfvv/zYfb/v/s3BL7/B4j5////////////AQAEAAA+AEAwAfwBYTTAeBAAAgAAPP/+H/DzA/gCAAAMAJADPAAEh48BAAAw4IEEAHAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+////AyDv8wHgAcD//z/8f+If8n0AiBPRVgX/////R3AAgP//zNT+HQCgARAB4P+/8wcOx/7LrwfAV4Cp/xsEBwG82P8fgH8DDACAPwAAQMAIwD9AKJiEAQGQAAAAAAAAADDyAffzvwEAAQB5AGCAAaD4AQAAAAAA3IfwAUAA4DAkEAAADgAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 1385,
+    "reached": 625,
+    "emittedMethods": 1321,
+    "entered": 429,
+    "enteredPublicDeclarations": 188
+  },
+  "spinel": {
+    "source": [
+      "c259cafc51e600b57dc6eff638aaeab023237c514909984062095b2d530f6fac",
+      "3a05296b3b0132da3848662eb710a10b08772bb516631f3e3062e23c9092edc7",
+      "d28c160cb4ce66786e2acae48ad28a11a44573577c6e6d0b2869ef31f8f22c95",
+      "28dfabdc4803973f7085bffb468d562f4ee9dd7587cb3c7aa82e9f5c4c91be3b",
+      "58171e9fd35519515ac9cc73dca914120935a2696c236913e1fe9fb62c8da9a5"
+    ],
+    "desktop": "CgAAAAYAAAADAAAABgAAAAwAAAASAAAAFgAAABoAAAAeAAAAIgAAACYAAAAqAAAAAABAQQAA9EIAAPRCAACAQAAAIEEAACBBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgEAAAABAAACgQAAAoEAAAKBAAACQQQAAoEAAACBBAAAgQQAAkEEAAKBAAABwQQAAcEEAAJBBAABwQQAAcEEAAHBBAACQQQAAcEEAACBBAAAgQQAAkEEAAHBBAACgQAAAoEAAAJBB",
+    "desktopSha256": "354e413f97fb0482bd03bf0cf38ffdf98529a6c1c63dedc9180399a9e4ebf9b3",
+    "lens": "CgAAAAYAAAADAAAABgAAAAwAAAASAAAAFgAAABoAAAAeAAAAIgAAACYAAAAqAAAAAABAQQAA9EIAAPRCAACAQAAAIEEAACBBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAgEAAAABAAACgQAAAoEAAAKBAAACQQQAAoEAAACBBAAAgQQAAkEEAAKBAAABwQQAAcEEAAJBBAABwQQAAcEEAAHBBAACQQQAAcEEAACBBAAAgQQAAkEEAAHBBAACgQAAAoEAAAJBB",
+    "lensSha256": "354e413f97fb0482bd03bf0cf38ffdf98529a6c1c63dedc9180399a9e4ebf9b3",
+    "summary": [
+      {
+        "stage": "Event state 1",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 2",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 3",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 4",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 5",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 6",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 7",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 8",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 9",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Event state 10",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.acoustics",
-  "packageSha256": "5d19424206191fc3d0d0adc0ed72a26210fbe00126d1df83db79b06cddb09ecb",
-  "scriptSha256": "d65777f73081414877f33b13f3b966fb3805ad611abc86507bfe6d2d884e66de",
-  "packageBytes": 1319849,
+  "packageSha256": "7f12eed3b691309540323d5eb740c5fb1767d0dcbb934e7bfffe03f60f1628c0",
+  "scriptSha256": "0de98f8c397e1756794d9a2ab7ce6a051131fc78287a45bb9f415b6922cce384",
+  "packageBytes": 1326863,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Acoustics | 84 checks, 666 measurements PASS"
   ],
   "usage": {
-    "id": "db22bfc6d3d270261dbbdfffba012c35575761286df0d26029c5e4b499f18efa",
+    "id": "27ee5cb172768c41bd5b95a43655c8d86041a70d795f99d14fba00b7c31829ca",
     "slots": 100,
     "methods": 9,
     "bits": "//P///////9//P///x8=",

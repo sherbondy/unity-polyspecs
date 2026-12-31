@@ -70,8 +70,11 @@ public:
 // from user-provided typed arrays. Nothing escapes a failed conversion.
 #ifdef POLYSPECS_IMAGE_TESTS
 size_t usedScratch();
+void setScratchCeiling(size_t bytes);
 #endif
 bool convert(Request&, Source, Buffer&);
+bool encodeJpeg(const Request&, Source, Buffer&);
+bool decodeJpeg(Request&, Source, Buffer&);
 bool encodeExr(const Request&, Source, Buffer&);
 bool decodeExr(Request&, Source, Buffer&);
 }

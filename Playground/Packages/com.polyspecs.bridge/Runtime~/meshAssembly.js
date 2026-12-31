@@ -109,10 +109,15 @@ function polyMeshAssembly(M,S,api){
                 const a=i+shift,b=j+shift,c=k+shift;
                 if(reverse)out.indices.push(c,b,a);else out.indices.push(a,b,c);
             };
-            const raw=p.indices;
-            if(p.mode===0)for(let i=0;i<raw.length;i+=3)emit(raw[i],raw[i+1],raw[i+2]);
-            if(p.mode===2)for(let i=0;i<raw.length;i+=4){
-                emit(raw[i],raw[i+1],raw[i+2]);emit(raw[i],raw[i+2],raw[i+3]);
+            // Unity flattens each source into its triangle view. A negative
+            // determinant reverses the whole range, including face order.
+            // Point and line inputs keep vertices but contribute no faces.
+            const raw=p.indices,width=p.mode===0?3:p.mode===2?4:0;
+            if(width)for(let j=0;j<raw.length;j+=width){
+                const i=reverse?raw.length-width-j:j;
+                if(width===4&&reverse)emit(raw[i],raw[i+2],raw[i+3]);
+                emit(raw[i],raw[i+1],raw[i+2]);
+                if(width===4&&!reverse)emit(raw[i],raw[i+2],raw[i+3]);
             }
             for(const [id,,width] of layout){
                 const key=channels[id],source=m[key],dst=next[key];

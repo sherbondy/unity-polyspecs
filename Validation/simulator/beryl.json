@@ -1,0 +1,123 @@
+{
+  "label": "beryl",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.beryl",
+  "packageSha256": "720b60ac62ac749c312a83aef17500c679b92d275b70eb0e6a6a193d6910a3b4",
+  "scriptSha256": "5043ff6d7bebf4412dd5530c7b478e54ea3984e96fc46594bb67ce2c096118ff",
+  "packageBytes": 2909615,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 566,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BerylClient ready | 3 objects | 1 meshes | 566 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Beryl | 26 checks, 129 measurements PASS"
+  ],
+  "usage": {
+    "id": "b9dc5b8d57d74e45c2bb6106dd784e947f391fe4a8e97db5cf375b76fc6747ce",
+    "slots": 481,
+    "methods": 566,
+    "bits": "/+8PC/D/////fzn////P+x/8//+f/8ND+/v7PWB2+IHf2wEP/ACYfVBA3guAiUgBAAQAAPjjGAD87x94/8/3xf///wuT+f/7//97yAdqrPje9vU/9B/wDf225QPo3gGADuB/2KABWAL8Ag0KoMEAAAAADoAGgAeAf+BXIAAA+oAAP3c=",
+    "siteDeclarations": 481,
+    "reached": 282,
+    "emittedMethods": 566,
+    "entered": 276,
+    "enteredPublicDeclarations": 78
+  },
+  "beryl": {
+    "source": [
+      "da03868a659203ca87b46898674c3b46fecf0a88c7f64d64c072a6d90352b8ef",
+      "961f27ffd20de453ec858b0af3831cd63f184e2233b2b3472e613d2446341ec0",
+      "7d935e5b29529cd465d99cf891c3bb9bb3dd375c2ffe64522f7e0358d6f82730",
+      "8e17a576e42b0d40db559910818b94b7bb89de48ef4fc4875521c1bb8c8e9397",
+      "43d2a9e9e22d51e9eae10401e5946496c070933b8860bba23d932eed3e76eefb"
+    ],
+    "desktop": "CgAAABoAAAAGAAAAFQAAACQAAAAzAAAAQgAAAFEAAABgAAAAbwAAAH4AAACBAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIPwAAUD8AAGA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEg/AABQPwAAYD8AAIA/AABQPwAAAAAAAAAAAAAQPwAAID8AAEA/AACAPwAAgD8AAIA/AACAPwAAgD8AABA/AAAgPwAAQD8AAIA/AAAgPwAAAAAAAAAA//+vPv//3z4AACA/AACAPwAAgD8AAIA/AACAPwAAgD///68+///fPgAAID8AAIA/AADgPgAAAAAAAAAA/f//Pf7/fz4AAAA/AACAPwAAgD8AAIA/AACAPwAAgD/9//89/v9/PgAAAD8AAIA/AACAPgAAgD8AAAAA//+vPv//3z4AACA/AACAPwAAgD8AAIA/AACAPwAAgD///68+///fPgAAID8AAIA/AADgPgAAgD8AAAAAAAAQPwAAID8AAEA/AACAPwAAgD8AAIA/AACAPwAAgD8AABA/AAAgPwAAQD8AAIA/AAAgPwAAgD8AAAAAAABIPwAAUD8AAGA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEg/AABQPwAAYD8AAIA/AABQPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AACAPwAAAEAAAAAA",
+    "desktopSha256": "8a2af49c63808ac945a3393c5240fc2b58a08df39480b530fe1b9168b1e9b7d6",
+    "lens": "CgAAABoAAAAGAAAAFQAAACQAAAAzAAAAQgAAAFEAAABgAAAAbwAAAH4AAACBAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABIPwAAUD8AAGA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEg/AABQPwAAYD8AAIA/AABQPwAAAAAAAAAAAAAQPwAAID8AAEA/AACAPwAAgD8AAIA/AACAPwAAgD8AABA/AAAgPwAAQD8AAIA/AAAgPwAAAAAAAAAAAACwPgAA4D4AACA/AACAPwAAgD8AAIA/AACAPwAAgD8AALA+AADgPgAAID8AAIA/AADgPgAAAAAAAAAAAAAAPgAAgD4AAAA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAA+AACAPgAAAD8AAIA/AACAPgAAgD8AAAAAAACwPgAA4D4AACA/AACAPwAAgD8AAIA/AACAPwAAgD8AALA+AADgPgAAID8AAIA/AADgPgAAgD8AAAAAAAAQPwAAID8AAEA/AACAPwAAgD8AAIA/AACAPwAAgD8AABA/AAAgPwAAQD8AAIA/AAAgPwAAgD8AAAAAAABIPwAAUD8AAGA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEg/AABQPwAAYD8AAIA/AABQPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AACAPwAAAEAAAAAA",
+    "lensSha256": "8f2f1bdfded4e54088abbf71278d8789128237ff7e2ed8d7a264dafc2f6233c1",
+    "summary": [
+      {
+        "stage": "Tween sample 1",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 2",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 3",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 4",
+        "count": 15,
+        "equal": 11,
+        "peak": 2.9802322387695312e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 5",
+        "count": 15,
+        "equal": 11,
+        "peak": 2.9802322387695312e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 6",
+        "count": 15,
+        "equal": 11,
+        "peak": 2.9802322387695312e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 7",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 8",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 9",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tween sample 10",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

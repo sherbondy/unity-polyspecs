@@ -24,6 +24,31 @@ function createPatterns(directory){
     }
 }
 
+// A signed Projector build contains the port of the server used for its
+// reference run. Only serve the two generated media files, even on replay.
+export function projectorPort(scene){
+    const origin=scene?.webOrigins?.[0];
+    const value=typeof origin==='string'&&/^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})$/.exec(origin);
+    const port=value&&Number(value[1]);
+    assert(Array.isArray(scene?.webOrigins)&&scene.webOrigins.length===1&&port>=1024&&port<=65535,
+        'Expected a Projector loopback origin with an unprivileged port');
+    const movies=scene.nodes.flatMap(n=>n.videoPlayers||[]);
+    assert(movies.some(v=>v.url===origin+'/Crossing.mp4'),'Check the exported media origin');
+    return port;
+}
+
+function previousPort(lab){
+    const folder=join(realpathSync(lab),'Builds');
+    function local(path){
+        assert(realpathSync(path)===path&&lstatSync(path).isFile(),'Use a local file from the Films build');
+        return readFileSync(path,'utf8');
+    }
+    const root=local(join(folder,'latest-projector.txt')).trim();
+    assert(/^Projector-[a-f0-9]{32}$/.test(basename(root))&&join(folder,basename(root))===root,
+        'Use the latest Projector build in this Films project');
+    return projectorPort(JSON.parse(local(join(root,'scene.json'))));
+}
+
 export function servePatterns(files,record=()=>{}){
     return createServer((req,res)=>{
         const fail=(status,headers={})=>{res.writeHead(status,headers);res.end()};
@@ -56,7 +81,7 @@ export function servePatterns(files,record=()=>{}){
 if(import.meta.main||process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     const [task,lab]=process.argv.slice(2);
     assert(lab&&basename(lab)==='Films'&&existsSync(join(lab,'ProjectSettings/ProjectVersion.txt')),
-        'Use node tools/film-lab.mjs create|serve <path to the private Films project>');
+        'Use node tools/film-lab.mjs create|serve|replay <path to the private Films project>');
     const directory=join(realpathSync(lab),'Assets/Patterns');
     assert.equal(realpathSync(join(lab,'Assets')),join(realpathSync(lab),'Assets'));
     if(existsSync(directory))assert.equal(realpathSync(directory),directory);
@@ -70,13 +95,14 @@ if(import.meta.main||process.argv[1]&&resolve(process.argv[1])===fileURLToPath(i
         copyFileSync(join(directory,'Crossing.mp4'),destination,constants.COPYFILE_EXCL);
     }
     else{
-        assert.equal(task,'serve');
+        assert(task==='serve'||task==='replay');
+        const port=task==='replay'?previousPort(lab):0;
         const files=new Map(patterns.map(([name])=>{
             const local=join(directory,name+'.mp4');
             assert(lstatSync(local).isFile()&&lstatSync(local).size<=500000);
             return ['/'+name+'.mp4',readFileSync(local)];
         }));
         const server=servePatterns(files,row=>console.log(JSON.stringify(row)));
-        server.listen(0,'127.0.0.1',()=>console.log('Film lab '+server.address().port));
+        server.listen(port,'127.0.0.1',()=>console.log('Film lab '+server.address().port));
     }
 }

@@ -103,10 +103,11 @@ namespace PolySpecs.Editor
             var ranges=new JArray();
             for(int j=0;j<m.subMeshCount;j++){
                 var sub=m.GetSubMesh(j);
-                if(sub.indexCount>0&&sub.topology!=MeshTopology.Triangles&&sub.topology!=MeshTopology.Quads)
-                    throw new InvalidOperationException("Use triangles or quads for editable mesh assets.");
+                int width=AssetCompiler.PrimitiveWidth(sub.topology);
+                if(width==0||sub.indexCount%width!=0)
+                    throw new InvalidOperationException("Use complete triangles, quads, lines, line strips or points for editable mesh assets.");
                 total+=sub.indexCount;
-                if(total>1572864)throw new InvalidOperationException("Split the editable mesh into fewer than 524,288 triangles.");
+                if(total>1572864)throw new InvalidOperationException("Split the editable mesh into parts of at most 1,572,864 indices.");
                 // Mesh LOD ranges are relative to the submesh. Keep its whole
                 // index allocation, including gaps and overlapping levels.
                 if(m.indexFormat==IndexFormat.UInt32){

@@ -257,6 +257,7 @@ namespace PolySpecs.Editor
                     if(options.locationServices)
                         EditorGUILayout.HelpBox("The Lens requests precise location. Explain its use to players. Check Snap's Transparent Permission rules before combining location with connectivity.",MessageType.Info);
                     options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for local gamepads and per-device rumble."),options.bluetoothGamepad);
+                    options.pointCloudConfidence=EditorGUILayout.Toggle(new GUIContent("Point Cloud Confidence","Private previews only. Request experimental confidence values when AR Foundation point clouds are used."),options.pointCloudConfidence);
                     if(options.bluetoothGamepad){
                         options.bluetoothMotion=EditorGUILayout.Toggle(new GUIContent("Gamepad motion","Register a gyroscope and accelerometer per compatible gamepad in the Input System."),options.bluetoothMotion);
                         options.bluetoothTouchpad=EditorGUILayout.Toggle(new GUIContent("Gamepad touchpad","Register controller touchpads as independent virtual touchscreens. Includes UI input."),options.bluetoothTouchpad);
@@ -443,6 +444,14 @@ namespace PolySpecs.Editor
                 if(options.mode==BuildMode.Standalone)
                     options.scriptTarget=(ScriptTarget)EditorGUILayout.EnumPopup(new GUIContent("Script target",
                         "Compile the selected platform's C# branch without switching the active project. Android requires Android Build Support. The player profile controls Application.platform."),options.scriptTarget);
+                if(standalone){
+                    string previous=string.Join(";",options.extraScriptingDefines??Array.Empty<string>());
+                    string next=EditorGUILayout.DelayedTextField(new GUIContent("Extra defines",
+                        "C# feature symbols for this build only. Separate symbols with semicolons."),previous);
+                    if(next!=previous)options.extraScriptingDefines=ScriptCompiler.ParseDefines(next);
+                    if(ScriptCompiler.DefineError(options.extraScriptingDefines) is string defineError)
+                        EditorGUILayout.HelpBox(defineError,MessageType.Error);
+                }
                 if(standalone&&options.scriptTarget==ScriptTarget.Android){
                     if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android,BuildTarget.Android))
                         EditorGUILayout.HelpBox("Install Android Build Support for this Unity Editor to compile Android player code.",MessageType.Warning);

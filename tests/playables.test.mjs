@@ -11,13 +11,15 @@ function fixture(key){
     return {...play(null,new Map(),{},{doc,program}),reference:JSON.parse(read('reference.json'))};
 }
 
-test('ScriptPlayable runs over multiple frame rates with the exact Unity reference sequence',()=>{
-    for(const hz of [15,24,30,60,90,120]){
-        const {tick,script,reference}=fixture('graph');
-        tick(20,1/hz);
-        assert.equal(reference.length,1781);
-        assert.deepEqual(Array.from(script('GraphProbe').result),reference,hz+' Hz');
-    }
+test('ScriptPlayable matches the Unity Editor sequence of 16 synchronous calls',()=>{
+    // GraphTrials calls Update in a loop without dispatching a player frame between calls.
+    const {state,script,reference,logs}=fixture('graph');
+    const driver=script('GraphProbe');
+    state.invoke(driver,'Start');
+    for(let i=0;i<16;i++)state.invoke(driver,'Update');
+    assert.equal(reference.length,1781);
+    assert.deepEqual(Array.from(driver.result),reference);
+    assert.deepEqual(logs,[]);
 });
 
 test('Automatic playback matches Unity Play Mode GameTime, unscaled clock and deferred destruction',()=>{
@@ -252,4 +254,15 @@ test('DestroySubgraph releases long chains without recursion or retaining ports'
     cmd('DestroySubgraph',root);
     assert.equal(cmd('GetPlayableCount'),0);
     assert.ok(!call('IsValid',p));
+});
+
+test('ScriptPlayable matches the Unity 6.7 player across frame boundaries',()=>{
+    // Captured by ChronographTrial using the GraphProbe sequence in 16 separate frames.
+    const expected=JSON.parse(readFileSync('Validation/Fixtures/graph/player.json','utf8'));
+    assert.equal(expected.length,1883);
+    for(const hz of [15,24,30,60,90,120]){
+        const {tick,script}=fixture('graph');
+        tick(20,1/hz);
+        assert.deepEqual(Array.from(script('GraphProbe').result),expected,hz+' Hz');
+    }
 });

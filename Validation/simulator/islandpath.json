@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.islandpath",
-  "packageSha256": "c39a792b734db18ef7336a72624e513d21e6a29cdfc95cda17a942f39c51c08f",
-  "scriptSha256": "171b3ec994838df716dc3fd40f15262698f62e4579331ad8dc5abd66d3cf74f4",
-  "packageBytes": 3002299,
+  "packageSha256": "c9c67bc7776b64be2af0cd417c37f14c98de81f674947baba718aada05b79c35",
+  "scriptSha256": "63ac30b07e559bcc23c776b02d3166b17e40888a866d992f83d141db518f4464",
+  "packageBytes": 3179779,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 32848,
   "textures": 3,
-  "nativeBytes": 2300960,
+  "nativeBytes": 2406064,
   "objects": 7,
   "scripts": 3,
   "methods": 12,
@@ -29,7 +29,7 @@
     "Routes | islandpath 240 frames"
   ],
   "usage": {
-    "id": "16845624adef87adabd5743cf59c20a4ff305c3d9831f2d64969f91dabaeee27",
+    "id": "06f5205e3d1426dd6a542460d998f854d9f870cfd3ab0f9a0928555897475899",
     "slots": 73,
     "methods": 12,
     "bits": "HwDwF+P/3v///x8=",
@@ -85,9 +85,9 @@
       "partial": 0,
       "moving": 24
     },
-    "fps": 37.90588915370364,
-    "p95": 42.838,
+    "fps": 35.97249003824325,
+    "p95": 70.668,
     "late": 17,
-    "captureSha256": "e77e90f0a23775b89b1b5cccb292c90a5f83214fe050cb6ecb03532d339bdfae"
+    "captureSha256": "cc6d220013d24e5691ef34cf57a5f39368187850f9f93e34dd52257ce23fa59c"
   }
 }

@@ -329,7 +329,14 @@ function polyMaterialOps(M,doc,S){
                 for(const k in a.values){
                     const x=a.values[k],y=b.values[k];
                     if(typeof x==='number'&&typeof y==='number')m.values[k]=M.mix(x,y,weight);
-                    else if(x?.r!==undefined&&y?.r!==undefined)m.values[k]=M.tint('Lerp',[x,y,weight]);
+                    else if((x?.r!==undefined||x?.w!==undefined)&&(y?.r!==undefined||y?.w!==undefined)){
+                        if(x.r!==undefined&&y.r!==undefined)m.values[k]=M.tint('Lerp',[x,y,weight]);
+                        else{
+                            const from=M.ar(x),to=M.ar(y);
+                            const q=from.map((v,i)=>M.mix(v,to[i],weight));
+                            m.values[k]=x.r!==undefined?M.color(...q):M.q(...q);
+                        }
+                    }
                 }
                 surface(m);
                 return true;

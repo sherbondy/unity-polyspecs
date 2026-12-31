@@ -120,7 +120,7 @@ function polyParticleModels(M,S){
         }
         return view;
     }
-    function geometry(n,rightAxis,upAxis,frame,appearance,items,bake=null){
+    function geometry(n,rightAxis,upAxis,frame,appearance,items,bake=null,allocatePage=null){
         const f=n.fx,c=f.cfg,w=S.world(n),iq=inv(w.q);
         const view=look(cross(rightAxis,upAxis),upAxis);
         const camera=S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
@@ -160,7 +160,8 @@ function polyParticleModels(M,S){
             let page=pages.get(key);
             if(!page||page.vertices.length/12+count>65535){
                 const part=(page?.part??-1)+1;
-                page={vertices:[],indices:[],texture:img.texture,part};
+                page=allocatePage?allocatePage():{vertices:[],indices:[]};
+                page.texture=img.texture;page.part=part;
                 pages.set(key,page);
                 batches.set(key+'/'+part,page);
             }

@@ -110,9 +110,17 @@ namespace PolySpecs.Checks
             samples.Add(p.IsDone() ? 1 : 0);
         }
 
+        // A synchronous Editor trace has no player boundaries between calls.
+        // Leave this off for the normal one-phase-per-frame player test.
+        public bool singleFrame;
         public void Update()
         {
             if (phase >= 16) return;
+            do { Advance(); } while (singleFrame && phase < 16);
+        }
+
+        void Advance()
+        {
             phase++;
             samples.Add(1000 + phase);
             switch (phase)

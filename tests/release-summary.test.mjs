@@ -48,20 +48,26 @@ test('Player tables use the signed projects, complete timing windows and indepen
     const read=k=>load('Validation/simulator/'+k+'.json');
     const programs=load('Validation/bindings67.json').programs;
     const summary=playerComparisons(read,programs);
-    assert.equal(summary.total,356098);
+    assert.equal(summary.total,491350);
+    assert.equal(summary.exact,447054);
     assert.equal(summary.rows.length,7);
-    assert.equal(summary.values.length,208);
-    assert.equal(summary.differences.length,8);
-    const failures={imprint:'65 / 19,344',roadster:'5,575 / 7,320',vellum:'40 / 10,352',gouache:'1,880 / 11,376',
-        horizon:'2,218 / 18,312',solstice:'1,440 / 26,322',damask:'140 / 22,008',scrim:'556 / 23,520'};
-    assert(summary.values.some(r=>r.includes('/simulator/panorama.json)')));
+    assert.equal(summary.values.length,279);
+    const failures={imprint:'65 / 19,344',roadster:'5,575 / 7,320',horizon:'210 / 18,312',
+        damask:'140 / 22,008',scrim:'556 / 23,520',cairns:'8 / 264',sleet:'8 / 252',
+        lazuli:'1 / 2,988',pane:'57 / 7,680',pendulum:'38 / 322',sodalite:'403 / 8,848',
+        telltale:'4 / 225',topaz:'1 / 85'};
+    assert.equal(summary.differences.length,Object.keys(failures).length);
+    for(const id of ['panorama','vellum','gouache','solstice']){
+        assert(summary.values.some(r=>r.includes('/simulator/'+id+'.json)')),id);
+        assert(!summary.differences.some(r=>r.includes('/observations/'+id+'.json)')),id);
+    }
     for(const [id,bounds] of Object.entries(failures)){
         const row=summary.differences.find(r=>r.includes('/observations/'+id+'.json)'));
         assert(row?.includes(bounds));
         assert(!summary.values.concat(summary.rows).some(r=>r.includes('/'+id+'.json)')));
     }
     assert.deepEqual(summary.groups.flatMap(g=>g[2]).sort(),[...summary.values].sort());
-    assert.match(manual,/Across 214 numeric tests/);
+    assert.match(manual,/Across 285 numeric tests, 447,054 of 491,350 values were equal/);
     assert.equal(manual.includes('signed 0.70 preview'),summary.preview);
     assert.equal(playerGuide(manual,{...summary,preview:false}).includes('signed 0.70 preview'),false);
     assert(summary.warnings.some(row=>row.includes('Starter Assets jump')&&row.includes('#PS218) ×4')));

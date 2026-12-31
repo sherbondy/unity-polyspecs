@@ -7,13 +7,115 @@ function polyParticleContacts(M,S,value){
         const c=n.fx.cfg.contacts;
         if(c?.planes&&remap)c.planes=c.planes.map(id=>remap[id]||id);
     }
-    function begin(f){
+    // The global ray budget is shared across emitters. The planes are
+    // local to one emitter and independent of its reusable particle slots.
+    // Keep references to scene colliders out of playback and prefab copies.
+    const caches=new WeakMap(),manual=new WeakSet(),quotas=new WeakMap();
+    // Each emitter remembers world planes until its grid changes. A
+    // removed shape must not keep an old GameObject alive in this cache.
+    const identities=new WeakMap();
+    let nextIdentity=0;
+    function identity(collider){
+        let key=identities.get(collider);
+        if(!key)identities.set(collider,key=++nextIdentity);
+        return key;
+    }
+    function reset(f,keepPlanes=false){if(!keepPlanes)caches.delete(f);quotas.delete(f)}
+    function frame(active,pauses){
+        // Share queries among emitters that can spend them on this tick.
+        // Low quality searches every fifth tick. Both qualities may still
+        // use existing planes between searches and on explicit Simulate.
+        let sum=0;
+        const work=[];
+        for(const f of active){
+            const c=f.cfg.contacts;
+            if(!c?.enabled||!c.world||!c.quality||f.paused||!f.enabled||f.n.dead||
+               (f.culled&&pauses(f.cfg))||!((f.cfg.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime)*f.cfg.speedScale>0))continue;
+            let share=quotas.get(f);
+            if(!share){share={phase:0};quotas.set(f,share)}
+            if(share.frame===S.time.frameCount)continue;
+            share.frame=S.time.frameCount;
+            share.left=0;
+            share.phase=(share.phase+1)%5;
+            if(c.quality===2&&share.phase)continue;
+            share.items=Math.max(f.items.length,1);
+            sum+=share.items;
+            work.push(share);
+        }
+        if(!sum)return;
+        const budget=S.doc.host?.quality&&S.host?
+            S.host.quality('QualitySettings','get_particleRaycastBudget',null,[]):S.doc.particleRaycastBudget;
+        let remaining=Math.max(0,budget??4096);
+        for(const share of work){
+            const rays=Math.ceil(remaining*share.items/sum);
+            remaining-=rays;
+            sum-=share.items;
+            // The player works in four-particle packets. Advance even
+            // when all rays miss so later live slots get a turn.
+            const size=4*Math.ceil(share.items/4);
+            share.left=Math.min(size,4*Math.ceil(rays/4));
+            if(!share.used||share.used.length<size)share.used=new Uint8Array(size);
+            else share.used.fill(0,0,size);
+            share.start=(share.cursor||0)%size;
+            share.cursor=(share.start+share.left)%size;
+            share.size=size;
+        }
+    }
+    function prepareCache(f,c,colliders){
+        if(!c.world||!c.quality){reset(f);return null}
+        const span=Math.max(.0001,c.voxelSize??.5);
+        let state=caches.get(f);
+        if(!state||state.span!==span||state.mode!==c.mode){
+            state={span,mode:c.mode,cells:new Map()};
+            caches.set(f,state);
+        }
+        const share=quotas.get(f);
+        const quota=!manual.has(f)&&share?.frame===S.time.frameCount?share:null;
+        return {cells:state.cells,span,quota,shapes:new Map(
+            colliders.filter(b=>!b.owner&&!b.source.trigger).map(b=>[identity(b.source.component),b]))};
+    }
+    function approximate(space,start,direction,distance,radius,index){
+        const {cells,span,quota,shapes}=space.cache;
+        const keyAt=p=>Math.floor(p.x/span)+','+Math.floor(p.y/span)+','+
+            (space.c.mode===1?0:Math.floor(p.z/span));
+        const key=keyAt(start);
+        const plane=cells.get(key);
+        if(plane)return against(plane);
+        if(!quota||!quota.left||(index+quota.size-quota.start)%quota.size>=quota.left||quota.used[index])return null;
+        quota.used[index]=1;
+        // A search can cache a surface several cells ahead, even when
+        // there is no contact on the current step.
+        const hit=first(space,start,direction,Math.max(distance,4*span-radius),radius);
+        if(hit&&!hit.owner&&hit.collider&&shapes.has(identity(hit.collider))){
+            const {normal,collider}=hit;
+            const offset=dot(start,normal)+hit.distance*dot(direction,normal)+hit.push-radius;
+            // Keep the most recent contacts on long moving emitters.
+            if(cells.size>=4096)cells.delete(cells.keys().next().value);
+            const found={id:identity(collider),normal,offset};
+            cells.set(keyAt(add(start,scale(direction,hit.distance))),found);
+            return against(found);
+        }
+        return hit&&hit.distance<=distance?hit:null;
+        function against(plane){
+            const normal=plane.normal;
+            const closing=-dot(normal,direction);
+            const gap=dot(normal,start)-plane.offset-radius;
+            if(closing<=1e-7||gap>closing*distance+1e-7||gap< -radius*2)return null;
+            const b=shapes.get(plane.id);
+            return {n:b?.n,collider:b?.source.component,normal,
+                distance:Math.max(0,gap/closing),push:Math.max(0,-gap)};
+        }
+    }
+    function begin(f,explicit=false){
+        if(explicit)manual.add(f);
+        else manual.delete(f);
         f.events?.clear();
         f.pending=false;
     }
     function prepare(f,w){
         const c=f.cfg.contacts;
-        if(!c?.enabled||!f.items.length)return null;
+        if(!c?.enabled){reset(f);return null}
+        if(!f.items.length)return null;
         let colliders,index;
         if(c.world){
             const two=c.mode===1;
@@ -38,9 +140,9 @@ function polyParticleContacts(M,S,value){
                 colliders.push({n:plane,point:t.p,up:rotate(t.q,v(0,1))});
             }
         }
-        if(!colliders.length)return null;
+        if(!colliders.length&&!(c.world&&c.quality&&caches.has(f))){reset(f);return null}
         const s=f.cfg.scale==='Shape'?v(1,1,1):f.cfg.scale==='Local'?f.n.s:w.s;
-        return {c,colliders,index,w,iq:inv(w.q),s};
+        return {c,colliders,index,w,iq:inv(w.q),s,cache:prepareCache(f,c,colliders)};
     }
     function first(space,start,direction,distance,radius){
         const {c,colliders}=space;
@@ -60,19 +162,22 @@ function polyParticleContacts(M,S,value){
                 if(!((c.mask??-1)&(1<<b.n.layer))||b.source.trigger||(!c.dynamic&&b.owner))continue;
                 let hit=sweep.single(ball,b,direction,distance+inset);
                 if(!hit)continue;
-                let ahead=inset;
                 const overlap=!!hit.initial;
-                if(hit.initial){
-                    // Recover an earlier impact for a particle emitted
-                    // slightly inside a collider. Never invert an exit.
-                    if(dot(hit.normal,direction)>=-1e-7)continue;
-                    const rewind=2*radius;
-                    const from=sub(start,scale(direction,rewind));
-                    const previous=sweep.single(sweep.capsule(from,from,radius-inset),b,direction,rewind+inset);
-                    if(!previous||previous.initial)continue;
-                    hit=previous;ahead+=rewind;
+                if(overlap){
+                    // Unity resolves an initial overlap using the separating
+                    // vector, including a tangential or departing particle.
+                    // A backwards sweep cannot recover a deep penetration.
+                    const separation=S.physics.penetration({...ball,source:{sphere:true}},b);
+                    if(!separation||!Number.isFinite(separation.penetration))continue;
+                    const push=separation.penetration+inset;
+                    if(best?.overlap&&best.push>=push)continue;
+                    best={n:b.n,owner:b.owner,collider:b.source.component,normal:separation.normal,
+                        distance:0,push,overlap};
+                    distance=0;
+                    continue;
                 }
-                const travel=hit.distance-ahead;
+                if(best?.overlap)continue;
+                const travel=hit.distance-inset;
                 if(travel>distance+1e-7||dot(hit.normal,direction)>=-1e-7)continue;
                 distance=travel;
                 best={n:b.n,owner:b.owner,collider:b.source.component,normal:hit.normal,distance,push:0,overlap};
@@ -141,7 +246,7 @@ function polyParticleContacts(M,S,value){
         }
         throw Error('Unsupported particle contact operation '+name);
     }
-    function move(f,p,space,dt,t,dim){
+    function move(f,p,space,dt,t,dim,index){
         const {w,iq,c,s}=space,world=f.cfg.world;
         const radius=Math.max(.000001,.5*Math.max(Math.abs(dim.x*s.x),Math.abs(dim.y*s.y),Math.abs(dim.z*s.z))*c.radiusScale);
         let pos=world?p.p:add(w.p,rotate(w.q,mul(p.p,w.s)));
@@ -152,10 +257,11 @@ function polyParticleContacts(M,S,value){
             const length=len(speed);
             if(length<1e-8)break;
             const d=scale(speed,1/length);
-            const hit=first(space,pos,d,dt*length,radius);
+            const hit=space.cache?(bounce?null:approximate(space,pos,d,dt*length,radius,index)):
+                first(space,pos,d,dt*length,radius);
             if(!hit)break;
             pos=add(add(pos,scale(d,hit.distance)),scale(hit.normal,hit.push));
-            if(c.messages)remember(f,hit,pos,speed);
+            if(c.messages&&hit.n)remember(f,hit,pos,speed);
             if(c.colliderForce)push(c,hit,sub(pos,scale(hit.normal,radius)),speed,dim,s);
             dt=Math.max(0,dt-hit.distance/length);
             if(f.links?.enabled)S.particles.links.signal(f,p,1,pos,dt);
@@ -174,6 +280,7 @@ function polyParticleContacts(M,S,value){
                 // Reflect the untravelled displacement relative to the
                 // corrected time-of-impact center, including initial overlap.
                 if(hit.push)pos=add(pos,scale(hit.normal,hit.push*spring*damp));
+                if(hit.overlap)break;
             }else pos=add(pos,scale(hit.normal,.000002));
         }
         if(previous===speed){p.p=add(p.p,scale(p.total,dt));return true}
@@ -184,5 +291,5 @@ function polyParticleContacts(M,S,value){
         p.total=next;
         return true;
     }
-    return {hydrate,begin,prepare,move,flush,read};
+    return {hydrate,begin,prepare,move,flush,read,reset,frame};
 }

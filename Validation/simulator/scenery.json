@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.scenery",
-  "packageSha256": "a404470d25f2c602a6128c02441b205b9d62aba5dace36ac2e9064abe98699be",
-  "scriptSha256": "85a5cb8756a2c60d378edfa68df3a08623f15caf059a2711ed717eb87be4f8fc",
-  "packageBytes": 1318503,
+  "packageSha256": "a497b295b13fe60a159b3e6e514d56ad695a3e32ac87514d722607a7b31460b9",
+  "scriptSha256": "67fa5e861be55f0133cab4f2f185b495436c733d31a2a509311314c0d0a3c8b6",
+  "packageBytes": 1324929,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -25,7 +25,7 @@
     "Scenery | 2 checks, 14 measurements PASS"
   ],
   "usage": {
-    "id": "71a16142ddc65f20db16cc7d4e7bae4ba52a56ef104b43a0dfeef56c6a8d6a19",
+    "id": "2ad611bea33adbaad43b68c128814ab6c84d1fc5bac067d108126a9e8bb7f697",
     "slots": 61,
     "methods": 30,
     "bits": "/////84BAODfAAAA",

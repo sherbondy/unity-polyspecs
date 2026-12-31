@@ -6,8 +6,8 @@ import {decodeUsage,readUsage,validateBits} from '../Playground/Packages/com.pol
 import {verifyUsage,verifyOwner,captureOwner} from '../tools/usage-evidence.mjs';
 
 const id='2f'.repeat(32);
-function example(slots=9){
-    const scene=runInNewContext(runtimeSource+'\npolyScene',{Base64:{encode:b=>Buffer.from(b).toString('base64')}});
+function example(slots=9,driver=null){
+    const scene=driver||runInNewContext(runtimeSource+'\npolyScene',{Base64:{encode:b=>Buffer.from(b).toString('base64')}});
     const keys=Array.from({length:slots},(_,i)=>'API::Read'+i+'(Int32)');
     const report={apiUsageId:id,apiUsageSlots:keys,apiReferences:Object.fromEntries(keys.map(k=>[k,'binding'])),methods:3,
         managedMethods:{Runtime:1,Package:2},apiUsageAssemblies:{Package:[1,2],Runtime:[0]},
@@ -19,6 +19,9 @@ function example(slots=9){
     runtime.apiUsage.emit(msg=>lines.push('I 12:34:56.001 [Simulator 4] [Bridge.js:91] [PolySpecs] '+msg));
     return {report,lines,keys};
 }
+test('the local runtime emits the same multiblock map as the Lens byte API',()=>{
+    for(const n of [1,9,3069,3070,3089,9216])assert.deepEqual(example(n,polyScene).lines,example(n).lines);
+});
 test('usage is disabled by default and program dispatch still works',()=>{
     const state=polyScene({v:1,nodes:[],types:{}},[(_,a)=>a[0]]);
     assert(!state.apiUsage);assert.equal(state.run(0,[43]),43);

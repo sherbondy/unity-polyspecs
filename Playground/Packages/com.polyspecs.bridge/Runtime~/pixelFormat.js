@@ -94,7 +94,7 @@ function polyPixelFormat(M,S){
             }
         }
     }
-    function write(t,l,i,r,g,b,a){
+    function write(t,l,i,r,g,b,a,rendered=false){
         const f=t.format,bytes=t.data,d=t.view,o=l.offset+i*t.stride;
         const word=v=>d.setUint16(o,v,true);
         const q4=x=>Math.round(Math.fround(clamp(x)*15));
@@ -109,9 +109,9 @@ function polyPixelFormat(M,S){
             case 13:return word(q4(r)<<12|q4(g)<<8|q4(b)<<4|q4(a));
             case 14:bytes[o]=q8(b);bytes[o+1]=q8(g);bytes[o+2]=q8(r);bytes[o+3]=q8(a);return;
             case 15:case 16:case 17:
-                word(half(r));
-                if(f>15)d.setUint16(o+2,half(g),true);
-                if(f>16){d.setUint16(o+4,half(b),true);d.setUint16(o+6,half(a),true)}
+                word(half(r,false,rendered));
+                if(f>15)d.setUint16(o+2,half(g,false,rendered),true);
+                if(f>16){d.setUint16(o+4,half(b,false,rendered),true);d.setUint16(o+6,half(a,false,rendered),true)}
                 return;
             case 18:case 19:case 20:
                 d.setFloat32(o,r,true);
@@ -150,5 +150,31 @@ function polyPixelFormat(M,S){
             return (id===linear||id===srgb)&&!(writable&&compressed(+k));
         });
     }
-    return {read,write,plan,formatOf,compressed,q8,supports,unhalf,half};
+    // A render target can move between a shader, a CPU texture transfer
+    // and a readback. All three use the same storage IDs and element sizes.
+    const graphics={4:14,8:1,57:14,59:1,52:2,48:3,49:4,50:5,46:6,45:7,5:8,6:9,41:10,44:11,37:12,40:13,21:15,22:16,24:17};
+    const texture=[0,4,20,17,18,19,16,15,63,62,0,0,0,0,4,9,72,74];
+    const strides=[0,4,16,8,4,8,4,2,1,2,4,16,4,16,4,2,4,8];
+    function resource(bytes,id){
+        return {data:bytes,stride:strides[id],format:texture[id],view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
+    }
+    function readTarget(src,t,sx,sy,x,y,w,h){
+        if(!src.computePixels||!texture[src.computeId])return false;
+        const obj=resource(src.computePixels,src.computeId),l={offset:0,width:src.width,height:src.height};
+        for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+            const c=read(obj,l,(sy+j)*src.width+sx+i);
+            write(t,t.levels[0],(y+j)*t.levels[0].width+x+i,c.r,c.g,c.b,c.a);
+        }
+        return true;
+    }
+    const address=(x,n,mode)=>{
+        if(mode===0)return (x%n+n)%n;
+        if(mode===2){
+            const j=(x%(n*2)+2*n)%(2*n);
+            return j<n?j:n*2-1-j;
+        }
+        return clamp(mode===3&&x<0?-x-1:x,0,n-1);
+    };
+    return {read,write,plan,formatOf,compressed,q8,supports,unhalf,half,address,
+        readTarget,storage:{graphics,texture,strides,resource}};
 }

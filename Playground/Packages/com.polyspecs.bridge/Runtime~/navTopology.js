@@ -395,7 +395,7 @@ function polyNavTopology(M,S){
         return n;
     }
     // Pull a taut path inside a portal corridor. Left and right are ordered
-    // in XZ. Never pull across an off-mesh link, even for collinear endpoints.
+    // in XZ. Provide the index so callers can reconstruct collinear crossings.
     function pull(a,b,portals,append,fromLink=false){
         let point=a,left=a,right=a,li=0,ri=0;
         // A point on a tile edge can be assigned to either adjacent cell.
@@ -412,24 +412,98 @@ function polyNavTopology(M,S){
             if(side(point,right,r)>=-eps){
                 if(flat(point,right)<small||side(point,left,r)<-eps){right=r;ri=i}
                 else{
-                    append(left);point=left;right=point;i=li;ri=li;continue;
+                    append(left,li);point=left;right=point;i=li;ri=li;continue;
                 }
             }
             if(side(point,left,l)<=eps){
                 if(flat(point,left)<small||side(point,right,l)>eps){left=l;li=i}
                 else{
-                    append(right);point=right;left=point;i=ri;li=ri;
+                    append(right,ri);point=right;left=point;i=ri;li=ri;
                 }
             }
         }
-        append(b);
+        append(b,portals.length);
     }
     // A public NavMeshPath exposes corners. Keep the corresponding ordered
     // polygon portals privately so moving the start can expose a bend which
     // was collinear when the path was first pulled.
     const corridors=new WeakMap();
-    function copyCorridor(from,to){
+    // Wide links have two finite spans. Keep the polygon corridor so
+    // retrieving an agent path from a new position can reveal later bends.
+    const lanes=new WeakMap();
+    // The funnel may touch adjacent tile vertices while following a
+    // straight segment. A link endpoint, unlike a seam, is a required stop.
+    function redundantCorner(a,b,p){
+        const d=sub(p,a),length=dot(d,d);
+        if(length<=small)return false;
+        const u=dot(sub(b,a),d)/length;
+        return u>=0&&u<=1&&sq(b,between(a,p,u))<=small;
+    }
+    function linked(path){
+        const lane=lanes.get(path);
+        if(!lane||!path.corners.length)return path.corners;
+        if(lane.result)return lane.result;
+        const {steps,cell}=lane;
+        const m=cell.mesh,up=v(0,1),normal=rotate(m.rotation,up);
+        const portals=[];
+        const local=p=>toLocal(m,p);
+        for(const {to,k}of steps){
+            // A vertical connection or a change of ground plane needs
+            // the separate, per-surface pulls computed by collect.
+            if(dot(rotate(to.mesh.rotation,up),normal)<.99999)return path.corners;
+            if(!k.link){portals.push({a:local(toWorld(to.mesh,k.a)),b:local(toWorld(to.mesh,k.b))});continue}
+            if(!k.edge){
+                for(const p of [k.startPos,k.endPos]){
+                    const a=local(p);
+                    portals.push({a,b:a,link:true});
+                }
+                continue;
+            }
+            const {entry,exit}=k.edge;
+            const start=local(entry.center),end=local(exit.center);
+            if(flat(start,end)<small)return path.corners;
+            for(const s of [entry,exit]){
+                const a=local(add(s.center,scale(s.axis,s.low))),b=local(add(s.center,scale(s.axis,s.high)));
+                const sign=side(v(),sub(end,start),sub(a,b));
+                portals.push(sign>=0?{a,b,link:true,span:s}:{a:b,b:a,link:true,span:s});
+            }
+        }
+        let at=0;
+        const result=[path.corners[0]];
+        let lastLink=false;
+        const addPoint=(p,link=false)=>{
+            const w=toWorld(m,p),n=result.length;
+            if(sq(result[n-1],w)<=small){lastLink=lastLink||link;return}
+            if(n>1&&!lastLink&&redundantCorner(result[n-2],result[n-1],w))result[n-1]=w;
+            else result.push(w);
+            lastLink=link;
+        };
+        pull(local(path.corners[0]),local(path.corners[path.corners.length-1]),portals,(point,index)=>{
+            for(;at<index;at++){
+                const e=portals[at];
+                if(!e.link)continue;
+                addPoint(e.span?local(portalPoint(e.span,result[result.length-1],toWorld(m,point))):e.a,true);
+            }
+            at=index+1;
+            addPoint(point,!!portals[index]?.link);
+        });
+        return lane.result=result;
+    }
+    function copyCorridor(from,to,start=null,used=0){
         if(corridors.has(from))corridors.set(to,corridors.get(from));
+        const lane=lanes.get(from);
+        if(!lane)return;
+        let {steps,cell}=lane;
+        let i=0;
+        for(;i<steps.length;i++){
+            const item=steps[i];
+            if(item.k.link){
+                if(!used)break;
+                used--;
+            }else if(!used&&(!start||start.fan===cell.fan))break;
+            cell=item.to;
+        }
+        if(!used)lanes.set(to,{steps:steps.slice(i),cell});
     }
     // When a visibility shortcut replaces a bent path, keep the exact spans
     // crossed by the shortcut. A subsequent displacement must not put the
@@ -488,7 +562,7 @@ function polyNavTopology(M,S){
         return index<0?2:1;
     }
     function clear(path){
-        corridors.delete(path);
+        corridors.delete(path);lanes.delete(path);
         path.corners=[];path.links=[];path.status=2;path.areas=[];path.mask=0;
     }
     function collect(path,target,end){
@@ -501,14 +575,8 @@ function polyNavTopology(M,S){
             const p=toWorld(mesh,q);
             const i=path.corners.length;
             if(i&&sq(path.corners[i-1],p)<=small)return;
-            // A straight line running along two tile boundaries can touch a
-            // shared vertex. Do not steer or brake at this artificial corner.
-            if(i>1&&!path.links[i-2]&&!path.links[i-1]){
-                const a=path.corners[i-2],b=path.corners[i-1],d=sub(p,a);
-                const u=dot(sub(b,a),d)/dot(d,d);
-                if(u>=0&&u<=1&&sq(b,between(a,p,u))<=small){
-                    path.corners[i-1]=p;return;
-                }
+            if(i>1&&!path.links[i-2]&&!path.links[i-1]&&redundantCorner(path.corners[i-2],path.corners[i-1],p)){
+                path.corners[i-1]=p;return;
             }
             path.corners.push(p);path.areas.push(area);
         };
@@ -543,11 +611,12 @@ function polyNavTopology(M,S){
         const last=complete?target.local:closest(end.cell,toLocal(mesh,target.point));
         pull(current,last,parts,append,path.links.length>0);
         if(!path.links.some(Boolean))corridors.set(path,{start:root.cell,portals:parts,end:last});
+        else lanes.set(path,{cell:root.cell,steps:list.map(n=>({to:n.cell,k:n.through}))});
         path.status=complete?0:1;
         return true;
     }
     // Synchronous queries exhaust the same search that agents can resume
-    // on later frames. One expansion consumes one polygon from the budget.
+    // on later frames. Each polygon or link consumes one iteration.
     function route(start,goal,f,path){
         const search=beginRoute(start,goal,f,path);
         return !!search&&search({left:Infinity});
@@ -573,8 +642,25 @@ function polyNavTopology(M,S){
             while(heap.length){
                 if(budget.left<=0)return null;
                 const t=pop(heap),cell=t.cell;
-                if(best.get(cell.fan)!==t)continue;
+                if(best.get(t.gate||cell.fan)!==t)continue;
                 budget.left--;
+                if(t.gate){
+                    const approach=t.exits[0].edge;
+                    if(approach?.peers){
+                        for(const exit of approach.peers){
+                            if(exit.cell.fan===cell.fan||!writable(f,exit.cell))continue;
+                            t.exits.push(crossing({link:t.gate,to:exit.cell,entry:approach.entry,exit}));
+                        }
+                    }
+                    for(const arc of t.exits){
+                        const rate=t.gate.costModifier>0?t.gate.costModifier:cost(t.gate.area);
+                        const g=t.g+rate*len(sub(arc.endPos,t.entrance));
+                        if(arc.to.fan===goal.cell.fan)
+                            visit(arc.to,goal.local,g+cost(arc.to.area)*Math.sqrt(sq(arc.b,goal.local)),t.prev,arc);
+                        else visit(arc.to,arc.b,g,t.prev,arc);
+                    }
+                    continue;
+                }
                 if(cell.fan===goal.cell.fan){
                     collect(path,goal,t);
                     // A polygon search can choose a longer corridor across
@@ -606,13 +692,20 @@ function polyNavTopology(M,S){
                 for(const piece of cell.fan)for(const edge of piece.arcs){
                     const link=edge.link;
                     if(!link.active||!(f.areaMask&(1<<link.area))||!writable(f,edge.to))continue;
-                    // Match the node query's midpoint cost. Actual crossing
-                    // points are determined by the selected route in collect.
                     const arc=edge.entry?crossing(edge):edge;
-                    const rateLink=link.costModifier>0?link.costModifier:cost(link.area);
-                    const g=t.g+rate*Math.sqrt(sq(t.p,arc.a))+arc.distance*rateLink;
-                    if(arc.to.fan===goal.cell.fan)visit(arc.to,goal.local,g+cost(arc.to.area)*Math.sqrt(sq(arc.b,goal.local)),t,arc);
-                    else visit(arc.to,arc.b,g,t,arc);
+                    // The link itself costs one search iteration. Preserve its
+                    // first sampled entrance as the approach cost improves.
+                    const old=best.get(link),reverse=!!edge.reverse;
+                    if(old?.prev===t&&old.reverse===reverse){old.exits.push(arc);continue}
+                    const entrance=old?.reverse===reverse?old.entrance:arc.startPos;
+                    const g=t.g+rate*len(sub(toWorld(cell.mesh,t.p),entrance));
+                    if(old&&g>=old.g-eps)continue;
+                    // A link is a single search node. A bidirectional span can
+                    // meet several islands on the same end. Defer those
+                    // edges until the node expands, keeping memory linear.
+                    const record={cell,gate:link,reverse,entrance,g,prev:t,exits:[arc],rank:g+.999*len(sub(entrance,goal.point))};
+                    best.set(link,record);
+                    push(heap,record);
                 }
             }
             return !!nearest&&collect(path,goal,nearest);
@@ -658,6 +751,17 @@ function polyNavTopology(M,S){
             if(!span)ranges.set(p.cell.fan,p);
             else{span.low=Math.min(span.low,p.low);span.high=Math.max(span.high,p.high)}
         }
+        // A wide link stores each projected portal on a byte grid.
+        // Rounding follows the authored end, including reverse travel.
+        // Keep exact grid lines stable through division by the span.
+        const quantize=center===link.startPoint?Math.floor:Math.ceil;
+        const split=u=>{
+            const b=clamp(.5+u/link.width)*255,i=Math.round(b);
+            return ((Math.abs(b-i)<1e-10?i:quantize(b))/255-.5)*link.width;
+        };
+        for(const s of ranges.values()){
+            s.low=split(s.low);s.high=split(s.high);
+        }
         return Array.from(ranges.values());
     }
     // Intersect the approach with a portal in world space. With no
@@ -673,11 +777,12 @@ function polyNavTopology(M,S){
     function crossing(arc,from,goal,intermediate=false){
         const {entry:a,exit:b}=arc;
         const midpoint=s=>add(s.center,scale(s.axis,(s.low+s.high)*.5));
-        const p=from?portalPoint(a,from,goal):midpoint(a);
+        const sameEnd=a.center===b.center;
+        const p=from?portalPoint(a,sameEnd?midpoint(b):from,goal):midpoint(a);
         // Continue in the entry direction through the link. If the
         // approach hits an edge of a wide portal, clamp to its paired
         // exit rather than turning abruptly while airborne.
-        const q=!from?midpoint(b):!intermediate||Math.abs(dot(sub(p,from),unit(sub(b.center,a.center))))<eps?
+        const q=!from?midpoint(b):sameEnd?portalPoint(b,p):!intermediate||Math.abs(dot(sub(p,from),unit(sub(b.center,a.center))))<eps?
             portalPoint(b,p,goal):portalPoint(b,from,p,true);
         return {edge:arc,link:arc.link,to:arc.to,startPos:p,endPos:q,distance:len(sub(p,q)),
             a:toLocal(a.cell.mesh,p),b:toLocal(b.cell.mesh,q)};
@@ -691,23 +796,23 @@ function polyNavTopology(M,S){
                 const start=spans(meshes,link,link.startPoint,axis),end=spans(meshes,link,link.endPoint,axis);
                 if(start.length*end.length>16384)fail('split the navigation link into smaller spans');
                 for(const a of start)for(const b of end){
-                    if(a.cell===b.cell)continue;
-                    a.cell.arcs.push({link,to:b.cell,entry:a,exit:b});
-                    if(link.bidirectional)b.cell.arcs.push({link,to:a.cell,entry:b,exit:a});
+                    if(a.cell.fan===b.cell.fan)continue;
+                    a.cell.arcs.push({link,to:b.cell,entry:a,exit:b,peers:link.bidirectional&&start.length>1?start:null});
+                    if(link.bidirectional)b.cell.arcs.push({link,to:a.cell,entry:b,exit:a,reverse:true,peers:end.length>1?end:null});
                 }
                 return;
             }
         }
         const filter={agentTypeID:link.agentTypeID,areaMask:-1};
         const a=closestPoint(meshes,link.startPoint,filter),b=closestPoint(meshes,link.endPoint,filter);
-        if(!a||!b||a.cell===b.cell)return;
+        if(!a||!b||a.cell.fan===b.cell.fan)return;
         const distance=Math.sqrt(sq(a.point,b.point));
-        function attach(start,end){
-            start.cell.arcs.push({link,distance,a:start.local,b:end.local,to:end.cell,
+        function attach(start,end,reverse=false){
+            start.cell.arcs.push({link,reverse,distance,a:start.local,b:end.local,to:end.cell,
                 startPos:start.point,endPos:end.point});
         }
         attach(a,b);
-        if(link.bidirectional)attach(b,a);
+        if(link.bidirectional)attach(b,a,true);
     }
-    return {build,advance,push,pop,ground,closest,crossing,portalPoint,closestPoint,miss,value,wallDistance,cast,route,beginRoute,copyCorridor,shorten,rejoin,clear,bind,finite,sq,flat,side,segment,toLocal,toWorld,between};
+    return {build,advance,push,pop,ground,closest,crossing,portalPoint,closestPoint,miss,value,wallDistance,cast,route,beginRoute,copyCorridor,linked,shorten,rejoin,clear,bind,finite,sq,flat,side,segment,toLocal,toWorld,between};
 }

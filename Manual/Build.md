@@ -49,6 +49,29 @@ For batch builds, pass `-polyScriptTarget Active`, `-polyScriptTarget Android` o
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
 
+### Enable a feature for one build
+
+In **Scenes and code**, enter `COOP;PHOTO_MODE` in **Extra defines**, or pass `-polyDefines "COOP;PHOTO_MODE"` in batch mode. In C#, set `options.extraScriptingDefines = new[] { "COOP", "PHOTO_MODE" };` before preparing or exporting the player. The symbols go to the [Unity build callbacks](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/BuildPlayerOptions-extraScriptingDefines.html) and the [player script compiler](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Build.Player.ScriptCompilationSettings-extraScriptingDefines.html). Unity keeps the project's saved symbols and Editor assemblies.
+
+Use one C# identifier per array entry. Changing the set invalidates a prepared player. To select a platform, use **Script target**. Defining `UNITY_ANDROID` by hand would leave the compiler on the wrong platform. Keep scene components and their serialized fields visible in the Editor so the exporter can read them.
+
+### Use a mobile keyboard branch
+
+Choose **Android** for **Script target** and **Mobile** for **Player profile** if your input field uses both `#if UNITY_ANDROID` and a runtime platform check. For a batch build, combine `-polyScriptTarget Android -polyPlayerProfile Mobile`. This asks Unity to [compile the player scripts](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Build.Player.PlayerBuildInterface.CompilePlayerScripts.html) for Android. The output is still a Lens.
+
+1. Check that `report.json` says `"playerTarget": "Android"`. If the build stops before compilation, check the Android Build Support module for this exact Editor version.
+2. If you see PS463, check the font assets and other platform overrides in the exported scene. Asset callbacks still use the active build target.
+3. Edit a value in the Lens. Submit it once, edit again and cancel. Check the restored value as well as the change, end-edit and submit events. [Palmtop](../Validation/Players/Palmtop/Runtime/PalmtopTrial.cs) shows a TextMesh Pro test for both paths.
+
+### Trace a keyboard edit
+
+Compare [two edits in one field](../Validation/simulator/palmtop.json). The Unity macOS player receives keystrokes. The signed Lens uses the Android code path and [scripted keyboard input](../Validation/Players/Palmtop/Interop/Keyboard.js) in the Simulator. The test records the text length at each change and the total callback counts after each edit.
+
+1. Prefill `Luna` with `SetTextWithoutNotify`. Type `ción` and submit. The field saves `Lunación`. Check for four changes, one end edit and one submit.
+2. Append `ción` again, then cancel. The field returns to `Lunación`. The four letters and the rollback bring the total to nine changes. The second edit ends without another submit.
+
+If you save a name in `onEndEdit`, check `wasCanceled` first. A canceled edit can invoke both `onValueChanged` and `onEndEdit`. Test the system keyboard, composition and focus on glasses with the languages your game supports.
+
 ### Check display settings and language
 
 Set **Screen and input → Viewport width (px)** when a game depends on a specific logical resolution. For a portrait game designed at 900 × 1600, enter **900** and set **Screen aspect** to **0.5625**. In batch mode use `-polyViewportWidth 900 -polyAspect 0.5625`. Check the corners of a button with both hands. A ray and a direct poke should agree on which panel pixel you touched.

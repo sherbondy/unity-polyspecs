@@ -199,6 +199,20 @@ function polyTextFaces(S){
             case 'get_boldStyleWeight':return x.m_BoldStyleWeight||0;
             case 'IsBitmap':return +((x.m_AtlasRenderMode&65552)===16);
             case 'IsColor':return +!!(x.m_AtlasRenderMode&65536);
+            case 'TryGetGlyphIndex':{
+                const f=byPointer.get(a);
+                if(f)index(f);
+                const glyphId=f?id(f,b):0;
+                S.write(args[2],glyphId);
+                return +!!glyphId;
+            }
+            case 'TryGetGlyphMetrics':{
+                const f=byPointer.get(a);
+                if(f)index(f);
+                const metrics=f&&glyph(f,b)?.m_Metrics;
+                S.write(args[2],metrics?{...metrics}:S.zero('TextCore.GlyphMetrics'));
+                return +!!metrics;
+            }
             case 'GetGlyphInCache':{
                 const f=byAsset.get(x);
                 if(f){index(f);const g=f.glyphs.get(a);if(g?.m_GlyphRect?.m_Width&&f.table.includes(g))return g}
@@ -229,7 +243,7 @@ function polyTextFaces(S){
         const field=({UpdateNativeFaceInfo:'info',UpdateNativeFallbacks:'fallbacks',UpdateNativeSourceFontFile:'font',
             UpdateNativeTabMultiple:'tabMultiple',UpdateNativeItalicAngle:'italicAngle',UpdateNativeBoldWeight:'boldWeight',
             UpdateNativeBoldSpacing:'boldSpacing',UpdateNativeRenderMode:'renderMode',
-            UpdateNativeNormalSpacingOffset:'normalSpacingOffset'})[name];
+            UpdateNativeNormalSpacingOffset:'normalSpacingOffset',UpdateIsEditorFont:'isEditorFont'})[name];
         if(!field)bad('Unknown font operation '+name);
         const f=byPointer.get(a);
         if(!f)return;

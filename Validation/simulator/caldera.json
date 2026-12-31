@@ -1,0 +1,726 @@
+{
+  "label": "caldera",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.caldera",
+  "packageSha256": "6ec52f084307b5ddabcce59f0152b0d132c44cc9dcccd36ea10442bc30276be4",
+  "scriptSha256": "f8ce7588f3e547183a8f2f01a239b4ceacc584c6c74a7b7fb9b634c530001337",
+  "packageBytes": 2243263,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CalderaClient ready | 3 objects | 0 meshes | 9 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 15 objects",
+    "Caldera | 97 checks, 1248 measurements PASS"
+  ],
+  "usage": {
+    "id": "2e508e4ff46041fb5fbe5e92d048f4c3c16deab7a7dae29e366342e1cb15bc0f",
+    "slots": 63,
+    "methods": 9,
+    "bits": "//////n/////",
+    "siteDeclarations": 63,
+    "reached": 61,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "caldera": {
+    "source": [
+      "647d4870bb21eb2ea2bf94e645ad40b1b2d825171ca8131f7fe76dec1649f91a",
+      "ee4ad436fa65960abae502e304b1cd24d6045cd7224abf824ba7067e61c5bb3e",
+      "efd796d45c6a8eec82e139aeecfb44172124529a9c96b47d6fd60a740e33f688",
+      "5d91e80fcf8488801354bbe3027c30d34c0fbc475e160d8c3cb8a425ac3445b2",
+      "ad094a0a6e46dad129cdf5da00e54dd8cfc1a7956daa402831af02d702715a36",
+      "05924b266d4edc7bf73ced1577ce934f268a05f7ceac1897f115ea2e0720e97d"
+    ],
+    "desktop": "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",
+    "desktopSha256": "f8d2b006627952248b190d53d5fe029317808b0990465431aa5b09ac2b7e7804",
+    "lens": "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",
+    "lensSha256": "2bb070e939f7265c4ac812cca64c1eb83de71c1c4d8f30bd05d7de7aa615cfdb",
+    "summary": [
+      {
+        "stage": "Spaced · 4096 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 4096 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 0 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 8 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 10,
+        "peak": 0.000001430511474609375,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · 64 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 4096 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 0 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 8 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Low · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Low · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Low · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Low · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Medium · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Medium · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Medium · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · Medium · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 8.195638656616211e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · High · Frame 1",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · High · Frame 2",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · High · Frame 3",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · 64 rays · High · Frame 4",
+        "count": 13,
+        "equal": 11,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      }
+    ]
+  }
+}

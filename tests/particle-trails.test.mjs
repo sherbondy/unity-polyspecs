@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const {v,q,v2,euler,color,ar,unit,len,sub}=polyMath();
 const zero=v(.1,.05,.3),east=v(2);
 function trial({world=false,mode=0,jobs=false,live=false,seed=731,renderer='Billboard',surface=true}={}){
-    const s=polyScene({v:1,camera:2,curves:true,particleApi:true,particles:true,particleTrails:true,mutableMeshes:[],types:{},
+    const s=polyScene({v:1,camera:2,curves:true,particleApi:true,particles:true,particleTrails:true,pixels:true,mutableMeshes:[],types:{},
         particleJobs:jobs,buffers:true,turbulence:true,nodes:[
             {id:1,name:'Afterglow',kind:'ParticleSystemRenderer',
               parts:[{color:[1,1,1,1],transparent:true},...surface?[{color:[1,1,1,1],transparent:true,texture:5}]:[]],
@@ -425,4 +425,139 @@ test('The original sample submits trails before the explosion destroys itself',a
     const altered=structuredClone(report);
     altered.comparison.impact.fps++;
     assert.throws(()=>verifyShot(altered));
+});
+
+test('Legacy vertex flags share the active list, preserve order and leave trail channels intact',()=>{
+    const {render}=trial();
+    const list=k=>{const a=[];render(k||'GetActiveVertexStreams',a);return a};
+    const trails=list('GetActiveTrailVertexStreams');
+    const all=0x7fffffff;
+    render('SetActiveVertexStreams',[0,1,3,4]);
+    render('EnableVertexStreams',all);
+    const sequence=[0,1,3,4,2,5,8,9,10,11,14,16,19,21,22,34,38,25,27];
+    assert.deepEqual(list(),sequence);
+    render('EnableVertexStreams',all);assert.deepEqual(list(),sequence);
+    assert.equal(render('GetEnabledVertexStreams',all),0x3fff);
+    assert.equal(render('AreVertexStreamsEnabled',all),0);
+    assert.equal(render('AreVertexStreamsEnabled',0x3fff),1);
+    render('DisableVertexStreams',all);
+    assert.deepEqual(list(),[25,53]);
+    render('SetActiveVertexStreams',[0,5,21]);
+    render('EnableVertexStreams',32|1024);
+    assert.deepEqual(list(),[0,5,21]);
+    assert.equal(render('GetEnabledVertexStreams',32|64|1024),32|1024);
+    assert.deepEqual(list('GetActiveTrailVertexStreams'),trails);
+});
+
+test('Particle and trail stream getters retain native position bookkeeping',()=>{
+    const {render}=trial();
+    for(const key of ['','Trail']){
+        for(const [input,expected] of [[[],[0]],[[4],[4,53]],[[0,4],[0,4]],[[21,4],[21,4,53]]]){
+            render('SetActive'+key+'VertexStreams',input);
+            assert.equal(render('get_active'+key+'VertexStreamsCount'),expected.length);
+            const out=[33];
+            render('GetActive'+key+'VertexStreams',out);
+            assert.deepEqual(out,expected);
+        }
+    }
+});
+
+function snapshots(){
+    const x=trial(),pair={},vertices=x.s.ref(pair,'vertices'),indices=x.s.ref(pair,'indices');
+    x.render('set_applyActiveColorSpace',false);
+    const emit=()=>{
+        x.emit(v(1,2,3),v(2,-3,1),.25,3,44,[32,64,96,128]);
+        x.emit(v(-2,1,-1),v(2,-3,1),.5,3,57,[128,255,255,255]);
+    };
+    return {...x,pair,vertices,indices,emit};
+}
+const floats=(tex,count,offset=0)=>Array.from({length:count},(_,i)=>tex.view.getFloat32((offset+i)*4,true));
+test('particle textures preserve winding, float positions, color bits and ref identity',()=>{
+    const x=snapshots(),{pair,vertices,indices}=x;
+    assert.equal(x.render('BakeTexture',vertices,indices,x.cam,4),0);
+    assert.deepEqual(pair,{});
+    x.emit();
+    assert.equal(x.render('BakeTexture',vertices,4),12);
+    const t=pair.vertices;
+    assert.equal(x.render('BakeTexture',vertices,indices,4),12);
+    assert.equal(pair.vertices,t);
+    assert.deepEqual([t.width,t.height,t.format,t.graphicsFormat,t.mipmapCount,t.filter,t.wrap,t.readable],[27,22,18,49,1,0,1,true]);
+    assert.deepEqual(floats(t,3),[.875,2.125,3]);
+    assert.ok(Math.abs(floats(t,1,5)[0]+1)<1e-6);
+    assert.deepEqual(floats(t,2,7),[0,1]);
+    assert.equal(t.view.getUint32(24,true),0x80604020);
+    assert.equal(t.view.getUint32(4*(4*9+6),true),0xffffff80);
+    assert.deepEqual(floats(pair.indices,12),[0,1,2,0,2,3,4,5,6,4,6,7]);
+    assert.deepEqual([pair.indices.width,pair.indices.height,pair.indices.format],[12,11,18]);
+    assert.equal(x.render('BakeTexture',vertices,x.cam,8),12);
+    assert.deepEqual(floats(pair.vertices,3,9),[-2.25,1.25,-1]);
+    assert.equal(x.render('BakeTexture',vertices,indices,x.cam,20),12);
+    assert.deepEqual([pair.indices.format,pair.indices.graphicsFormat],[19,50]);
+    assert.deepEqual(floats(pair.indices,24),[0,0,1,0,2,0,2,0,3,0,0,0,0,1,1,1,2,1,2,1,3,1,0,1]);
+});
+
+test('particle vertex stream words are interleaved by active width, with no row splits',()=>{
+    const x=snapshots(),{pair,vertices,indices}=x;
+    x.emit();
+    x.render('SetActiveVertexStreams',[0,4,19,14,21]);
+    assert.equal(x.render('BakeTexture',vertices,indices,x.cam,4),12);
+    const t=pair.vertices;
+    assert.deepEqual([t.width,t.height],[36,22]);
+    assert.deepEqual(floats(t,12),[.875,2.125,3,0,1,2,-3,1,.25,.25,.25,0]);
+    assert.deepEqual(floats(t,12,48),[-2.25,1.25,-1,0,1,2,-3,1,.5,.5,.5,0]);
+    assert.equal(x.render('BakeTexture',vertices,x.cam,8),12);
+    assert.deepEqual(floats(pair.vertices,12,12),[-2.25,1.25,-1,0,1,2,-3,1,.5,.5,.5,0]);
+});
+test('baked texture and mesh share trail geometry and indices, including the moving endpoint',()=>{
+    const x=snapshots(),{pair,vertices,indices}=x;
+    x.emit();x.advance(5,.1);
+    const {v:positions,i:faces,uv,colors}=x.bake();
+    assert.ok(positions.length>4);
+    assert.equal(x.render('BakeTrailsTexture',vertices,indices,x.cam,4),faces.length);
+    assert.deepEqual([pair.indices.width,pair.indices.height],[17,16]);
+    assert.deepEqual(floats(pair.indices,faces.length),Array.from(faces));
+    const t=pair.vertices;
+    for(let i=0;i<positions.length;i++){
+        assert.deepEqual(floats(t,3,6*i),Array.from(positions[i],Math.fround));
+        assert.deepEqual(floats(t,2,6*i+4),Array.from(uv[i],Math.fround));
+        assert.deepEqual(Array.from(t.data.slice(i*24+12,i*24+16)),Array.from(colors[i]));
+    }
+    assert.equal(x.render('BakeTrailsTexture',vertices,indices,4),faces.length);
+    assert.equal(t,pair.vertices);
+});
+test('failed particle output requests preserve the original target',()=>{
+    const x=snapshots(),{pair,vertices,indices}=x;
+    x.emit();
+    x.render('BakeTexture',vertices,4);
+    pair.indices=pair.vertices;
+    const bytes=pair.vertices.data.slice();
+    assert.throws(()=>x.render('BakeTexture',vertices,indices,4),e=>e.managed&&e.$type==='System.ArgumentException');
+    assert.deepEqual(pair.vertices.data,bytes);
+    assert.throws(()=>x.render('BakeTexture',vertices,null,4),e=>e.managed&&e.$type==='System.ArgumentNullException');
+    const y=trial({renderer:'Mesh'});
+    assert.throws(()=>y.render('BakeTexture',y.s.ref({},'a'),4),e=>e.managed&&e.$type==='System.InvalidOperationException');
+});
+
+test('billboard bakes grow at the last free slot, preserve the ref and clear the unused tail',()=>{
+    const x=snapshots(),{pair,vertices,indices,call,render}=x;
+    call('set_maxParticles',256);
+    x.set('enabled',false);
+    render('SetActiveVertexStreams',[0,4]);
+    x.emit();
+    const records=[null,null];
+    assert.equal(call('GetParticles',records,2),2);
+    let v,i;
+    for(const [count,w,h,iw,ih] of [[1,20,17,12,11],[16,20,17,12,11],
+        [17,30,22,12,11],[22,30,22,17,16],[32,30,22,17,16],
+        [129,55,53,30,30],[1,55,53,30,30],[0,55,53,30,30]]){
+        call('SetParticles',Array.from({length:count},(_,n)=>records[n%2]),count);
+        assert.equal(render('BakeTexture',vertices,indices,x.cam,4),count*6);
+        if(!v){v=pair.vertices;i=pair.indices}
+        assert.equal(pair.vertices,v);assert.equal(pair.indices,i);
+        assert.deepEqual([v.width,v.height,i.width,i.height],[w,h,iw,ih],String(count));
+        if(count){
+            assert.ok(v.data.subarray(4*5*4*count).every(x=>x===0));
+            assert.ok(i.data.subarray(6*4*count).every(x=>x===0));
+        }
+    }
 });

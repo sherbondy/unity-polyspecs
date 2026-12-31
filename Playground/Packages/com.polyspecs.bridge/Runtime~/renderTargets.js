@@ -119,6 +119,7 @@ function polyRenderTargets(M,S){
             fail('Use one 2D color surface or a one-slice XR color array');
         const sz=shape(t.width,t.height);
         const cost=sz.width*sz.height*(cube?6:t.volumeDepth||1);
+        if(allocated+cost>maximum&&cost<=maximum)S.features?.trimPool(allocated+cost-maximum);
         if(allocated+cost>maximum)fail('Render targets exceed the 4 megapixel shared budget. Release unused textures.');
         allocated+=cost;t.sizeInPixels=cost;t.created=true;t.fresh=true;
         t.mipmapCount=levels(t);
@@ -638,7 +639,7 @@ function polyRenderTargets(M,S){
         const l=t.levels[0];
         if(Math.min(sx,sy,x,y,w,h)<0||sx+w>src.width||sy+h>src.height||x+w>l.width||y+h>l.height)
             fail('ReadPixels rectangle is outside a texture');
-        if(!game&&S.compute?.images.readTarget(src,t,sx,sy,x,y,w,h))return;
+        if(!game&&S.pixels.fmt.readTarget(src,t,sx,sy,x,y,w,h))return;
         const input=game?game.pixels:src.owner?S.cubes.read(src.owner,src.face):data(src);
         for(let j=0;j<h;j++){
             const start=((sy+j)*src.width+sx)*4;
@@ -704,6 +705,7 @@ function polyRenderTargets(M,S){
         if(w*h>1048576)fail('Limit pixel copies to one megapixel');
         const crop=windowPixels(dest,scissor);
         if(crop&&(crop.x>=crop.right||crop.y>=crop.top))return select(dest);
+        if(!exact&&S.transfers?.blit(src,dest,scale,offset,crop))return select(dest);
         const input=data(src);
         let bytes,channel=null;
         if(!crop&&sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y){
@@ -760,6 +762,7 @@ function polyRenderTargets(M,S){
         const area=crop&&scissor?windowPixels(dest,intersection(viewport,scissor)):crop;
         if(area&&(area.right<=area.x||area.top<=area.y))return;
         const {width:w,height:h}=dest,ink=M.ar(encodeClear(dest,value));
+        if(S.transfers?.clear(dest,ink,area))return;
         const rgba=ink.map(x=>Math.round(255*clamp(x)));
         const bytes=area&&populated(dest)?data(dest).slice():new Uint8Array(w*h*4);
         const channel=dest.graphicsFormat===21?(area&&dest.channel?dest.channel.slice():new Uint16Array(w*h)):null;
@@ -859,5 +862,5 @@ function polyRenderTargets(M,S){
         throw Error('Unknown render operation '+type+'.'+name);
     }
     return {gpu,draws,pending,invokeRenderObjects,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,extent,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,intersection,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
-        get allocated(){return allocated},get invert(){return invert}};
+        get allocated(){return allocated},get available(){return maximum-allocated},get invert(){return invert}};
 }

@@ -112,6 +112,7 @@ namespace PolySpecs.Editor
                 return false;
             switch(type.Name){
                 case "ARSession":case "ARAnchorManager":case "ARPlaneManager":case "ARRaycastManager":
+                case "ARPointCloudManager":case "ARPointCloud":
                 case "ARTrackedImageManager":case "ARTrackedImage":
                 case "ARPlane":case "ARRaycast":case "ARAnchor":break;
                 case "ARCameraBackground":case "ARCameraManager":case "ARInputManager":
@@ -185,8 +186,34 @@ namespace PolySpecs.Editor
         internal bool UsesAR {get;private set;}
         internal bool UsesARAnchors {get;private set;}
         internal bool UsesARPlanes {get;private set;}
+        internal bool UsesARPoints {get;private set;}
+        internal bool UsesARMeshes {get;private set;}
         internal bool UsesARImages {get;private set;}
         internal bool ReadsImageData {get;private set;}
+
+        // Keep AR Foundation's own manager, queue, events and data structures
+        // in the project player image. The XR mesh subsystem is the boundary
+        // between those classes and a platform's scene reconstruction API.
+        static bool MeshRecord(Type t)=>t.Namespace=="UnityEngine.XR"&&
+            ModuleName(t.Assembly)=="UnityEngine.XRModule"&&
+            t.Name is ("MeshId" or "MeshTransform" or "MeshInfo" or "MeshGenerationResult" or "HashCodeHelper");
+
+        bool loaderLinked;
+        void LinkXRManagement(Type type,MethodBase method)
+        {
+            if(type.Namespace!="UnityEngine.XR.Management"||ModuleName(type.Assembly)!="Unity.XR.Management")return;
+            if(method.IsGenericMethod&&method.Name is ("GetLoadedSubsystem" or "StartSubsystem" or "StopSubsystem" or "DestroySubsystem")){
+                var request=method.GetGenericArguments()[0];
+                if(request.FullName=="UnityEngine.XR.XRMeshSubsystem")ARType(request);
+            }
+            if(loaderLinked||method.Name!="get_Instance"||type.Name!="XRGeneralSettings")return;
+            loaderLinked=true;
+            var loader=Type.GetType("PolySpecs.Management.PolySpecsLoader, PolySpecs.XR.Management",true);
+            IncludeImplementation(loader,loader.BaseType,loader.BaseType.BaseType,
+                type,type.Assembly.GetType("UnityEngine.XR.Management.XRManagerSettings",true));
+            IncludeProviderStartup(loader);
+            IncludeProviderStartup(type);
+        }
 
         static bool ARNamespace(Type t)=>t.Namespace=="UnityEngine.XR.ARFoundation"||t.Namespace=="UnityEngine.XR.ARSubsystems";
         static bool ARPackage(Type t)=>ARNamespace(t)&&ModuleName(t.Assembly)=="Unity.XR.ARFoundation";
@@ -199,7 +226,10 @@ namespace PolySpecs.Editor
             if(t.Namespace=="Unity.XR.CoreUtils.Collections"&&t.Name.StartsWith("ReadOnlyStructSpan",StringComparison.Ordinal)||
                 t.DeclaringType?.Namespace=="Unity.XR.CoreUtils.Collections"&&t.DeclaringType.Name.StartsWith("ReadOnlyStructSpan",StringComparison.Ordinal))
                 return true;
-            if(t.Namespace=="UnityEngine.XR.ARSubsystems"&&t.Name is "XRReferenceImage" or "XRReferenceImageBuilder" or "XRTrackedImageBuilder")return true;
+            if(t.Namespace=="UnityEngine.XR.ARSubsystems"&&t.Name is "XRReferenceImage" or "XRReferenceImageBuilder" or "XRTrackedImageBuilder" or "XRPointCloudData")return true;
+            if(ARPackage(t)&&t.Namespace=="UnityEngine.XR.ARFoundation"&&t.Name is
+                ("ARPointCloudUpdatedEventArgs" or "ARMeshManager" or "MeshQueue" or "MeshInfoComparer" or "XRMeshSubsystemWrapper" or "IXRMeshSubsystem" or
+                 "ARMeshInfosChangedEventArgs" or "ARMeshesChangedEventArgs" or "MeshUpdateInfo"))return true;
             if(!ARPackage(t)||t.IsEnum||t.IsArray||
                 t.IsByRef||t.IsPointer||t.IsInterface||typeof(Delegate).IsAssignableFrom(t)||
                 bindings.ContainsKey(TypeKey(t)))return false;
@@ -210,6 +240,11 @@ namespace PolySpecs.Editor
         }
         internal bool ARType(Type type)
         {
+            if(type.Namespace=="UnityEngine.XR"&&ModuleName(type.Assembly)=="UnityEngine.XRModule"&&
+                type.Name is ("XRMeshSubsystem" or "XRMeshSubsystemDescriptor")){
+                UsesAR=UsesARMeshes=UsesMeshCooking=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=UsesMeshes=true;
+                return true;
+            }
             if(type.Namespace=="Unity.XR.CoreUtils.Collections"&&type.Name.StartsWith("ReadOnlyList",StringComparison.Ordinal)){
                 UsesAR=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;
                 return false;
@@ -225,12 +260,16 @@ namespace PolySpecs.Editor
             }
             if(!ARNamespace(type)||type.IsEnum||scripts.Contains(type.Assembly)||ARManaged(type))return false;
             UsesAR=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;
-            if(type.Name is "BoundedPlane" or "XRAnchor" or "XRRaycast" or "XRLoadAnchorResult" or
+            if(type.Name is "XRPointCloud" or "BoundedPlane" or "XRAnchor" or "XRRaycast" or "XRLoadAnchorResult" or
                 "XRSaveAnchorResult" or "TrackingSubsystem`4" or "TrackableChanges`1")
                 UsesARRecords=true;
             switch(type.Name){
                 case "XRSubsystem`3":case "XRSessionSubsystem":case "XRSessionSubsystemDescriptor":
                     UsesAwaitables=UsesScheduling=true;
+                    break;
+                case "XRPointCloudSubsystem":case "XRPointCloudSubsystemDescriptor":
+                case "ARPointCloud":case "ARPointCloudManager":
+                    UsesARPoints=UsesARRecords=true;
                     break;
                 case "XRAnchorSubsystem":case "XRAnchorSubsystemDescriptor":
                 case "ARAnchor":case "ARAnchorManager":

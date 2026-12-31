@@ -175,7 +175,9 @@ test('rounded edges preserve four side colors, widths, transparent corners and t
     }
     frame();
     const [base,outline]=e.node.parts;
-    assert.equal(resolved(e,'borderTopRightRadius'),12);
+    // Unity 6.7 returns the numeric USS value in IResolvedStyle. Its
+    // renderer still applies the percentage to the current box.
+    assert.equal(resolved(e,'borderTopRightRadius'),10);
     assert.equal(resolved(e,'borderLeftWidth'),6);
     assert.equal(resolved(e,'borderRightColor').a,.5);
     assert.equal(meshSample(base.picture,-59,39),null);
@@ -190,7 +192,7 @@ test('rounded edges preserve four side colors, widths, transparent corners and t
     css(e,'opacity',.75);frame();
     assert.equal(base.picture,mesh);assert.equal(e.node.parts[1].color.a,.75);
     css(e,'width',80);frame();
-    assert.notEqual(base.picture,mesh);assert.equal(resolved(e,'borderTopRightRadius'),8);
+    assert.notEqual(base.picture,mesh);assert.equal(resolved(e,'borderTopRightRadius'),10);
     for(const field of [...corners.map(k=>'border'+k+'Radius'),...sides.map(k=>'border'+k+'Width')])
         css(e,field,{$style:true,keyword:1});
     frame();assert.equal(e.node.parts.length,1);assert.equal(e.node.parts[0].picture,null);

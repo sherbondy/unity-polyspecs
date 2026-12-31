@@ -8,11 +8,13 @@ function polyProcedural(M,S){
     const keys=['x','y','z'];
     const bad=message=>{throw S.exception('Mesh: '+message)};
     const empty=()=>({indices:[],base:0,mode:0});
+    const primitiveWidth=mode=>mode===0?3:mode===2?4:mode===3?2:mode===4||mode===5?1:0;
+    const complete=(mode,n)=>n%primitiveWidth(mode)===0;
     function bounds(center=v(),size=v()){
         const extents=scale(size,.5);
         return {center,size,min:sub(center,extents),max:add(center,extents),extents};
     }
-    const buffers=S.doc.meshBuffers?polyMeshBuffers(M,S,{bad,channels,bounds,dirty,part,fill}):null;
+    const buffers=S.doc.meshBuffers?polyMeshBuffers(M,S,{bad,channels,bounds,dirty,part,fill,complete}):null;
     const skins=S.doc.skinSources?polySkinSources(M,S,{channels,dirty,fill,bounds}):null;
     const assembly=S.doc.meshAssembly?polyMeshAssembly(M,S,{bad,channels,create,measure,dirty,buffers,skins}):null;
     function create(name=''){
@@ -50,7 +52,7 @@ function polyProcedural(M,S){
                 width===4?q(f(),f(),f(),f()):width===3?v(f(),f(),f()):v2(f(),f()));
         }
         m.parts=source.parts.map(([n,base,mode=0,start,firstVertex,vertexCount,center,size])=>{
-            if(!Number.isInteger(n)||!Number.isInteger(base)||n>1572864||n&&(mode!==0&&mode!==2)||n%(mode===2?4:3)||n<0||i+n*4>data.byteLength)bad('invalid asset indices');
+            if(!Number.isInteger(n)||!Number.isInteger(base)||n>1572864||!complete(mode,n)||n<0||i+n*4>data.byteLength)bad('invalid asset indices');
             const indices=[];
             while(n-->0){
                 const a=data.getInt32(i,true);i+=4;
@@ -74,7 +76,7 @@ function polyProcedural(M,S){
                 if(!Array.isArray(table)||table.length!==count)bad('missing mesh LOD range');
                 p.lods=table.map(([indexStart,indexCount])=>{
                     if(!Number.isInteger(indexStart)||!Number.isInteger(indexCount)||indexStart<0||indexCount<0||
-                        indexCount%(p.mode===2?4:3)||indexStart+indexCount>p.indices.length)bad('invalid mesh LOD range');
+                        !complete(p.mode,indexCount)||indexStart+indexCount>p.indices.length)bad('invalid mesh LOD range');
                     return {$type:'MeshLodRange',$struct:true,indexStart,indexCount};
                 });
             }
@@ -182,6 +184,21 @@ function polyProcedural(M,S){
         for(const n of m.users)update(n);
         for(const n of m.streamUsers)if(n.drawMesh)n.drawMesh.draws=null;
     }
+    // Commit one complete geometry revision without exposing a partial
+    // vertex/index pair. Preserve every reference to the destination Mesh.
+    function replace(m,data,collider=null){
+        if(!m||m.$dead||!m.readable)bad('expected a readable mesh');
+        if(collider){
+            if(!collider.shape||!S.cooking)bad('expected a live MeshCollider');
+            S.cooking.replace(collider.shape,data,m);
+        }
+        m.vertexBytes=m.indexBytes=m.layout=null;m.extraChannels=[];
+        if(skins)skins.clear(m,false);
+        m.names=[];m.frames=[];
+        for(const key of channels)m[key]=data[key];
+        m.vertexCount=data.vertexCount;m.parts=data.parts;m.bounds=data.bounds;m.format=data.format;
+        dirty(m,true);
+    }
     function measure(m){
         let lo,hi;
         for(const p of m.vertices){
@@ -251,14 +268,18 @@ function polyProcedural(M,S){
         if(!m.parts[i])bad('submesh '+i+' is out of range');
         return m.parts[i];
     }
-    function slice(data,start=0,count=data.length){
-        if(start<0||count<0||start+count>data.length)bad('invalid source range');
-        return data.slice(start,start+count);
+    function source(name,data,start,count){
+        const native=data?.$meshSource!==undefined,length=native?S.buffers.count(data.$meshSource):data?.length??0;
+        if(start===undefined){start=0;count=length}
+        if(start<0||count<0||start+count>length)
+            throw S.exception('Mesh.'+name+' invalid source range','System.ArgumentOutOfRangeException');
+        if(native)return buffers.nativeChannel(name,data,start,count);
+        return {values:start===0&&count===length?data||[]:data.slice(start,start+count)};
     }
     function setIndices(m,data,slot,mode=0,calculate=1,base=0){
         part(m,slot);
-        if(mode!==0&&mode!==2)bad('use triangles or quads for MeshRenderer geometry');
-        if(data.length>1572864||data.length%(mode===2?4:3))bad('invalid index count');
+        if(!primitiveWidth(mode))bad('invalid mesh topology');
+        if(data.length>1572864||!complete(mode,data.length))bad('invalid index count');
         if(data.some(i=>!Number.isInteger(i)||i<0||i+base>=m.vertexCount||i+base<0||(!m.format&&i>65535)))
             bad('index outside vertex buffer');
         m.indexBytes=null;
@@ -279,7 +300,7 @@ function polyProcedural(M,S){
         if(key==='tangents')return q(0,0,0,0);
         return key.startsWith('uv')?v2():v();
     }
-    function write(m,key,arr,bytes){
+    function write(m,key,arr,bytes,width){
         const values=(arr||[]).map(bytes?fromBytes:copy);
         if(values.some(p=>!p||ar(p).some(k=>!Number.isFinite(k))))bad('non-finite '+key);
         if(key==='vertices'){
@@ -293,7 +314,7 @@ function polyProcedural(M,S){
             m.vertexCount=values.length;
         }else if(values.length&&values.length!==m.vertexCount)bad(key+' length must match vertexCount');
         const layout=m[key].length!==values.length;
-        buffers?.channel(m,key,values.length,bytes?2:0,values.length?ar(values[0]).length:0);
+        buffers?.channel(m,key,values.length,bytes?2:0,width??(values.length?ar(values[0]).length:0));
         m[key]=values;
         if(key==='vertices'&&layout)measure(m);
         dirty(m,layout);
@@ -363,7 +384,7 @@ function polyProcedural(M,S){
                 return out;
             }
             case 'SetTriangles':case 'SetIndices':{
-                const src=flags&1?slice(a,b,c):a||[];
+                const src=source(name,a,flags&1?b:undefined,c).values;
                 let at=flags&1?3:1;
                 const mode=name==='SetIndices'?args[at++]:0,slot=args[at++],level=flags&32?args[at++]:0;
                 if((flags&32)||m.lodCount>1)return S.meshData.setLevel(m,src,slot,mode,args[at],args[at+1],level);
@@ -375,15 +396,19 @@ function polyProcedural(M,S){
             case 'set_colors32':return write(m,'colors',a,true);
             case 'get_colors32':return m.colors.map(toBytes);
             case 'GetUVs':case 'SetUVs':{
-                if(a<0||a>=8)bad('invalid UV channel');
-                if(name==='SetUVs')return write(m,uv(a),flags&1?slice(b,c,d):b);
+                if(a<0||a>=8)throw S.exception('The uv index is invalid. Must be in the range 0 to 7.','System.ArgumentOutOfRangeException');
+                if(name==='SetUVs'){
+                    const data=source(name,b,flags&1?c:undefined,d);
+                    return write(m,uv(a),data.values,false,data.width);
+                }
                 return fill(b,m[uv(a)].map(p=>flags&8?q(p.x,p.y,p.z||0,p.w||0):flags&4?v(p.x,p.y,p.z||0):v2(p.x,p.y)));
             }
         }
         const prop=name.slice(4),k=caps[name.slice(3)];
         if(k){
             if(name.startsWith('Get'))return fill(a,m[k].map(byte?toBytes:copy));
-            return write(m,k,flags&1?slice(a,b,c):a,byte);
+            const data=source(name,a,flags&1?b:undefined,c);
+            return write(m,k,data.values,byte||data.bytes,data.width);
         }
         if(channels.includes(prop)){
             if(name.startsWith('get_'))return m[prop].map(p=>prop.startsWith('uv')?v2(p.x,p.y):copy(p));
@@ -418,20 +443,28 @@ function polyProcedural(M,S){
         return Math.floor(clamp(level+bias,0,count-1));
     }
     function batch(m,part,level=0){
-        const indices=triangles(part,true,level);
-        if(!indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=m.vertexCount))return [];
-        if(m.vertexCount<=65535)return [{indices}];
-        const out=[];
+        const mode=part.mode===2?0:part.mode;
+        const indices=mode?absolute(part,true,level):triangles(part,true,level);
+        if(!indices.length||mode===4&&indices.length<2||indices.some(i=>!Number.isInteger(i)||i<0||i>=m.vertexCount))return [];
+        if(m.vertexCount<=65535)return [mode?{mode,indices}:{indices}];
+        const out=[],width=primitiveWidth(mode);
         let source=[],map=new Map(),local=[];
-        for(let i=0;i<indices.length;i++){
-            if(i%3===0&&source.length>65532){
-                out.push({indices:local,source});source=[];local=[];map.clear();
-            }
-            const idx=indices[i];
+        function append(idx){
             if(!map.has(idx)){map.set(idx,source.length);source.push(idx)}
             local.push(map.get(idx));
         }
-        if(local.length)out.push({indices:local,source});
+        function flush(){
+            out.push(mode?{mode,indices:local,source}:{indices:local,source});
+            source=[];local=[];map.clear();
+        }
+        for(let i=0;i<indices.length;i++){
+            if(i%width===0&&source.length>65535-width){
+                flush();
+                if(mode===4)append(indices[i-1]);
+            }
+            append(indices[i]);
+        }
+        if(local.length)flush();
         return out;
     }
     function draws(n){
@@ -478,7 +511,7 @@ function polyProcedural(M,S){
                 raw[k++]=a?.x||0;raw[k++]=a?.y||0;raw[k++]=a?-a.z:1;
                 raw[k++]=t?.x||0;raw[k++]=t?.y||0;
             }
-            derived=polyTangents(raw,data.indices);
+            derived=polyTangents(raw,data.mode?[]:data.indices);
         }
         for(let j=0,k=0;j<count;j++){
             const i=data.source?data.source[j]:j;
@@ -567,5 +600,5 @@ function polyProcedural(M,S){
         for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {skins,buffers,assembly,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,meshLevel,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {skins,buffers,assembly,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,meshLevel,draws,interleaved,collider,create,assign,dirty,replace,measure,triangles,bounds};
 }

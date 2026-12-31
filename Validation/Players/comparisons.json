@@ -478,8 +478,12 @@
             ]
           ],
           "checks": 2,
-          "methods": 63,
-          "calls": 166
+          "methods": 14,
+          "calls": 134,
+          "completeExcept": [
+            "SpoolTrial::@failure",
+            "System.String::IsNullOrEmpty(System.String)->System.Boolean"
+          ]
         },
         "Nimbus": {
           "summary": "Baked vertices, color and bounds after camera motion",
@@ -876,11 +880,7 @@
           ],
           "checks": 1,
           "methods": 7,
-          "calls": 38,
-          "difference": {
-            "missed": 40,
-            "reason": "Color-over-lifetime and a directly sampled gradient can round an 8-bit channel differently."
-          }
+          "calls": 38
         },
         "Gouache": {
           "summary": "Gradient keys, fixed interpolation, perceptual blending and color space",
@@ -920,11 +920,7 @@
           ],
           "checks": 8,
           "methods": 7,
-          "calls": 34,
-          "difference": {
-            "missed": 1880,
-            "reason": "Gradient interpolation and conversion to an 8-bit color produce different values at some stops."
-          }
+          "calls": 34
         }
       }
     },
@@ -1100,8 +1096,8 @@
           "methods": 9,
           "calls": 36,
           "difference": {
-            "missed": 2218,
-            "reason": "At some target sizes, equirectangular conversion rounds colors differently and selects a different mip near the edge."
+            "missed": 210,
+            "reason": "The wide equirectangular view differs by one level in some 8-bit color channels."
           }
         },
         "Solstice": {
@@ -1142,11 +1138,7 @@
           ],
           "checks": 432,
           "methods": 9,
-          "calls": 41,
-          "difference": {
-            "missed": 1440,
-            "reason": "Filtering and mip selection differ near the lower edge of the wide equirectangular target."
-          }
+          "calls": 41
         },
         "Vitrine": {
           "summary": "Inline filter parameters and mutations after assignment",
@@ -10621,6 +10613,7178 @@
           "checks": 264,
           "methods": 31,
           "calls": 126
+        }
+      }
+    },
+    {
+      "title": "Particle data and trails",
+      "intro": "Inspect the values behind a particle effect. Compare stream layout and baked textures separately from simulation timing.",
+      "labs": {
+        "Vapor": {
+          "summary": "Particle emission, state snapshots and per-particle stream values",
+          "stages": [
+            [
+              "Main module aliases",
+              22
+            ],
+            [
+              "Emission rates",
+              46
+            ],
+            [
+              "Retired properties",
+              34
+            ],
+            [
+              "Vertex streams",
+              48
+            ],
+            [
+              "Empty emitter",
+              8
+            ],
+            [
+              "Position and velocity",
+              32
+            ],
+            [
+              "Particle copy",
+              57
+            ],
+            [
+              "Second particle",
+              56
+            ],
+            [
+              "Simulation",
+              56
+            ],
+            [
+              "Lifetime update",
+              80
+            ],
+            [
+              "EmitParams",
+              32
+            ],
+            [
+              "Read the newest particle",
+              14
+            ]
+          ],
+          "checks": 15,
+          "methods": 11,
+          "calls": 177,
+          "tolerances": [
+            {
+              "stride": 24,
+              "ranges": [
+                [
+                  0,
+                  10
+                ],
+                [
+                  14,
+                  22
+                ]
+              ],
+              "below": 0.00001,
+              "phases": [
+                5,
+                7,
+                8,
+                9,
+                10
+              ],
+              "skip": 8
+            },
+            {
+              "stride": 24,
+              "ranges": [
+                [
+                  0,
+                  10
+                ],
+                [
+                  14,
+                  22
+                ]
+              ],
+              "below": 0.00001,
+              "phases": [
+                6
+              ],
+              "skip": 9
+            }
+          ]
+        },
+        "Spindrift": {
+          "summary": "Dependent particle jobs and uneven batches",
+          "stages": [
+            [
+              "Uneven particle batch",
+              1
+            ],
+            [
+              "Scheduled results",
+              98
+            ],
+            [
+              "Output rotations",
+              56
+            ]
+          ],
+          "checks": 11,
+          "methods": 11,
+          "calls": 76
+        },
+        "Cirrus": {
+          "summary": "Ring buffer playback, simulation spaces and particle lifetimes",
+          "stages": [
+            [
+              "Ring buffer sample 1",
+              6
+            ],
+            [
+              "Ring buffer sample 2",
+              6
+            ],
+            [
+              "Ring buffer sample 3",
+              6
+            ],
+            [
+              "Ring buffer sample 4",
+              6
+            ],
+            [
+              "Ring buffer sample 5",
+              6
+            ],
+            [
+              "Ring buffer sample 6",
+              6
+            ],
+            [
+              "Ring buffer sample 7",
+              6
+            ],
+            [
+              "Ring buffer sample 8",
+              6
+            ],
+            [
+              "Ring buffer sample 9",
+              6
+            ],
+            [
+              "Ring buffer sample 10",
+              6
+            ],
+            [
+              "Ring buffer sample 11",
+              6
+            ],
+            [
+              "Ring buffer sample 12",
+              6
+            ],
+            [
+              "Ring buffer sample 13",
+              6
+            ],
+            [
+              "Ring buffer sample 14",
+              6
+            ],
+            [
+              "Ring buffer sample 15",
+              6
+            ],
+            [
+              "Ring buffer sample 16",
+              6
+            ],
+            [
+              "Ring buffer sample 17",
+              6
+            ],
+            [
+              "Ring buffer sample 18",
+              6
+            ],
+            [
+              "Ring buffer sample 19",
+              6
+            ],
+            [
+              "Ring buffer sample 20",
+              6
+            ],
+            [
+              "Ring buffer sample 21",
+              6
+            ],
+            [
+              "Ring buffer sample 22",
+              6
+            ],
+            [
+              "Ring buffer sample 23",
+              6
+            ],
+            [
+              "Ring buffer sample 24",
+              6
+            ],
+            [
+              "Ring buffer sample 25",
+              6
+            ],
+            [
+              "Ring buffer sample 26",
+              6
+            ],
+            [
+              "Ring buffer sample 27",
+              6
+            ],
+            [
+              "Ring buffer sample 28",
+              6
+            ],
+            [
+              "Ring buffer sample 29",
+              6
+            ],
+            [
+              "Ring buffer sample 30",
+              6
+            ],
+            [
+              "Ring buffer sample 31",
+              6
+            ],
+            [
+              "Ring buffer sample 32",
+              6
+            ],
+            [
+              "Ring buffer sample 33",
+              6
+            ],
+            [
+              "Ring buffer sample 34",
+              6
+            ],
+            [
+              "Ring buffer sample 35",
+              6
+            ],
+            [
+              "Ring buffer sample 36",
+              6
+            ],
+            [
+              "Ring buffer sample 37",
+              6
+            ],
+            [
+              "Ring buffer sample 38",
+              6
+            ]
+          ],
+          "checks": 38,
+          "methods": 7,
+          "calls": 82
+        },
+        "Mica": {
+          "summary": "Particle texture layouts and active vertex streams",
+          "stages": [
+            [
+              "Texture 1",
+              6
+            ],
+            [
+              "Texture 2",
+              108
+            ],
+            [
+              "Texture 3",
+              108
+            ],
+            [
+              "Texture 4",
+              130
+            ],
+            [
+              "Texture 5",
+              130
+            ],
+            [
+              "Texture 6",
+              142
+            ],
+            [
+              "Texture 7",
+              52
+            ],
+            [
+              "Texture 8",
+              130
+            ],
+            [
+              "Texture 9",
+              36
+            ],
+            [
+              "Texture 10",
+              48
+            ],
+            [
+              "Texture 11",
+              74
+            ],
+            [
+              "Texture 12",
+              74
+            ],
+            [
+              "Texture 13",
+              74
+            ],
+            [
+              "Texture 14",
+              74
+            ],
+            [
+              "Texture 15",
+              74
+            ],
+            [
+              "Texture 16",
+              48
+            ],
+            [
+              "Texture 17",
+              22
+            ]
+          ],
+          "checks": 32,
+          "methods": 10,
+          "calls": 64
+        },
+        "Strata": {
+          "summary": "Shape transforms, emission controls, curves and spread",
+          "stages": [
+            [
+              "Shape 1",
+              67
+            ],
+            [
+              "Shape 2",
+              67
+            ],
+            [
+              "Shape 3",
+              67
+            ],
+            [
+              "Shape 4",
+              67
+            ],
+            [
+              "Shape 5",
+              50
+            ],
+            [
+              "Shape 6",
+              32
+            ],
+            [
+              "Shape 7",
+              32
+            ],
+            [
+              "Shape 8",
+              26
+            ],
+            [
+              "Shape 9",
+              20
+            ],
+            [
+              "Shape 10",
+              8
+            ],
+            [
+              "Shape 11",
+              50
+            ],
+            [
+              "Shape 12",
+              32
+            ],
+            [
+              "Shape 13",
+              32
+            ],
+            [
+              "Shape 14",
+              26
+            ],
+            [
+              "Shape 15",
+              20
+            ],
+            [
+              "Shape 16",
+              8
+            ]
+          ],
+          "checks": 14,
+          "methods": 11,
+          "calls": 150,
+          "tolerances": [
+            {
+              "stride": 6,
+              "ranges": [
+                [
+                  0,
+                  6
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
+              ],
+              "skip": 2
+            }
+          ]
+        },
+        "Rivulet": {
+          "summary": "Baked trail vertices, texture capacity and index data",
+          "stages": [
+            [
+              "Trail texture at 50 ms",
+              144
+            ],
+            [
+              "Main texture at 100 ms",
+              240
+            ],
+            [
+              "Trail texture at 150 ms",
+              336
+            ],
+            [
+              "Main texture at 200 ms",
+              432
+            ],
+            [
+              "Trail texture at 250 ms",
+              528
+            ],
+            [
+              "Main texture at 300 ms",
+              624
+            ]
+          ],
+          "checks": 13,
+          "methods": 7,
+          "calls": 56,
+          "tolerances": [
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                0
+              ],
+              "skip": 36
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                1
+              ],
+              "skip": 60
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                2
+              ],
+              "skip": 84
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                3
+              ],
+              "skip": 108
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                4
+              ],
+              "skip": 132
+            },
+            {
+              "stride": 9,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  7,
+                  9
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                5
+              ],
+              "skip": 156
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Particle collisions",
+      "intro": "Set the raycast budget, change colliders and compare the next simulation steps. The samples record contacts and particle movement alongside the collision settings.",
+      "labs": {
+        "Sleet": {
+          "summary": "Particles released against and inside a solid surface",
+          "stages": [
+            [
+              "Release 1",
+              18
+            ],
+            [
+              "Release 2",
+              18
+            ],
+            [
+              "Release 3",
+              18
+            ],
+            [
+              "Release 4",
+              18
+            ],
+            [
+              "Release 5",
+              18
+            ],
+            [
+              "Release 6",
+              18
+            ],
+            [
+              "Release 7",
+              18
+            ],
+            [
+              "Release 8",
+              18
+            ],
+            [
+              "Release 9",
+              18
+            ],
+            [
+              "Release 10",
+              18
+            ],
+            [
+              "Release 11",
+              18
+            ],
+            [
+              "Release 12",
+              18
+            ],
+            [
+              "Release 13",
+              18
+            ],
+            [
+              "Release 14",
+              18
+            ]
+          ],
+          "checks": 29,
+          "methods": 8,
+          "calls": 64,
+          "tolerances": [
+            {
+              "stride": 18,
+              "ranges": [
+                [
+                  6,
+                  18
+                ]
+              ],
+              "below": 0.00001
+            }
+          ],
+          "difference": {
+            "missed": 8,
+            "reason": "Particles released near a surface can come to rest at slightly different positions."
+          }
+        },
+        "Caldera": {
+          "summary": "Collision quality, raycast limits and particle spacing",
+          "stages": [
+            [
+              "Spaced · 4096 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 4096 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 0 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 0 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 0 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 0 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 0 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 8 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 8 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 8 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 8 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 8 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 64 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Spaced · 64 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Spaced · 64 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Spaced · 64 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Spaced · 64 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Dense · 4096 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Dense · 4096 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Dense · 4096 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Dense · 4096 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Dense · 4096 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Dense · 0 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Dense · 0 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Dense · 0 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Dense · 0 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Dense · 0 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Dense · 0 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Dense · 0 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Dense · 0 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Dense · 0 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Dense · 0 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Dense · 0 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Dense · 0 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Dense · 8 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Dense · 8 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Dense · 8 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Dense · 8 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Dense · 8 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Dense · 8 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Dense · 8 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Dense · 8 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Dense · 8 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Dense · 8 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Dense · 8 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Dense · 8 rays · High · Frame 4",
+              13
+            ],
+            [
+              "Dense · 64 rays · Low · Frame 1",
+              13
+            ],
+            [
+              "Dense · 64 rays · Low · Frame 2",
+              13
+            ],
+            [
+              "Dense · 64 rays · Low · Frame 3",
+              13
+            ],
+            [
+              "Dense · 64 rays · Low · Frame 4",
+              13
+            ],
+            [
+              "Dense · 64 rays · Medium · Frame 1",
+              13
+            ],
+            [
+              "Dense · 64 rays · Medium · Frame 2",
+              13
+            ],
+            [
+              "Dense · 64 rays · Medium · Frame 3",
+              13
+            ],
+            [
+              "Dense · 64 rays · Medium · Frame 4",
+              13
+            ],
+            [
+              "Dense · 64 rays · High · Frame 1",
+              13
+            ],
+            [
+              "Dense · 64 rays · High · Frame 2",
+              13
+            ],
+            [
+              "Dense · 64 rays · High · Frame 3",
+              13
+            ],
+            [
+              "Dense · 64 rays · High · Frame 4",
+              13
+            ]
+          ],
+          "checks": 97,
+          "methods": 9,
+          "calls": 61,
+          "tolerances": [
+            {
+              "stride": 13,
+              "ranges": [
+                [
+                  5,
+                  13
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Geyser": {
+          "summary": "Automatic and manual simulation at different particle speeds",
+          "stages": [
+            [
+              "Run 1 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 1 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 1 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 1 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 1 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 1 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 1 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 1 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 1 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 1 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 1 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 1 · High · Frame 4",
+              13
+            ],
+            [
+              "Run 2 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 2 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 2 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 2 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 2 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 2 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 2 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 2 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 2 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 2 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 2 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 2 · High · Frame 4",
+              13
+            ],
+            [
+              "Run 3 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 3 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 3 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 3 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 3 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 3 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 3 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 3 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 3 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 3 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 3 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 3 · High · Frame 4",
+              13
+            ],
+            [
+              "Run 4 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 4 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 4 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 4 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 4 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 4 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 4 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 4 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 4 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 4 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 4 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 4 · High · Frame 4",
+              13
+            ],
+            [
+              "Run 5 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 5 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 5 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 5 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 5 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 5 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 5 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 5 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 5 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 5 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 5 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 5 · High · Frame 4",
+              13
+            ],
+            [
+              "Run 6 · Low · Frame 1",
+              13
+            ],
+            [
+              "Run 6 · Low · Frame 2",
+              13
+            ],
+            [
+              "Run 6 · Low · Frame 3",
+              13
+            ],
+            [
+              "Run 6 · Low · Frame 4",
+              13
+            ],
+            [
+              "Run 6 · Medium · Frame 1",
+              13
+            ],
+            [
+              "Run 6 · Medium · Frame 2",
+              13
+            ],
+            [
+              "Run 6 · Medium · Frame 3",
+              13
+            ],
+            [
+              "Run 6 · Medium · Frame 4",
+              13
+            ],
+            [
+              "Run 6 · High · Frame 1",
+              13
+            ],
+            [
+              "Run 6 · High · Frame 2",
+              13
+            ],
+            [
+              "Run 6 · High · Frame 3",
+              13
+            ],
+            [
+              "Run 6 · High · Frame 4",
+              13
+            ]
+          ],
+          "checks": 73,
+          "methods": 9,
+          "calls": 62,
+          "tolerances": [
+            {
+              "stride": 13,
+              "ranges": [
+                [
+                  5,
+                  13
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Glacier": {
+          "summary": "Cached surface hits across frames, quality changes and voxel sizes",
+          "stages": [
+            [
+              "Pass 1 · Frame 1",
+              15
+            ],
+            [
+              "Pass 1 · Frame 2",
+              15
+            ],
+            [
+              "Pass 1 · Frame 3",
+              15
+            ],
+            [
+              "Pass 1 · Frame 4",
+              15
+            ],
+            [
+              "Pass 1 · Frame 5",
+              15
+            ],
+            [
+              "Pass 1 · Frame 6",
+              15
+            ],
+            [
+              "Pass 1 · Frame 7",
+              15
+            ],
+            [
+              "Pass 1 · Frame 8",
+              15
+            ],
+            [
+              "Pass 1 · Frame 9",
+              15
+            ],
+            [
+              "Pass 1 · Frame 10",
+              15
+            ],
+            [
+              "Pass 1 · Frame 11",
+              15
+            ],
+            [
+              "Pass 1 · Frame 12",
+              15
+            ],
+            [
+              "Pass 1 · Frame 13",
+              15
+            ],
+            [
+              "Pass 1 · Frame 14",
+              15
+            ],
+            [
+              "Pass 1 · Frame 15",
+              15
+            ],
+            [
+              "Pass 1 · Frame 16",
+              15
+            ],
+            [
+              "Pass 2 · Frame 1",
+              15
+            ],
+            [
+              "Pass 2 · Frame 2",
+              15
+            ],
+            [
+              "Pass 2 · Frame 3",
+              15
+            ],
+            [
+              "Pass 2 · Frame 4",
+              15
+            ],
+            [
+              "Pass 2 · Frame 5",
+              15
+            ],
+            [
+              "Pass 2 · Frame 6",
+              15
+            ],
+            [
+              "Pass 2 · Frame 7",
+              15
+            ],
+            [
+              "Pass 2 · Frame 8",
+              15
+            ],
+            [
+              "Pass 2 · Frame 9",
+              15
+            ],
+            [
+              "Pass 2 · Frame 10",
+              15
+            ],
+            [
+              "Pass 2 · Frame 11",
+              15
+            ],
+            [
+              "Pass 2 · Frame 12",
+              15
+            ],
+            [
+              "Pass 2 · Frame 13",
+              15
+            ],
+            [
+              "Pass 2 · Frame 14",
+              15
+            ],
+            [
+              "Pass 2 · Frame 15",
+              15
+            ],
+            [
+              "Pass 2 · Frame 16",
+              15
+            ],
+            [
+              "Pass 3 · Frame 1",
+              15
+            ],
+            [
+              "Pass 3 · Frame 2",
+              15
+            ],
+            [
+              "Pass 3 · Frame 3",
+              15
+            ],
+            [
+              "Pass 3 · Frame 4",
+              15
+            ],
+            [
+              "Pass 3 · Frame 5",
+              15
+            ],
+            [
+              "Pass 3 · Frame 6",
+              15
+            ],
+            [
+              "Pass 3 · Frame 7",
+              15
+            ],
+            [
+              "Pass 3 · Frame 8",
+              15
+            ],
+            [
+              "Pass 3 · Frame 9",
+              15
+            ],
+            [
+              "Pass 3 · Frame 10",
+              15
+            ],
+            [
+              "Pass 3 · Frame 11",
+              15
+            ],
+            [
+              "Pass 3 · Frame 12",
+              15
+            ],
+            [
+              "Pass 3 · Frame 13",
+              15
+            ],
+            [
+              "Pass 3 · Frame 14",
+              15
+            ],
+            [
+              "Pass 3 · Frame 15",
+              15
+            ],
+            [
+              "Pass 3 · Frame 16",
+              15
+            ],
+            [
+              "Pass 4 · Frame 1",
+              15
+            ],
+            [
+              "Pass 4 · Frame 2",
+              15
+            ],
+            [
+              "Pass 4 · Frame 3",
+              15
+            ],
+            [
+              "Pass 4 · Frame 4",
+              15
+            ],
+            [
+              "Pass 4 · Frame 5",
+              15
+            ],
+            [
+              "Pass 4 · Frame 6",
+              15
+            ],
+            [
+              "Pass 4 · Frame 7",
+              15
+            ],
+            [
+              "Pass 4 · Frame 8",
+              15
+            ],
+            [
+              "Pass 4 · Frame 9",
+              15
+            ],
+            [
+              "Pass 4 · Frame 10",
+              15
+            ],
+            [
+              "Pass 4 · Frame 11",
+              15
+            ],
+            [
+              "Pass 4 · Frame 12",
+              15
+            ],
+            [
+              "Pass 4 · Frame 13",
+              15
+            ],
+            [
+              "Pass 4 · Frame 14",
+              15
+            ],
+            [
+              "Pass 4 · Frame 15",
+              15
+            ],
+            [
+              "Pass 4 · Frame 16",
+              15
+            ],
+            [
+              "Pass 5 · Frame 1",
+              15
+            ],
+            [
+              "Pass 5 · Frame 2",
+              15
+            ],
+            [
+              "Pass 5 · Frame 3",
+              15
+            ],
+            [
+              "Pass 5 · Frame 4",
+              15
+            ],
+            [
+              "Pass 5 · Frame 5",
+              15
+            ],
+            [
+              "Pass 5 · Frame 6",
+              15
+            ],
+            [
+              "Pass 5 · Frame 7",
+              15
+            ],
+            [
+              "Pass 5 · Frame 8",
+              15
+            ],
+            [
+              "Pass 5 · Frame 9",
+              15
+            ],
+            [
+              "Pass 5 · Frame 10",
+              15
+            ],
+            [
+              "Pass 5 · Frame 11",
+              15
+            ],
+            [
+              "Pass 5 · Frame 12",
+              15
+            ],
+            [
+              "Pass 5 · Frame 13",
+              15
+            ],
+            [
+              "Pass 5 · Frame 14",
+              15
+            ],
+            [
+              "Pass 5 · Frame 15",
+              15
+            ],
+            [
+              "Pass 5 · Frame 16",
+              15
+            ],
+            [
+              "Pass 6 · Frame 1",
+              15
+            ],
+            [
+              "Pass 6 · Frame 2",
+              15
+            ],
+            [
+              "Pass 6 · Frame 3",
+              15
+            ],
+            [
+              "Pass 6 · Frame 4",
+              15
+            ],
+            [
+              "Pass 6 · Frame 5",
+              15
+            ],
+            [
+              "Pass 6 · Frame 6",
+              15
+            ],
+            [
+              "Pass 6 · Frame 7",
+              15
+            ],
+            [
+              "Pass 6 · Frame 8",
+              15
+            ],
+            [
+              "Pass 6 · Frame 9",
+              15
+            ],
+            [
+              "Pass 6 · Frame 10",
+              15
+            ],
+            [
+              "Pass 6 · Frame 11",
+              15
+            ],
+            [
+              "Pass 6 · Frame 12",
+              15
+            ],
+            [
+              "Pass 6 · Frame 13",
+              15
+            ],
+            [
+              "Pass 6 · Frame 14",
+              15
+            ],
+            [
+              "Pass 6 · Frame 15",
+              15
+            ],
+            [
+              "Pass 6 · Frame 16",
+              15
+            ],
+            [
+              "Pass 7 · Frame 1",
+              15
+            ],
+            [
+              "Pass 7 · Frame 2",
+              15
+            ],
+            [
+              "Pass 7 · Frame 3",
+              15
+            ],
+            [
+              "Pass 7 · Frame 4",
+              15
+            ],
+            [
+              "Pass 7 · Frame 5",
+              15
+            ],
+            [
+              "Pass 7 · Frame 6",
+              15
+            ],
+            [
+              "Pass 7 · Frame 7",
+              15
+            ],
+            [
+              "Pass 7 · Frame 8",
+              15
+            ],
+            [
+              "Pass 7 · Frame 9",
+              15
+            ],
+            [
+              "Pass 7 · Frame 10",
+              15
+            ],
+            [
+              "Pass 7 · Frame 11",
+              15
+            ],
+            [
+              "Pass 7 · Frame 12",
+              15
+            ],
+            [
+              "Pass 7 · Frame 13",
+              15
+            ],
+            [
+              "Pass 7 · Frame 14",
+              15
+            ],
+            [
+              "Pass 7 · Frame 15",
+              15
+            ],
+            [
+              "Pass 7 · Frame 16",
+              15
+            ],
+            [
+              "Pass 8 · Frame 1",
+              15
+            ],
+            [
+              "Pass 8 · Frame 2",
+              15
+            ],
+            [
+              "Pass 8 · Frame 3",
+              15
+            ],
+            [
+              "Pass 8 · Frame 4",
+              15
+            ],
+            [
+              "Pass 8 · Frame 5",
+              15
+            ],
+            [
+              "Pass 8 · Frame 6",
+              15
+            ],
+            [
+              "Pass 8 · Frame 7",
+              15
+            ],
+            [
+              "Pass 8 · Frame 8",
+              15
+            ],
+            [
+              "Pass 8 · Frame 9",
+              15
+            ],
+            [
+              "Pass 8 · Frame 10",
+              15
+            ],
+            [
+              "Pass 8 · Frame 11",
+              15
+            ],
+            [
+              "Pass 8 · Frame 12",
+              15
+            ],
+            [
+              "Pass 8 · Frame 13",
+              15
+            ],
+            [
+              "Pass 8 · Frame 14",
+              15
+            ],
+            [
+              "Pass 8 · Frame 15",
+              15
+            ],
+            [
+              "Pass 8 · Frame 16",
+              15
+            ],
+            [
+              "Pass 9 · Frame 1",
+              15
+            ],
+            [
+              "Pass 9 · Frame 2",
+              15
+            ],
+            [
+              "Pass 9 · Frame 3",
+              15
+            ],
+            [
+              "Pass 9 · Frame 4",
+              15
+            ],
+            [
+              "Pass 9 · Frame 5",
+              15
+            ],
+            [
+              "Pass 9 · Frame 6",
+              15
+            ],
+            [
+              "Pass 9 · Frame 7",
+              15
+            ],
+            [
+              "Pass 9 · Frame 8",
+              15
+            ],
+            [
+              "Pass 9 · Frame 9",
+              15
+            ],
+            [
+              "Pass 9 · Frame 10",
+              15
+            ],
+            [
+              "Pass 9 · Frame 11",
+              15
+            ],
+            [
+              "Pass 9 · Frame 12",
+              15
+            ],
+            [
+              "Pass 9 · Frame 13",
+              15
+            ],
+            [
+              "Pass 9 · Frame 14",
+              15
+            ],
+            [
+              "Pass 9 · Frame 15",
+              15
+            ],
+            [
+              "Pass 9 · Frame 16",
+              15
+            ],
+            [
+              "Pass 10 · Frame 1",
+              15
+            ],
+            [
+              "Pass 10 · Frame 2",
+              15
+            ],
+            [
+              "Pass 10 · Frame 3",
+              15
+            ],
+            [
+              "Pass 10 · Frame 4",
+              15
+            ],
+            [
+              "Pass 10 · Frame 5",
+              15
+            ],
+            [
+              "Pass 10 · Frame 6",
+              15
+            ],
+            [
+              "Pass 10 · Frame 7",
+              15
+            ],
+            [
+              "Pass 10 · Frame 8",
+              15
+            ],
+            [
+              "Pass 10 · Frame 9",
+              15
+            ],
+            [
+              "Pass 10 · Frame 10",
+              15
+            ],
+            [
+              "Pass 10 · Frame 11",
+              15
+            ],
+            [
+              "Pass 10 · Frame 12",
+              15
+            ],
+            [
+              "Pass 10 · Frame 13",
+              15
+            ],
+            [
+              "Pass 10 · Frame 14",
+              15
+            ],
+            [
+              "Pass 10 · Frame 15",
+              15
+            ],
+            [
+              "Pass 10 · Frame 16",
+              15
+            ],
+            [
+              "Pass 11 · Frame 1",
+              15
+            ],
+            [
+              "Pass 11 · Frame 2",
+              15
+            ],
+            [
+              "Pass 11 · Frame 3",
+              15
+            ],
+            [
+              "Pass 11 · Frame 4",
+              15
+            ],
+            [
+              "Pass 11 · Frame 5",
+              15
+            ],
+            [
+              "Pass 11 · Frame 6",
+              15
+            ],
+            [
+              "Pass 11 · Frame 7",
+              15
+            ],
+            [
+              "Pass 11 · Frame 8",
+              15
+            ],
+            [
+              "Pass 11 · Frame 9",
+              15
+            ],
+            [
+              "Pass 11 · Frame 10",
+              15
+            ],
+            [
+              "Pass 11 · Frame 11",
+              15
+            ],
+            [
+              "Pass 11 · Frame 12",
+              15
+            ],
+            [
+              "Pass 11 · Frame 13",
+              15
+            ],
+            [
+              "Pass 11 · Frame 14",
+              15
+            ],
+            [
+              "Pass 11 · Frame 15",
+              15
+            ],
+            [
+              "Pass 11 · Frame 16",
+              15
+            ],
+            [
+              "Pass 12 · Frame 1",
+              15
+            ],
+            [
+              "Pass 12 · Frame 2",
+              15
+            ],
+            [
+              "Pass 12 · Frame 3",
+              15
+            ],
+            [
+              "Pass 12 · Frame 4",
+              15
+            ],
+            [
+              "Pass 12 · Frame 5",
+              15
+            ],
+            [
+              "Pass 12 · Frame 6",
+              15
+            ],
+            [
+              "Pass 12 · Frame 7",
+              15
+            ],
+            [
+              "Pass 12 · Frame 8",
+              15
+            ],
+            [
+              "Pass 12 · Frame 9",
+              15
+            ],
+            [
+              "Pass 12 · Frame 10",
+              15
+            ],
+            [
+              "Pass 12 · Frame 11",
+              15
+            ],
+            [
+              "Pass 12 · Frame 12",
+              15
+            ],
+            [
+              "Pass 12 · Frame 13",
+              15
+            ],
+            [
+              "Pass 12 · Frame 14",
+              15
+            ],
+            [
+              "Pass 12 · Frame 15",
+              15
+            ],
+            [
+              "Pass 12 · Frame 16",
+              15
+            ]
+          ],
+          "checks": 193,
+          "methods": 9,
+          "calls": 61,
+          "tolerances": [
+            {
+              "stride": 15,
+              "ranges": [
+                [
+                  7,
+                  15
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Flurry": {
+          "summary": "Partial raycast batches and a moving collision surface",
+          "stages": [
+            [
+              "Pass 1 · Frame 1",
+              17
+            ],
+            [
+              "Pass 1 · Frame 2",
+              17
+            ],
+            [
+              "Pass 1 · Frame 3",
+              17
+            ],
+            [
+              "Pass 1 · Frame 4",
+              17
+            ],
+            [
+              "Pass 2 · Frame 1",
+              17
+            ],
+            [
+              "Pass 2 · Frame 2",
+              17
+            ],
+            [
+              "Pass 2 · Frame 3",
+              17
+            ],
+            [
+              "Pass 2 · Frame 4",
+              17
+            ],
+            [
+              "Pass 3 · Frame 1",
+              17
+            ],
+            [
+              "Pass 3 · Frame 2",
+              17
+            ],
+            [
+              "Pass 3 · Frame 3",
+              17
+            ],
+            [
+              "Pass 3 · Frame 4",
+              17
+            ],
+            [
+              "Pass 4 · Frame 1",
+              17
+            ],
+            [
+              "Pass 4 · Frame 2",
+              17
+            ],
+            [
+              "Pass 4 · Frame 3",
+              17
+            ],
+            [
+              "Pass 4 · Frame 4",
+              17
+            ],
+            [
+              "Pass 5 · Frame 1",
+              17
+            ],
+            [
+              "Pass 5 · Frame 2",
+              17
+            ],
+            [
+              "Pass 5 · Frame 3",
+              17
+            ],
+            [
+              "Pass 5 · Frame 4",
+              17
+            ],
+            [
+              "Pass 6 · Frame 1",
+              17
+            ],
+            [
+              "Pass 6 · Frame 2",
+              17
+            ],
+            [
+              "Pass 6 · Frame 3",
+              17
+            ],
+            [
+              "Pass 6 · Frame 4",
+              17
+            ],
+            [
+              "Pass 7 · Frame 1",
+              17
+            ],
+            [
+              "Pass 7 · Frame 2",
+              17
+            ],
+            [
+              "Pass 7 · Frame 3",
+              17
+            ],
+            [
+              "Pass 7 · Frame 4",
+              17
+            ],
+            [
+              "Pass 8 · Frame 1",
+              17
+            ],
+            [
+              "Pass 8 · Frame 2",
+              17
+            ],
+            [
+              "Pass 8 · Frame 3",
+              17
+            ],
+            [
+              "Pass 8 · Frame 4",
+              17
+            ],
+            [
+              "Pass 9 · Frame 1",
+              17
+            ],
+            [
+              "Pass 9 · Frame 2",
+              17
+            ],
+            [
+              "Pass 9 · Frame 3",
+              17
+            ],
+            [
+              "Pass 9 · Frame 4",
+              17
+            ],
+            [
+              "Pass 10 · Frame 1",
+              17
+            ],
+            [
+              "Pass 10 · Frame 2",
+              17
+            ],
+            [
+              "Pass 10 · Frame 3",
+              17
+            ],
+            [
+              "Pass 10 · Frame 4",
+              17
+            ],
+            [
+              "Pass 11 · Frame 1",
+              17
+            ],
+            [
+              "Pass 11 · Frame 2",
+              17
+            ],
+            [
+              "Pass 11 · Frame 3",
+              17
+            ],
+            [
+              "Pass 11 · Frame 4",
+              17
+            ],
+            [
+              "Pass 12 · Frame 1",
+              17
+            ],
+            [
+              "Pass 12 · Frame 2",
+              17
+            ],
+            [
+              "Pass 12 · Frame 3",
+              17
+            ],
+            [
+              "Pass 12 · Frame 4",
+              17
+            ]
+          ],
+          "checks": 97,
+          "methods": 9,
+          "calls": 60,
+          "tolerances": [
+            {
+              "stride": 17,
+              "ranges": [
+                [
+                  6,
+                  10
+                ],
+                [
+                  13,
+                  17
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Snowline": {
+          "summary": "Dense and dispersed particles under three collision quality levels",
+          "stages": [
+            [
+              "Spaced · High · Frame 1",
+              12
+            ],
+            [
+              "Spaced · High · Frame 2",
+              12
+            ],
+            [
+              "Spaced · High · Frame 3",
+              12
+            ],
+            [
+              "Spaced · High · Frame 4",
+              12
+            ],
+            [
+              "Spaced · Medium · Frame 1",
+              12
+            ],
+            [
+              "Spaced · Medium · Frame 2",
+              12
+            ],
+            [
+              "Spaced · Medium · Frame 3",
+              12
+            ],
+            [
+              "Spaced · Medium · Frame 4",
+              12
+            ],
+            [
+              "Spaced · Low · Frame 1",
+              12
+            ],
+            [
+              "Spaced · Low · Frame 2",
+              12
+            ],
+            [
+              "Spaced · Low · Frame 3",
+              12
+            ],
+            [
+              "Spaced · Low · Frame 4",
+              12
+            ],
+            [
+              "Dense · High · Frame 1",
+              12
+            ],
+            [
+              "Dense · High · Frame 2",
+              12
+            ],
+            [
+              "Dense · High · Frame 3",
+              12
+            ],
+            [
+              "Dense · High · Frame 4",
+              12
+            ],
+            [
+              "Dense · Medium · Frame 1",
+              12
+            ],
+            [
+              "Dense · Medium · Frame 2",
+              12
+            ],
+            [
+              "Dense · Medium · Frame 3",
+              12
+            ],
+            [
+              "Dense · Medium · Frame 4",
+              12
+            ],
+            [
+              "Dense · Low · Frame 1",
+              12
+            ],
+            [
+              "Dense · Low · Frame 2",
+              12
+            ],
+            [
+              "Dense · Low · Frame 3",
+              12
+            ],
+            [
+              "Dense · Low · Frame 4",
+              12
+            ]
+          ],
+          "checks": 25,
+          "methods": 8,
+          "calls": 59,
+          "tolerances": [
+            {
+              "stride": 12,
+              "ranges": [
+                [
+                  4,
+                  12
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Downpour": {
+          "summary": "Cached contacts after collider, layer and emitter changes",
+          "stages": [
+            [
+              "Pass 1 · Frame 1",
+              17
+            ],
+            [
+              "Pass 1 · Frame 2",
+              17
+            ],
+            [
+              "Pass 1 · Frame 3",
+              17
+            ],
+            [
+              "Pass 1 · Frame 4",
+              17
+            ],
+            [
+              "Pass 2 · Frame 1",
+              17
+            ],
+            [
+              "Pass 2 · Frame 2",
+              17
+            ],
+            [
+              "Pass 2 · Frame 3",
+              17
+            ],
+            [
+              "Pass 2 · Frame 4",
+              17
+            ],
+            [
+              "Pass 3 · Frame 1",
+              17
+            ],
+            [
+              "Pass 3 · Frame 2",
+              17
+            ],
+            [
+              "Pass 3 · Frame 3",
+              17
+            ],
+            [
+              "Pass 3 · Frame 4",
+              17
+            ],
+            [
+              "Pass 4 · Frame 1",
+              17
+            ],
+            [
+              "Pass 4 · Frame 2",
+              17
+            ],
+            [
+              "Pass 4 · Frame 3",
+              17
+            ],
+            [
+              "Pass 4 · Frame 4",
+              17
+            ],
+            [
+              "Pass 5 · Frame 1",
+              17
+            ],
+            [
+              "Pass 5 · Frame 2",
+              17
+            ],
+            [
+              "Pass 5 · Frame 3",
+              17
+            ],
+            [
+              "Pass 5 · Frame 4",
+              17
+            ],
+            [
+              "Pass 6 · Frame 1",
+              17
+            ],
+            [
+              "Pass 6 · Frame 2",
+              17
+            ],
+            [
+              "Pass 6 · Frame 3",
+              17
+            ],
+            [
+              "Pass 6 · Frame 4",
+              17
+            ],
+            [
+              "Pass 7 · Frame 1",
+              17
+            ],
+            [
+              "Pass 7 · Frame 2",
+              17
+            ],
+            [
+              "Pass 7 · Frame 3",
+              17
+            ],
+            [
+              "Pass 7 · Frame 4",
+              17
+            ],
+            [
+              "Pass 8 · Frame 1",
+              17
+            ],
+            [
+              "Pass 8 · Frame 2",
+              17
+            ],
+            [
+              "Pass 8 · Frame 3",
+              17
+            ],
+            [
+              "Pass 8 · Frame 4",
+              17
+            ],
+            [
+              "Pass 9 · Frame 1",
+              17
+            ],
+            [
+              "Pass 9 · Frame 2",
+              17
+            ],
+            [
+              "Pass 9 · Frame 3",
+              17
+            ],
+            [
+              "Pass 9 · Frame 4",
+              17
+            ],
+            [
+              "Pass 10 · Frame 1",
+              17
+            ],
+            [
+              "Pass 10 · Frame 2",
+              17
+            ],
+            [
+              "Pass 10 · Frame 3",
+              17
+            ],
+            [
+              "Pass 10 · Frame 4",
+              17
+            ],
+            [
+              "Pass 11 · Frame 1",
+              17
+            ],
+            [
+              "Pass 11 · Frame 2",
+              17
+            ],
+            [
+              "Pass 11 · Frame 3",
+              17
+            ],
+            [
+              "Pass 11 · Frame 4",
+              17
+            ],
+            [
+              "Pass 12 · Frame 1",
+              17
+            ],
+            [
+              "Pass 12 · Frame 2",
+              17
+            ],
+            [
+              "Pass 12 · Frame 3",
+              17
+            ],
+            [
+              "Pass 12 · Frame 4",
+              17
+            ]
+          ],
+          "checks": 97,
+          "methods": 9,
+          "calls": 73,
+          "tolerances": [
+            {
+              "stride": 7,
+              "skip": 3,
+              "ranges": [
+                [
+                  3,
+                  7
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Squall": {
+          "summary": "Raycast allocation between simultaneous emitters",
+          "stages": [
+            [
+              "Emitter sample 1",
+              17
+            ],
+            [
+              "Emitter sample 2",
+              17
+            ],
+            [
+              "Emitter sample 3",
+              17
+            ],
+            [
+              "Emitter sample 4",
+              17
+            ],
+            [
+              "Emitter sample 5",
+              17
+            ],
+            [
+              "Emitter sample 6",
+              17
+            ],
+            [
+              "Emitter sample 7",
+              17
+            ],
+            [
+              "Emitter sample 8",
+              17
+            ],
+            [
+              "Emitter sample 9",
+              17
+            ],
+            [
+              "Emitter sample 10",
+              17
+            ],
+            [
+              "Emitter sample 11",
+              17
+            ],
+            [
+              "Emitter sample 12",
+              17
+            ],
+            [
+              "Emitter sample 13",
+              17
+            ],
+            [
+              "Emitter sample 14",
+              17
+            ],
+            [
+              "Emitter sample 15",
+              17
+            ],
+            [
+              "Emitter sample 16",
+              17
+            ],
+            [
+              "Emitter sample 17",
+              17
+            ],
+            [
+              "Emitter sample 18",
+              17
+            ],
+            [
+              "Emitter sample 19",
+              17
+            ],
+            [
+              "Emitter sample 20",
+              17
+            ],
+            [
+              "Emitter sample 21",
+              17
+            ],
+            [
+              "Emitter sample 22",
+              17
+            ],
+            [
+              "Emitter sample 23",
+              17
+            ],
+            [
+              "Emitter sample 24",
+              17
+            ],
+            [
+              "Emitter sample 25",
+              17
+            ],
+            [
+              "Emitter sample 26",
+              17
+            ],
+            [
+              "Emitter sample 27",
+              17
+            ],
+            [
+              "Emitter sample 28",
+              17
+            ],
+            [
+              "Emitter sample 29",
+              17
+            ],
+            [
+              "Emitter sample 30",
+              17
+            ],
+            [
+              "Emitter sample 31",
+              17
+            ],
+            [
+              "Emitter sample 32",
+              17
+            ],
+            [
+              "Emitter sample 33",
+              17
+            ],
+            [
+              "Emitter sample 34",
+              17
+            ],
+            [
+              "Emitter sample 35",
+              17
+            ],
+            [
+              "Emitter sample 36",
+              17
+            ],
+            [
+              "Emitter sample 37",
+              17
+            ],
+            [
+              "Emitter sample 38",
+              17
+            ],
+            [
+              "Emitter sample 39",
+              17
+            ],
+            [
+              "Emitter sample 40",
+              17
+            ],
+            [
+              "Emitter sample 41",
+              17
+            ],
+            [
+              "Emitter sample 42",
+              17
+            ],
+            [
+              "Emitter sample 43",
+              17
+            ],
+            [
+              "Emitter sample 44",
+              17
+            ],
+            [
+              "Emitter sample 45",
+              17
+            ],
+            [
+              "Emitter sample 46",
+              17
+            ],
+            [
+              "Emitter sample 47",
+              17
+            ],
+            [
+              "Emitter sample 48",
+              17
+            ],
+            [
+              "Emitter sample 49",
+              17
+            ],
+            [
+              "Emitter sample 50",
+              17
+            ],
+            [
+              "Emitter sample 51",
+              17
+            ],
+            [
+              "Emitter sample 52",
+              17
+            ],
+            [
+              "Emitter sample 53",
+              17
+            ],
+            [
+              "Emitter sample 54",
+              17
+            ],
+            [
+              "Emitter sample 55",
+              17
+            ],
+            [
+              "Emitter sample 56",
+              17
+            ],
+            [
+              "Emitter sample 57",
+              17
+            ],
+            [
+              "Emitter sample 58",
+              17
+            ],
+            [
+              "Emitter sample 59",
+              17
+            ],
+            [
+              "Emitter sample 60",
+              17
+            ],
+            [
+              "Emitter sample 61",
+              17
+            ],
+            [
+              "Emitter sample 62",
+              17
+            ],
+            [
+              "Emitter sample 63",
+              17
+            ],
+            [
+              "Emitter sample 64",
+              17
+            ]
+          ],
+          "checks": 129,
+          "methods": 9,
+          "calls": 60,
+          "tolerances": [
+            {
+              "stride": 7,
+              "skip": 3,
+              "ranges": [
+                [
+                  3,
+                  7
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Mesh construction and spatial data",
+      "intro": "Compare vertex streams, submesh ranges and the lifecycle of AR managers. Mesh and point cloud tests run without a reconstructed room. Test live geometry on glasses.",
+      "labs": {
+        "Opal": {
+          "summary": "Mesh topology, base vertices and index ranges",
+          "stages": [
+            [
+              "Submesh check 1",
+              25
+            ],
+            [
+              "Submesh check 2",
+              22
+            ],
+            [
+              "Submesh check 3",
+              22
+            ],
+            [
+              "Submesh check 4",
+              22
+            ],
+            [
+              "Submesh check 5",
+              19
+            ],
+            [
+              "Submesh check 6",
+              22
+            ],
+            [
+              "Submesh check 7",
+              22
+            ],
+            [
+              "Submesh check 8",
+              22
+            ],
+            [
+              "Submesh check 9",
+              22
+            ],
+            [
+              "Submesh check 10",
+              28
+            ],
+            [
+              "Submesh check 11",
+              13
+            ]
+          ],
+          "checks": 67,
+          "methods": 7,
+          "calls": 33
+        },
+        "Schist": {
+          "summary": "Vertex buffer layout, attribute offsets, UV channels and colors",
+          "stages": [
+            [
+              "Stream 1",
+              21
+            ],
+            [
+              "Stream 2",
+              52
+            ],
+            [
+              "Stream 3",
+              39
+            ],
+            [
+              "Stream 4",
+              39
+            ],
+            [
+              "Stream 5",
+              46
+            ],
+            [
+              "Stream 6",
+              51
+            ],
+            [
+              "Stream 7",
+              56
+            ],
+            [
+              "Stream 8",
+              61
+            ],
+            [
+              "Stream 9",
+              15
+            ],
+            [
+              "Stream 10",
+              1
+            ],
+            [
+              "Stream 11",
+              1
+            ],
+            [
+              "Stream 12",
+              39
+            ]
+          ],
+          "checks": 6,
+          "methods": 9,
+          "calls": 72
+        },
+        "Gneiss": {
+          "summary": "Writable MeshData, interleaved buffers and snapshot ownership",
+          "stages": [
+            [
+              "Buffer 1",
+              183
+            ],
+            [
+              "Buffer 2",
+              182
+            ],
+            [
+              "Buffer 3",
+              183
+            ],
+            [
+              "Buffer 4",
+              182
+            ],
+            [
+              "Buffer 5",
+              182
+            ],
+            [
+              "Buffer 6",
+              186
+            ],
+            [
+              "Buffer 7",
+              182
+            ],
+            [
+              "Buffer 8",
+              183
+            ],
+            [
+              "Buffer 9",
+              182
+            ],
+            [
+              "Buffer 10",
+              182
+            ]
+          ],
+          "checks": 4,
+          "methods": 10,
+          "calls": 109
+        },
+        "Marl": {
+          "summary": "Packed mesh streams, indices and submesh bounds",
+          "stages": [
+            [
+              "Descriptor array",
+              179
+            ],
+            [
+              "List range",
+              179
+            ],
+            [
+              "Native array",
+              179
+            ],
+            [
+              "Native slice",
+              138
+            ],
+            [
+              "List",
+              179
+            ],
+            [
+              "Array range",
+              138
+            ],
+            [
+              "Single submeshes",
+              179
+            ],
+            [
+              "Additional stream",
+              3
+            ],
+            [
+              "Indices with offset",
+              167
+            ],
+            [
+              "Triangle range",
+              155
+            ],
+            [
+              "Short indices",
+              167
+            ],
+            [
+              "Mixed triangle widths",
+              167
+            ]
+          ],
+          "checks": 2,
+          "methods": 10,
+          "calls": 111
+        },
+        "Basalt": {
+          "summary": "XR mesh identity, change states and transforms",
+          "stages": [
+            [
+              "Mesh identifiers",
+              9
+            ],
+            [
+              "Boxed comparison",
+              6
+            ],
+            [
+              "Dictionary lookup",
+              4
+            ],
+            [
+              "Mesh info 1",
+              6
+            ],
+            [
+              "Mesh info 2",
+              6
+            ],
+            [
+              "Mesh info 3",
+              6
+            ],
+            [
+              "Mesh info 4",
+              6
+            ],
+            [
+              "Transform identity",
+              13
+            ],
+            [
+              "Missing result",
+              18
+            ]
+          ],
+          "checks": 15,
+          "methods": 64,
+          "calls": 88
+        },
+        "Tuff": {
+          "summary": "AR mesh manager settings, prefab binding and shutdown",
+          "stages": [
+            [
+              "Empty mesh set",
+              9
+            ],
+            [
+              "Density limits",
+              10
+            ],
+            [
+              "Requested attributes",
+              7
+            ],
+            [
+              "Listener delivery",
+              6
+            ],
+            [
+              "Legacy lists",
+              4
+            ],
+            [
+              "Loader handoff",
+              2
+            ],
+            [
+              "Stop provider",
+              2
+            ],
+            [
+              "Destroy meshes",
+              2
+            ]
+          ],
+          "checks": 10,
+          "methods": 106,
+          "calls": 134
+        },
+        "Chert": {
+          "summary": "AR point cloud identifiers, changes and manager lifecycle",
+          "stages": [
+            [
+              "Legacy identity",
+              8
+            ],
+            [
+              "Empty cloud",
+              7
+            ],
+            [
+              "Native changes",
+              8
+            ],
+            [
+              "Dispose data",
+              12
+            ],
+            [
+              "Empty template",
+              5
+            ],
+            [
+              "Prefab",
+              7
+            ],
+            [
+              "Event equality",
+              6
+            ],
+            [
+              "Trackable mask",
+              2
+            ],
+            [
+              "Provider state",
+              3
+            ]
+          ],
+          "checks": 11,
+          "methods": 34,
+          "calls": 108
+        }
+      }
+    },
+    {
+      "title": "Bodies and navigation",
+      "intro": "Observe joint responses and the paths between disconnected islands. The navigation tests include path corners and the work done by each search.",
+      "labs": {
+        "Shale": {
+          "summary": "Layer masks and collision filtering",
+          "stages": [
+            [
+              "Layer check 1",
+              21
+            ],
+            [
+              "Layer check 2",
+              18
+            ],
+            [
+              "Layer check 3",
+              18
+            ],
+            [
+              "Layer check 4",
+              18
+            ],
+            [
+              "Layer check 5",
+              18
+            ],
+            [
+              "Layer check 6",
+              1
+            ],
+            [
+              "Layer check 7",
+              9
+            ],
+            [
+              "Layer check 8",
+              10
+            ],
+            [
+              "Layer check 9",
+              10
+            ],
+            [
+              "Layer check 10",
+              10
+            ],
+            [
+              "Layer check 11",
+              10
+            ],
+            [
+              "Layer check 12",
+              10
+            ],
+            [
+              "Layer check 13",
+              11
+            ]
+          ],
+          "checks": 37,
+          "methods": 9,
+          "calls": 75
+        },
+        "Talc": {
+          "summary": "Physics defaults, accumulated forces and body integration",
+          "stages": [
+            [
+              "Physics sample 1",
+              13
+            ],
+            [
+              "Physics sample 2",
+              2
+            ],
+            [
+              "Physics sample 3",
+              17
+            ],
+            [
+              "Physics sample 4",
+              17
+            ],
+            [
+              "Physics sample 5",
+              25
+            ],
+            [
+              "Physics sample 6",
+              25
+            ],
+            [
+              "Physics sample 7",
+              25
+            ],
+            [
+              "Physics sample 8",
+              17
+            ],
+            [
+              "Physics sample 9",
+              25
+            ]
+          ],
+          "checks": 2,
+          "methods": 10,
+          "calls": 92,
+          "tolerances": [
+            {
+              "stride": 25,
+              "ranges": [
+                [
+                  0,
+                  25
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                4,
+                5,
+                6,
+                8
+              ]
+            }
+          ]
+        },
+        "Windlass": {
+          "summary": "Hinge and target joint motion under changing spring settings",
+          "stages": [
+            [
+              "Joint step 1",
+              27
+            ],
+            [
+              "Joint step 2",
+              27
+            ],
+            [
+              "Joint step 3",
+              27
+            ],
+            [
+              "Joint step 4",
+              27
+            ],
+            [
+              "Joint step 5",
+              27
+            ],
+            [
+              "Joint step 6",
+              27
+            ],
+            [
+              "Joint step 7",
+              27
+            ],
+            [
+              "Joint step 8",
+              27
+            ],
+            [
+              "Joint step 9",
+              27
+            ],
+            [
+              "Joint step 10",
+              27
+            ],
+            [
+              "Joint step 11",
+              27
+            ],
+            [
+              "Joint step 12",
+              27
+            ],
+            [
+              "Joint step 13",
+              27
+            ],
+            [
+              "Joint step 14",
+              27
+            ],
+            [
+              "Joint step 15",
+              27
+            ],
+            [
+              "Joint step 16",
+              27
+            ],
+            [
+              "Joint step 17",
+              27
+            ],
+            [
+              "Joint step 18",
+              27
+            ],
+            [
+              "Joint step 19",
+              27
+            ],
+            [
+              "Joint step 20",
+              27
+            ],
+            [
+              "Joint step 21",
+              27
+            ],
+            [
+              "Joint step 22",
+              27
+            ],
+            [
+              "Joint step 23",
+              27
+            ],
+            [
+              "Joint step 24",
+              27
+            ],
+            [
+              "Joint step 25",
+              27
+            ],
+            [
+              "Joint step 26",
+              27
+            ],
+            [
+              "Joint step 27",
+              27
+            ],
+            [
+              "Joint step 28",
+              27
+            ],
+            [
+              "Joint step 29",
+              27
+            ],
+            [
+              "Joint step 30",
+              27
+            ],
+            [
+              "Joint step 31",
+              27
+            ],
+            [
+              "Joint step 32",
+              27
+            ],
+            [
+              "Joint step 33",
+              27
+            ],
+            [
+              "Joint step 34",
+              27
+            ],
+            [
+              "Joint step 35",
+              27
+            ],
+            [
+              "Joint step 36",
+              27
+            ],
+            [
+              "Joint step 37",
+              27
+            ],
+            [
+              "Joint step 38",
+              27
+            ],
+            [
+              "Joint step 39",
+              27
+            ],
+            [
+              "Joint step 40",
+              27
+            ],
+            [
+              "Joint step 41",
+              27
+            ],
+            [
+              "Joint step 42",
+              27
+            ],
+            [
+              "Joint step 43",
+              27
+            ],
+            [
+              "Joint step 44",
+              27
+            ],
+            [
+              "Joint step 45",
+              27
+            ],
+            [
+              "Joint step 46",
+              27
+            ],
+            [
+              "Joint step 47",
+              27
+            ],
+            [
+              "Joint step 48",
+              27
+            ]
+          ],
+          "checks": 97,
+          "methods": 10,
+          "calls": 58,
+          "tolerances": [
+            {
+              "stride": 27,
+              "ranges": [
+                [
+                  11,
+                  15
+                ],
+                [
+                  17,
+                  19
+                ]
+              ],
+              "below": 0.00001
+            },
+            {
+              "stride": 27,
+              "ranges": [
+                [
+                  15,
+                  17
+                ],
+                [
+                  19,
+                  27
+                ]
+              ],
+              "below": 0.001
+            }
+          ]
+        },
+        "Cairns": {
+          "summary": "Wide navigation links and sliced path searches with both query APIs",
+          "stages": [
+            [
+              "Forward south to north",
+              22
+            ],
+            [
+              "Forward south to east",
+              22
+            ],
+            [
+              "Forward north to south",
+              22
+            ],
+            [
+              "Forward north to east",
+              22
+            ],
+            [
+              "Forward east to south",
+              22
+            ],
+            [
+              "Forward east to north",
+              22
+            ],
+            [
+              "Reversed south to north",
+              22
+            ],
+            [
+              "Reversed south to east",
+              22
+            ],
+            [
+              "Reversed north to south",
+              22
+            ],
+            [
+              "Reversed north to east",
+              22
+            ],
+            [
+              "Reversed east to south",
+              22
+            ],
+            [
+              "Reversed east to north",
+              22
+            ]
+          ],
+          "checks": 99,
+          "methods": 8,
+          "calls": 71,
+          "tolerances": [
+            {
+              "stride": 22,
+              "ranges": [
+                [
+                  2,
+                  14
+                ]
+              ],
+              "below": 0.00001
+            }
+          ],
+          "difference": {
+            "missed": 8,
+            "reason": "Sliced navigation searches report different node counts on some wide-link paths."
+          }
+        },
+        "Towpath": {
+          "summary": "Runtime landing meshes, crossing direction, area masks and courier stops",
+          "stages": [
+            [
+              "Build the banks",
+              13
+            ],
+            [
+              "No crossing",
+              11
+            ],
+            [
+              "One way",
+              17
+            ],
+            [
+              "Stop",
+              17
+            ],
+            [
+              "Resume",
+              17
+            ],
+            [
+              "Closed crossing",
+              11
+            ],
+            [
+              "Walk only",
+              11
+            ],
+            [
+              "Allow jumps",
+              17
+            ],
+            [
+              "Blocked return",
+              11
+            ],
+            [
+              "Return ferry",
+              17
+            ],
+            [
+              "Immediate stop",
+              17
+            ],
+            [
+              "Change cost",
+              18
+            ],
+            [
+              "Remove ferry",
+              11
+            ],
+            [
+              "Replace ferry",
+              17
+            ],
+            [
+              "Local delivery",
+              11
+            ],
+            [
+              "Final removal",
+              11
+            ]
+          ],
+          "checks": 46,
+          "methods": 9,
+          "calls": 93
+        },
+        "Causeway": {
+          "summary": "Link entry and exit portals, reverse queries and path slices through both navigation APIs",
+          "stages": [
+            [
+              "Forward south to north",
+              64
+            ],
+            [
+              "Forward south to east",
+              64
+            ],
+            [
+              "Forward north to south",
+              64
+            ],
+            [
+              "Forward north to east",
+              64
+            ],
+            [
+              "Forward east to south",
+              64
+            ],
+            [
+              "Forward east to north",
+              64
+            ],
+            [
+              "Reversed south to north",
+              64
+            ],
+            [
+              "Reversed south to east",
+              64
+            ],
+            [
+              "Reversed north to south",
+              64
+            ],
+            [
+              "Reversed north to east",
+              64
+            ],
+            [
+              "Reversed east to south",
+              64
+            ],
+            [
+              "Reversed east to north",
+              64
+            ]
+          ],
+          "checks": 75,
+          "methods": 8,
+          "calls": 75,
+          "tolerances": [
+            {
+              "stride": 32,
+              "ranges": [
+                [
+                  3,
+                  9
+                ],
+                [
+                  10,
+                  16
+                ],
+                [
+                  18,
+                  24
+                ],
+                [
+                  25,
+                  31
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Rendering settings and texture data",
+      "intro": "Set render queues, layers and shader passes. Compare the resulting state, then read pixels back after texture transfers and JPEG round trips.",
+      "labs": {
+        "Gamut": {
+          "summary": "Single, dual and four-channel floating-point render targets",
+          "stages": [
+            [
+              "RGBA float",
+              934
+            ],
+            [
+              "RGBA half",
+              478
+            ],
+            [
+              "RG float",
+              478
+            ],
+            [
+              "RG half",
+              250
+            ],
+            [
+              "Red float",
+              250
+            ],
+            [
+              "Red half",
+              136
+            ]
+          ],
+          "checks": 78,
+          "methods": 9,
+          "calls": 46
+        },
+        "Latitudes": {
+          "summary": "Cube map sampling, mip selection and floating-point readback",
+          "stages": [
+            [
+              "Surface 1",
+              708
+            ],
+            [
+              "Surface 2",
+              708
+            ],
+            [
+              "Surface 3",
+              2496
+            ],
+            [
+              "Surface 4",
+              2496
+            ],
+            [
+              "Surface 5",
+              6924
+            ],
+            [
+              "Surface 6",
+              780
+            ],
+            [
+              "Surface 7",
+              224
+            ],
+            [
+              "Surface 8",
+              896
+            ]
+          ],
+          "checks": 34,
+          "methods": 8,
+          "calls": 43
+        },
+        "Lacquer": {
+          "summary": "Shader lookup through static fields and material properties",
+          "stages": [
+            [
+              "Material values at 0",
+              71
+            ],
+            [
+              "Material values at 0.125",
+              66
+            ],
+            [
+              "Material values at 0.25",
+              66
+            ],
+            [
+              "Material values at 0.375",
+              66
+            ],
+            [
+              "Material values at 0.5",
+              66
+            ],
+            [
+              "Material values at 0.625",
+              66
+            ],
+            [
+              "Material values at 0.75",
+              66
+            ],
+            [
+              "Material values at 0.875",
+              66
+            ],
+            [
+              "Material values at 1",
+              66
+            ],
+            [
+              "Material values at 1.125",
+              66
+            ],
+            [
+              "Material values at 1.25",
+              66
+            ],
+            [
+              "Material values at 1.375",
+              66
+            ]
+          ],
+          "checks": 13,
+          "methods": 13,
+          "calls": 73
+        },
+        "Emulsion": {
+          "summary": "PNG and EXR images encoded from arrays and native buffers",
+          "stages": [
+            [
+              "Image 1",
+              260
+            ],
+            [
+              "Image 2",
+              260
+            ],
+            [
+              "Image 3",
+              260
+            ],
+            [
+              "Image 4",
+              260
+            ],
+            [
+              "Image 5",
+              260
+            ],
+            [
+              "Image 6",
+              260
+            ],
+            [
+              "Image 7",
+              260
+            ],
+            [
+              "Image 8",
+              260
+            ],
+            [
+              "Image 9",
+              260
+            ],
+            [
+              "Image 10",
+              260
+            ],
+            [
+              "Image 11",
+              260
+            ],
+            [
+              "Image 12",
+              260
+            ]
+          ],
+          "checks": 24,
+          "methods": 5,
+          "calls": 37
+        },
+        "Halftone": {
+          "summary": "JPEG round trips at multiple quality settings through three encoding APIs",
+          "stages": [
+            [
+              "Texture at quality 50",
+              575
+            ],
+            [
+              "Texture at quality 83",
+              432
+            ],
+            [
+              "Texture at quality 100",
+              432
+            ],
+            [
+              "Array at quality 50",
+              432
+            ],
+            [
+              "Array at quality 83",
+              432
+            ],
+            [
+              "Array at quality 100",
+              432
+            ],
+            [
+              "Native array at quality 50",
+              432
+            ],
+            [
+              "Native array at quality 83",
+              432
+            ],
+            [
+              "Native array at quality 100",
+              432
+            ]
+          ],
+          "checks": 28,
+          "methods": 5,
+          "calls": 28
+        },
+        "Gaffer": {
+          "summary": "Filter queues and sorting layers, copy drawing and stencil state and reject invalid shader slots",
+          "stages": [
+            [
+              "All queues · Layer 0",
+              109
+            ],
+            [
+              "Opaque · Layer 3",
+              109
+            ],
+            [
+              "Transparent · Layer 6",
+              109
+            ],
+            [
+              "All queues · Layer 9",
+              109
+            ],
+            [
+              "Opaque · Layer 12",
+              109
+            ],
+            [
+              "Transparent · Layer 15",
+              109
+            ],
+            [
+              "All queues · Layer 18",
+              109
+            ],
+            [
+              "Opaque · Layer 21",
+              109
+            ],
+            [
+              "Transparent · Layer 24",
+              109
+            ],
+            [
+              "All queues · Layer 27",
+              109
+            ],
+            [
+              "Opaque · Layer 30",
+              109
+            ],
+            [
+              "Transparent · Layer 1",
+              109
+            ]
+          ],
+          "checks": 60,
+          "methods": 10,
+          "calls": 127
+        },
+        "Pane": {
+          "summary": "Blit HDR textures through viewports and clipping rectangles. Read back the source and destination after each command buffer.",
+          "stages": [
+            [
+              "Full target · point",
+              320
+            ],
+            [
+              "Full target · bilinear",
+              320
+            ],
+            [
+              "Flip both axes · point",
+              320
+            ],
+            [
+              "Flip both axes · bilinear",
+              320
+            ],
+            [
+              "Viewport · point",
+              320
+            ],
+            [
+              "Viewport · bilinear",
+              320
+            ],
+            [
+              "Scissor inside viewport · point",
+              320
+            ],
+            [
+              "Scissor inside viewport · bilinear",
+              320
+            ],
+            [
+              "Scale and offset at mip 1 · point",
+              320
+            ],
+            [
+              "Scale and offset at mip 1 · bilinear",
+              320
+            ],
+            [
+              "Two copies into a viewport · point",
+              320
+            ],
+            [
+              "Two copies into a viewport · bilinear",
+              320
+            ],
+            [
+              "Mip 1 · point",
+              320
+            ],
+            [
+              "Mip 1 · bilinear",
+              320
+            ],
+            [
+              "Mip 2 · point",
+              320
+            ],
+            [
+              "Mip 2 · bilinear",
+              320
+            ],
+            [
+              "Mip 1 with trilinear source · point",
+              320
+            ],
+            [
+              "Mip 1 with trilinear source · bilinear",
+              320
+            ],
+            [
+              "Horizontal viewport · point",
+              320
+            ],
+            [
+              "Horizontal viewport · bilinear",
+              320
+            ],
+            [
+              "Mip 0.75 · point",
+              320
+            ],
+            [
+              "Mip 0.75 · bilinear",
+              320
+            ],
+            [
+              "Mip 1.25 · point",
+              320
+            ],
+            [
+              "Mip 1.25 · bilinear",
+              320
+            ]
+          ],
+          "checks": 144,
+          "methods": 7,
+          "calls": 56,
+          "difference": {
+            "missed": 57,
+            "reason": "Point sampling can choose an adjacent texel at a boundary inside a fractional viewport."
+          }
+        },
+        "Sash": {
+          "summary": "Allocate, resize and reuse URP render targets. Compare object identity, dimensions, scaling, sampling and mip settings.",
+          "stages": [
+            [
+              "Width",
+              68
+            ],
+            [
+              "Height",
+              68
+            ],
+            [
+              "Color format",
+              68
+            ],
+            [
+              "Generate mip levels",
+              68
+            ],
+            [
+              "Automatic mip updates",
+              68
+            ],
+            [
+              "Sampling filter",
+              68
+            ],
+            [
+              "Wrap",
+              68
+            ],
+            [
+              "Anisotropy",
+              68
+            ],
+            [
+              "Mip bias",
+              68
+            ],
+            [
+              "Name",
+              68
+            ],
+            [
+              "Scaled width",
+              68
+            ],
+            [
+              "Scaled name",
+              68
+            ],
+            [
+              "Scale change",
+              68
+            ],
+            [
+              "Switch to fixed size",
+              68
+            ],
+            [
+              "Scale without a pool",
+              68
+            ],
+            [
+              "Scale with a pool",
+              68
+            ],
+            [
+              "Width without a pool",
+              68
+            ],
+            [
+              "One-entry pool",
+              68
+            ],
+            [
+              "TextureDesc wrap",
+              68
+            ],
+            [
+              "TextureDesc filter",
+              68
+            ]
+          ],
+          "checks": 166,
+          "methods": 7,
+          "calls": 49
+        },
+        "Merino": {
+          "summary": "Read back scalar and array uniforms across material copies and renderer property blocks",
+          "stages": [
+            [
+              "Float · Single to single",
+              177
+            ],
+            [
+              "Vector · Single to single",
+              177
+            ],
+            [
+              "Matrix · Single to single",
+              177
+            ],
+            [
+              "Float · Single to array",
+              177
+            ],
+            [
+              "Vector · Single to array",
+              177
+            ],
+            [
+              "Matrix · Single to array",
+              177
+            ],
+            [
+              "Float · Array to single",
+              177
+            ],
+            [
+              "Vector · Array to single",
+              177
+            ],
+            [
+              "Matrix · Array to single",
+              177
+            ],
+            [
+              "Float · Array to array",
+              177
+            ],
+            [
+              "Vector · Array to array",
+              177
+            ],
+            [
+              "Matrix · Array to array",
+              177
+            ]
+          ],
+          "checks": 48,
+          "methods": 9,
+          "calls": 75
+        },
+        "Jersey": {
+          "summary": "Check global shader values across repeated writes, list reads and array snapshots",
+          "stages": [
+            [
+              "Float · Single to single",
+              68
+            ],
+            [
+              "Vector · Single to single",
+              68
+            ],
+            [
+              "Matrix · Single to single",
+              68
+            ],
+            [
+              "Float · Single to array",
+              68
+            ],
+            [
+              "Vector · Single to array",
+              68
+            ],
+            [
+              "Matrix · Single to array",
+              68
+            ],
+            [
+              "Float · Array to single",
+              68
+            ],
+            [
+              "Vector · Array to single",
+              68
+            ],
+            [
+              "Matrix · Array to single",
+              68
+            ],
+            [
+              "Float · Array to array",
+              68
+            ],
+            [
+              "Vector · Array to array",
+              68
+            ],
+            [
+              "Matrix · Array to array",
+              68
+            ]
+          ],
+          "checks": 24,
+          "methods": 7,
+          "calls": 42
+        },
+        "Twill": {
+          "summary": "Check fractional mip selection and half-float rounding on independent HDR mip levels.",
+          "stages": [
+            [
+              "Mip -0.5 · point",
+              130
+            ],
+            [
+              "Mip -0.5 · bilinear",
+              130
+            ],
+            [
+              "Mip 0 · point",
+              130
+            ],
+            [
+              "Mip 0 · bilinear",
+              130
+            ],
+            [
+              "Mip 0.25 · point",
+              130
+            ],
+            [
+              "Mip 0.25 · bilinear",
+              130
+            ],
+            [
+              "Mip 0.5 · point",
+              130
+            ],
+            [
+              "Mip 0.5 · bilinear",
+              130
+            ],
+            [
+              "Mip 0.501 · point",
+              130
+            ],
+            [
+              "Mip 0.501 · bilinear",
+              130
+            ],
+            [
+              "Mip 0.55 · point",
+              130
+            ],
+            [
+              "Mip 0.55 · bilinear",
+              130
+            ],
+            [
+              "Mip 1 · point",
+              130
+            ],
+            [
+              "Mip 1 · bilinear",
+              130
+            ],
+            [
+              "Mip 1.5 · point",
+              130
+            ],
+            [
+              "Mip 1.5 · bilinear",
+              130
+            ],
+            [
+              "Mip 1.75 · point",
+              130
+            ],
+            [
+              "Mip 1.75 · bilinear",
+              130
+            ],
+            [
+              "Mip 2 · point",
+              130
+            ],
+            [
+              "Mip 2 · bilinear",
+              130
+            ],
+            [
+              "Mip 3.75 · point",
+              130
+            ],
+            [
+              "Mip 3.75 · bilinear",
+              130
+            ],
+            [
+              "Mip 8 · point",
+              130
+            ],
+            [
+              "Mip 8 · bilinear",
+              130
+            ]
+          ],
+          "checks": 120,
+          "methods": 8,
+          "calls": 44
+        }
+      }
+    },
+    {
+      "title": "Playback and data movement",
+      "intro": "Check graph callbacks, animation layers and scheduled audio. The job tests inspect the data after dependencies complete.",
+      "labs": {
+        "Signalbox": {
+          "summary": "Playable graph traversal, evaluation and stop callbacks",
+          "stages": [
+            [
+              "Graph step 1",
+              77
+            ],
+            [
+              "Graph step 2",
+              77
+            ],
+            [
+              "Graph step 3",
+              77
+            ],
+            [
+              "Graph step 4",
+              77
+            ],
+            [
+              "Graph step 5",
+              77
+            ],
+            [
+              "Graph step 6",
+              77
+            ],
+            [
+              "Graph step 7",
+              77
+            ],
+            [
+              "Graph step 8",
+              77
+            ],
+            [
+              "Graph step 9",
+              77
+            ],
+            [
+              "Graph step 10",
+              77
+            ],
+            [
+              "Graph step 11",
+              77
+            ],
+            [
+              "Graph step 12",
+              77
+            ],
+            [
+              "Graph step 13",
+              77
+            ],
+            [
+              "Graph step 14",
+              77
+            ],
+            [
+              "Graph step 15",
+              77
+            ],
+            [
+              "Graph step 16",
+              77
+            ],
+            [
+              "Graph step 17",
+              77
+            ],
+            [
+              "Graph step 18",
+              77
+            ],
+            [
+              "Graph step 19",
+              77
+            ],
+            [
+              "Graph step 20",
+              77
+            ],
+            [
+              "Graph step 21",
+              77
+            ],
+            [
+              "Graph step 22",
+              77
+            ],
+            [
+              "Graph step 23",
+              77
+            ],
+            [
+              "Graph step 24",
+              77
+            ]
+          ],
+          "checks": 27,
+          "methods": 17,
+          "calls": 91
+        },
+        "Marionette": {
+          "summary": "Controller playback, triggers, mixer layers and additive animation",
+          "stages": [
+            [
+              "Animation step 1",
+              19
+            ],
+            [
+              "Animation step 2",
+              19
+            ],
+            [
+              "Animation step 3",
+              19
+            ],
+            [
+              "Animation step 4",
+              19
+            ],
+            [
+              "Animation step 5",
+              19
+            ],
+            [
+              "Animation step 6",
+              19
+            ],
+            [
+              "Animation step 7",
+              19
+            ],
+            [
+              "Animation step 8",
+              19
+            ],
+            [
+              "Animation step 9",
+              19
+            ],
+            [
+              "Animation step 10",
+              19
+            ],
+            [
+              "Animation step 11",
+              19
+            ],
+            [
+              "Animation step 12",
+              19
+            ],
+            [
+              "Animation step 13",
+              19
+            ],
+            [
+              "Animation step 14",
+              19
+            ],
+            [
+              "Animation step 15",
+              19
+            ],
+            [
+              "Animation step 16",
+              19
+            ],
+            [
+              "Animation step 17",
+              19
+            ],
+            [
+              "Animation step 18",
+              19
+            ],
+            [
+              "Animation step 19",
+              19
+            ],
+            [
+              "Animation step 20",
+              19
+            ],
+            [
+              "Animation step 21",
+              19
+            ],
+            [
+              "Animation step 22",
+              19
+            ],
+            [
+              "Animation step 23",
+              19
+            ],
+            [
+              "Animation step 24",
+              19
+            ],
+            [
+              "Animation step 25",
+              19
+            ],
+            [
+              "Animation step 26",
+              19
+            ],
+            [
+              "Animation step 27",
+              19
+            ],
+            [
+              "Animation step 28",
+              19
+            ],
+            [
+              "Animation step 29",
+              19
+            ],
+            [
+              "Animation step 30",
+              19
+            ],
+            [
+              "Animation step 31",
+              19
+            ],
+            [
+              "Animation step 32",
+              19
+            ],
+            [
+              "Animation step 33",
+              19
+            ],
+            [
+              "Animation step 34",
+              19
+            ],
+            [
+              "Animation step 35",
+              19
+            ],
+            [
+              "Animation step 36",
+              19
+            ],
+            [
+              "Animation step 37",
+              19
+            ],
+            [
+              "Animation step 38",
+              19
+            ],
+            [
+              "Animation step 39",
+              19
+            ],
+            [
+              "Animation step 40",
+              19
+            ]
+          ],
+          "checks": 3,
+          "methods": 8,
+          "calls": 53
+        },
+        "Rest": {
+          "summary": "Audio scheduling, pause and playback position",
+          "stages": [
+            [
+              "Mono · PlayDelayed · 1",
+              89
+            ],
+            [
+              "Stereo · PlayScheduled · 1",
+              89
+            ],
+            [
+              "Mono · Play with offset · 1",
+              89
+            ],
+            [
+              "Stereo · PlayDelayed · 1",
+              89
+            ],
+            [
+              "Mono · PlayScheduled · 1",
+              89
+            ],
+            [
+              "Stereo · Play with offset · 1",
+              89
+            ],
+            [
+              "Mono · PlayDelayed · 2",
+              89
+            ],
+            [
+              "Stereo · PlayScheduled · 2",
+              89
+            ],
+            [
+              "Mono · Play with offset · 2",
+              89
+            ],
+            [
+              "Stereo · PlayDelayed · 2",
+              89
+            ],
+            [
+              "Mono · PlayScheduled · 2",
+              89
+            ],
+            [
+              "Stereo · Play with offset · 2",
+              89
+            ],
+            [
+              "Mono · PlayDelayed · 3",
+              89
+            ],
+            [
+              "Stereo · PlayScheduled · 3",
+              89
+            ]
+          ],
+          "checks": 42,
+          "methods": 8,
+          "calls": 43
+        },
+        "Convoy": {
+          "summary": "Parallel transform jobs, parent space and read-only scheduling",
+          "stages": [
+            [
+              "Batch 1",
+              62
+            ],
+            [
+              "Batch 2",
+              82
+            ],
+            [
+              "Batch 3",
+              102
+            ],
+            [
+              "Batch 4",
+              82
+            ],
+            [
+              "Batch 5",
+              82
+            ],
+            [
+              "Batch 6",
+              82
+            ],
+            [
+              "Batch 7",
+              182
+            ],
+            [
+              "Batch 8",
+              182
+            ],
+            [
+              "Batch 9",
+              182
+            ],
+            [
+              "Batch 10",
+              42
+            ],
+            [
+              "Batch 11",
+              42
+            ],
+            [
+              "Batch 12",
+              42
+            ],
+            [
+              "Batch 13",
+              62
+            ],
+            [
+              "Batch 14",
+              62
+            ],
+            [
+              "Batch 15",
+              2
+            ],
+            [
+              "Batch 16",
+              182
+            ],
+            [
+              "Batch 17",
+              182
+            ],
+            [
+              "Batch 18",
+              182
+            ]
+          ],
+          "checks": 199,
+          "methods": 10,
+          "calls": 69
+        },
+        "Flightpath": {
+          "summary": "A bounded flight history with linked-list removal and path drawing",
+          "stages": [
+            [
+              "Position 1",
+              7
+            ],
+            [
+              "Position 2",
+              10
+            ],
+            [
+              "Position 3",
+              13
+            ],
+            [
+              "Position 4",
+              16
+            ],
+            [
+              "Position 5",
+              19
+            ],
+            [
+              "Position 6",
+              22
+            ],
+            [
+              "Position 7",
+              25
+            ],
+            [
+              "Position 8",
+              28
+            ],
+            [
+              "Position 9",
+              28
+            ],
+            [
+              "Position 10",
+              28
+            ],
+            [
+              "Position 11",
+              28
+            ],
+            [
+              "Position 12",
+              28
+            ],
+            [
+              "Position 13",
+              28
+            ],
+            [
+              "Position 14",
+              28
+            ],
+            [
+              "Position 15",
+              28
+            ],
+            [
+              "Position 16",
+              28
+            ],
+            [
+              "Position 17",
+              25
+            ],
+            [
+              "Position 18",
+              28
+            ],
+            [
+              "Position 19",
+              28
+            ],
+            [
+              "Position 20",
+              28
+            ],
+            [
+              "Position 21",
+              28
+            ],
+            [
+              "Position 22",
+              28
+            ],
+            [
+              "Position 23",
+              28
+            ],
+            [
+              "Position 24",
+              28
+            ],
+            [
+              "Position 25",
+              28
+            ],
+            [
+              "Position 26",
+              28
+            ],
+            [
+              "Position 27",
+              28
+            ],
+            [
+              "Position 28",
+              28
+            ]
+          ],
+          "checks": 243,
+          "methods": 32,
+          "calls": 53
+        },
+        "Strides": {
+          "summary": "Shared static storage, raw memory and element references",
+          "stages": [
+            [
+              "Buffer 1",
+              30
+            ],
+            [
+              "Buffer 2",
+              30
+            ],
+            [
+              "Buffer 3",
+              30
+            ],
+            [
+              "Buffer 4",
+              30
+            ],
+            [
+              "Buffer 5",
+              30
+            ],
+            [
+              "Buffer 6",
+              30
+            ],
+            [
+              "Buffer 7",
+              30
+            ],
+            [
+              "Buffer 8",
+              30
+            ],
+            [
+              "Buffer 9",
+              30
+            ],
+            [
+              "Buffer 10",
+              30
+            ],
+            [
+              "Buffer 11",
+              30
+            ],
+            [
+              "Buffer 12",
+              30
+            ]
+          ],
+          "checks": 36,
+          "methods": 5,
+          "calls": 20
+        },
+        "Canals": {
+          "summary": "Job output through native queues, arrays and hash maps",
+          "stages": [
+            [
+              "Batch 1",
+              72
+            ],
+            [
+              "Batch 2",
+              72
+            ],
+            [
+              "Batch 3",
+              72
+            ],
+            [
+              "Batch 4",
+              72
+            ],
+            [
+              "Batch 5",
+              72
+            ],
+            [
+              "Batch 6",
+              72
+            ],
+            [
+              "Batch 7",
+              72
+            ],
+            [
+              "Batch 8",
+              72
+            ],
+            [
+              "Batch 9",
+              72
+            ],
+            [
+              "Batch 10",
+              72
+            ],
+            [
+              "Batch 11",
+              72
+            ],
+            [
+              "Batch 12",
+              72
+            ],
+            [
+              "Batch 13",
+              72
+            ],
+            [
+              "Batch 14",
+              72
+            ],
+            [
+              "Batch 15",
+              72
+            ],
+            [
+              "Batch 16",
+              72
+            ]
+          ],
+          "checks": 1152,
+          "methods": 6,
+          "calls": 34
+        },
+        "Pendulum": {
+          "summary": "Nested CPU samples, shared recorder state and per-frame block counts",
+          "stages": [
+            [
+              "Record · 1",
+              3
+            ],
+            [
+              "Record · 2",
+              21
+            ],
+            [
+              "Record · 3",
+              21
+            ],
+            [
+              "Extra sampler · 4",
+              23
+            ],
+            [
+              "Disable copy · 5",
+              21
+            ],
+            [
+              "Pause copy · 6",
+              21
+            ],
+            [
+              "Pause copy · 7",
+              21
+            ],
+            [
+              "Start nested · 8",
+              21
+            ],
+            [
+              "Record nested · 9",
+              21
+            ],
+            [
+              "All threads · 10",
+              21
+            ],
+            [
+              "Record nested · 11",
+              21
+            ],
+            [
+              "Stop outer · 12",
+              21
+            ],
+            [
+              "Keep nested · 13",
+              21
+            ],
+            [
+              "Restart outer · 14",
+              21
+            ],
+            [
+              "Extra sampler · 15",
+              23
+            ],
+            [
+              "Final sample · 16",
+              21
+            ]
+          ],
+          "checks": 51,
+          "methods": 8,
+          "calls": 34,
+          "difference": {
+            "missed": 38,
+            "reason": "The Lens records named CPU samples when frame profiling is on. The unconnected Unity player leaves these markers inactive."
+          }
+        }
+      }
+    },
+    {
+      "title": "Panel layout and input",
+      "intro": "Read back both layout and resolved style after changing text, scale or control state. Input tests use isolated devices or idle frames.",
+      "labs": {
+        "Rutile": {
+          "summary": "Wrapping, axis reversal, margins and absolute positioning",
+          "stages": [
+            [
+              "Panel 1",
+              132
+            ],
+            [
+              "Panel 2",
+              132
+            ],
+            [
+              "Panel 3",
+              132
+            ],
+            [
+              "Panel 4",
+              132
+            ],
+            [
+              "Panel 5",
+              132
+            ],
+            [
+              "Panel 6",
+              132
+            ],
+            [
+              "Panel 7",
+              132
+            ],
+            [
+              "Panel 8",
+              132
+            ],
+            [
+              "Panel 9",
+              132
+            ],
+            [
+              "Panel 10",
+              132
+            ],
+            [
+              "Panel 11",
+              132
+            ],
+            [
+              "Panel 12",
+              132
+            ]
+          ],
+          "checks": 24,
+          "methods": 9,
+          "calls": 67,
+          "tolerances": [
+            {
+              "stride": 10,
+              "ranges": [
+                [
+                  0,
+                  10
+                ]
+              ],
+              "below": 0.00005,
+              "skip": 2
+            }
+          ]
+        },
+        "Tourmaline": {
+          "summary": "Percentage offsets and line alignment under reversed wrapping",
+          "stages": [
+            [
+              "Panel 1",
+              132
+            ],
+            [
+              "Panel 2",
+              132
+            ],
+            [
+              "Panel 3",
+              132
+            ],
+            [
+              "Panel 4",
+              132
+            ],
+            [
+              "Panel 5",
+              132
+            ],
+            [
+              "Panel 6",
+              132
+            ],
+            [
+              "Panel 7",
+              132
+            ],
+            [
+              "Panel 8",
+              132
+            ],
+            [
+              "Panel 9",
+              132
+            ],
+            [
+              "Panel 10",
+              132
+            ],
+            [
+              "Panel 11",
+              132
+            ],
+            [
+              "Panel 12",
+              132
+            ]
+          ],
+          "checks": 24,
+          "methods": 9,
+          "calls": 69,
+          "tolerances": [
+            {
+              "stride": 10,
+              "skip": 2,
+              "ranges": [
+                [
+                  0,
+                  10
+                ]
+              ],
+              "below": 0.00005
+            }
+          ]
+        },
+        "Agate": {
+          "summary": "Inline style values and layout changes on inventory cells",
+          "stages": [
+            [
+              "Cell layout 1",
+              195
+            ],
+            [
+              "Cell layout 2",
+              195
+            ],
+            [
+              "Cell layout 3",
+              195
+            ],
+            [
+              "Cell layout 4",
+              195
+            ],
+            [
+              "Cell layout 5",
+              195
+            ],
+            [
+              "Cell layout 6",
+              195
+            ],
+            [
+              "Cell layout 7",
+              195
+            ],
+            [
+              "Cell layout 8",
+              195
+            ]
+          ],
+          "checks": 8,
+          "methods": 14,
+          "calls": 187
+        },
+        "Onyx": {
+          "summary": "Panel track sizes, spacing and resolved lengths",
+          "stages": [
+            [
+              "Panel layout 1",
+              256
+            ],
+            [
+              "Panel layout 2",
+              255
+            ],
+            [
+              "Panel layout 3",
+              257
+            ],
+            [
+              "Panel layout 4",
+              256
+            ],
+            [
+              "Panel layout 5",
+              255
+            ],
+            [
+              "Panel layout 6",
+              255
+            ],
+            [
+              "Panel layout 7",
+              262
+            ],
+            [
+              "Panel layout 8",
+              247
+            ],
+            [
+              "Panel layout 9",
+              247
+            ],
+            [
+              "Panel layout 10",
+              245
+            ]
+          ],
+          "checks": 10,
+          "methods": 13,
+          "calls": 105
+        },
+        "Quartz": {
+          "summary": "Animation and transition lists, timing and easing",
+          "stages": [
+            [
+              "Animation style 1",
+              100
+            ],
+            [
+              "Animation style 2",
+              98
+            ],
+            [
+              "Animation style 3",
+              92
+            ],
+            [
+              "Animation style 4",
+              88
+            ],
+            [
+              "Animation style 5",
+              63
+            ],
+            [
+              "Animation style 6",
+              48
+            ]
+          ],
+          "checks": 6,
+          "methods": 27,
+          "calls": 96
+        },
+        "Graphite": {
+          "summary": "Measuring cropped text and positioning an ellipsis",
+          "stages": [
+            [
+              "Sign 1",
+              166
+            ],
+            [
+              "Sign 2",
+              166
+            ],
+            [
+              "Sign 3",
+              166
+            ],
+            [
+              "Sign 4",
+              166
+            ],
+            [
+              "Sign 5",
+              166
+            ],
+            [
+              "Sign 6",
+              166
+            ],
+            [
+              "Sign 7",
+              166
+            ],
+            [
+              "Sign 8",
+              166
+            ],
+            [
+              "Sign 9",
+              166
+            ],
+            [
+              "Sign 10",
+              166
+            ],
+            [
+              "Sign 11",
+              166
+            ],
+            [
+              "Sign 12",
+              166
+            ],
+            [
+              "Sign 13",
+              166
+            ],
+            [
+              "Sign 14",
+              166
+            ],
+            [
+              "Sign 15",
+              166
+            ],
+            [
+              "Sign 16",
+              166
+            ],
+            [
+              "Sign 17",
+              166
+            ],
+            [
+              "Sign 18",
+              166
+            ]
+          ],
+          "checks": 1476,
+          "methods": 8,
+          "calls": 43
+        },
+        "Jade": {
+          "summary": "Text overflow in narrow controls",
+          "stages": [
+            [
+              "Text layout 1",
+              89
+            ],
+            [
+              "Text layout 2",
+              89
+            ],
+            [
+              "Text layout 3",
+              89
+            ],
+            [
+              "Text layout 4",
+              89
+            ],
+            [
+              "Text layout 5",
+              89
+            ],
+            [
+              "Text layout 6",
+              89
+            ],
+            [
+              "Text layout 7",
+              89
+            ]
+          ],
+          "checks": 7,
+          "methods": 14,
+          "calls": 146
+        },
+        "Lazuli": {
+          "summary": "Truncation with changing font size and letter spacing",
+          "stages": [
+            [
+              "Sign 1",
+              166
+            ],
+            [
+              "Sign 2",
+              166
+            ],
+            [
+              "Sign 3",
+              166
+            ],
+            [
+              "Sign 4",
+              166
+            ],
+            [
+              "Sign 5",
+              166
+            ],
+            [
+              "Sign 6",
+              166
+            ],
+            [
+              "Sign 7",
+              166
+            ],
+            [
+              "Sign 8",
+              166
+            ],
+            [
+              "Sign 9",
+              166
+            ],
+            [
+              "Sign 10",
+              166
+            ],
+            [
+              "Sign 11",
+              166
+            ],
+            [
+              "Sign 12",
+              166
+            ],
+            [
+              "Sign 13",
+              166
+            ],
+            [
+              "Sign 14",
+              166
+            ],
+            [
+              "Sign 15",
+              166
+            ],
+            [
+              "Sign 16",
+              166
+            ],
+            [
+              "Sign 17",
+              166
+            ],
+            [
+              "Sign 18",
+              166
+            ]
+          ],
+          "checks": 1476,
+          "methods": 8,
+          "calls": 43,
+          "difference": {
+            "missed": 1,
+            "reason": "One truncated label with negative letter spacing measures one pixel wider."
+          }
+        },
+        "Zircon": {
+          "summary": "Value animations, easing and completion callbacks",
+          "stages": [
+            [
+              "Value animation 1",
+              19
+            ],
+            [
+              "Value animation 2",
+              19
+            ],
+            [
+              "Value animation 3",
+              4
+            ],
+            [
+              "Value animation 4",
+              19
+            ],
+            [
+              "Value animation 5",
+              19
+            ],
+            [
+              "Value animation 6",
+              19
+            ],
+            [
+              "Value animation 7",
+              22
+            ],
+            [
+              "Value animation 8",
+              3
+            ],
+            [
+              "Value animation 9",
+              3
+            ],
+            [
+              "Value animation 10",
+              1
+            ]
+          ],
+          "checks": 7,
+          "methods": 15,
+          "calls": 101
+        },
+        "Jasper": {
+          "summary": "uGUI scroll events, masking and custom geometry",
+          "stages": [
+            [
+              "uGUI state 1",
+              22
+            ],
+            [
+              "uGUI state 2",
+              27
+            ],
+            [
+              "uGUI state 3",
+              30
+            ],
+            [
+              "uGUI state 4",
+              27
+            ],
+            [
+              "uGUI state 5",
+              30
+            ],
+            [
+              "uGUI state 6",
+              3
+            ],
+            [
+              "uGUI state 7",
+              3
+            ],
+            [
+              "uGUI state 8",
+              3
+            ],
+            [
+              "uGUI state 9",
+              3
+            ],
+            [
+              "uGUI state 10",
+              27
+            ]
+          ],
+          "checks": 5,
+          "methods": 19,
+          "calls": 118
+        },
+        "Hotkeys": {
+          "summary": "Input System devices, binding masks and interactive rebinding",
+          "stages": [
+            [
+              "Binding state 1",
+              39
+            ],
+            [
+              "Binding state 2",
+              39
+            ],
+            [
+              "Binding state 3",
+              39
+            ],
+            [
+              "Binding state 4",
+              39
+            ],
+            [
+              "Binding state 5",
+              39
+            ],
+            [
+              "Binding state 6",
+              39
+            ],
+            [
+              "Binding state 7",
+              39
+            ],
+            [
+              "Binding state 8",
+              39
+            ],
+            [
+              "Binding state 9",
+              39
+            ],
+            [
+              "Binding state 10",
+              39
+            ],
+            [
+              "Binding state 11",
+              39
+            ],
+            [
+              "Binding state 12",
+              39
+            ],
+            [
+              "Binding state 13",
+              39
+            ],
+            [
+              "Binding state 14",
+              39
+            ],
+            [
+              "Binding state 15",
+              39
+            ],
+            [
+              "Binding state 16",
+              39
+            ],
+            [
+              "Binding state 17",
+              39
+            ],
+            [
+              "Binding state 18",
+              39
+            ],
+            [
+              "Binding state 19",
+              44
+            ],
+            [
+              "Binding state 20",
+              39
+            ],
+            [
+              "Binding state 21",
+              39
+            ],
+            [
+              "Binding state 22",
+              39
+            ],
+            [
+              "Binding state 23",
+              39
+            ],
+            [
+              "Binding state 24",
+              39
+            ],
+            [
+              "Binding state 25",
+              39
+            ],
+            [
+              "Binding state 26",
+              39
+            ],
+            [
+              "Binding state 27",
+              39
+            ],
+            [
+              "Binding state 28",
+              39
+            ]
+          ],
+          "checks": 31,
+          "methods": 12,
+          "calls": 91
+        },
+        "Calcite": {
+          "summary": "UI Toolkit control state, events and keyboard focus",
+          "stages": [
+            [
+              "Control state 1",
+              34
+            ],
+            [
+              "Control state 2",
+              34
+            ],
+            [
+              "Control state 3",
+              34
+            ],
+            [
+              "Control state 4",
+              34
+            ],
+            [
+              "Control state 5",
+              34
+            ],
+            [
+              "Control state 6",
+              34
+            ],
+            [
+              "Control state 7",
+              34
+            ],
+            [
+              "Control state 8",
+              34
+            ],
+            [
+              "Control state 9",
+              34
+            ],
+            [
+              "Control state 10",
+              34
+            ],
+            [
+              "Control state 11",
+              34
+            ],
+            [
+              "Control state 12",
+              34
+            ],
+            [
+              "Control state 13",
+              34
+            ],
+            [
+              "Control state 14",
+              34
+            ],
+            [
+              "Control state 15",
+              34
+            ],
+            [
+              "Control state 16",
+              34
+            ],
+            [
+              "Control state 17",
+              34
+            ],
+            [
+              "Control state 18",
+              34
+            ]
+          ],
+          "checks": 20,
+          "methods": 11,
+          "calls": 94
+        },
+        "Sodalite": {
+          "summary": "Painter2D paths, rounded corners and vector image output",
+          "stages": [
+            [
+              "Vector drawing 1",
+              1106
+            ],
+            [
+              "Vector drawing 2",
+              1106
+            ],
+            [
+              "Vector drawing 3",
+              1106
+            ],
+            [
+              "Vector drawing 4",
+              1106
+            ],
+            [
+              "Vector drawing 5",
+              1106
+            ],
+            [
+              "Vector drawing 6",
+              1106
+            ],
+            [
+              "Vector drawing 7",
+              1106
+            ],
+            [
+              "Vector drawing 8",
+              1106
+            ]
+          ],
+          "checks": 16,
+          "methods": 9,
+          "calls": 63,
+          "difference": {
+            "missed": 403,
+            "reason": "Coverage and color differ on some vector image edges and gradients."
+          }
+        },
+        "Fluorite": {
+          "summary": "Panel scaling across reference and fallback DPI values",
+          "stages": [
+            [
+              "Physical density 1×",
+              35
+            ],
+            [
+              "Physical density 96/255×",
+              35
+            ],
+            [
+              "Physical density 0.5×",
+              35
+            ],
+            [
+              "Physical density 2×",
+              35
+            ],
+            [
+              "Physical density 1.5×",
+              35
+            ],
+            [
+              "Physical density 1.25×",
+              35
+            ],
+            [
+              "Pixel size 1×",
+              35
+            ],
+            [
+              "Pixel size 0.75×",
+              35
+            ],
+            [
+              "Pixel size 1.5×",
+              35
+            ],
+            [
+              "Screen fit 1",
+              35
+            ],
+            [
+              "Screen fit 2",
+              35
+            ],
+            [
+              "Screen fit 3",
+              35
+            ],
+            [
+              "Screen fit 4",
+              35
+            ],
+            [
+              "Screen fit 5",
+              35
+            ],
+            [
+              "Screen fit 6",
+              35
+            ]
+          ],
+          "checks": 30,
+          "methods": 10,
+          "calls": 56
+        },
+        "Telltale": {
+          "summary": "Idle touch frames, mouse and key releases, IME settings and invalid indices",
+          "stages": [
+            [
+              "Auto with one contact · 1",
+              25
+            ],
+            [
+              "On with multiple contacts · 2",
+              25
+            ],
+            [
+              "Off with one contact and mouse emulation · 3",
+              25
+            ],
+            [
+              "Auto with multiple contacts and mouse emulation · 4",
+              25
+            ],
+            [
+              "On with one contact · 5",
+              25
+            ],
+            [
+              "Off with multiple contacts · 6",
+              25
+            ],
+            [
+              "Auto with one contact and mouse emulation · 7",
+              25
+            ],
+            [
+              "On with multiple contacts and mouse emulation · 8",
+              25
+            ],
+            [
+              "Off with one contact · 9",
+              25
+            ]
+          ],
+          "checks": 27,
+          "methods": 9,
+          "calls": 38,
+          "difference": {
+            "missed": 4,
+            "reason": "The two players report different touch capabilities with no fingers down."
+          }
+        },
+        "Magnet": {
+          "summary": "Dragging a card, moving a pointer manipulator and losing capture during a drop",
+          "stages": [
+            [
+              "Idle",
+              28
+            ],
+            [
+              "Press first card",
+              28
+            ],
+            [
+              "Leave card bounds",
+              28
+            ],
+            [
+              "Move further",
+              28
+            ],
+            [
+              "Commit drop",
+              28
+            ],
+            [
+              "Transfer drag handler",
+              28
+            ],
+            [
+              "Press detached card",
+              28
+            ],
+            [
+              "Release detached card",
+              28
+            ],
+            [
+              "Capture on second card",
+              28
+            ],
+            [
+              "Begin second drag",
+              28
+            ],
+            [
+              "Transfer capture",
+              28
+            ],
+            [
+              "Continue without capture",
+              28
+            ],
+            [
+              "Release outside",
+              28
+            ],
+            [
+              "Remove handler",
+              28
+            ]
+          ],
+          "checks": 5,
+          "methods": 21,
+          "calls": 62,
+          "tolerances": [
+            {
+              "stride": 28,
+              "ranges": [
+                [
+                  12,
+                  26
+                ]
+              ],
+              "below": 0.001
+            }
+          ]
+        },
+        "Heliodor": {
+          "summary": "Caret positions and selection across clipped labels, alignment, spacing and ellipsis placement",
+          "stages": [
+            [
+              "End ellipsis · Left",
+              124
+            ],
+            [
+              "End ellipsis · Center",
+              124
+            ],
+            [
+              "End ellipsis · Right",
+              124
+            ],
+            [
+              "Start ellipsis · Left",
+              124
+            ],
+            [
+              "Start ellipsis · Center",
+              124
+            ],
+            [
+              "Start ellipsis · Right",
+              124
+            ],
+            [
+              "Middle ellipsis · Left",
+              124
+            ],
+            [
+              "Middle ellipsis · Center",
+              124
+            ],
+            [
+              "Middle ellipsis · Right",
+              124
+            ],
+            [
+              "End ellipsis · Left with tracking",
+              124
+            ],
+            [
+              "End ellipsis · Center with tracking",
+              124
+            ],
+            [
+              "End ellipsis · Right with tracking",
+              124
+            ],
+            [
+              "Start ellipsis · Left with tracking",
+              124
+            ],
+            [
+              "Start ellipsis · Center with tracking",
+              124
+            ],
+            [
+              "Start ellipsis · Right with tracking",
+              124
+            ],
+            [
+              "Middle ellipsis · Left with tracking",
+              124
+            ],
+            [
+              "Middle ellipsis · Center with tracking",
+              124
+            ],
+            [
+              "Middle ellipsis · Right with tracking",
+              124
+            ]
+          ],
+          "checks": 72,
+          "methods": 10,
+          "calls": 52,
+          "tolerances": [
+            {
+              "stride": 124,
+              "ranges": [
+                [
+                  3,
+                  37
+                ],
+                [
+                  39,
+                  41
+                ],
+                [
+                  44,
+                  68
+                ],
+                [
+                  70,
+                  72
+                ],
+                [
+                  75,
+                  95
+                ],
+                [
+                  97,
+                  99
+                ],
+                [
+                  102,
+                  120
+                ],
+                [
+                  122,
+                  124
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Citrine": {
+          "summary": "Measure repeated spaces, negative tracking, bold text and insertion points in a label.",
+          "stages": [
+            [
+              "16 regular · Spacing 0",
+              259
+            ],
+            [
+              "21 regular · Spacing 0",
+              259
+            ],
+            [
+              "16 bold · Spacing 0",
+              259
+            ],
+            [
+              "21 bold · Spacing 0",
+              259
+            ],
+            [
+              "16 regular · Spacing -1",
+              259
+            ],
+            [
+              "21 regular · Spacing -1",
+              259
+            ],
+            [
+              "16 bold · Spacing -1",
+              259
+            ],
+            [
+              "21 bold · Spacing -1",
+              259
+            ],
+            [
+              "16 regular · Spacing 2.75",
+              259
+            ],
+            [
+              "21 regular · Spacing 2.75",
+              259
+            ],
+            [
+              "16 bold · Spacing 2.75",
+              259
+            ],
+            [
+              "21 bold · Spacing 2.75",
+              259
+            ],
+            [
+              "16 regular · Spacing -2.25",
+              259
+            ],
+            [
+              "21 regular · Spacing -2.25",
+              259
+            ],
+            [
+              "16 bold · Spacing -2.25",
+              259
+            ],
+            [
+              "21 bold · Spacing -2.25",
+              259
+            ]
+          ],
+          "checks": 144,
+          "methods": 8,
+          "calls": 40
+        }
+      }
+    },
+    {
+      "title": "Library calls and managed types",
+      "intro": "Trace complete call paths through installed packages, font data and event handlers. A matching path describes only the operations recorded by the test.",
+      "labs": {
+        "Flint": {
+          "summary": "Final IK interaction events, animation curves and controller state",
+          "stages": [
+            [
+              "Pose and curve 1",
+              16
+            ],
+            [
+              "Pose and curve 2",
+              16
+            ],
+            [
+              "Pose and curve 3",
+              3
+            ],
+            [
+              "Pose and curve 4",
+              4
+            ],
+            [
+              "Pose and curve 5",
+              4
+            ],
+            [
+              "Pose and curve 6",
+              4
+            ],
+            [
+              "Pose and curve 7",
+              4
+            ],
+            [
+              "Pose and curve 8",
+              3
+            ],
+            [
+              "Pose and curve 9",
+              5
+            ]
+          ],
+          "checks": 9,
+          "methods": 28,
+          "calls": 163
+        },
+        "Garnet": {
+          "summary": "UniTask player loop scheduling and formatted output",
+          "stages": [
+            [
+              "Scheduled task 1",
+              3
+            ],
+            [
+              "Scheduled task 2",
+              10
+            ],
+            [
+              "Scheduled task 3",
+              44
+            ],
+            [
+              "Scheduled task 4",
+              15
+            ],
+            [
+              "Scheduled task 5",
+              27
+            ],
+            [
+              "Scheduled task 6",
+              11
+            ],
+            [
+              "Scheduled task 7",
+              4
+            ],
+            [
+              "Scheduled task 8",
+              1
+            ],
+            [
+              "Scheduled task 9",
+              1
+            ],
+            [
+              "Scheduled task 10",
+              5
+            ],
+            [
+              "Scheduled task 11",
+              3
+            ],
+            [
+              "Scheduled task 12",
+              5
+            ]
+          ],
+          "checks": 27,
+          "methods": 459,
+          "calls": 255
+        },
+        "Cobalt": {
+          "summary": "Damage Numbers Pro label rendering, hiding and cancellation",
+          "stages": [
+            [
+              "Score label 1",
+              12
+            ],
+            [
+              "Score label 2",
+              6
+            ],
+            [
+              "Score label 3",
+              6
+            ],
+            [
+              "Score label 4",
+              8
+            ],
+            [
+              "Score label 5",
+              5
+            ],
+            [
+              "Score label 6",
+              4
+            ],
+            [
+              "Score label 7",
+              2
+            ],
+            [
+              "Score label 8",
+              3
+            ],
+            [
+              "Score label 9",
+              6
+            ]
+          ],
+          "checks": 9,
+          "methods": 13,
+          "calls": 80,
+          "tolerances": [
+            {
+              "stride": 8,
+              "ranges": [
+                [
+                  3,
+                  8
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                3
+              ]
+            }
+          ]
+        },
+        "Obsidian": {
+          "summary": "UniTask subscriptions, cancellation and TextMesh Pro input",
+          "stages": [
+            [
+              "Field event 1",
+              4
+            ],
+            [
+              "Field event 2",
+              4
+            ],
+            [
+              "Field event 3",
+              5
+            ],
+            [
+              "Field event 4",
+              5
+            ],
+            [
+              "Field event 5",
+              1
+            ],
+            [
+              "Field event 6",
+              5
+            ],
+            [
+              "Field event 7",
+              5
+            ],
+            [
+              "Field event 8",
+              2
+            ],
+            [
+              "Field event 9",
+              3
+            ]
+          ],
+          "checks": 9,
+          "methods": 563,
+          "calls": 737
+        },
+        "Beryl": {
+          "summary": "Material and UI tweens with DOTween and UniTask",
+          "stages": [
+            [
+              "Tween sample 1",
+              6
+            ],
+            [
+              "Tween sample 2",
+              15
+            ],
+            [
+              "Tween sample 3",
+              15
+            ],
+            [
+              "Tween sample 4",
+              15
+            ],
+            [
+              "Tween sample 5",
+              15
+            ],
+            [
+              "Tween sample 6",
+              15
+            ],
+            [
+              "Tween sample 7",
+              15
+            ],
+            [
+              "Tween sample 8",
+              15
+            ],
+            [
+              "Tween sample 9",
+              15
+            ],
+            [
+              "Tween sample 10",
+              3
+            ]
+          ],
+          "checks": 26,
+          "methods": 276,
+          "calls": 282,
+          "tolerances": [
+            {
+              "stride": 15,
+              "ranges": [
+                [
+                  0,
+                  13
+                ]
+              ],
+              "below": 0.000001,
+              "phases": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ]
+        },
+        "Amber": {
+          "summary": "Damage Numbers Pro label reuse with a runtime font asset",
+          "stages": [
+            [
+              "Runtime font",
+              5
+            ],
+            [
+              "Label prefab",
+              3
+            ],
+            [
+              "Independent label",
+              3
+            ],
+            [
+              "Reward amount",
+              10
+            ],
+            [
+              "Changed amount",
+              10
+            ],
+            [
+              "Return to pool",
+              2
+            ],
+            [
+              "Reuse label",
+              12
+            ],
+            [
+              "Retire label",
+              4
+            ]
+          ],
+          "checks": 9,
+          "methods": 530,
+          "calls": 904
+        },
+        "Peridot": {
+          "summary": "RootMotion rotation helpers, shader matrices and property blocks",
+          "stages": [
+            [
+              "Material and rotation 1",
+              323
+            ],
+            [
+              "Material and rotation 2",
+              323
+            ],
+            [
+              "Material and rotation 3",
+              323
+            ],
+            [
+              "Material and rotation 4",
+              323
+            ],
+            [
+              "Material and rotation 5",
+              323
+            ],
+            [
+              "Material and rotation 6",
+              323
+            ],
+            [
+              "Material and rotation 7",
+              323
+            ],
+            [
+              "Material and rotation 8",
+              323
+            ],
+            [
+              "Material and rotation 9",
+              323
+            ],
+            [
+              "Material and rotation 10",
+              323
+            ]
+          ],
+          "checks": 50,
+          "methods": 11,
+          "calls": 69,
+          "tolerances": [
+            {
+              "stride": 323,
+              "ranges": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  5,
+                  27
+                ],
+                [
+                  28,
+                  94
+                ],
+                [
+                  95,
+                  117
+                ],
+                [
+                  122,
+                  144
+                ],
+                [
+                  145,
+                  211
+                ],
+                [
+                  212,
+                  256
+                ],
+                [
+                  257,
+                  323
+                ]
+              ],
+              "below": 0.00001
+            }
+          ]
+        },
+        "Topaz": {
+          "summary": "TextCore font creation, glyph metrics and adjustment records",
+          "stages": [
+            [
+              "Distance field atlas",
+              7
+            ],
+            [
+              "Face metadata",
+              11
+            ],
+            [
+              "Score characters",
+              6
+            ],
+            [
+              "Glyph indices",
+              26
+            ],
+            [
+              "Pair placement",
+              10
+            ],
+            [
+              "Supplementary character",
+              4
+            ],
+            [
+              "Bitmap font",
+              6
+            ],
+            [
+              "Separate sizes",
+              15
+            ]
+          ],
+          "checks": 11,
+          "methods": 194,
+          "calls": 272,
+          "difference": {
+            "missed": 1,
+            "reason": "One glyph metric differs by a single 1/64-pixel step."
+          }
+        },
+        "Spinel": {
+          "summary": "Event registration, removal and keyboard input",
+          "stages": [
+            [
+              "Event state 1",
+              3
+            ],
+            [
+              "Event state 2",
+              3
+            ],
+            [
+              "Event state 3",
+              6
+            ],
+            [
+              "Event state 4",
+              6
+            ],
+            [
+              "Event state 5",
+              4
+            ],
+            [
+              "Event state 6",
+              4
+            ],
+            [
+              "Event state 7",
+              4
+            ],
+            [
+              "Event state 8",
+              4
+            ],
+            [
+              "Event state 9",
+              4
+            ],
+            [
+              "Event state 10",
+              4
+            ]
+          ],
+          "checks": 6,
+          "methods": 429,
+          "calls": 625
+        },
+        "Malachite": {
+          "summary": "Virtual method groups, delegate equality and hashed collections",
+          "stages": [
+            [
+              "Target identity",
+              20
+            ],
+            [
+              "Multicast delegates",
+              22
+            ],
+            [
+              "Invoke both targets",
+              22
+            ],
+            [
+              "MethodInfo.Invoke",
+              22
+            ],
+            [
+              "DynamicInvoke",
+              12
+            ],
+            [
+              "Virtual dispatch",
+              21
+            ],
+            [
+              "Final values",
+              5
+            ]
+          ],
+          "checks": 3,
+          "methods": 14,
+          "calls": 50
+        },
+        "Feldspar": {
+          "summary": "Text round trips with unpaired UTF-16 surrogates",
+          "stages": [
+            [
+              "Text or type lookup 1",
+              6
+            ],
+            [
+              "Text or type lookup 2",
+              5
+            ],
+            [
+              "Text or type lookup 3",
+              3
+            ],
+            [
+              "Text or type lookup 4",
+              4
+            ],
+            [
+              "Text or type lookup 5",
+              4
+            ],
+            [
+              "Text or type lookup 6",
+              4
+            ],
+            [
+              "Text or type lookup 7",
+              1
+            ]
+          ],
+          "checks": 6,
+          "methods": 10,
+          "calls": 45
+        },
+        "Palmtop": {
+          "summary": "TextMesh Pro keyboard editing with player-specific compilation",
+          "stages": [
+            [
+              "Keyboard state 1",
+              4
+            ],
+            [
+              "Keyboard state 2",
+              2
+            ],
+            [
+              "Keyboard state 3",
+              13
+            ],
+            [
+              "Keyboard state 4",
+              14
+            ],
+            [
+              "Keyboard state 5",
+              3
+            ]
+          ],
+          "checks": 16,
+          "methods": 443,
+          "calls": 677
         }
       }
     }

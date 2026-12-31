@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.turntable",
-  "packageSha256": "a63edf3b5a617af0d77fe659f5b8cd43c0c01f07004ea049ad99bd9558d30921",
-  "scriptSha256": "00e6918125ed27e4b1b0bf6c07f8e51d990074aab19729c08f994166b759352d",
-  "packageBytes": 1276743,
+  "packageSha256": "3d1614c9ee7e0220016e3d04f6822867480f1e854bc93b6204004c64b1767def",
+  "scriptSha256": "51b6536f12b74c55161357e95b160efc279e3584cd4f05f9db8c80bfb6a97f7d",
+  "packageBytes": 1281883,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Turntable | 12 checks, 209 measurements PASS"
   ],
   "usage": {
-    "id": "13861042e24fb328eac91242461b9a952d53ed316b1b5f82fd3beab186860323",
+    "id": "a467cd9a512e7575f511bf1bc45791103017ff7b9b65ac6c48ca40fb0d8adbc5",
     "slots": 103,
     "methods": 150,
     "bits": "//////////9/pSM5+/9//f9///z5++P/+99/2X/vHw8=",

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.estuary",
-  "packageSha256": "7ddc620b97629e35eb3f908eabea1c5e791a43a9d1330fb7cff55dc9c015c7e0",
-  "scriptSha256": "98645495acb943c541383b548fc8ad3eb353c853eaebd98a212840ae925d2668",
-  "packageBytes": 1469594,
+  "packageSha256": "e931c5edd6aef7e0f63940ec8e21ecad356788451c4aef2dfe0b55587c486577",
+  "scriptSha256": "6ce2faa16076a66696a7ddfe1a1a97273419291f6242d03f3c3c93634e1d6f08",
+  "packageBytes": 1479684,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "Estuary | 13 checks, 192 measurements PASS"
   ],
   "usage": {
-    "id": "0cb7606af986cd2021a96c4a5ae47af3b5c3b10461520d4620c1801667196f77",
+    "id": "9cb46154871a6077a2cac406c89ea32e041b433588b8f0b20fee74463400abbb",
     "slots": 55,
     "methods": 15,
     "bits": "////////2/8/",

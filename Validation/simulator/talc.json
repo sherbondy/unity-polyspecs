@@ -1,0 +1,117 @@
+{
+  "label": "talc",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.talc",
+  "packageSha256": "74571065c3160e29c95557b586a6087f4ff1e698872cc6f678ef4b5d51de7527",
+  "scriptSha256": "164ef504434db1eb04f475033e8554620878019208ee5bad19bb87809ff9a322",
+  "packageBytes": 2045606,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TalcClient ready | 3 objects | 0 meshes | 10 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Talc | 2 checks, 166 measurements PASS"
+  ],
+  "usage": {
+    "id": "02e98ee53eff3e44ebd341a94d3a43a56a8c09b783e486575ff83169398d0202",
+    "slots": 93,
+    "methods": 10,
+    "bits": "/////////+//////fw==",
+    "siteDeclarations": 93,
+    "reached": 92,
+    "emittedMethods": 10,
+    "entered": 10,
+    "enteredPublicDeclarations": 1
+  },
+  "talc": {
+    "source": [
+      "9a07391ddbfb6f8688a56009d19e630ba489d7f15895a529e0340c8e4ff69f0c",
+      "6649bd38ec2e13d4b59b9aa25f313d388934641f73d69552fc5ab18c8b641204",
+      "a349da96ea433c42658961adeed652e762a414cfed4b7aefdce0b76cfdc5c404",
+      "8f4e5b903b65ae9ae7b4e1927f01d6c51bf1af42baebf773a98b808a4ad35073",
+      "62157207fbe7798fcfd07aed1e5c48000358ca0c2af8018b6499d9b061f01363",
+      "cd52ba60a2819a4bd236925f894c2297763464b1452de8111418bc133bba4c6e"
+    ],
+    "desktop": "CQAAAAIAAAANAAAADwAAACAAAAAxAAAASgAAAGMAAAB8AAAAjQAAAKYAAADNzEw8AAAQQQAAMEEAAOBAAABAQArXIzwAAIA/AABAQAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAABAAAAgQQrXozsAAMBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAq6oKQFZV1T9WVVU/AAAAAAAAAAAAAAAAAABIQgAAAEAAAMBAzcxMPAAAIEEAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAgEAAAIBEAAAARAAAAEAAAKBBAACAPwAAgD8AAIBAAACAPwAAQEAAAEBAAACAPwAAgD8AAIBAAACAPwAAQEAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAABUMAAIJCAACAQAAABEIAAEBAAACgQAAAikIAAARCAACAQAAAiEEAAEBAAACgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAAACCPwAAgD0zy4M/NLM/PQDAHz0AAIU9AAACPQAAADu+yYM8FbE/Oju+Hzp/938/AAAAQAAAwEDNzEw8AAAgQQAAgEAAAIA/AACAPwAAAAAAAAAAAAAAAKuqCkBWVdU/VlVVPwAAgEQAAABEAAAAAAAAoEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIU9AAACPQAAADu+yYM8FbE/Oju+Hzp/938/",
+    "desktopSha256": "c24004e900b7c90ba52157eb76e25cfd622730dd9d572998a826500b28c31ae4",
+    "lens": "CQAAAAIAAAANAAAADwAAACAAAAAxAAAASgAAAGMAAAB8AAAAjQAAAKYAAADNzEw8AAAQQQAAMEEAAOBAAABAQArXIzwAAIA/AABAQAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAABAAAAgQQrXozsAAMBAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAq6oKQFZV1T9WVVU/AAAAAAAAAAAAAAAAAABIQgAAAEAAAMBAzcxMPAAAIEEAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAQAAAgEAAAIBEAAAARAAAAEAAAKBBAACAPwAAgD8AAIBAAACAPwAAQEAAAEBAAACAPwAAgD8AAIBAAACAPwAAQEAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAABUMAAIJCAACAQAAABEIAAEBAAACgQAAAikIAAARCAACAQAAAiEEAAEBAAACgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAAACCPwAAgD0zy4M/NLM/PQDAHz0AAIU9AAACPQAAADu9yYM8FLE/Ojq+Hzp9938/AAAAQAAAwEDNzEw8AAAgQQAAgEAAAIA/AACAPwAAAAAAAAAAAAAAAKuqCkBWVdU/VlVVPwAAgEQAAABEAAAAAAAAoEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIU9AAACPQAAADu9yYM8FLE/Ojq+Hzp9938/",
+    "lensSha256": "979e5668fbe55688cf85785572fbf07703e06327713c570f65acf1f0d44020d0",
+    "summary": [
+      {
+        "stage": "Physics sample 1",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 2",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 3",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 4",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 5",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 6",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 7",
+        "count": 25,
+        "equal": 21,
+        "peak": 1.1920928955078125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 8",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Physics sample 9",
+        "count": 25,
+        "equal": 21,
+        "peak": 1.1920928955078125e-7,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -402,3 +402,127 @@ test('particles starting inside a surface report penetration and keep their rema
         near(f.items[0].p.y,y);near(f.items[0].velocity.y,7);
     }
 });
+
+function cachedSnow({quality=1,budget=2,voxelSize=.5,two=false}={}){
+    const {s,f,config}=collisionLab(two,0,{quality,voxelSize,dynamic:false});
+    s.doc.particleRaycastBudget=budget;
+    s.time.deltaTime=1/30;s.time.maximumParticleDeltaTime=.03;
+    const call=(name,...args)=>s.call('ParticleSystem',name,f.c,args);
+    call('Stop',false,0);call('Play',false);
+    const step=(xs,manual=false,y=.18)=>{
+        const list=xs.map((x,i)=>({$type:'ParticleSystem+Particle',position:v(x,y,.1),
+            velocity:v(0,-6,0),remainingLifetime:3,startLifetime:3,
+            startSize3D:v(.1,.1,.1),startColor:polyMath().color(255,255,255,255),randomSeed:i+1}));
+        call('SetParticles',list,list.length,0);
+        ++s.time.frameCount;
+        if(manual)call('Simulate',1/30,false,false,false);
+        else s.particles.tick();
+        return Array.from(f.items,p=>p.velocity.y);
+    };
+    return {s,f,step,config,call};
+}
+test('World collision queries share a frame budget across substeps and reuse planes across particle slots',()=>{
+    const snow=cachedSnow();
+    const points=[.1,.6,1.1,1.6,2.1,2.6];
+    assert.deepEqual(snow.step(points),[6,6,6,6,-6,-6]);
+    assert.deepEqual(snow.step(points),[6,6,6,6,6,6]);
+    snow.s.doc.particleRaycastBudget=0;
+    assert.deepEqual(snow.step([2.62,1.18,.15,-1]),[6,6,6,-6]);
+    snow.config('set_voxelSize',.1);
+    assert.deepEqual(snow.step([.1,.15]),[-6,-6]);
+});
+test('One voxel serves nearby particles and explicit simulation does not mint a new query budget',()=>{
+    const close=[.30,.31,.32,.33,.34];
+    const snow=cachedSnow({budget:1});
+    assert.deepEqual(snow.step(close),[6,6,6,6,6]);
+    for(const p of snow.f.items)near(p.p.y,.12);
+    const manual=cachedSnow();
+    assert.deepEqual(manual.step(close,true),[-6,-6,-6,-6,-6]);
+    const full=cachedSnow({quality:0,budget:0});
+    assert.deepEqual(full.step(close),[6,6,6,6,6]);
+});
+test('Low quality searches on the fifth tick, keeps warm planes and rotates through the live slots',()=>{
+    const snow=cachedSnow({quality:2,budget:1});
+    const xs=Array.from({length:12},(_,i)=>i*.5-2.8);
+    const results=[];
+    for(let i=0;i<15;i++)results.push(snow.step(xs).filter(v=>v>0).length);
+    assert.deepEqual(results,[0,0,0,0,4,4,4,4,4,8,8,8,8,8,12]);
+    snow.s.doc.particleRaycastBudget=0;
+    assert.deepEqual(snow.step(xs,true),xs.map(()=>6));
+});
+test('A missed packet leaves the next four particle slots their own turn',()=>{
+    const snow=cachedSnow({budget:4});
+    const xs=Array.from({length:12},(_,i)=>i*.5-2.8);
+    assert.deepEqual(snow.step(xs,false,2.25),xs.map(()=>-6));
+    assert.deepEqual(snow.step(xs),[-6,-6,-6,-6,6,6,6,6,-6,-6,-6,-6]);
+    assert.deepEqual(snow.step(xs),[-6,-6,-6,-6,6,6,6,6,6,6,6,6]);
+});
+
+test('Static voxel planes survive a moved, disabled or replaced body until the grid changes',()=>{
+    for(const change of ['move','resize','disable','replace']){
+        const {step,s,config}=cachedSnow();
+        assert.deepEqual(step([.1]),[6]);
+        s.doc.particleRaycastBudget=0;
+        const n=s.map[4],floor=n.shapes[0];
+        if(change==='move'){
+            s.call('Transform','set_position',n.components.Transform,[v(0,-2,0)]);
+            s.call('Physics','SyncTransforms',null,[]);
+        }
+        if(change==='resize')floor.center.y=-2;
+        if(change==='disable')floor.enabled=false;
+        if(change==='replace')n.shapes[0]={...floor,component:{...floor.component}};
+        assert.deepEqual(step([.1]),[6],change);
+        config('set_voxelSize',.125);
+        assert.deepEqual(step([.1]),[-6],change);
+    }
+});
+test('The voxel search runs once per live slot, including on a frame split into two substeps',()=>{
+    for(const [height,bounce]of [[1.98,6],[2.005,-6]]){
+        const {step,s,call}=cachedSnow({budget:128});
+        assert.deepEqual(step([.1],false,height),[-6]);
+        s.doc.particleRaycastBudget=0;
+        call('Clear',false);
+        assert.deepEqual(step([.1]).map(Math.fround),[bounce]);
+    }
+});
+
+function impactCapture(data){
+    const out=[];
+    const {s,f,config}=collisionLab(false,0,{quality:0,dynamic:false});
+    const floor=s.map[4].shapes[0];
+    floor.center=v(32,-.5,64);floor.size=v(70,1,134);
+    s.call('Physics','SyncTransforms',null,[]);
+    const call=(name,...args)=>s.call('ParticleSystem',name,f.c,args);
+    for(const [y,vx,vy,restitution,dampen,interior]of data){
+        call('Stop',false,0);call('Play',false);
+        config('set_enableInteriorCollisions',interior);
+        config('set_bounce',restitution);config('set_dampen',dampen);
+        const point={$type:'ParticleSystem+Particle',position:v(.3,y,.3),velocity:v(vx,vy,0),
+            remainingLifetime:3,startLifetime:3,startSize3D:v(.1,.1,.1),
+            startColor:polyMath().color(255,255,255,255),randomSeed:1};
+        call('SetParticles',[point],1,0);
+        call('Simulate',.02,false,false,false);
+        const {p,velocity}=f.items[0];
+        out.push([p.x-.3,p.y,velocity.x,velocity.y]);
+    }
+    return out;
+}
+test('3D particle contacts resolve the nearest surface before reflecting the remaining travel',()=>{
+    // Unity 6000.7.1f1, 0.1 m particles and an axis-aligned floor from -1 to 0.
+    // Positions below include shallow sweeps and deep starts on both sides.
+    const probes=[
+        [.16,5,-10,1,0,.1,.138406,5,10],
+        [.044,5,-10,.25,.2,.07948,.090243,4,2],
+        [.044,5,10,1,0,.1,.244,5,10],
+        [.04,5,10,1,0,.1,-.14,5,-10],
+        [.025,5,0,1,0,.1,.075,5,0],
+        [-.04,5,-10,1,0,.1,.34,5,10],
+        [-.23,5,-10,.25,.2,.08,.146,4,2],
+        [-.7,5,-10,1,0,.1,-1.2,5,10],
+        [-1.035,5,10,1,0,.1,-1.265,5,-10]
+    ];
+    for(const enabled of [0,1]){
+        const rows=impactCapture(probes.map(p=>[...p.slice(0,5),enabled]));
+        for(const [j,row] of rows.entries())for(const [k,v] of row.entries())near(v,probes[j][k+5]);
+    }
+});

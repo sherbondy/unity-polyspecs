@@ -1,0 +1,12 @@
+{
+  "name": "PolySpecs.XR.Management",
+  "references": ["Unity.XR.Management"],
+  "defineConstraints": ["POLYSPECS_HAS_XR_MANAGEMENT"],
+  "versionDefines": [
+    {
+      "name": "com.unity.xr.management",
+      "expression": "4.4.0",
+      "define": "POLYSPECS_HAS_XR_MANAGEMENT"
+    }
+  ]
+}

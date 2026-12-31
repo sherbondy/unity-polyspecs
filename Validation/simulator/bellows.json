@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.bellows",
-  "packageSha256": "b2fddebe93fafe8ba068337c1e27e9986a88c5594fa2836376a277374cd8b9f9",
-  "scriptSha256": "0a6633c05f91078909d4735a3c83250e3450284228facd226c95e918a12b2b91",
-  "packageBytes": 1073575,
+  "packageSha256": "a6c390861f8b68b38dc22c4a9d5073b17dad42d110e68f8d391a326dd20b394c",
+  "scriptSha256": "d5713af47ef44e1dbfe6432e3bcb2b92e872a6282a537dff245781d5ba6caa7a",
+  "packageBytes": 1113478,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Bellows | 238 checks, 2380 measurements PASS"
   ],
   "usage": {
-    "id": "a3c2608ee4805ba22be1885fab368363203b31660d32056f1dbf56489a942c54",
+    "id": "982c9f65ec2e108c56026446af17a6b68d6ac0aeb8ca6327b30339fc62402da8",
     "slots": 48,
     "methods": 11,
     "bits": "//////9f/wc=",

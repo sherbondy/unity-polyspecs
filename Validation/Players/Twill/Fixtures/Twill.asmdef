@@ -1,0 +1,6 @@
+{
+  "name": "Twill",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

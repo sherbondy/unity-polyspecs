@@ -1,0 +1,113 @@
+{
+  "label": "tuff",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tuff",
+  "packageSha256": "77b3a5fa90dd4d449dd472b28a99dd509a87f1327acac03fdfd61ac997920d31",
+  "scriptSha256": "a9d2c75a53bf8efe3c2e5f5077b9f91418d29263938c167b76d497a90434baa3",
+  "packageBytes": 1296697,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 2,
+  "methods": 258,
+  "diagnostics": [
+    "PS523",
+    "PS511"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TuffClient ready | 6 objects | 0 meshes | 258 methods | NDK | 1 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects",
+    "Tuff | 10 checks, 42 measurements PASS"
+  ],
+  "usage": {
+    "id": "adf80f62b4e3873745fdc01fde0499712a94c2c68cfa9074ba973a20a0124da2",
+    "slots": 260,
+    "methods": 258,
+    "bits": "////////f/D7Y/j5//8/DvE7AH+H/zsABAYAMAYAxgD09///////wP799/9/D4EAAQAAAADAAPPxAAAAAM8BlAo=",
+    "siteDeclarations": 260,
+    "reached": 152,
+    "emittedMethods": 258,
+    "entered": 121,
+    "enteredPublicDeclarations": 61
+  },
+  "tuff": {
+    "source": [
+      "9171a690d2ce6ca15acaac7a61072338736c38ca6434f3ad853f332f80e40571",
+      "96e698975c3c1937eee946ac5bc9902250b0b2cadb9e6143e15728f1e04e58f9",
+      "a648e74e58fd7544118887df03d227b792e9db7c0a55d9e8842fb7d3e3bf5932",
+      "093bb47f5d4a536ee8c0a64fca35c543fed671bbb7b80b16da467937d44df531",
+      "8a62b834f4d3cd5470300acae163db8da732c2ed8762c80ac4aa28533c38bfc5",
+      "e73e5416b51690528504b06467e371c0741019677820c4560fe52d3ae366abc9"
+    ],
+    "desktop": "CAAAAAoAAAAJAAAAEwAAABoAAAAgAAAAJAAAACYAAAAoAAAAKgAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAADAPgAAwEAAAAAAAAAAAAAAwD4AAIA/AAAAAAAAgD8AAGA/AACAPwAAgD8AAIA/AACAPwAAAEAAAAAAAACAPwAAgD8AAIA/AABAPwAAEEEAAIA/AACAPwAAgD8AEIxFAMD3RAAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPw==",
+    "desktopSha256": "63dd4e92a327944b01fd4040cb0521f903838e751740962e2296ca543f1ad792",
+    "lens": "CAAAAAoAAAAJAAAAEwAAABoAAAAgAAAAJAAAACYAAAAoAAAAKgAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAADAPgAAwEAAAAAAAAAAAAAAwD4AAIA/AAAAAAAAgD8AAGA/AACAPwAAgD8AAIA/AACAPwAAAEAAAAAAAACAPwAAgD8AAIA/AABAPwAAEEEAAIA/AACAPwAAgD8AEIxFAMD3RAAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPw==",
+    "lensSha256": "63dd4e92a327944b01fd4040cb0521f903838e751740962e2296ca543f1ad792",
+    "summary": [
+      {
+        "stage": "Empty mesh set",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Density limits",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Requested attributes",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Listener delivery",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Legacy lists",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Loader handoff",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stop provider",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Destroy meshes",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

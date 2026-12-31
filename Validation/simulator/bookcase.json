@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.bookcase",
-  "packageSha256": "6319b6c7430970340d7bed1ed1c031aa9e1bfd3b61e57bf4b27c78db3c966f93",
-  "scriptSha256": "7dbba982d36b6791d6e0c79fae52747f413d5443eafa953aaddad919dee5f509",
-  "packageBytes": 1418842,
+  "packageSha256": "b962c5e930481f09bb18de1487e8ec19e3cf2436a991a51f6f85f88c1df8488e",
+  "scriptSha256": "c24f298f0368afbb15fb072ce33e7adb0d0ff50cbd1b8e04c5824ddc73db48e6",
+  "packageBytes": 1427524,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Bookcase | 1 checks, 55 measurements PASS"
   ],
   "usage": {
-    "id": "9c659f3b00a4d8cfc6616b3c4e525a53e158e7b3f8817f96c40c984eaba7dc0f",
+    "id": "d4104be1d59eda409df9cc7609f329a6c5f325fc39345935497dfdb70250e412",
     "slots": 65,
     "methods": 79,
     "bits": "////f94wAAD+798hEAAIAAAA",

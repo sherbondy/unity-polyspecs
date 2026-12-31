@@ -130,6 +130,62 @@ public sealed class CardBoard : MonoBehaviour
 
 The [two-image comparison](../Validation/simulator/marquee.json) runs Unity’s [Image Tracking example](https://github.com/Unity-Technologies/arfoundation-demos/tree/e2abd2e3f5f947b8ea202e8a3a8580d38105a26d/Assets/ImageTracking) with controlled poses. It tests library identity, change events and spawned objects. **PS507** is a reminder to verify actual detection, scale, drift and reacquisition on the glasses.
 
+## Add a scan of the room
+
+Use **planes** to place a board, **feature points** to show where tracking has found detail and a **mesh** when the game needs geometry. Keep a plane or a movable practice board available until the first scan arrives. A tracking session can start without producing geometry.
+
+### Build a surface
+
+1. Start with **AR Session** and **XR Origin**. Create a child of the origin called **Room**. Add [AR Mesh Manager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARMeshManager.html) to it.
+2. Create a prefab with a **Mesh Filter** and a **Mesh Renderer**. Assign a simple unlit material. Add **Mesh Collider** only if objects need to collide with the room. Keep this collider off the layers used by menu controls.
+3. Set **Mesh Prefab** on the manager. Request normals if the material needs them. Use a single material and wait for an update before placing an object against the surface.
+4. Build a standalone Lens. The exporter includes a readable [Lens World Mesh](https://developers.snap.com/lens-studio/features/ar-tracking/world/world-mesh-and-depth-texture). [PS523](https://polyspecs.dev/diagnostics/#PS523) flags the hardware check. On glasses, scan a wall, turn toward a table and check that the surface updates without duplicating objects. Pause the Lens, resume and check the collider again.
+
+The [XR mesh subsystem](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/XR.XRMeshSubsystem.html) reports one combined mesh. It samples changes at most eight times a second and converts large snapshots over multiple frames. The limit per snapshot is 262,144 vertices and 524,288 triangles. A larger scan produces a warning and no usable update. The density setting can be read back. It does not change the scan resolution. Bounding volumes and per-submesh classifications are unavailable.
+
+### Show tracked details
+
+Add [AR Point Cloud Manager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARPointCloudManager.html) to **XR Origin**. To inspect acquisition, use a prefab with **AR Point Cloud** and one visualizer, or read the positions directly. Read the current points during the update. Copy the positions you need to keep.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
+
+public sealed class ScanGuide : MonoBehaviour
+{
+    [SerializeField] ARPointCloudManager clouds;
+    [SerializeField] Transform marker;
+
+    void Update()
+    {
+        foreach (var cloud in clouds.trackables)
+        {
+            if (cloud.trackingState != TrackingState.Tracking) continue;
+            var points = cloud.positions;
+            if (!points.HasValue || points.Value.Length == 0) continue;
+            marker.position = cloud.transform.TransformPoint(points.Value[0]);
+            marker.gameObject.SetActive(true);
+            return;
+        }
+        marker.gameObject.SetActive(false);
+    }
+}
+```
+
+Assign the manager and a small sphere to **Scan Guide**. Use a separate object for the script so hiding the marker leaves the script active. This example marks the first available point. Its index can change from frame to frame. For a stable reference use a valid identifier from [ARPointCloud](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARPointCloud.html) or place an anchor. Never treat a point as a measured surface normal.
+
+For targeting, include `TrackableType.FeaturePoint` in the mask passed to `ARRaycastManager.Raycast`. Points within 2.5° of the ray can produce hits. Prefer a plane hit inside its boundary for placement. Check for empty results and tracking loss.
+
+- [PS524](https://polyspecs.dev/diagnostics/#PS524) calls for an on-device check of [tracked points](https://docs.lensstudio.com/api/lens-scripting/DeviceTracking#getPointCloud). The provider can omit positions or identifiers. A cloud with missing, duplicated or imprecise identifiers has no ID array.
+- [PS525](https://polyspecs.dev/diagnostics/#PS525) appears when **Point Cloud Confidence** is enabled. This private preview option uses [experimental confidence data](https://docs.lensstudio.com/api/lens-scripting/PointCloud). Leave it off for distribution. For a command-line preview use `-polyPointCloudConfidence true`. Test for an available value before reading the array.
+
+### Check provider startup
+
+Use the installed XR Management package. The standalone build supplies a PolySpecs loader when the scene reads `XRGeneralSettings.Instance` and no settings instance exists. Leave the project's desktop and mobile loaders in place. Check for an active loader and a running subsystem separately from checking for a nonempty scan.
+
+The local tests use controlled geometry and point data. The Simulator session exposed the mesh provider without a room scan and reported no point tracking. Both paths still need a physical SPECS test.
+
 ## What crosses the bridge
 
 The compiler reads scene components and translates reachable game methods. At runtime the Lens reports [tracked planes](https://developers.snap.com/lens-studio/features/ar-tracking/world/world-templates/world-tracking-planes) and [world anchors](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.AnchorModule.html). PolySpecs converts the measurements to Unity metres, maps IDs to trackables, and delivers manager events and subsystem changes. Check the [AR Foundation bindings](https://polyspecs.dev/bindings/unityengine-xr-arfoundation/) and [XR subsystem bindings](https://polyspecs.dev/bindings/unityengine-xr-arsubsystems/) against the members your game uses.

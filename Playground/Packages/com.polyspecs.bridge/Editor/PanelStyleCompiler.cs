@@ -200,6 +200,7 @@ namespace PolySpecs.Editor
                     if(words[0]=="scroll"){output[key]=1;return true;}
                     return EnumValue<UIE.Overflow>();
                 case "textOverflow":return EnumValue<UIE.TextOverflow>();
+                case "unityEditorTextRenderingMode":return EnumValue<UIE.EditorTextRenderingMode>();
                 case "unityTextOverflowPosition":return EnumValue<UIE.TextOverflowPosition>();
                 case "unityOverflowClipBox":return EnumValue<UIE.OverflowClipBox>();
                 case "unityBackgroundScaleMode":return EnumValue<ScaleMode>();
@@ -443,6 +444,7 @@ namespace PolySpecs.Editor
                     "flexDirection"=>typeof(UIE.FlexDirection),"flexWrap"=>typeof(UIE.Wrap),
                     "justifySelf" or "justifyItems" or "alignItems" or "alignSelf" or "alignContent"=>typeof(UIE.Align),
                     "overflow"=>typeof(UIE.Overflow),"textOverflow"=>typeof(UIE.TextOverflow),
+                    "unityEditorTextRenderingMode"=>typeof(UIE.EditorTextRenderingMode),
                     "unityTextOverflowPosition"=>typeof(UIE.TextOverflowPosition),
                     "unityOverflowClipBox"=>typeof(UIE.OverflowClipBox),"unityBackgroundScaleMode"=>typeof(ScaleMode),
                     "whiteSpace"=>typeof(UIE.WhiteSpace),"justifyContent"=>typeof(UIE.Justify),"unityTextAlign"=>typeof(TextAnchor),"unityFontStyle"=>typeof(FontStyle),

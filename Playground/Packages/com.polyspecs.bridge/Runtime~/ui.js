@@ -779,7 +779,7 @@ function polyUI(M,S){
         return list;
     }
     function handler(nodes,name,control=false){
-        return nodes.find(n=>n.onScreen&&S.actions.onScreen.handler(n,name)||control&&n.control||name==='OnDrag'&&n.control?.$type==='UI.InputField'||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
+        return nodes.find(n=>n.onScreen&&S.actions.onScreen.handler(n,name)||control&&(n.control||n.element&&n.ui?.ray)||name==='OnDrag'&&n.control?.$type==='UI.InputField'||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
     }
     function route(n,name,data){
         if(!n||n.dead)return;

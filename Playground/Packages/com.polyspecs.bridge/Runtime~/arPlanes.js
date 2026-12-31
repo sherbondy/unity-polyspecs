@@ -124,12 +124,12 @@ function polyARPlanes(M,S,C){
         return winding!==0;
     }
     function intersections(m,ray,mask,source,raw=false){
-        const hits=[];
-        if(!(mask&15)||!enabled(m)||!C.tracking()||!valid(ray?.origin)||!valid(ray.direction)||!len(ray.direction))return hits;
+        if(!enabled(m)||!C.tracking()||!valid(ray?.origin)||!valid(ray.direction)||!len(ray.direction))return [];
+        const hits=!raw&&(mask&16)&&C.points?C.points.hits(m,ray,mask,source,false):[];
         const holder=parent(m.$node),direction=unit(ray.direction);
         const transform=S.component(holder,'Transform');
         let native;
-        for(const item of observations.values()){
+        if(mask&15)for(const item of observations.values()){
             if(!item.seen)continue;
             const {row,plane,trackableId}=item;
             if(raw&&plane?.manager!==m)continue;

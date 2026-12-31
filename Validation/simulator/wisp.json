@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.wisp",
-  "packageSha256": "6276d3663587778ab57ed9ba101e53ceafbd4379a498e286f0e11681cbd9ba76",
-  "scriptSha256": "0aa061c50069219a2d1755fdaffac54c8890f0164290d74e70c6efd1e69731c6",
-  "packageBytes": 2839182,
+  "packageSha256": "209395eac250fd17b36fa148c91af76f5383c4313dceecc2ea33273ecdf2f775",
+  "scriptSha256": "11f876f70d87e658320c5eb7b078abe90ad0e8eac3679edc88882ab91163452c",
+  "packageBytes": 2892796,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -30,7 +30,7 @@
     "Wisp | 21 checks, 3848 measurements PASS"
   ],
   "usage": {
-    "id": "de01f53915f6547257898837f28add81a419ce7ac5bd91a519b0b0f90f618049",
+    "id": "9cd14cf8538ee9aec6914bb5bf6885daa604bcb2e14ed32ab3c3bc13c4cf0caa",
     "slots": 101,
     "methods": 23,
     "bits": "//////////////OP////Dw==",

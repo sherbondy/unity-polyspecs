@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lading",
-  "packageSha256": "2b5872b45dd6a0613268e6f6ce21af5d8657f9f5484bcab5377c52bfcc2ae286",
-  "scriptSha256": "3acd10509e83529a384c32414197ec6385dfc6578f1d4a536bdf80665a8c0eb4",
-  "packageBytes": 1268706,
+  "packageSha256": "adb30d03ceb0bad5b38a2accec89308327aeba9a442a43d3b9df5900124863d4",
+  "scriptSha256": "532939aa369136828612403702ca29a13dbc24a28aada9fc83ff725a56d40f0f",
+  "packageBytes": 1278051,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Lading | 8 checks, 32 measurements PASS"
   ],
   "usage": {
-    "id": "eb672111ce60e7f3df19a80d379a85da13db1827c19fbac2a7a0c0327b321280",
+    "id": "259793e7b9330dcda624650035ec3d69c18225b4cb9807c6a700d78cd230832d",
     "slots": 45,
     "methods": 26,
     "bits": "/////5////9/",

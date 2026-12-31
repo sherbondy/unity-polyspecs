@@ -40,7 +40,7 @@ function polySurfaceEmission(M,S,rand,times){
         const d=S.doc.meshes?.[id];
         if(!d)return;
         const b=d.runtime||polyDecode(d,S.adapter.bytes);
-        const m={vertices:[],normals:[],uv:[],colors:[],parts:[{mode:0,base:0,indices:b.indices}]};
+        const m={vertices:[],normals:[],uv:[],colors:[],parts:[{mode:b.mode??0,base:0,indices:b.indices}]};
         for(let i=0;i<b.vertices.length;i+=8){
             const w=b.vertices;
             m.vertices.push(v(w[i],w[i+1],-w[i+2]));

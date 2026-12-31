@@ -67,9 +67,11 @@ The [sky check](../Validation/simulator/sky.json) compares 250 RGB samples acros
 
 ### Read the camera comparison
 
-Each scene starts with the same scripted clock and no gameplay input. A camera counts as selected if its name, Cinemachine channel mask, active virtual camera and projection type agree. A matching view also needs position within 1 cm, rotation and field of view within 0.25°, orthographic size and clip distances within 0.01 Unity units and aspect and viewport coordinates within 0.0001. Results are sampled at frames 2, 30 and 60. An image readback checks for content. It cannot establish identical lighting, materials or motion between frames.
+The test samples frames 2, 30 and 60 without gameplay input. A camera counts as selected if its name, Cinemachine channel mask, active virtual camera and projection type agree. A matching view also needs position within 1 cm, rotation and field of view within 0.25°, orthographic size and clip distances within 0.01 Unity units and aspect and viewport coordinates within 0.0001. An image readback checks for visible content. It cannot establish identical lighting, materials or motion between frames.
 
-**Continuous player run.** The [20-level comparison](../Validation/simulator/relay.json) loads all 20 scenes in order. It uses the frame schedule from a Unity 6.7 macOS player and records enabled cameras in `Camera.allCameras` order. This matters when two cameras have the same depth. The independent Editor runs above start each scene separately.
+**Independent scenes.** The Simulator selected the same camera as the Unity Editor in all 69 checks. Only 46 views met every tolerance. Both tests step at 30 Hz, but the elapsed time at scene load can differ. This matters for effects that start from `Time.time`. For example, [Cutscene](../Validation/simulator/cameras05.json) selected the right camera at all three frames and differed by up to 2.77° in rotation.
+
+**Continuous player run.** The [20-level comparison](../Validation/simulator/relay.json) loads all 20 scenes in order. It uses the frame schedule from a Unity 6.7 macOS player and records enabled cameras in `Camera.allCameras` order. This matters when two cameras have the same depth.
 
 All 69 views matched camera selection and stayed within the pose, lens and viewport limits. The largest position and rotation differences were 3.91 mm and 0.035°. All 60 image samples contained visible content. Check the update phase and Rigidbody interpolation when following a moving target.
 

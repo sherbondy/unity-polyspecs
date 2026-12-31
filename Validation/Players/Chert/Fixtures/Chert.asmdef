@@ -1,0 +1,12 @@
+{
+  "name": "Chert",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems",
+    "Unity.XR.CoreUtils",
+    "Unity.XR.Management",
+    "Unity.Collections"
+  ]
+}

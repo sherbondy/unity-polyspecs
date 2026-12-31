@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.placard",
-  "packageSha256": "b6857c3dc854db22ffc8efbdfd1ca1a6c729128abdb3f9408642d7b69a817402",
-  "scriptSha256": "e72df0ffd0612ccabb68680d48433b485dcd2d64ec8179e595374387332b9d67",
-  "packageBytes": 2778156,
+  "packageSha256": "d4c86ac249b9f970ad8588ece99d1956df0069e84b00c89d44eead4cd772e3c3",
+  "scriptSha256": "f3e27f0549528e539e7e20907817095c2512cba4f8b08ed49eb3bf71d8dcc4e2",
+  "packageBytes": 2787596,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -28,7 +28,7 @@
     "Placard | 27 checks, 145 measurements PASS"
   ],
   "usage": {
-    "id": "e1f609427d6247a16b92e4a24d9c76d44615d4ffbf01887e8ff435f25ae8c5fd",
+    "id": "e1336ae7b91761417c0bac3a6f08dfe1ffd8ecc820fb019151250a23592bcfa1",
     "slots": 74,
     "methods": 12,
     "bits": "/////////z/O/B8=",

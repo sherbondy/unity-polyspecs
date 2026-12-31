@@ -3,9 +3,14 @@
     "origin": "https://raw.githubusercontent.com/nothings/stb/21866938dc8288aec83f31bb02e655a0d3847cd7/",
     "prefix": "",
     "files": {
-      "stb_dxt.h": "8f1a6cc3af7057679a36d32915aff15894521170bcdf95f47c101fdbb1f90500",
-      "stb_image.h": "dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020",
-      "stb_image_write.h": "5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b"
+      "stb_dxt.h": "8f1a6cc3af7057679a36d32915aff15894521170bcdf95f47c101fdbb1f90500"
+    }
+  },
+  {
+    "origin": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/",
+    "prefix": "",
+    "files": {
+      "libjpeg-turbo-3.2.2.tar.gz": "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a"
     }
   },
   {

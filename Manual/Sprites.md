@@ -12,12 +12,12 @@ Each frame has 22 measurement points. In the interactive manual, choose a frame 
 
 | Blend | Points within 2 levels per channel | Peak difference | Mean fps during motion | Frame p95 |
 | --- | --- | --- | --- | --- |
-| [Default](../Validation/simulator/sprite-default.json) | 129 / 132 | 21 / 255 | 30.03 | 34.42 ms |
-| [Linear transparency](../Validation/simulator/sprite-layers.json) | 132 / 132 | 1 / 255 | 30.01 | 34.63 ms |
+| [Default](../Validation/simulator/sprite-default.json) | 129 / 132 | 21 / 255 | 30.01 | 35.63 ms |
+| [Linear transparency](../Validation/simulator/sprite-layers.json) | 132 / 132 | 1 / 255 | 29.99 | 35.78 ms |
 
 For translucent edges in a Linear project, try **Build and Preview / Advanced settings / Linear transparency**. At frame 15 the brightest channel of point 13 reads 208 in Unity and 187 with default blending. The [extra background sample](Rendering.md#blend-transparent-layers) improves this edge. Profile overlapping layers on your device.
 
-The signed Simulator runs matched all 69 measured values and passed 44 C# checks. The last 240 updates measure animation after the camera readbacks. Across all 360 updates the runs averaged 29.82 and 29.76 fps respectively. Both exceeded the 33.3 ms frame budget at the 95th percentile. These figures describe this scene in the Simulator.
+The signed Simulator runs matched all 69 measured values and passed 44 C# checks. The last 240 updates measure animation after the camera readbacks. Across all 360 updates the runs averaged 29.70 and 29.68 fps respectively. Frame times exceeded 33.33 ms in 109 of 240 frames with default blending and 83 of 240 frames with linear transparency. These figures describe this scene in the Simulator.
 
 ## Make a sprite from an image
 
@@ -69,6 +69,8 @@ public class PictureBadge : MonoBehaviour
 | Save a buffer | `EncodeArrayTo…` or `EncodeNativeArrayTo…` | Uncompressed GraphicsFormat, width, height and row pitch in bytes. Dispose the returned native array |
 
 Keep each edge at or below 4,096 pixels. An encoded file can use up to 20 MiB. A decoded texture, including requested mip levels, has a 16 MiB limit. An RGBA32 image at 2,048 × 2,048 already uses all 16 MiB before mipmaps. The [signed Lens size](Build.md) and runtime memory have separate limits. Encoding a texture during play does not shrink the original assets in a build.
+
+For a thumbnail, use `EncodeToJPG(85)` and check the returned length before sending it. The encoder drops alpha and uses 4∶2∶0 color sampling even at quality 100. A red edge can tint neighboring pixels. Use PNG for sharp UI graphics, alpha masks or precise pixel comparisons. Check the return value of `LoadImage` before using the decoded texture. A truncated JPEG or a decode that exceeds the scratch memory budget fails.
 
 `Texture2D.Compress` works on readable textures with base dimensions divisible by four. It can produce BC1, BC3, BC4 or BC5 depending on the source channels. Check `texture.format` afterward. Hardware uploads, block encoders and color profiles can vary across targets. For a remote file, check [request permissions](Requests.md) and keep a fallback image.
 

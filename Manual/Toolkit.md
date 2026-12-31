@@ -143,6 +143,12 @@ With **Constant Physical Size**, the panel uses the display density. When `Scree
 
 Check the width of a control at two densities. With a 255 DPI reference and a 96 DPI fallback, 210 panel units cover about 79 pixels. The rounded layout width can read back as 209.84375 units. Use [RuntimePanelUtils.ScreenToPanel](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.RuntimePanelUtils.ScreenToPanel.html) to convert a pointer into panel coordinates before hit testing. For a panel on a mesh, use the mapping below.
 
+### Measure a label before it clips
+
+Choose `WhiteSpace.Normal` to wrap a sentence or `WhiteSpace.NoWrap` to keep it on one line. Both collapse runs of ordinary spaces in advanced text. Use `WhiteSpace.Pre` to keep indentation or `WhiteSpace.PreWrap` to preserve spaces while wrapping. An editable field keeps the spaces the player types.
+
+For a short menu, set the label’s width, set `overflow` to `Hidden` and choose `TextOverflow.Ellipsis`. Compare the first and last visible characters at the narrowest panel width. When tracking is negative, a [truncated label](../Validation/Players/Lazuli/Runtime/LazuliTrial.cs) can measure one pixel wider. Selectable text keeps insertion positions in the underlying text. Check the [caret comparison](../Validation/Players/Heliodor/Runtime/HeliodorTrial.cs) and the [spacing cases](../Validation/Players/Citrine/Runtime/CitrineTrial.cs) when positioning a custom selection overlay.
+
 ## Display a panel on a mesh
 
 Assign a RenderTexture to `PanelSettings.targetTexture` and use that texture on the display material. When a panel moves to a new texture, verify the scale mode and input mapping against the new resolution. Use separate Panel Settings assets for displays that need independent targets.

@@ -93,3 +93,42 @@ test('A native frame keeps unobserved contacts queryable and re-filters a statio
     assert.equal(a.steps.native,6);
     assert.deepEqual(a.log,[]);
 });
+
+test('planar layer edits publish symmetric masks and validate indices before touching any pair',()=>{
+    const {s}=scene(null);
+    const call=(op,...args)=>s.call('Physics2D',op,null,args);
+    const old=(1<<5)|(1<<31);
+    call('SetLayerCollisionMask',8,old);
+    assert.equal(call('GetLayerCollisionMask',8),old);
+    for(let i=0;i<32;i++){
+        assert.equal(!!(call('GetLayerCollisionMask',i)&256),!!(old&(1<<i)));
+        assert.equal(!!call('GetIgnoreLayerCollision',i,8),!(old&(1<<i)));
+    }
+    call('IgnoreLayerCollision',31,8);
+    assert.equal(call('GetLayerCollisionMask',8),32);
+    for(const [op,...args] of [['SetLayerCollisionMask',32,0],['GetLayerCollisionMask',-1],
+        ['IgnoreLayerCollision',8,32],['GetIgnoreLayerCollision',-1,8]])
+        assert.throws(()=>call(op,...args),e=>e.$type==='System.ArgumentOutOfRangeException');
+    assert.equal(call('GetLayerCollisionMask',8),32);
+});
+
+test('explicit 2D steps use every layer unless supplied a mask, even with no automatic layers',()=>{
+    for(const native of host?[null,nativePlanar().openPlanar]:[null]){
+        const s=polyScene({v:1,scenePhysics:true,world2D:{nativeStep:!!native,simulationMode:2,simulationLayers:0},
+            nodes:[{...box(1,0,0,1,1,{d2:true,mass:1,gravity:0}),layer:8}]},[],{openPlanar:native});
+        const p=(op,...args)=>s.call('Physics2D',op,null,args);
+        const local=p('get_defaultPhysicsScene');
+        const step=(...args)=>s.call('PhysicsScene2D','Simulate',local,[1/32,...args]);
+        s.call('Rigidbody2D','set_linearVelocity',s.component(s.map[1],'Rigidbody2D'),[{x:4,y:0}]);
+        const x=()=>s.world(s.map[1]).p.x;
+        assert.equal(p('Simulate',1/32,1<<9),1);
+        assert.equal(x(),0);
+        assert.equal(p('Simulate',1/32),1);
+        assert.equal(x(),.125);
+        assert.equal(step(0),1);
+        assert.equal(x(),.125);
+        assert.equal(step(),1);
+        assert.equal(x(),.25);
+        assert.equal(p('get_simulationLayers'),0);
+    }
+});

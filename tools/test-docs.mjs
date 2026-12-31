@@ -228,10 +228,30 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/toolkit/#compare-panel-filters');
+        assert.equal(await feature.getAttribute('href'),'/build/#trace-a-keyboard-edit');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#trace-a-keyboard-edit').waitFor();
+        assert.equal(page.url(),origin+'/build/#trace-a-keyboard-edit');
+        const keyboard=one('.keyboard-trace');
+        const checkEdit=async(index,lengths,counts)=>{
+            const step=keyboard.locator('.key-step:visible');
+            assert.equal(await step.count(),1);
+            assert(await keyboard.locator('input').nth(index).isChecked());
+            assert.deepEqual(await step.locator('.key-lengths span').allTextContents(),lengths);
+            assert.deepEqual(await step.locator('dd').allTextContents(),counts);
+            assert.equal(await step.locator('.key-outcome b').textContent(),(index?'Restored':'Saved')+' · Lunación');
+            await snap(index?'keyboard-cancel':'keyboard-submit',keyboard);
+        };
+        await checkEdit(1,['9','10','11','12','8'],['9','2','1']);
+        await keyboard.getByRole('radio',{name:/Submit/}).check();
+        await checkEdit(0,['5','6','7','8'],['4','1','1']);
+        await keyboard.getByRole('radio',{name:/Submit/}).press('ArrowRight');
+        await checkEdit(1,['9','10','11','12','8'],['9','2','1']);
+        assert.equal(await keyboard.locator('a').getAttribute('href'),'/reports/palmtop.json');
+
+        await go('/toolkit/#compare-panel-filters');
         await one('#compare-panel-filters').waitFor();
         assert.equal(page.url(),origin+'/toolkit/#compare-panel-filters');
         const panelFilters=one('[data-panel-samples][aria-busy="false"]');

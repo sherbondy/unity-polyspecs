@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.satchel",
-  "packageSha256": "f0d68696800d739cfc7105d07ac4fad3421fa31b1ef307f81af3e7be11e43bf7",
-  "scriptSha256": "876d961b632930d871a0e89e1a4d7b22dfc033b294058ed76f9afb71083c7147",
-  "packageBytes": 1081803,
+  "packageSha256": "472fa90ada27f567598ba02787090def7103a7a657d93f52126168d002de57d2",
+  "scriptSha256": "091ae9d7d7ced779af3729161d0c981f18fb13925008d5abcc89463bf98ee548",
+  "packageBytes": 1086511,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Satchel | 9 checks, 204 measurements PASS"
   ],
   "usage": {
-    "id": "7973d195a7f9cb2acaf2991790511a75796476ff1d9c8f74652eeec66b63bdcd",
+    "id": "30f3c47088ddabe25db9a104f9f6c20eadcb2f5a85f8b90446bf5fced06f2ca8",
     "slots": 39,
     "methods": 19,
     "bits": "//////P/vwM=",

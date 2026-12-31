@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.interlock",
-  "packageSha256": "c284a4200757aaa8dda0edc0df0b16b872c32add99f414e9306cc7c158e0eb21",
-  "scriptSha256": "562eb1b649cd5690a08f0cc131f293ebec2603e047026b8144df5b8214132561",
-  "packageBytes": 3521897,
+  "packageSha256": "ec4a0939cc65bb159aa0553eab1dcf8a575683bf93a8718b0b32c6a70ec99e20",
+  "scriptSha256": "e9dc322f374ad11c974144d51302608efca83a463730ba7b92ba12a434bc2b7a",
+  "packageBytes": 3530605,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -28,7 +28,7 @@
     "Interlock | 28 checks, 50 measurements PASS"
   ],
   "usage": {
-    "id": "2186a52cbda36275e003a9555d5432ad18e79cdff92446d09a14f3750d29ce8c",
+    "id": "4a1a2efbf1dd709c61056544884ccda059aef16299828a6da51364cdcdc70b43",
     "slots": 850,
     "methods": 1094,
     "bits": "////////n40EFiz8CEAAWDD3/+//LswJeHwAFEUOwAC+/Z8C7woQLFwHACQgAAePwQAAAgAAAIDB6wEA6AvAAIAAX2cAJAABIAYAgCsAAADg4///7/9BwAAAAP7/LyBKArgJACKAAQAAAPxFBEAADu4P/7/8H6AAgH8AygOAPAAAAADk/t84/B9/HCL4f4AieN8AAAswAgAAgPdJ8n9LBPpRAwAAQI5Jk3wAAAAA4/8TAAAAAADAzskABghAYWgGAAAAL9MHAQ8AwAEAAP/58AcAAAA48P//+AcBwAUABgBI+P+/AAAAYB8AAAAAAAAAAAAA",

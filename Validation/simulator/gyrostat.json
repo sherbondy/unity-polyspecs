@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.gyrostat",
-  "packageSha256": "374bcc394e8fde2b811fb262274633d19d4887947ea2da36794045c4e93ec59c",
-  "scriptSha256": "c7147b4497cfd80a518dd827ab5f4a38ecbc8c66e143e292a78477c99c6bda67",
-  "packageBytes": 2758514,
+  "packageSha256": "1570b54da5a535ad90626d105362c78739d16f26a9aea2243caebc9693d68c51",
+  "scriptSha256": "c4eaac9a5e02a3e2756228006eaf26198e0d0152d97b6e2e33febfc0b7ce39ac",
+  "packageBytes": 2764359,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Gyrostat | 29 checks, 241 measurements PASS"
   ],
   "usage": {
-    "id": "c95710c8558ec9a97547a1340b1e8f799adc369c019be916797695bba53b72d5",
+    "id": "d2ec9dc4804d651cf804bb1ac229dd22c0db885b652990e80aea0332d06c02db",
     "slots": 301,
     "methods": 248,
     "bits": "//////////9/f/T//3/+D/r9A4HfAfSBzwAFwPcW/suDAQAQB+f//////8efdf7xwQOY3wN8MAUA3DmwUwBoAgzQgAEA",

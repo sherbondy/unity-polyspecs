@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.telegraph",
-  "packageSha256": "8482a6f51f9628970066b60816877799f4f7e5ecfba09a74fb58ae971769e534",
-  "scriptSha256": "131fb234c144942a930b43ecf35fd44bea997c9a61f83194cd31b51b3203d0ef",
-  "packageBytes": 1836620,
+  "packageSha256": "473109f96cebf3908b5d4381f50e321651a022c064ddf351cc756865bbbfcdb4",
+  "scriptSha256": "4c7a57d2b1c2d5705e44265ad67aba8e0f56f86623c312ef4a11a3478884f5e8",
+  "packageBytes": 1844290,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Telegraph | 2 checks, 19 measurements PASS"
   ],
   "usage": {
-    "id": "4066ef28841554b77bae6ba149b78c721cb333145627d2c654698ada4567d8ec",
+    "id": "5335e5c0e92f74ababc20a9a044b5eb6210fa4c3e4eb7830ff11dc0841f285ef",
     "slots": 294,
     "methods": 871,
     "bits": "//////9/7vv2wPJhANn9AJAN/9V8aiPc2eN//t9EAAAAAAAAwP//f///vc/34+/+zwXkypc/cIAQNOT5fzpAOx7g32BYlDgeQAYQYAAAAA8ABAAAAFA4AIDO7x+/BAEA0AsE2JwDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",

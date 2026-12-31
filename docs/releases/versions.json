@@ -351,9 +351,14 @@
   },
   "0.71.0": {
     "title": "Input System devices, UI shaders and animation",
-    "source": "b0415eaf71cbe35496a82f406c6916ecc9b68e0f"
+    "source": "b0415eaf71cbe35496a82f406c6916ecc9b68e0f",
+    "archive": "d160244cb38589290ff96db39d84d56492a115ce"
   },
   "0.72.0": {
-    "title": "UI Toolkit rendering, managed code and package compatibility"
+    "title": "UI Toolkit rendering, managed code and package compatibility",
+    "source": "d160244cb38589290ff96db39d84d56492a115ce"
+  },
+  "0.73.0": {
+    "title": "Mobile player builds, particle collisions and UI text"
   }
 }

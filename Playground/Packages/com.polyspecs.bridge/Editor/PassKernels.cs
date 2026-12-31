@@ -13,6 +13,26 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal readonly SortedSet<string> ShaderNames=new SortedSet<string>(StringComparer.Ordinal);
+        readonly HashSet<System.Reflection.FieldInfo> shaderFields=new HashSet<System.Reflection.FieldInfo>();
+
+        // Retain every literal that the declaring initializer can assign
+        // to a shader lookup. Do not execute package initializers or read
+        // mutable Editor state while compiling a player.
+        void ShaderLookup(Instruction source)
+        {
+            if(source.code=="ldstr"&&source.operand is string literal)ShaderNames.Add(literal);
+            if(source.code!="ldsfld"||source.operand is not System.Reflection.FieldInfo field||
+                field.FieldType!=typeof(string)||!shaderFields.Add(field)||
+                field.DeclaringType?.TypeInitializer is not System.Reflection.ConstructorInfo init||
+                !Compiles(field.DeclaringType)||ManagedBody(init) is not System.Reflection.MethodBody body)return;
+            var il=Read(init,body);
+            for(int i=1;i<il.Count;i++){
+                if(il[i].code!="stsfld"||!field.Equals(il[i].operand))continue;
+                int j=i-1;
+                while(j>0&&il[j].code=="nop")j--;
+                ShaderLookup(il[j]);
+            }
+        }
     }
 
     internal sealed partial class SceneCompiler

@@ -97,7 +97,7 @@ function polyScenePhysics(S){
             return 1;
         }
         if(two){
-            if(name==='Simulate')return P.simulate(a,b,key);
+            if(name==='Simulate')return P.simulate(a,b??-1,key);
             if(name.startsWith('get_subStep'))return P.substeps(key)[name.slice(4)];
             return P.query(key,()=>S.queries2D.call(type,name,h,args,flags));
         }

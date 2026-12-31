@@ -1,0 +1,8 @@
+{
+  "name": "Canals",
+  "references": [
+    "Unity.Collections",
+    "Unity.Burst",
+    "Unity.Mathematics"
+  ]
+}

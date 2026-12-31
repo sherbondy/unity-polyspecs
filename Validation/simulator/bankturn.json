@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.bankturn",
-  "packageSha256": "c27b95681a0f5ef88c1605e09009cb411685228173b4c3bac94874ba04c24661",
-  "scriptSha256": "28380a05df9b54ff0dea6fe523167b93b76030c0c1fb8d5e29f9e79a882b15c5",
-  "packageBytes": 2210072,
+  "packageSha256": "ffddd37cba87c509a2cf78eff2c1c138d260db20868d89697e98d763d26d7fca",
+  "scriptSha256": "c8bff54aa4ed999df7d177218b4b41191e8dc7ec798f7fbb6c12519a2ff38aac",
+  "packageBytes": 2382457,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 280,
   "textures": 2,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 6,
   "scripts": 2,
   "methods": 6,
@@ -28,7 +28,7 @@
     "Routes | bankturn 240 frames"
   ],
   "usage": {
-    "id": "e2a7652f31b60fcc7a541ef4f72a8f85351c9ba40fe932098d040ee97f6b8d41",
+    "id": "cd808490d2fa8448a6278af6aa5d4490ac9aeaf76db66ad01e0d68fe7ab010a3",
     "slots": 64,
     "methods": 6,
     "bits": "AwD+4v/f//8/",
@@ -79,9 +79,9 @@
       "partial": 0,
       "moving": 22
     },
-    "fps": 57.49247986385781,
-    "p95": 18.742,
+    "fps": 57.523208817157446,
+    "p95": 19.021,
     "late": 2,
-    "captureSha256": "67234fc4d1c73bc49a65d893835d7538a71b111d37615a1e40fd7790fe13b5da"
+    "captureSha256": "180970ef26266990ec06164f20e411e364aa6735c360b96042973d5fb1f5b586"
   }
 }

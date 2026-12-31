@@ -140,3 +140,137 @@ test('Animated overrides and a render pass read the same active and dormant inpu
     assert.equal(property(p,'_Color').b,.625);
     assert.equal(material('get_color').b,.75);
 });
+
+test('Property blocks and materials share typed scalar and array storage at one ID',()=>{
+    const {scene,material,render,block,prop,m,make,on}=setup();
+    const id=scene.call('Shader','PropertyToID',null,['_Flywheel']);
+    const point=(x,y)=>({x,y,z:3,w:1});
+    const pose=x=>({column0:point(1,0),column1:point(0,1),column2:point(0,0),column3:point(x,0)});
+    for(const api of [material,prop]){
+        const poses=[pose(2),pose(3)];
+        api('SetMatrixArray',id,poses);
+        assert.equal(api('HasProperty',id),1);
+        assert.equal(api('HasMatrix','_Flywheel'),1);
+        assert.equal(api('HasFloat',id),0);
+        assert.equal(api('GetFloatArray',id),null);
+        assert.equal(api('GetMatrix',id).column3.x,2);
+        api('SetMatrix',id,pose(7));
+        const values=[9];
+        api('GetMatrixArray','_Flywheel',values);
+        assert.deepEqual(values.map(p=>p.column3.x),[7,3]);
+        api('SetFloat',id,21);
+        api('SetFloatArray','_Flywheel',[4,6,9]);
+        assert.deepEqual(Array.from(api('GetFloatArray',id)),[4]);
+        api('SetVectorArray',id,[point(1,2),point(3,4)]);
+        api('SetVector',id,point(5,6));
+        assert.equal(api('HasColor',id),1);
+        assert.deepEqual(Array.from(api('GetVectorArray',id),p=>p.y),[6,4]);
+        assert.equal(api('GetMatrix',id).column3.x,7);
+        assert.equal(api('GetFloat',id),4);
+    }
+    const clone=on('Material',make());
+    clone('CopyPropertiesFromMaterial',m);
+    material('SetVectorArray',id,[point(8,9)]);
+    assert.deepEqual(Array.from(clone('GetColorArray',id),v=>v.r),[5,3]);
+    render('SetPropertyBlock',block);
+    prop('SetFloatArray',id,[15]);
+    prop('SetMatrix',id,pose(20));
+    render('GetPropertyBlock',block);
+    assert.deepEqual(Array.from(prop('GetMatrixArray',id),p=>p.column3.x),[7,3]);
+    assert.deepEqual(Array.from(prop('GetFloatArray',id)),[4]);
+    prop('Clear');
+    assert.equal(prop('HasMatrix',id),0);
+    assert.equal(prop('HasProperty',id),0);
+});
+
+test('Global shader arrays keep the first allocation and return independent typed snapshots',()=>{
+    const {on}=setup();
+    const shader=on('Shader',null),id=shader('PropertyToID','_Echo');
+    const values=[.5,1,1.5];
+    shader('SetGlobalFloatArray',id,values);
+    values[0]=0;
+    assert.equal(shader('GetGlobalFloat','_Echo'),.5);
+    shader('SetGlobalInt','_Echo',7);
+    const list=[];
+    shader('GetGlobalFloatArray',id,list);
+    assert.deepEqual(list,[7,1,1.5]);
+    const v={x:1,y:2,z:3,w:4};
+    shader('SetGlobalVector',id,v);
+    const first=shader('GetGlobalVectorArray','_Echo');
+    first[0].y=9;
+    assert.equal(shader('GetGlobalVector',id).y,2);
+    shader('SetGlobalVectorArray',id,[v,v]);
+    assert.equal(shader('GetGlobalVectorArray',id).length,1);
+    shader('GetGlobalFloatArray','_Nothing',list);
+    assert.deepEqual(list,[]);
+});
+
+test('vector writes to a main color retain four numeric render channels through aliases, copies and interpolation',()=>{
+    for(const [shader,key] of [[standard,'_Color'],[urp,'_BaseColor']]){
+        const {scene,p,m,material,render,make,on}=setup(shader);
+        const id=scene.call('Shader','PropertyToID',null,[key]);
+        const original=material('get_color');
+        const instance=render('get_material'),edit=on('Material',instance);
+        const value={x:.125,y:.25,z:.5,w:.75};
+        const tuple=v=>[v.r,v.g,v.b,v.a];
+        edit('SetVector',id,value);
+        value.x=9;
+        const expected=[.125,.25,.5,.75];
+        assert.deepEqual(tuple(edit('GetColor',key)),expected);
+        assert.equal(edit('GetVector',key).x,.125);
+        assert.deepEqual(tuple(p.color),expected);
+        assert.deepEqual(tuple(material('get_color')),tuple(original));
+        const other=make(),clone=on('Material',other);
+        clone('CopyPropertiesFromMaterial',instance);
+        assert.deepEqual(tuple(other.color),expected);
+        clone('Lerp',instance,m,.5);
+        assert.deepEqual(tuple(other.color),expected.map((x,i)=>(x+tuple(original)[i])*.5));
+        edit('SetVectorArray',key,[{x:-1,y:2,z:3,w:.5}]);
+        assert.deepEqual(tuple(p.color),[-1,2,3,.5]);
+        edit('SetColor',id,{r:6,g:.25,b:.5,a:1});
+        assert.equal(edit('GetVector',id).x,6);
+        assert.equal(p.color.a,1);
+    }
+});
+
+test('compact rendering and block round trips keep vector writes distinct from gamma color writes',()=>{
+    for(const metadata of [false,true]){
+        const s=polyScene({v:1,materialOps:metadata,blockLinear:true,nodes:[
+            {id:1,kind:'MeshRenderer',parts:[{mesh:'plate',materialId:4,color:[1,1,1,1]}]}]},[]);
+        const r=s.component(s.map[1],'Renderer'),slot=s.map[1].parts[0];
+        const render=(name,...args)=>s.call('Renderer',name,r,args);
+        const material=render('get_material');
+        const v={x:.375,y:.25,z:2,w:.5};
+        s.call('Material','SetVector',material,['_Color',v]);
+        assert.deepEqual([slot.color.r,slot.color.g,slot.color.b,slot.color.a],[.375,.25,2,.5]);
+        const block=s.call('MaterialPropertyBlock','.ctor',null,[]);
+        const prop=(name,...args)=>s.call('MaterialPropertyBlock',name,block,args);
+        prop('SetColor','_Color',{r:.5,g:.5,b:.5,a:1});
+        assert.ok(prop('GetVector','_Color').x<.25);
+        prop('SetVector','_Color',v);
+        render('SetPropertyBlock',block);
+        prop('Clear');
+        render('GetPropertyBlock',block);
+        assert.equal(prop('GetVector','_Color').x,v.x);
+        assert.equal(slot.color.r,v.x);
+        assert.equal(slot.color.a,v.w);
+        render('SetPropertyBlock',null);
+        assert.equal(slot.color.r,v.x);
+        s.visual.property(slot,'_Color',{x:.75,y:1,z:0,w:.5});
+        assert.equal(slot.color.r,.75);
+        assert.equal(slot.color.a,.5);
+    }
+});
+
+test('vector properties interpolate channel by channel, even after a color write or shader change',()=>{
+    const {make,on,material,m}=setup(urp);
+    const b=make(),c=make(),target=on('Material',c),end=on('Material',b);
+    material('SetVector','_Motion',{x:-2,y:5,z:0,w:.25});
+    end('SetColor','_Motion',{r:2,g:1,b:4,a:.75});
+    target('Lerp',m,b,.25);
+    const result=target('GetVector','_Motion');
+    assert.deepEqual([result.x,result.y,result.z,result.w],[-1,4,1,.375]);
+    material('SetVector','_Color',{x:.5,y:.25,z:4,w:.625});
+    material('set_shader',setup(standard).m.shader);
+    assert.deepEqual([m.color.r,m.color.g,m.color.b,m.color.a],[.5,.25,4,.625]);
+});

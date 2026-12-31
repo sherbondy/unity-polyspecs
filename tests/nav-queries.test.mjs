@@ -6,12 +6,12 @@ const point=(x=0,y=0,z=0)=>({x,y,z}),whole=-1;
 const modern='Unity.AI.Navigation.LowLevel.',old='Experimental.AI.';
 const success=0x40000000,more=16,partial=64,exhausted=32,busy=0x20000000;
 const failure=0x80000000|0;
-function world({legacy=false,linked=false}={}){
+function world({legacy=false,linked=false,rows}={}){
     const {create,scene}=navigationFixture('walk'),doc=scene();
     doc.nodes=doc.nodes.filter(n=>n.name!=='Probe');
     const raw=doc.navMesh.assets[0];
-    const rows=linked?[[-6,-2,0],[2,6,0]]:[[-6,-2,0],[-2,2,3],[2,6,0]];
-    raw.vertices=rows.flatMap(([x,d])=>[x,0,-2,x,0,2,d,0,2,d,0,-2]);
+    rows??=linked?[[-6,-2,0],[2,6,0]]:[[-6,-2,0],[-2,2,3],[2,6,0]];
+    raw.vertices=rows.flatMap(([x,d,,lo=-2,hi=2])=>[x,0,lo,x,0,hi,d,0,hi,d,0,lo]);
     raw.indices=rows.flatMap((_,i)=>[0,1,2,0,2,3].map(k=>k+4*i));
     raw.areas=rows.flatMap(r=>[r[2],r[2]]);
     doc.navMesh.queries=true;
@@ -327,4 +327,41 @@ test('A short step across a shared seam survives float rounding without walking 
     assert.equal(nav('Raycast',point(.9999998),point(1.01),s.ref(out,'hit'),whole),1);
     assert.equal(out.hit.mask,0);
     assert.ok(Math.abs(out.hit.position.x-1)<1e-6);
+});
+
+for(const legacy of [false,true])test((legacy?'NavMeshQuery':'NavWorld')+' exposes the same wide link to every connected polygon',()=>{
+    for(const dir of [1,-1]){
+        // One bidirectional link touches two separate ledges at the
+        // near end. Unity 6000.7.1f1 permits a crossing along that end.
+        const rows=[[-6,-2,0,-2,-.35],[-6,-2,0,.4,2],[2,6,0,-2,2]];
+        const {nav,path,map,call,s,run}=world({legacy,rows});
+        nav('AddLink',{startPosition:point(-3*dir),endPosition:point(3*dir),area:2,
+            agentTypeID:0,width:4,bidirectional:true,costModifier:-1});
+        const a=map(-4,-1),b=map(-4,1),c=map(4,1);
+        for(const [src,dest]of [[a,c],[b,c],[c,a],[c,b],[a,b],[b,a]]){
+            const r=path(src,dest);
+            assert.equal(r.status,success);assert.equal(r.ids.length,3);
+            // Direction follows the query, even on a crossing between
+            // two ledges connected to the same end of the link.
+            for(let j=0;j<2;j++){
+                const forward={},back={};
+                assert(run('GetPortalPoints',r.ids[j],r.ids[j+1],s.ref(forward,'l'),s.ref(forward,'r')));
+                assert(run('GetPortalPoints',r.ids[j+1],r.ids[j],s.ref(back,'l'),s.ref(back,'r')));
+                assert.deepEqual(forward.l,back.r);
+                assert.deepEqual(forward.r,back.l);
+                assert.equal(forward.l.z>forward.r.z,j===0?src!==c:dest===c);
+            }
+        }
+        const p=s.call('AI.NavMeshPath','.ctor',null,[]);
+        assert.equal(nav('CalculatePath',point(-4,0,-1),point(-4,0,1),whole,p),1);
+        assert.equal(call(p,'get_status'),0);
+        const cs=call(p,'get_corners');
+        assert.equal(cs.length,4);
+        for(const [i,x] of [[1,-.337255],[2,.4]]){
+            assert(Math.abs(cs[i].x+3)<1e-5);
+            assert(Math.abs(cs[i].z-x)<1e-5,cs[i].z+' on ledge '+i);
+        }
+        assert.equal(nav('CalculatePath',point(-4,0,-1),point(-4,0,1),whole&~4,p),1);
+        assert.equal(call(p,'get_status'),1);
+    }
 });

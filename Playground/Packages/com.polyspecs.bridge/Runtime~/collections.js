@@ -25,7 +25,7 @@ function polyCollections(M,S) {
         }
         return a;
     }
-    function equal(a,b){return a===b||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box||a?.$codec?S.boxes.equal(a,b):key(a)===key(b))}
+    function equal(a,b){return a===b||S.isDelegate(a)&&S.isDelegate(b)&&S.equalDelegates(a,b)||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box||a?.$codec?S.boxes.equal(a,b):key(a)===key(b))}
     const pair=(k,v)=>({$type:'System.Collections.Generic.KeyValuePair`2',Key:copy(k),Value:copy(v)});
     const modified=z=>{z.$version=(z.$version||0)+1};
     function badRange(){
@@ -89,6 +89,9 @@ function polyCollections(M,S) {
     }
     function token(x,value,create=false){
         if(x.$index)return x.$index.locate(value,create);
+        if(S.isDelegate(value))for(const id of x.map.keys()){
+            if(S.isDelegate(id)&&S.equalDelegates(id,value))return id;
+        }
         return key(x.$ignoreCase&&typeof value==='string'?value.toLowerCase():value);
     }
     // Unity 6.7's Mono profile uses prime capacities and reuses the

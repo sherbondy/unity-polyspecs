@@ -147,3 +147,213 @@ test('changing a fixed input fails even when another pass can animate it',()=>{
     assert.throws(()=>s.call('Material','SetFloat',material,['_Intensity',.3]),/inputs are fixed/);
     assert.equal(s.call('Material','GetFloat',material,['_Intensity']),1);
 });
+
+function renderValues(){
+    const x=layers([layer(21)]);
+    const s=x.state;
+    const call=(kind,name,target,...args)=>s.call('Rendering.'+kind,name,target,args);
+    const make=(key,...args)=>call(key,'.ctor',null,...args);
+    const value=(o,name,...args)=>call(o.$type.slice(10),name,o,...args);
+    return {x,s,call,make,value};
+}
+
+test('Renderer filters preserve unsigned masks, nullable ranges, copying and Unity 6.7 value equality',()=>{
+    const {call,make,value,s}=renderValues();
+    const zero=s.zero('Rendering.FilteringSettings');
+    const all=call('FilteringSettings','get_defaultValue',null);
+    assert.deepEqual([zero.layerMask,zero.batchLayerMask,zero.renderQueueRange.upperBound],[0,0,0]);
+    assert.deepEqual([all.layerMask,all.batchLayerMask,all.renderingLayerMask,all.renderQueueRange.upperBound],
+        [-1,0xffffffff,0xffffffff,5000]);
+    assert.deepEqual([all.sortingLayerRange.lowerBound,all.sortingLayerRange.upperBound],[-32768,32767]);
+    assert.equal(value(all,'Equals',make('FilteringSettings',null,-1,-1,0)),1);
+    const q=make('RenderQueueRange',5000,0);
+    const f=make('FilteringSettings',{value:q},-3,0x80000022,7);
+    value(q,'set_lowerBound',4);
+    assert.equal(value(f,'get_renderQueueRange').lowerBound,5000);
+    const mask=value(f,'get_renderQueueRange');
+    mask.upperBound=9;
+    assert.equal(f.renderQueueRange.upperBound,0);
+    assert.equal(value(f,'get_excludeMotionVectorObjects'),1);
+    value(f,'set_excludeMotionVectorObjects',0);
+    value(f,'set_batchLayerMask',-2147483648);
+    assert.equal(value(f,'get_batchLayerMask'),0x80000000);
+    assert.equal(value(f,'get_renderingLayerMask'),0x80000022);
+    const other=make('FilteringSettings',null,-1,0xffffffff,0);
+    const window=make('SortingLayerRange',-10,23);
+    value(other,'set_sortingLayerRange',window);
+    value(window,'set_upperBound',25);
+    assert.equal(value(other,'get_sortingLayerRange').upperBound,23);
+    assert.equal(value(other,'Equals',all),1);
+    assert.equal(value(other,'GetHashCode'),value(all,'GetHashCode'));
+    value(other,'set_forceAllMotionVectorObjects',1);
+    assert.equal(value(other,'Equals',all),0);
+    assert.notEqual(value(other,'GetHashCode'),value(all,'GetHashCode'));
+});
+
+test('Bad pass indices and queue bounds raise the managed range exception before mutation',()=>{
+    const {s,make,value}=renderValues();
+    const rangeError=e=>e.$type==='System.ArgumentOutOfRangeException';
+    const set=make('RenderQueueRange',0,5000);
+    for(const i of [-1,5001]){
+        assert.throws(()=>make('RenderQueueRange',i,0),rangeError);
+        assert.throws(()=>make('RenderQueueRange',5000,i),rangeError);
+        assert.throws(()=>value(set,'set_lowerBound',i),rangeError);
+        assert.throws(()=>value(set,'set_upperBound',i),rangeError);
+    }
+    assert.deepEqual([set.lowerBound,set.upperBound],[0,5000]);
+    const tag=make('ShaderTagId','UniversalForward');
+    const sort=s.zero('Rendering.SortingSettings');
+    const a=make('DrawingSettings',tag,sort),b=make('DrawingSettings',tag,sort);
+    assert.equal(value(a,'Equals',b),1);
+    assert.deepEqual([a.mainLightIndex,a.enableInstancing,a.splitMask],[-1,1,3]);
+    for(const i of [-1,16]){
+        assert.throws(()=>value(a,'SetShaderPassName',i,tag),rangeError);
+        assert.throws(()=>value(a,'GetShaderPassName',i),rangeError);
+    }
+    value(a,'SetShaderPassName',15,tag);
+    tag.name='changed';
+    assert.equal(value(a,'GetShaderPassName',15).name,'UniversalForward');
+    assert.equal(value(a,'Equals',b),0);
+    assert.equal(value(a,'GetHashCode'),value(b,'GetHashCode'));
+    const snapshot=value(b,'get_sortingSettings');
+    snapshot.customAxis.x=53;
+    assert.equal(b.sortingSettings.customAxis.x,0);
+    value(b,'set_sortingSettings',snapshot);
+    snapshot.customAxis.x=0;
+    assert.equal(b.sortingSettings.customAxis.x,53);
+    assert.notEqual(value(a,'GetHashCode'),value(b,'GetHashCode'));
+});
+
+
+function cameraList(configure){
+    const {x,s,call,make,value}=renderValues();
+    const camera=s.find('Scope'),cam=s.component(camera,'Camera');
+    const a=s.find('Scarlet'),b=s.find('Lemon');
+    x.tick(1,.02);
+    const parameters={},slot=s.ref(parameters,'p');
+    assert.equal(s.call('Camera','TryGetCullingParameters',cam,[false,slot]),1);
+    parameters.p.cullingMask=(1<<21)|(1<<22);
+    const config=call('FilteringSettings','get_defaultValue',null);
+    const draw=make('DrawingSettings',make('ShaderTagId','UniversalForward'),make('SortingSettings',cam));
+    const visit=fn=>{
+        s.features.open(camera,camera,true);
+        try{
+            const cullingResults=s.features.contextCall('Cull',[parameters.p]);
+            const list=()=>s.features.rendererList({cullingResults,filteringSettings:config,drawSettings:draw});
+            fn(list,()=>Array.from(list().items,m=>m.node.name));
+        }finally{s.features.close(camera)}
+    };
+    configure({s,a,b,value,make,draw,config,visit});
+}
+
+test('Renderer lists apply signed layer intervals, queue and rendering layer masks before sorting',()=>{
+    cameraList(({a,b,make,draw,config,visit})=>{
+        a.sortLayer=-2;b.sortLayer=3;
+        a.renderingLayerMask=1;b.renderingLayerMask=0x80000000;
+        visit((list,names)=>{
+            draw.sortingSettings.criteria=1;
+            assert.deepEqual(names(),['Scarlet','Lemon']);
+            const saved=list();
+            config.sortingLayerRange=make('SortingLayerRange',-2,-2);
+            assert.deepEqual(names(),['Scarlet']);
+            config.sortingLayerRange=make('SortingLayerRange',3,4);
+            config.renderingLayerMask=1;
+            assert.deepEqual(names(),[]);
+            config.renderingLayerMask=0x80000000;
+            assert.deepEqual(names(),['Lemon']);
+            config.renderQueueRange=make('RenderQueueRange',5000,0);
+            assert.deepEqual(names(),[]);
+            assert.deepEqual(Array.from(saved.items,i=>i.node.name),['Scarlet','Lemon']);
+        });
+    });
+});
+
+test('Renderer lists use the requested sort axis, perspective origin and per-renderer priority',()=>{
+    cameraList(({s,a,b,draw,visit})=>{
+        const pa=s.rendererBounds(a).center,pb=s.rendererBounds(b).center;
+        const sort=draw.sortingSettings;
+        visit((list,names)=>{
+            sort.criteria=4;sort.distanceMetric=2;
+            sort.customAxis={x:pa.x-pb.x,y:pa.y-pb.y,z:pa.z-pb.z};
+            assert.deepEqual(names(),['Scarlet','Lemon']);
+            const saved=list();
+            sort.customAxis={x:pb.x-pa.x,y:pb.y-pa.y,z:pb.z-pa.z};
+            assert.deepEqual(names(),['Lemon','Scarlet']);
+            assert.equal(saved.items[0].node,a);
+            sort.distanceMetric=0;sort.cameraPosition=pa;
+            assert.deepEqual(names(),['Lemon','Scarlet']);
+            sort.criteria=8;
+            assert.deepEqual(names(),['Scarlet','Lemon']);
+            sort.criteria=64;b.rendererPriority=-2;a.rendererPriority=5;
+            assert.deepEqual(names(),['Lemon','Scarlet']);
+        });
+    });
+});
+
+test('Motion filters use frame history shared across camera culls and handle static fallback draws',()=>{
+    cameraList(({s,a,b,draw,config,visit,make})=>{
+        config.excludeMotionVectorObjects=1;
+        visit((_,names)=>assert.equal(names().length,2));
+        s.features.begin();
+        a.p.x+=.1;
+        visit((_,names)=>assert.deepEqual(names(),['Lemon']));
+        visit((_,names)=>assert.deepEqual(names(),['Lemon']));
+        a.motionVectorGenerationMode=0;
+        visit((_,names)=>assert.equal(names().length,2));
+        a.motionVectorGenerationMode=1;
+        s.features.begin();
+        visit((list,names)=>{
+            assert.equal(names().length,2);
+            const first=list().items[0].material;
+            draw.tags=[make('ShaderTagId','UnmatchedPass')];
+            assert.deepEqual(names(),[]);
+            draw.fallbackMaterial=first;
+            assert.equal(names().length,2);
+            assert.ok(list().items.every(t=>t.material===first));
+            draw.tags=[make('ShaderTagId','MotionVectors')];
+            config.excludeMotionVectorObjects=0;
+            assert.equal(names().length,0);
+            b.p.z+=.1;
+            assert.deepEqual(names(),['Lemon']);
+        });
+    });
+});
+
+
+test('ShaderTagId distinguishes the unassigned pass sentinel, default tag and a literal pass name',()=>{
+    const {call,make,value,s}=renderValues();
+    const named=make('ShaderTagId','UniversalForward');
+    const draw=make('DrawingSettings',named,s.zero('Rendering.SortingSettings'));
+    const zero=s.zero('Rendering.ShaderTagId'),blank=make('ShaderTagId','');
+    const unused=value(draw,'GetShaderPassName',1);
+    const cast=v=>call('ShaderTagId','op_Explicit',null,v);
+    assert.equal(value(unused,'get_name'),'<unknown tag>');
+    assert.equal(cast(unused),'<unknown tag>');
+    assert.equal(cast(named),'UniversalForward');
+    const caseAlias=cast('universalforward');
+    assert.equal(value(caseAlias,'Equals',named),1);
+    assert.equal(value(caseAlias,'GetHashCode'),value(named,'GetHashCode'));
+    assert.equal(cast(zero),'');
+    assert.equal(cast(value(s.zero('Rendering.DrawingSettings'),'GetShaderPassName',0)),'');
+    assert.equal(value(unused,'Equals',zero),0);
+    assert.equal(value(unused,'Equals',cast(cast(unused))),0);
+    assert.equal(value(blank,'Equals',zero),1);
+    assert.equal(value(blank,'GetHashCode'),322070806);
+    assert.equal(value(unused,'GetHashCode'),322070805);
+    assert.equal(value(named,'GetHashCode'),value(cast('UniversalForward'),'GetHashCode'));
+    assert.equal(value(unused,'Equals',value(draw,'GetShaderPassName',15)),1);
+});
+
+test('Unused renderer list pass slots do not match every material',()=>{
+    cameraList(({draw,make,value,visit})=>{
+        const used=value(draw,'GetShaderPassName',0),gap=value(draw,'GetShaderPassName',1);
+        value(draw,'SetShaderPassName',0,make('ShaderTagId','MissingPass'));
+        value(draw,'SetShaderPassName',1,gap);
+        value(draw,'SetShaderPassName',2,used);
+        visit((list,names)=>{
+            assert.deepEqual(names(),[]);
+            value(draw,'SetShaderPassName',1,used);
+            assert.equal(names().length,2);
+        });
+    });
+});

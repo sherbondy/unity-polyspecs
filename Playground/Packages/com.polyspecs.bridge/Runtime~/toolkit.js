@@ -187,12 +187,13 @@ function polyToolkit(M,S){
         const pw=owner.parent?.bounds.width??owner.panel?.width??0;
         const ph=owner.parent?.bounds.height??owner.panel?.height??0;
         if(k==='left'||k==='top')return owner.local?.[k==='left'?'x':'y']??0;
-        if(k==='right')return pw-(owner.local?.x||0)-owner.bounds.width;
-        if(k==='bottom')return ph-(owner.local?.y||0)-owner.bounds.height;
+        if(k==='right'||k==='bottom')return trailingInset(owner,k==='right'?0:1,pw,ph);
         if(k==='rowGap'||k==='columnGap')return gap(owner,k==='rowGap'?1:0,[owner.bounds.width,owner.bounds.height]);
         if(k==='letterSpacing'||k==='wordSpacing'||k==='unityParagraphSpacing')return size(value,dimensionStyle(owner,'fontSize',true),0);
         if(k==='fontSize')return size(value,owner.parent?number(read(owner.parent,k)):16,16);
-        if(k.endsWith('Radius'))return edgeSize(owner,k,owner.bounds.width,owner.bounds.height);
+        // ResolvedStyleAccess returns the Length's numeric value even
+        // for percentages. Resolve and clamp it only for painting.
+        if(k.endsWith('Radius'))return number(value);
         if(lower.includes(k)||upper.includes(k)){
             const v=owner.style[k]??owner.raw[k];
             const keyword=v==null?(lower.includes(k)?2:3):v.keyword||lengthKeyword(v);
@@ -1369,10 +1370,27 @@ function polyToolkit(M,S){
             emit(e,'Change',{previousValue:old,newValue:value});
         }
     }
+    // A listener can handle a picked descendant even when that child
+    // has no listener of its own. Preserve the leaf as event.target
+    // without adding a focusable button to the tab sequence.
+    function pointerHandler(e){
+        return !!e.manipulators?.length||Object.keys(e.handlers).some(name=>
+            (name==='Click'||name==='Wheel'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length);
+    }
+    function inheritedPointer(e){
+        for(let p=e.parent;p;p=p.parent)if(pointerHandler(p))return true;
+        return false;
+    }
+    function refreshPointer(e){
+        const n=e.node;
+        if(!n)return;
+        if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','DropdownField','EnumField','Slider','SliderInt','MinMaxSlider','ScrollView'].includes(e.kind))
+            S.ui.target(n,!e.ignore&&(pointerHandler(e)||inheritedPointer(e)));
+        for(const child of e.children)refreshPointer(child);
+    }
     function opts(e){
         const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',MinMaxSlider:'Slider',Toggle:'Toggle',DropdownField:'Dropdown',EnumField:'Dropdown'}[e.kind];
-        if(!type&&!e.row&&!e.manipulators?.length&&!Object.keys(e.handlers).some(name=>
-            (name==='Click'||name==='Wheel'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length))return null;
+        if(!type&&!e.row&&!pointerHandler(e))return null;
         const value=menu(e)?e.index:e.kind==='MinMaxSlider'?e.value.x:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
             whole:e.kind==='SliderInt',options:menu(e)?e.choices:null,panel:unit.mesh,
@@ -1385,7 +1403,7 @@ function polyToolkit(M,S){
         // children own the hit. The portable control replaces those children.
         const field=c&&['UI.Slider','UI.Toggle','UI.Dropdown','UI.InputField'].includes(c.type);
         const raw={name:e.name||e.kind,parent:parent.id,layer:e.panel.document.space?e.panel.document.$node.layer:0,kind:'UI.Image',rect:[-.5,-.5,1,1],
-            ui:{ray:!!c&&(!e.ignore||!!field||!!e.row),base:[-.5,-.5,1,1],control:c,alignment:e.raw.align??4,plain:e.raw.plain,toolkit:true},
+            ui:{ray:!!c&&(!e.ignore||!!field||!!e.row)||!e.ignore&&inheritedPointer(e),base:[-.5,-.5,1,1],control:c,alignment:e.raw.align??4,plain:e.raw.plain,toolkit:true},
             parts:[rawPart()]};
         if(e.kind==='ScrollView'||e.list){
             raw.ui.mask={enabled:true};raw.ui.ray=true;
@@ -1689,6 +1707,30 @@ function polyToolkit(M,S){
         const max=size(e.style[upper[axis]]??e.raw[upper[axis]],span,Infinity);
         return Math.max(0,min,Math.min(max,length));
     }
+    function reverseAxis(p,i){
+        const dir=p?.style.flexDirection??p?.raw.direction??0;
+        return dir===(i?1:3);
+    }
+    function relativeInset(e,i,span){
+        const a=e.raw.anchors;
+        const near=i?'top':'left',far=i?'bottom':'right';
+        const lead=size(e.style[near]??a?.[near],span,NaN);
+        const trail=size(e.style[far]??a?.[far],span,NaN);
+        if(Number.isFinite(trail)&&(!Number.isFinite(lead)||reverseAxis(e.parent,i)))return -trail;
+        return Number.isFinite(lead)?lead:0;
+    }
+    // Resolved right and bottom refer to the layout engine's stored
+    // trailing offsets. Only a reversed main axis recomputes that offset
+    // from the unrounded border box. A forward axis retains the trailing
+    // margin and relative displacement, even on an absolute child.
+    function trailingInset(e,i,pw,ph){
+        if(!e.parent||e.noLayout)return 0;
+        const w=e.placement?.pw??pw,h=e.placement?.ph??ph;
+        if(reverseAxis(e.parent,i)&&e.reverseInset!=null)return e.reverseInset;
+        const pad=contentInsets(e.parent,e.parent.placement?.pw??pw);
+        const span=Math.max(0,(i?h:w)-pad[i]-pad[i+2]);
+        return spacing(e,'margin',Math.max(0,w-pad[0]-pad[2]))[i+2]+relativeInset(e,i,span);
+    }
     // Yoga resolves absolute insets and percentage lengths inside the
     // parent's borders. Padding applies when neither edge is specified.
     // Keep authored pixel dimensions until a live style replaces them.
@@ -1724,7 +1766,7 @@ function polyToolkit(M,S){
                 length=Math.min(limit,outer)-m;
             }
             length=result[i+2]=Math.max(padding[i]+padding[i+2],constrained(e,i,span,length));
-            if(Number.isFinite(lead))result[i]=near+lead+margin[i];
+            if(Number.isFinite(lead)&&(!Number.isFinite(trail)||!reverseAxis(p,i)))result[i]=near+lead+margin[i];
             else if(Number.isFinite(trail))result[i]=total-far-trail-margin[i+2]-length;
             else if((e.style.position??e.raw.position)===1&&(e.dynamic||e.raw.auto!=null)){
                 const inner=contentInsets(p,pw),dir=p.style.flexDirection??p.raw.direction??0;
@@ -1732,7 +1774,10 @@ function polyToolkit(M,S){
                 const align=style.alignSelf||e.raw.self||p.style.alignItems||p.raw.alignItems||4;
                 const justify=p.style.justifyContent??p.raw.justify??0;
                 const center=main?justify===1:align===2;
-                const endAligned=main?(justify===2)!==reverse:align===3;
+                // An absolute item with neither inset uses the parent's
+                // static position, including a reversed cross axis.
+                const flipped=(p.style.flexWrap??p.raw.wrap)===2;
+                const endAligned=main?(justify===2)!==reverse:(align===3)!==flipped;
                 const free=total-inner[i]-inner[i+2]-length-m;
                 result[i]=inner[i]+margin[i]+(center?free*.5:endAligned?free:0);
             }
@@ -1844,7 +1889,7 @@ function polyToolkit(M,S){
         const justify=e.style.justifyContent??r.justify??0;
         const align=e.style.alignContent??r.alignContent??1;
         let cross=p[b]+(!wrap?0:align===2?free*.5:align===3?free:0);
-        if((e.style.flexWrap??r.wrap)===2)lines.reverse();
+        const flipped=wrap===2;
         for(const line of lines){
             const n=line.items.length,reserved=between*(n-1);
             line.size-=reserved;
@@ -1865,7 +1910,15 @@ function polyToolkit(M,S){
                 point[b+2]=constrained(c,b,space,crossSize);
                 point[a]=p[a]+(reverse?span-pos-length:pos)+m[a];
                 const used=aspect?point[b+2]+m[b]+m[b+2]:itemSize;
-                point[b]=cross+m[b]+(slot===2?.5:slot===3?1:0)*(breadth-used);
+                // Multi-line centering works on the border box. When
+                // wrapping in reverse, align each child against the far
+                // content edge, including its own trailing margin.
+                const front=flipped?m[b+2]:m[b];
+                const shift=slot===2&&lines.length>1?(breadth-point[b+2])*.5:
+                    front+(slot===2?.5:slot===3?1:0)*(breadth-used);
+                if(lines.length>1)point.cross=b;
+                point[b]=flipped?dims[b]-p[b+2]-(cross-p[b])-shift-point[b+2]+
+                    (slot===2&&lines.length>1?m[b]-m[b+2]:0):cross+shift;
                 pos+=length+step+between;
             }
             cross+=breadth+across;
@@ -2194,14 +2247,18 @@ function polyToolkit(M,S){
             if(e.row){x=inset[0];y=e.row.top}
             else if(style.left!=null||style.top!=null||right!=null||bottom!=null||anchors||
                 (style.position??raw.position)===1&&(e.dynamic||raw.auto!=null)){
-                if((style.position??raw.position)===0&&e.parent&&e!==panel.root){
+                // Runtime elements start relative. A baked rectangle
+                // without position metadata is already in panel space.
+                if((style.position??raw.position??(e.dynamic?0:1))===0&&e.parent&&e!==panel.root){
                     // A relative inset moves an element from its flex slot.
                     // Insets on an authored rect have already been applied.
                     const prior=e.slot||e.dynamic?zeros:raw.relativeOffset||zeros;
                     const sides=contentInsets(e.parent,e.parent.parent?.bounds.width??pw);
                     const width=Math.max(0,pw-sides[0]-sides[2]),height=Math.max(0,ph-sides[1]-sides[3]);
-                    if(style.left!=null||right!=null)x+=size(style.left,width,-size(right,width,0))-prior[0];
-                    if(style.top!=null||bottom!=null)y+=size(style.top,height,-size(bottom,height,0))-prior[1];
+                    // Repositioning the final flex lines replaces the
+                    // cross offset but keeps the main-axis displacement.
+                    if(e.slot?.cross!==0&&(style.left!=null||right!=null))x+=relativeInset(e,0,width)-prior[0];
+                    if(e.slot?.cross!==1&&(style.top!=null||bottom!=null))y+=relativeInset(e,1,height)-prior[1];
                 }else if(e.parent&&e!==panel.root){
                     [x,y,w,h]=absoluteBox(e,pw,ph,w,h,x,y);
                 }
@@ -2211,6 +2268,7 @@ function polyToolkit(M,S){
             // and the rounded parent box for the render transform.
             const d=panel.density;
             const unroundedWidth=w,unroundedHeight=h;
+            e.reverseInset=reverseAxis(e.parent,0)?pw-x-w:reverseAxis(e.parent,1)?ph-y-h:null;
             if(d&&e!==panel.root){
                 const F=Math.fround,toPixel=n=>F(Math.round(F(n*d))/d);
                 const ax=F((e.parent?.absoluteX||0)+x),ay=F((e.parent?.absoluteY||0)+y);
@@ -2718,9 +2776,9 @@ function polyToolkit(M,S){
                 n.ui.control=target;
                 const c=S.ui.attachControl(n,target);
                 c.target=n.id;c.element=e;
+                S.ui.navigation?.hydrateControl(c,id=>id);
             }
-            if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','DropdownField','EnumField','Slider','SliderInt','MinMaxSlider','ScrollView'].includes(e.kind))
-                S.ui.target(n,!!target&&!e.ignore);
+            refreshPointer(e);
         }
         dirty(e);
     }
@@ -2751,7 +2809,7 @@ function polyToolkit(M,S){
         }
         if(kind==='EventBase`1'||kind==='NavigationEventBase`1'||kind==='KeyboardEventBase`1'||kind==='NavigationMoveEvent')
             return input.call(kind,name,x,args,param);
-        if(kind==='UIAnimationClip'&&name==='.ctor')return {$asset:true,$type:type,length:0,tracks:[],name:''};
+        if(kind==='UIAnimationClip'&&name==='.ctor')return {$asset:true,$clone:true,$type:type,length:0,tracks:[],name:''};
         if(grid?.types.has(kind))return grid.call(kind,name,x,a,b,param,set);
         if(surfaces?.types.has(kind))return surfaces.call(kind,name,x,a,b,param,set);
         if(kind==='UniqueStyleString')return unique(name,x,args,set);
@@ -2952,6 +3010,24 @@ function polyToolkit(M,S){
             return background(a);
         }
         if(transitions.types.has(kind))return transitions.call(kind,name,x,a,b,param,set);
+        if(kind==='StyleEnum`1'||kind==='StyleFloat'||kind==='StyleInt'||kind==='StyleColor'){
+            const tint=kind==='StyleColor';
+            const zero=()=>tint?color(0,0,0,0):0;
+            const wrap=(value,keyword)=>({$style:true,$struct:true,$type:type,value:copy(value),keyword});
+            if(name==='.ctor'||name==='op_Implicit'){
+                const keyword=param===api+'StyleKeyword';
+                return set(wrap(keyword?zero():a,keyword?a:0));
+            }
+            if(name==='get_value')return x.keyword?zero():copy(x.value);
+            if(name==='get_keyword')return x.keyword||0;
+            if(name==='set_value')return set(wrap(a,0));
+            if(name==='set_keyword')return set(wrap(x.value??zero(),a));
+            if(name==='op_Equality'||name==='op_Inequality'){
+                const same=a.keyword===b.keyword&&(tint?
+                    ['r','g','b','a'].every(k=>a.value?.[k]===b.value?.[k]):a.value===b.value);
+                return +(same===(name==='op_Equality'));
+            }
+        }
         if(kind.startsWith('Style')){
             if(name==='.ctor'||name==='op_Implicit'){
                 const keyword=param===api+'StyleKeyword';
@@ -3288,7 +3364,7 @@ function polyToolkit(M,S){
             case 'get_visible':return +!read(x,'visibility');
             case 'set_visible':return write(x,'visibility',+!a);
             case 'get_pickingMode':return +x.ignore;
-            case 'set_pickingMode':x.ignore=!!a;if(x.node)S.ui.target(x.node,!!x.node.control&&!x.ignore);dirty(x);return;
+            case 'set_pickingMode':x.ignore=!!a;if(x.node)S.ui.target(x.node,!x.ignore&&(!!opts(x)||inheritedPointer(x)));dirty(x);return;
             case 'AddToClassList':case 'RemoveFromClassList':case 'ToggleInClassList':case 'EnableInClassList':
                 return editClasses(x,name,args,param);
             case 'ClassListContains':return +x.classes.has(styleText(a));

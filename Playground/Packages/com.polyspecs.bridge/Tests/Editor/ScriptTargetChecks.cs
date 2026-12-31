@@ -20,6 +20,32 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void BuildSymbolsDoNotMutateTheProjectOrTheCaller()
+        {
+            var options=new PolySpecs.Editor.BuildOptions();
+            CollectionAssert.IsEmpty(options.extraScriptingDefines);
+            var symbols=ScriptCompiler.ParseDefines(" LOCAL_COOP ; ;HUD;LOCAL_COOP;POLYSPECS;");
+            CollectionAssert.AreEqual(new[]{"POLYSPECS","POLYSPECS_STANDALONE","ENABLE_PROFILER","HUD","LOCAL_COOP"},
+                ScriptCompiler.PlayerDefines(true,symbols));
+            CollectionAssert.AreEqual(new[]{"LOCAL_COOP","HUD","LOCAL_COOP","POLYSPECS"},symbols);
+            CollectionAssert.AreEqual(new[]{"POLYSPECS","POLYSPECS_STANDALONE"},
+                ScriptCompiler.PlayerDefines(false,null));
+            Assert.IsNull(ScriptCompiler.DefineError(new[]{"COOP_XR","_HUD2","GÉOMÉTRIE","UNITY_INPUT_SYSTEM"}));
+        }
+
+        [Test]
+        public void RejectConfigurationOverridesAndMalformedSymbolsBeforeCompiling()
+        {
+            foreach(var name in new[]{null,"","  ","2D","AR GAME","A;B","HUD,DEBUG","\n@file","false","true",
+                "UNITY_EDITOR","UNITY_EDITOR_OSX","UNITY_XBOXONE","UNITY_STANDALONE_WIN","UNITY_ANDROID",
+                "UNITY_6000_7_OR_NEWER","ENABLE_IL2CPP","ENABLE_PROFILER","DEVELOPMENT_BUILD"}){
+                var symbols=new[]{name};
+                Assert.IsNotNull(ScriptCompiler.DefineError(symbols),name);
+                Assert.Throws<ArgumentException>(()=>ScriptCompiler.PlayerDefines(false,symbols),name);
+            }
+        }
+
+        [Test]
         public void NoSyntheticPlatformDefines()
         {
             foreach (bool profile in new[]{ false, true })

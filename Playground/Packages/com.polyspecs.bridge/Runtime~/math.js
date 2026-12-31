@@ -483,16 +483,18 @@ function polyMath(native=null,version=0) {
     }
     // Mesh and texture storage use IEEE ties-to-even. Unity's Mathf
     // scalar conversion instead rounds an exact midpoint away from zero.
-    function half(n,scalarMode=false){
+    // The Metal player narrows render pass outputs toward zero.
+    // Keep that conversion separate from CPU texture and scalar writes.
+    function half(n,scalarMode=false,towardZero=false){
         qBits[0]=n;
         const raw=qInt[0]>>>0,sign=raw>>>16&32768,exp=raw>>>23&255,m=raw&8388607;
         if(exp===255)return sign|31744|(m?(scalarMode?768|(m>>>13):512):0);
-        if(exp>142)return sign|31744;
+        if(exp>142)return sign|(towardZero?31743:31744);
         if(exp<102)return sign;
         const shift=exp<113?126-exp:13;
         const value=exp<113?m+8388608:m;
         const out=exp<113?0:(exp-112)<<10;
-        const round=(1<<(shift-1))-(scalarMode?0:1-((value>>shift)&1));
+        const round=towardZero?0:(1<<(shift-1))-(scalarMode?0:1-((value>>shift)&1));
         return sign|(out+((value+round)>>>shift));
     }
     // Keep typed, boxed and generic comparisons on the same Mono scalar

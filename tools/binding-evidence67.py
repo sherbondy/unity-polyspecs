@@ -1,7 +1,7 @@
 """Match public Unity 6.7 method declarations to actual signed Lens replays.
 
-The three source sets (probe scenes, package clients and original projects)
-use the same editor and player target. Keep the older inventory separate.
+The API inventory uses one macOS player baseline. Record the Lens script
+compilation target separately when a scene uses another player profile.
 """
 from argparse import ArgumentParser
 from base64 import b64decode
@@ -131,10 +131,40 @@ def inventory_script(lab):
         reader, '"../../../Validation/Metadata/ApiReader.cs"')
 
 
+def script_targets():
+    # Keep one stable desktop API denominator. A separate target for Lens
+    # scripts must be declared by the scene and verified in both receipts.
+    profiles = read(ROOT / 'Validation/Players/probes.json')
+    result = {}
+    for lab, options in profiles.items():
+        if 'scriptTarget' not in options:
+            continue
+        name, target = lab.lower(), options['scriptTarget']
+        check(target in ('StandaloneOSX', 'Android') and name not in result, 'Unknown script target ' + lab)
+        if name in PLAYERS:
+            check(PLAYERS[name] == (options['project'], lab), 'Invalid target owner ' + lab)
+            result[name] = dict(reference='StandaloneOSX', scriptTarget=target)
+    return result
+
+
+def checked_target(name, proof, player, targets):
+    reference = player['target']
+    block = proof.get(name, {})
+    check(isinstance(block, dict), 'Unexpected player receipt ' + name)
+    if name not in targets:
+        check('targets' not in block, 'Undeclared player target ' + name)
+        return reference
+    expected = targets[name]
+    check(expected['reference'] == reference and block.get('targets') == expected,
+          'Mismatched script and reference targets ' + name)
+    return expected['scriptTarget']
+
+
 def provenance():
     return digest([sha256(Path(__file__).read_bytes()).hexdigest(),
                    audit['source_digest'](), libraries['provenance'](),
                    libraries['hash_file'](ROOT / 'Validation/players67.json'),
+                   libraries['hash_file'](ROOT / 'Validation/Players/probes.json'),
                    libraries['hash_file'](ROOT / 'Validation/Players/comparisons.json'),
                    libraries['hash_file'](ROOT / 'Validation/unity67-library/declarations.json')])
 
@@ -519,6 +549,7 @@ def collect(root, testing, *, engine=None, dependencies=None):
     roots = {name: testing / name for name in CLIENTS if name in ISOLATED}
     roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
+    profiles = script_targets()
     targets = package_targets(root / '.work')
     signatures = set().union(*targets.values())
     witnesses = {}
@@ -530,7 +561,8 @@ def collect(root, testing, *, engine=None, dependencies=None):
                   if name in PROBES
                   else libraries['private_report'](root, name))
         player = inputs[source_project(name)]
-        check(report['playerTarget'] == player['target'] and report['unity'] == proof['unity'] == player['unity']
+        target = checked_target(name, proof, player, profiles)
+        check(report['playerTarget'] == target and report['unity'] == proof['unity'] == player['unity']
               and report['accepted'] and report['signatureVerified'] and report['packageId'] == proof['packageId']
               and report['packageBytes'] == proof['packageBytes'], 'Mismatched build ' + name)
         direct, entered = audit['activity'](name, report, proof)
@@ -564,7 +596,7 @@ def collect(root, testing, *, engine=None, dependencies=None):
     return dict(schema=1, modules=modules, modulesSha256=signature(modules),
                 engineSha256=signature(index), dependenciesSha256=signature(packages),
                 survey=survey, surveySha256=signature(survey), inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
-                programs=programs, bindingUsage=data, usageSha256=signature(data))
+                scriptTargets=profiles, programs=programs, bindingUsage=data, usageSha256=signature(data))
 
 
 def signature(data):
@@ -581,9 +613,12 @@ def verify(data, engine=None, dependencies=None):
     check(data['inputs']['CompatLab'] == original['player'], 'Player profile')
     captures = {}
     programs = data['programs']
+    profiles = script_targets()
+    check(data.get('scriptTargets') == profiles, 'Verify script targets')
     check(set(programs) == set(PROBES) | set(original['packages']), 'Missing replays')
     for name, proof in records():
         usage = proof['usage']
+        checked_target(name, proof, data['inputs'][source_project(name)], profiles)
         captures[name] = usage['slots'], usage['slots'] + usage['methods'], b64decode(usage['bits'], validate=True)
         row = programs[name]
         check(set(row) == {'packageSha256', 'compiledSha256', 'observedSha256', 'usageSha256'}

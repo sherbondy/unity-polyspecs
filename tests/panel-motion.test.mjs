@@ -122,3 +122,73 @@ test('a completion can start its successor with a fresh clock even when gameplay
     at(1000);near(e.style.opacity,0);
     assert.equal(completed,1);
 });
+
+test('StyleValues shares the initialized collection while preserving the original default value',()=>{
+    const {s}=sample(),write=(x,k,n)=>s.call(style,'set_'+k,x,[n]),get=(x,k)=>s.call(style,'get_'+k,x,[]);
+    const a=s.zero(style),b=M.copy(a);
+    write(b,'borderTopLeftRadius',6);
+    assert.equal(get(a,'borderTopLeftRadius'),0);
+    const c=M.copy(b);
+    write(c,'borderTopLeftRadius',10);
+    assert.equal(get(b,'borderTopLeftRadius'),10);
+    const d=M.copy(a);
+    write(a,'borderColor',M.color(.1,.2,.3,.4));
+    const tint=get(d,'borderColor');
+    assert.equal(tint.b,.3);tint.b=1;
+    assert.equal(get(a,'borderColor').b,.3);
+    write(a,'flexGrow',4);write(a,'flexShrink',3);
+    assert.equal(get(a,'flexGrow'),3);
+    assert.equal(get(a,'flexShrink'),0);
+});
+
+test('border animation reads the left edge, updates all sides and preserves independent widths and radii',()=>{
+    const {s,e,animate,call,at}=sample();
+    const set=(x,k,n)=>s.call(style,'set_'+k,x,[n]),get=(x,k)=>s.call(style,'get_'+k,x,[]);
+    const goal=s.zero(style);
+    const sides=['Top','Right','Bottom','Left'],radii=['TopLeft','TopRight','BottomRight','BottomLeft'];
+    for(let i=0;i<4;i++){
+        set(goal,'border'+sides[i]+'Width',4*(i+1));
+        set(goal,'border'+radii[i]+'Radius',4*(i+1));
+    }
+    s.call(api+'IStyle','set_borderLeftColor',e.style,[M.color(1,0,0,1)]);
+    set(goal,'borderColor',M.color(0,0,1,.5));
+    const a=animate('Start',goal,1000),from=call(a,'get_from');
+    near(get(from,'borderColor').r,1);
+    set(goal,'borderLeftWidth',20);
+    at(500);
+    for(let i=0;i<4;i++){
+        const edge='border'+sides[i],radius='border'+radii[i]+'Radius';
+        near(e.style[edge+'Color'].r,.25);
+        near(e.style[edge+'Color'].b,.75);
+        near(e.style[edge+'Color'].a,.625);
+        near(e.style[edge+'Width'],i===3?15:3*(i+1));
+        near(e.style[radius],3*(i+1));
+    }
+    at(1000);
+    near(e.style.borderLeftWidth,20);
+    near(e.style.borderBottomRightRadius,12);
+});
+
+test('transition callbacks are callable, replaceable, and can be cleared before a tick',()=>{
+    const {s,e,call,make,animate,at}=sample();
+    const seen=[];
+    const a=animate('Start',10,40,1000,make((_,value)=>seen.push(value)));
+    assert.equal(s.broadcast(call(a,'get_initialValue'),[e]),10);
+    assert.equal(s.broadcast(call(a,'get_interpolator'),[20,40,.75]),35);
+    call(a,'set_initialValue',make(()=>20));
+    assert.equal(call(a,'get_from'),20);
+    call(a,'set_initialValue',make(()=>60));
+    at(500);
+    assert.deepEqual(seen,[35]);
+    call(a,'set_interpolator',null);
+    at(700);
+    assert.deepEqual(seen,[35]);
+    const b=animate('Size',M.v2(80,60),500);
+    const apply=call(b,'get_valueUpdated');
+    s.broadcast(apply,[e,M.v2(70,50)]);
+    near(e.style.width,70);
+    call(b,'set_valueUpdated',null);
+    at(1100);
+    near(e.style.width,70);
+    assert.deepEqual(seen,[35]);
+});

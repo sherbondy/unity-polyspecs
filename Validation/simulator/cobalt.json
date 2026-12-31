@@ -1,0 +1,118 @@
+{
+  "label": "cobalt",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cobalt",
+  "packageSha256": "a2fdf639853f3bb4b5afd9d806d8eb5075a7ac27ba120d025a6638bb5f358134",
+  "scriptSha256": "14d9c6705adaa998fc67b1a599b3ed60b01a8ac1e8be0e49df4f357806963360",
+  "packageBytes": 1130335,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [
+    "PS326"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CobaltClient ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Cobalt | 9 checks, 52 measurements PASS"
+  ],
+  "usage": {
+    "id": "a187c6b1f9c98a551d753b4650a32cccddd2781473c2f78d13680ad4a08f1c93",
+    "slots": 82,
+    "methods": 15,
+    "bits": "///////////ff/9/AA==",
+    "siteDeclarations": 82,
+    "reached": 80,
+    "emittedMethods": 15,
+    "entered": 13,
+    "enteredPublicDeclarations": 2
+  },
+  "cobalt": {
+    "source": [
+      "d2bb175250c0b16108049a8a7e4dd9fec4d90448afcf254e1cba7552d26fdc9d",
+      "512dcd8ec3bcd3fc8412414dcba4a3f7e7db9659cb51d92b127035d5442609ad",
+      "d99bc4c5ae7f381812df23aa8bbd13ea8d91e8743357603b5710a6e83861ab29",
+      "81911d2b0d7bd07cb1c5087168ceb68f259056bfa29c58a25c04667cbe4d5a0b",
+      "9da703396e30e0e73b58c6dab9d66f2222275a9c0c6c49b841e8008985e06080"
+    ],
+    "desktop": "CQAAAAkAAAAMAAAAEgAAABgAAAAgAAAAJQAAACkAAAArAAAALgAAADQAAAAAAKBAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAgD/+/38+AAAAPwAAQD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAEAAAIA/",
+    "desktopSha256": "cbc87fb6228e9e4ed1bd85a8e4dae76ea6288553fe4ad2a1c6f6c190adcd08b0",
+    "lens": "CQAAAAkAAAAMAAAAEgAAABgAAAAgAAAAJQAAACkAAAArAAAALgAAADQAAAAAAKBAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAgD8AAIA+AAAAPwAAQD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAEAAAIA/",
+    "lensSha256": "bca2644b58d983a72abd5727c419f4ef96ca635784eae04782ed40cd2cfb72a9",
+    "summary": [
+      {
+        "stage": "Score label 1",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 2",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 3",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 4",
+        "count": 8,
+        "equal": 7,
+        "peak": 2.9802322387695312e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 5",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 6",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 7",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 8",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score label 9",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

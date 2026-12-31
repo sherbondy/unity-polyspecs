@@ -161,7 +161,7 @@ function uploadFixture(mesh,rig=false){
             calls.push('vertices');output.set(batch,written);written+=batch.length;
         }
         appendIndices(batch){
-            assert(Array.isArray(batch)&&batch.length<=12288&&batch.length%3===0);
+            assert(Array.isArray(batch)&&batch.length<=12288&&batch.length%(mesh.mode===3?2:mesh.mode?1:3)===0);
             assert.equal(written,output.length);
             calls.push('indices');faces.set(batch,used);used+=batch.length;
         }
@@ -171,8 +171,8 @@ function uploadFixture(mesh,rig=false){
     }
     const codec=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/codec.js','utf8');
     const api=runInNewContext(codec+'\n'+section('function vertices(doc,','function editableSurface(')+'({geometry,polyDecode})',
-        {MeshBuilder:Writer,Base64:{decode:x=>x},MeshIndexType:{},MeshTopology:{},mat4:class{},vec4:class{},meshes:{},native:null});
-    const build=()=>api.geometry({meshes:[mesh]},0,[2,1,.25,0]);
+        {MeshBuilder:Writer,Base64:{decode:x=>x},MeshIndexType:{},MeshTopology:{Triangles:0,Points:3,Lines:4,LineStrip:5},mat4:class{},vec4:class{},meshes:{},native:null});
+    const build=(plain=false)=>api.geometry({meshes:[mesh]},0,[2,1,.25,0],false,plain);
     return {calls,faces,output,build,api};
 }
 test('65535 vertices and 156513 indices upload in ordered batches with no local renumbering',()=>{
@@ -237,3 +237,15 @@ for(const skinned of [false,true])for(const blend of [false,true]){
         assert.equal(reset.updates,stable);
     });
 }
+
+test('packed primitive topology maps to the Lens enum on both plain and shaded draws',()=>{
+    for(const plain of [true,false])for(const [mode,topology,length] of [[0,0,6],[3,4,8],[4,5,12289],[5,3,1]]){
+        const {v,i}=largeMesh(12,4098),mesh={v,i:i.subarray(0,length*2),mode};
+        const {build,faces}=uploadFixture(mesh);
+        assert.equal(build(plain).topology,topology);
+        for(let j=0;j<length;j++)assert.equal(faces[j],mesh.i.readUInt16LE(j*2));
+    }
+    const {v,i}=largeMesh(4,2),{api}=uploadFixture({v,i});
+    for(const [mode,length] of [[1,6],[2,4],[3,6],[3,2],[4,2],[5,3],[6,12],['3',4]])
+        assert.throws(()=>api.polyDecode({v,i:i.subarray(0,length),mode},x=>x),/Bad mesh record/);
+});

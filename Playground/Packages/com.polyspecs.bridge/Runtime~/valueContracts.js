@@ -233,6 +233,7 @@ function polyValueContracts(M,S){
     }
     const isPath=t=>t==='Unity.Properties.PropertyPath'||t==='Unity.Properties.PropertyPathPart';
     function equal(a,b,direct=false){
+        if(S.isDelegate(a))return S.isDelegate(b)&&S.equalDelegates(a,b);
         if(isPath(a?.$type)&&S.panelData)return !!S.panelData.call(a.$type,'Equals',a,[b]);
         if(a?.$box&&b?.$box&&a.$type===b.$type&&a!==b){
             const result=valueOp(a.$type,'equal',a.value,b.value);
@@ -279,6 +280,14 @@ function polyValueContracts(M,S){
         if((obj?.$type==='TreePrototype'||obj?.$type==='DetailPrototype')&&S.terrain)return S.terrain.call(obj.$type,'GetHashCode',obj,[]);
         if(obj?.$type==='AnimatorControllerParameter')return stringHash(obj.name);
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        if(S.isDelegate(obj)){
+            // Mono hashes the final MethodInfo and the wrapper's target.
+            // Multicast lists with the same final method can share a bucket,
+            // but equality compares each receiver in invocation order.
+            const last=obj.chain?.[obj.chain.length-1]||obj;
+            const key=last.$nativeDelegate??last.$panelNotice??last.id??last.builtin?.join('::')??0;
+            return identityHash(key)^identityHash(obj.receiver);
+        }
         const valueHash=valueOp(obj.$type,'hash',obj.$box?obj.value:obj);
         if(valueHash!=null)return valueHash;
         if(metadataHandle(obj.$type))return S.call(obj.$type,'GetHashCode',obj.$box?obj.value:obj,[]);

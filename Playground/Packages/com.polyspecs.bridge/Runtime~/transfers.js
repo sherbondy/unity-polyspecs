@@ -36,18 +36,35 @@ function polyTransfers(M,S){
         const size=rt.extent(t);
         return plane(size.width,size.height,4,!!t.sRGB,rt.data(t));
     }
+    // Half and float color targets retain the shader-visible bytes.
+    // The RGBA8 copy sent to the display is never used as their mip zero.
+    const {graphics,texture}=fmt.storage;
+    const wide=t=>{
+        const id=graphics[t.graphicsFormat];
+        return id>=2&&id<=7?id:0;
+    };
+    const storage=t=>texture[wide(t)]||(t.graphicsFormat===21?9:t.graphicsFormat===5?63:4);
     function base(t,f,empty=false){
         const item=part(t,f),w=item.width,h=item.height;
         if(w>1024||h>1024||item.volumeDepth>1)fail('A transfer requires a color surface up to 1024 per edge');
-        const format=item.graphicsFormat===21?9:item.graphicsFormat===5?63:4;
+        const format=storage(item);
         if(empty)return plane(w,h,format,format===4&&item.sRGB);
         if(item.computePixels){
-            const info=S.compute.images.layout(item.computeId);
-            if(!info.format)fail('Cannot filter integer compute output');
-            return plane(w,h,info.format,item.sRGB,item.computePixels);
+            const stored=texture[item.computeId];
+            if(!stored)fail('Cannot filter integer compute output');
+            return plane(w,h,stored,item.sRGB,item.computePixels);
         }
         let data;
         if(format===4)data=rt.data(item);
+        else if(wide(item)){
+            // Hardware snapshots can be limited to display precision.
+            // Expand their channels only when no native upload exists.
+            const raw=rt.data(item);
+            const dst=plane(w,h,format,false);
+            for(let i=0;i<raw.length;i+=4)
+                fmt.write(dst,dst.levels[0],i>>2,raw[i]/255,raw[i+1]/255,raw[i+2]/255,raw[i+3]/255);
+            data=dst.data;
+        }
         else if(item.channel)data=new Uint8Array(item.channel.buffer,item.channel.byteOffset,item.channel.byteLength);
         else{
             const bytes=rt.data(item);
@@ -85,7 +102,7 @@ function polyTransfers(M,S){
         }
         const chain=list(item);
         if(write&&full||!chain[m]&&!(t.autoGenerateMips??true)){
-            const format=item.graphicsFormat===21?9:item.graphicsFormat===5?63:4;
+            const format=storage(item);
             const value=plane(Math.max(1,t.width>>m),Math.max(1,t.height>>m),format,format===4&&item.sRGB);
             if(!write)chain[m]=value;
             return value;
@@ -111,6 +128,11 @@ function polyTransfers(M,S){
         const bytes=px.rgba(img);
         if(t.dimension===4)S.cubes.write(t,f,bytes,channel,copy);
         else rt.uploaded(t,bytes,channel,copy);
+        const item=part(t,f),id=wide(item);
+        if(id&&texture[id]===img.format){
+            item.computePixels=img.data;
+            item.computeId=id;
+        }
     }
     function rgba(t,m,f){return px.rgba(surface(t,m,f))}
     function download(t,m){
@@ -126,7 +148,7 @@ function polyTransfers(M,S){
     }
     // Sample at texel centres. Perform linear filtering in the same
     // colour space as a blit, including an independently encoded output.
-    function sampler(src,l,point=false,raw=false){
+    function sampler(src,l,point=false,raw=false,wrap=null,grid=false){
         const {width:w,height:h}=l,data=src.data;
         const linear=!raw&&S.doc.targets?.linear&&src.sRGB;
         const rgb=linear?M.gammaToLinear:x=>x;
@@ -142,21 +164,49 @@ function polyTransfers(M,S){
                 out.r+=rgb(p.r)*k;out.g+=rgb(p.g)*k;out.b+=rgb(p.b)*k;out.a+=p.a*k;
             }
         }
+        if(wrap){
+            const x=i=>fmt.address(i,w,wrap.wrapU??wrap.wrap);
+            const y=j=>fmt.address(j,h,wrap.wrapV??wrap.wrap)*w;
+            return (u,v)=>{
+                out.r=out.g=out.b=out.a=0;
+                if(point)add(y(Math.floor(v*h))+x(Math.floor(u*w)),1);
+                else{
+                    u=u*w-.5;v=v*h-.5;
+                    const i=Math.floor(u),j=Math.floor(v),dx=u-i,dy=v-j;
+                    const l=x(i),r=x(i+1),b=y(j),t=y(j+1);
+                    add(b+l,(1-dx)*(1-dy));add(b+r,dx*(1-dy));
+                    add(t+l,(1-dx)*dy);add(t+r,dx*dy);
+                }
+                return out;
+            };
+        }
         return (u,v)=>{
             out.r=out.g=out.b=out.a=0;
             const x=Math.min(w-1,Math.max(0,u*w-.5)),y=Math.min(h-1,Math.max(0,v*h-.5));
             if(point)add(Math.floor(y+.5)*w+Math.floor(x+.5),1);
             else{
-                const i=Math.floor(x),j=Math.floor(y),p=i+w*j,dx=x-i,dy=y-j;
+                const i=Math.floor(x),j=Math.floor(y),p=i+w*j;
+                // Hardware linear filtering uses eight fractional bits.
+                const dx=grid?Math.round((x-i)*256)/256:x-i;
+                const dy=grid?Math.round((y-j)*256)/256:y-j;
                 add(p,(1-dx)*(1-dy));add(p+1,dx*(1-dy));
                 add(p+w,(1-dx)*dy);add(p+w+1,dx*dy);
             }
             return out;
         };
     }
-    function writer(dst,l,raw=false){
+    function writer(dst,l,raw=false,rendered=false){
         const rgb=!raw&&S.doc.targets?.linear&&dst.sRGB?M.linearToGamma:x=>x;
-        return (i,c)=>fmt.write(dst,l,i,rgb(c.r),rgb(c.g),rgb(c.b),c.a);
+        if(rendered&&dst.format===4){
+            // The shader result is already float32. An extra rounding of
+            // result*255 would shift values just below the half-byte boundary.
+            const pack=x=>Math.round(Math.max(0,Math.min(1,x))*255);
+            return (i,c)=>{
+                const p=l.offset+4*i,b=dst.data;
+                b[p]=pack(rgb(c.r));b[p+1]=pack(rgb(c.g));b[p+2]=pack(rgb(c.b));b[p+3]=pack(c.a);
+            };
+        }
+        return (i,c)=>fmt.write(dst,l,i,rgb(c.r),rgb(c.g),rgb(c.b),c.a,rendered);
     }
     function stretch(src,a,dst,b,point=false){
         const pixel=sampler(src,a,point),put=writer(dst,b);
@@ -164,6 +214,62 @@ function polyTransfers(M,S){
             const v=(y+.5)/b.height;
             for(let x=0;x<b.width;x++)put(k++,pixel((x+.5)/b.width,v));
         }
+    }
+    // Use the ordinary byte path when both ends are display textures.
+    // The full-size UVs are independent of any destination scissor.
+    function blit(src,dst,scale,offset,crop){
+        if(!dst.target||src.dimension===4||src.$volume)return false;
+        const sourceWide=src.target?wide(src):src.format>=15&&src.format<=20;
+        if(!wide(dst)&&!sourceWide)return false;
+        const from=src.target?base(src,0):image(src);
+        if(!from)return false;
+        const out=surface(dst,0,0,true,!crop),{width:w,height:h}=out;
+        const pixel=sampler(from,from.levels[0],src.filter===0,false,src);
+        const put=writer(out,out.levels[0]);
+        const {x,y,right,top}=crop||{x:0,y:0,right:w,top:h};
+        for(let j=y;j<top;j++)for(let i=x;i<right;i++){
+            const u=(i+.5)/w*scale.x+offset.x,v=(j+.5)/h*scale.y+offset.y;
+            put(j*w+i,pixel(u,v));
+        }
+        store(dst,0,0,out,false);
+        return true;
+    }
+    // A material pass must see the same uploaded mip and target format as
+    // Graphics.Blit and readback. The committed display copy is quantized
+    // separately. An interrupted pass leaves the destination unchanged.
+    function filter(src,dst,mip,point,full){
+        if(!Number.isInteger(mip)||mip<0)invalid('Expected a non-negative integer mip level');
+        const imageIn=src.target?surface(src,mip,0):image(src);
+        const level=imageIn?.levels[src.target?0:mip];
+        if(!level)invalid('The input has no such mip level');
+        const out=surface(dst,0,0,true,full);
+        const get=sampler(imageIn,level,point,false,null,true);
+        const put=writer(out,out.levels[0],false,true);
+        const color={r:0,g:0,b:0,a:0};
+        return {
+            width:level.width,height:level.height,
+            read:(x,y,p)=>{
+                const c=get(x,y);
+                p[0]=Math.fround(c.r);p[1]=Math.fround(c.g);
+                p[2]=Math.fround(c.b);p[3]=Math.fround(c.a);
+            },
+            write:(i,p)=>{
+                color.r=Math.fround(p[0]);color.g=Math.fround(p[1]);
+                color.b=Math.fround(p[2]);color.a=Math.fround(p[3]);
+                put(i,color);
+            },
+            commit:()=>store(dst,0,0,out,false)
+        };
+    }
+    function clear(dst,ink,area){
+        if(!wide(dst))return false;
+        const out=surface(dst,0,0,true,!area),{width:w,height:h}=out;
+        const {x,y,right,top}=area||{x:0,y:0,right:w,top:h};
+        for(let j=y;j<top;j++)for(let i=x;i<right;i++)
+            fmt.write(out,out.levels[0],j*w+i,ink[0],ink[1],ink[2],ink[3]);
+        dst.background=area?null:ink;
+        store(dst,0,0,out,false);
+        return true;
     }
     function down(src){
         const w=Math.max(1,src.width>>1),h=Math.max(1,src.height>>1);
@@ -305,7 +411,7 @@ function polyTransfers(M,S){
             delta[out+1]=a===1?sign*x:a===0?-x:-y;
             // Two linear segments approximate a hardware gradient length.
             const hi=Math.max(Math.abs(x),Math.abs(y)),lo=Math.min(Math.abs(x),Math.abs(y));
-            return Math.max(hi+lo*(3/16),hi*(3/4)+lo*(43/64));
+            return Math.max(hi+lo*(3/16),hi*(49/64)+lo*(42/64));
         }
         const faces=[],color={r:0,g:0,b:0,a:0};
         function tap(face,level,u,v,weight){
@@ -370,7 +476,16 @@ function polyTransfers(M,S){
             sample(face,mip,u,v,weight*(1-mix));
             if(mix)sample(face,mip+1,u,v,weight*mix);
         }
+        // The reference UNorm8 sampler keeps four fractional bits in each
+        // channel through filtering, then returns normalized float32.
         const value=surface(dst,0,0,true,eye===2);
+        const fixed=cube.filter&&(cube.graphicsFormat===8||cube.graphicsFormat===88);
+        function pack(c){
+            const unit=Math.fround(Math.round(Math.fround(c*4080))/4080);
+            // The color attachment converts the shader's float result
+            // directly. A second float32 multiply can introduce a tie.
+            return value.format===4&&!(S.doc.targets?.linear&&value.sRGB)?Math.round(unit*255)/255:unit;
+        }
         const put=writer(value,value.levels[0]),w=value.width;
         const columns=w+(w&1),sx=new Float64Array(columns),sz=new Float64Array(columns);
         // Reuse tap rotations for the same footprint size and orientation.
@@ -388,6 +503,17 @@ function polyTransfers(M,S){
                 table[k*4+2]=Math.cos(b);table[k*4+3]=Math.sin(b);
             }
             return patterns[key]=table;
+        }
+        // The reference player quantizes the cube footprint before the
+        // mip blend. Use four secants of log2 over [1,2), with 12 bits of
+        // mantissa, 13 fractional bits for the table and an 8-bit result.
+        const offsets=[1,2638,4793,6615],slopes=[2637,2155,1822,1578];
+        function logFootprint(footprint){
+            const exponent=Math.floor(Math.log2(footprint));
+            const m=Math.floor(footprint*2**(12-exponent))-4096;
+            const band=m>>>10;
+            const fraction=(offsets[band]+slopes[band]*(m&1023)/1024)/32;
+            return exponent+fraction/256;
         }
         const lods=new Float64Array(columns>>1);
         for(let i=0;i<columns;i++){
@@ -414,20 +540,24 @@ function polyTransfers(M,S){
                     // Approximate 1/sqrt(2) with the fixed-point scale 11/16.
                     const ac=span(0,12,4)*(11/16),bd=span(4,8,6)*(11/16);
                     const major=Math.max(dx,dy,ac,bd);
-                    let rho=major;
-                    if(limit>1&&major>0){
-                        const area=.5*Math.abs(delta[4]*delta[7]-delta[5]*delta[6]);
-                        rho=Math.max(major/limit,area/major);
+                    const pixels=cube.width*.5;
+                    const majorLevel=major*pixels>1?logFootprint(major*pixels):0;
+                    let level=majorLevel;
+                    if(limit>1&&majorLevel>0){
+                        // Divide area by the longest side in logarithmic units.
+                        // Quantizing either dimension here biases long, thin footprints.
+                        const area=.5*Math.abs(delta[4]*delta[7]-delta[5]*delta[6])*pixels*pixels;
+                        level=Math.max(majorLevel-Math.log2(limit),area>1?logFootprint(area)-majorLevel:0);
                     }
                     if(strips){
                         const axis=major===dx?0:major===dy?1:major===ac?2:3;
-                        const count=Math.ceil(Math.min(limit,major/Math.max(rho,2/cube.width)));
+                        const count=Math.ceil(Math.min(limit,2**(majorLevel-Math.max(0,level))));
                         strips[i>>1]=count>1?4*count+axis:0;
                     }
                     // RenderTexture.ConvertToEquirect on the reference backend
                     // uses implicit gradients and ignores the texture bias.
-                    const lod=Math.min(maxMip,Math.max(0,Math.log2(cube.width*.5*rho)));
-                    lods[i>>1]=linear?lod:Math.ceil(Math.round(lod*64)/64-.5);
+                    const lod=Math.min(maxMip,Math.max(0,Math.round(level*256)/256));
+                    lods[i>>1]=linear?lod:Math.ceil(lod-.5);
                 }
             }
             for(let i=0;i<w;i++){
@@ -443,10 +573,13 @@ function polyTransfers(M,S){
                         project(x*s,y*table[k+2]+scale*table[k+3],z*s,level,weight);
                     }
                 }
+                if(fixed){
+                    color.r=pack(color.r);color.g=pack(color.g);color.b=pack(color.b);color.a=pack(color.a);
+                }
                 put(j*w+i,color);
             }
         }
         store(dst,0,0,value,false);
     }
-    return {imported,invalidate,copy,convert,generate,equirect,rgba,download};
+    return {imported,invalidate,copy,convert,generate,equirect,rgba,download,blit,clear,filter,levels};
 }

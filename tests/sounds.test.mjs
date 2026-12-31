@@ -424,3 +424,26 @@ test('successful Lens pause and resume transitions can return false',()=>{
     assert(queued.at(-1).x>.79);
     go('Stop');
 });
+
+test('Seeking a stopped clip preserves the sample offset until scheduled playback starts',()=>{
+    const {go,call,other,time,tick}=fixture({silent:true});
+    // 0.1025f * 48000 rounds to 4920 in float arithmetic, but truncating a double gives 4919.
+    go('set_time',Math.fround(.1025));
+    assert.equal(go('get_timeSamples'),4920);
+    assert.equal(go('get_time'),0);
+    go('PlayDelayed',.5);
+    assert.equal(go('get_time'),Math.fround(4920/48000));
+    tick(.125);
+    assert.equal(go('get_timeSamples'),4920);
+    go('set_timeSamples',10001);
+    go('Pause');
+    assert.equal(go('get_time'),Math.fround(10001/48000));
+    go('Stop');
+    assert.equal(go('get_timeSamples'),0);
+    assert.equal(go('get_time'),0);
+    call(other,'set_time',Math.fround(.1025));
+    assert.equal(call(other,'get_timeSamples'),2460);
+    assert.equal(call(other,'get_time'),0);
+    call(other,'PlayScheduled',time()+.25);
+    assert.equal(call(other,'get_time'),Math.fround(2460/24000));
+});

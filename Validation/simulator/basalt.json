@@ -1,0 +1,117 @@
+{
+  "label": "basalt",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.basalt",
+  "packageSha256": "8dcd5585f8242addcdbc8e654a00bcab2961cca1750e1ceba072c50dbb36207c",
+  "scriptSha256": "07622ef992132c2b0fa031427f176ea9382e6e65e321ba6e2e8aa4d74f85839c",
+  "packageBytes": 1262416,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 69,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BasaltClient ready | 2 objects | 0 meshes | 69 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Basalt | 15 checks, 74 measurements PASS"
+  ],
+  "usage": {
+    "id": "647f63ac217ef9280284745d1ec16dcabf714e69ea05e4acbabdcbc77ba968ca",
+    "slots": 91,
+    "methods": 69,
+    "bits": "//////////+39////9/3////f28=",
+    "siteDeclarations": 91,
+    "reached": 88,
+    "emittedMethods": 69,
+    "entered": 64,
+    "enteredPublicDeclarations": 43
+  },
+  "basalt": {
+    "source": [
+      "e55a9d1ef73ef30478f5d40a6b3934a42ca2098d0195350e01895f8a7de9a926",
+      "5de407afdbe4dd2712ce018d3e07b40e77c842a0b41b5071ebb51c38b171802d",
+      "909ba8e372d3655af872e0c3eeed67b4144156afb9ea8a9cd08cb861723e07de",
+      "226d29bdf232685b43aaf3d92035794dbee2960a154cff84036935801d96ee1a",
+      "55bd824d08be823bac493a93e19cdbe8077017409070a5642c0dea087a9f1542",
+      "cd52ba60a2819a4bd236925f894c2297763464b1452de8111418bc133bba4c6e"
+    ],
+    "desktop": "CQAAAA8AAAAJAAAADwAAABMAAAAZAAAAHwAAACUAAAArAAAAOAAAAEoAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAgL8AAIC/AACAPwAAAAAAAABAAAAAAAAAAAAAAIA/AAZfRwColUUAAKJCAAAAAAAAgD8AAFLDAACAPwAAgD8AAKJCAAAAAABnc0cAdnxHAAAAAAAAgD8AAKRCAACAPwBDFkcAiMtFAAAAAAAAgD8AAKZCAAAAQAB8ZEYAsFlGAAAAAAAAgD8AAKhCAABAQAD7W0cAzKZGAABIQAAA4MAAAMBAAAAAPwAAAL8AAAA/AAAAPwAAAD8AAIBAAABAPwAAgD8AAIA/AMArRQAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPw==",
+    "desktopSha256": "a9137c3cdbcd93a2e7274fa3cc64cca066944349163b20f8f7c2f4e73e80213a",
+    "lens": "CQAAAA8AAAAJAAAADwAAABMAAAAZAAAAHwAAACUAAAArAAAAOAAAAEoAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAgL8AAIC/AACAPwAAAAAAAABAAAAAAAAAAAAAAIA/AAZfRwColUUAAKJCAAAAAAAAgD8AAFLDAACAPwAAgD8AAKJCAAAAAABnc0cAdnxHAAAAAAAAgD8AAKRCAACAPwBDFkcAiMtFAAAAAAAAgD8AAKZCAAAAQAB8ZEYAsFlGAAAAAAAAgD8AAKhCAABAQAD7W0cAzKZGAABIQAAA4MAAAMBAAAAAPwAAAL8AAAA/AAAAPwAAAD8AAIBAAABAPwAAgD8AAIA/AMArRQAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPw==",
+    "lensSha256": "a9137c3cdbcd93a2e7274fa3cc64cca066944349163b20f8f7c2f4e73e80213a",
+    "summary": [
+      {
+        "stage": "Mesh identifiers",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Boxed comparison",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dictionary lookup",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mesh info 1",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mesh info 2",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mesh info 3",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mesh info 4",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Transform identity",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Missing result",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

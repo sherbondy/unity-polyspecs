@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.monastery",
-  "packageSha256": "4e136c0f56556eb4eb50c392ccd22e5e0f221ebd68f814fe72069f4addfbb3c3",
-  "scriptSha256": "b8fc0be8a67f9ae90ce72656578974d28b92f2c4e8f9582e5671cb18114e85d0",
-  "packageBytes": 1051061,
+  "packageSha256": "13772410a9fa93ab5f976e5753708c97968824c120829b9b9bb09d4ddc2849f0",
+  "scriptSha256": "5fc40330c82bf0abb02171171c2630617438fa80f847e16434ddc89431f93179",
+  "packageBytes": 1056828,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Monastery | 1 checks, 182 measurements PASS"
   ],
   "usage": {
-    "id": "077b25e5e9bbf3bf89808bbeda2c5ec278a492bd2799f518392ec695effd57d3",
+    "id": "07f9e0b1941778c39d15e06a99200fb7db8436099f4a45c0eb24d8890835a0b2",
     "slots": 34,
     "methods": 7,
     "bits": "////f/4B",

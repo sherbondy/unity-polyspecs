@@ -1,0 +1,237 @@
+{
+  "label": "pendulum",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pendulum",
+  "packageSha256": "2989e9a2cea7c0fc0f4a1e7743e17675b7a2d281bebda9514cfc8510c6d644c4",
+  "scriptSha256": "aea713326b5e940fb06f228877cde88beef2d1720bde2684e55643dcbc5bd482",
+  "packageBytes": 1083520,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PendulumClient ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Pendulum | 51 checks, 322 measurements PASS"
+  ],
+  "usage": {
+    "id": "7378b4e655f914acea7ad4d806520095eab1cb94f3354cfd63aa89385193b3c0",
+    "slots": 36,
+    "methods": 8,
+    "bits": "////z/8P",
+    "siteDeclarations": 36,
+    "reached": 34,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "pendulum": {
+    "source": [
+      "88a66253de61e85fb3d972964a8da530a9ad84f7e1fec6fcb906ca7f0eb914e7",
+      "60b5980441f276b702ec052bfe6a2b993e486c0f14b13d3a2004342d54248092",
+      "83df05de2506d2a3afc2c0e63eac9aba19c8e53253f28db0554dd29571e5e7c7",
+      "ec94aac3aa932c7035b7f94df7e228354cb1b3ddff890e37c87500eff5258f2d",
+      "36cea6cebd4492b6dc91b9eb8741465990d57b7c2a3d705759b106e3c1439a82",
+      "64fe489c2a1ed6560248cdf4c59fa8ee5a5835d2487eeee38db7656396a0a7ae"
+    ],
+    "desktop": "EAAAADMAAAADAAAAGAAAAC0AAABEAAAAWQAAAG4AAACDAAAAmAAAAK0AAADCAAAA1wAAAOwAAAABAQAAFgEAAC0BAABCAQAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMEEAAEDAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAKBAAACAPwAAAAAAAAAAAACAPwAAgD8AAKBAAACAPwAAAAAAAAAAAAAAAAAAcMEAAIC/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AABBBAACAPwAAAAAAAAAAAACAPwAAgD8AABBBAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAwQQAAQMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQAAAgMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgwQAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQAAAgMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACgwAAAgMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAAAAAAAQwQAAQEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAAAAAACgwAAAgMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAAAAAABAwQAAQMAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAAAAAACAvwAAgEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAAAAAABAwQAAQMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAAAAAABwwQAAgL8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAOBAAACAQAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAQQQAAgD8AAAAAAAAAAAAAgD8AAIA/AAAQQQAAgD8AAAAAAAAAAAAAAAAAAHDBAACAvw==",
+    "desktopSha256": "868ee94246453abcf4963d13617c8b810f4f4b84633b7b6633c2d83794893e51",
+    "lens": "EAAAADMAAAADAAAAGAAAAC0AAABEAAAAWQAAAG4AAACDAAAAmAAAAK0AAADCAAAA1wAAAOwAAAABAQAAFgEAAC0BAABCAQAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMEEAAEDAAACAPwAAgD8AAABAAACAPwAAAAAAAAAAAACAPwAAgD8AAKBAAACAPwAAAAAAAAAAAACAPwAAgD8AAKBAAACAPwAAAAAAAAAAAACAPwAAcMEAAIC/AACAPwAAgD8AAEBAAACAPwAAAAAAAAAAAACAPwAAgD8AABBBAACAPwAAAAAAAAAAAACAPwAAgD8AABBBAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAwQQAAQMAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AABAQAAAgMAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AABgwQAAgD8AAIA/AACAPwAAQEAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AABAQAAAgMAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACgwAAAgMAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AAAQwQAAQEAAAIA/AACAPwAAQEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AACgwAAAgMAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AABAwQAAQMAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAvwAAgEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AACAPwAAEEEAAIA/AAAAAAAAAAAAAIA/AABAwQAAQMAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AABwwQAAgL8AAIA/AACAPwAAAEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAoEAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAOBAAACAQAAAgD8AAIA/AABAQAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAQQQAAgD8AAAAAAAAAAAAAgD8AAIA/AAAQQQAAgD8AAAAAAAAAAAAAgD8AAHDBAACAvw==",
+    "lensSha256": "72d3bcb4a19f3ee7b202171fac5b0cc4cc5680ae8dc8ae5c4e781317045b98cc",
+    "summary": [
+      {
+        "stage": "Record · 1",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Record · 2",
+        "count": 21,
+        "equal": 21,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Record · 3",
+        "count": 21,
+        "equal": 18,
+        "peak": 2,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 2
+        }
+      },
+      {
+        "stage": "Extra sampler · 4",
+        "count": 23,
+        "equal": 19,
+        "peak": 3,
+        "missed": 4,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 3
+        }
+      },
+      {
+        "stage": "Disable copy · 5",
+        "count": 21,
+        "equal": 18,
+        "peak": 1,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Pause copy · 6",
+        "count": 21,
+        "equal": 18,
+        "peak": 2,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 2
+        }
+      },
+      {
+        "stage": "Pause copy · 7",
+        "count": 21,
+        "equal": 18,
+        "peak": 3,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 3
+        }
+      },
+      {
+        "stage": "Start nested · 8",
+        "count": 21,
+        "equal": 18,
+        "peak": 1,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Record nested · 9",
+        "count": 21,
+        "equal": 18,
+        "peak": 2,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 2
+        }
+      },
+      {
+        "stage": "All threads · 10",
+        "count": 21,
+        "equal": 18,
+        "peak": 3,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 3
+        }
+      },
+      {
+        "stage": "Record nested · 11",
+        "count": 21,
+        "equal": 18,
+        "peak": 1,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Stop outer · 12",
+        "count": 21,
+        "equal": 20,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 18,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Keep nested · 13",
+        "count": 21,
+        "equal": 20,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 18,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Restart outer · 14",
+        "count": 21,
+        "equal": 20,
+        "peak": 1,
+        "missed": 1,
+        "first": {
+          "offset": 18,
+          "player": 0,
+          "lens": 1
+        }
+      },
+      {
+        "stage": "Extra sampler · 15",
+        "count": 23,
+        "equal": 19,
+        "peak": 2,
+        "missed": 4,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 2
+        }
+      },
+      {
+        "stage": "Final sample · 16",
+        "count": 21,
+        "equal": 18,
+        "peak": 3,
+        "missed": 3,
+        "first": {
+          "offset": 2,
+          "player": 0,
+          "lens": 3
+        }
+      }
+    ]
+  },
+  "status": "different"
+}

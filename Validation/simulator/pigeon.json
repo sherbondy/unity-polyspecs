@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pigeon",
-  "packageSha256": "1dadff9456f388f9c1aaab8acab711033692bd10cff6d607cfd9c56c934af720",
-  "scriptSha256": "5ec76bdf081a52a9c4e99e83588df68ad39778a550c69c7eb57ca962418cbd95",
-  "packageBytes": 1868798,
+  "packageSha256": "3e8f20f06cfd792faf9963fc76d2b094a72711e815c5599f8edb958fe72b7330",
+  "scriptSha256": "4aca6df5da7be5b41248ba92323086dd9792e421ac42fbd82f0336c5a60e07b5",
+  "packageBytes": 1874489,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -29,7 +29,7 @@
     "Pigeon | 27 checks, 127 measurements PASS"
   ],
   "usage": {
-    "id": "64ae8cd687657c8b4628375679490cb357f04feafe8db56a5b6e3b7388c1da05",
+    "id": "71e299a51c2cf65fe10947aaed2f60be7b9838b566827aff8c7f272c808460cc",
     "slots": 171,
     "methods": 158,
     "bits": "/////7/9v///2/32H8ABTwrAAAAA+O//////XwMO/nAOCRAAAAAAAAAA",

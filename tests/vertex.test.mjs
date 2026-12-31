@@ -117,7 +117,11 @@ test('raw index ranges retain nonzero offsets, baseVertex and independent submes
     assert.equal(x('get_subMeshCount'),2);assert.equal(x('GetIndexStart',[0]),3);
     assert.equal(x('GetBaseVertex',[1]),1);
     assert.deepEqual(Array.from(x('GetTriangles',[0])),[4,3,2]);
-    const r=x('GetSubMesh',[0]);assert.equal(r.firstVertex,2);
+    const r=x('GetSubMesh',[0]);assert.equal(r.firstVertex,0);
+    assert.equal(r.baseVertex,2);
+    const second=x('GetSubMesh',[1]);
+    assert.deepEqual([second.firstVertex,second.vertexCount,second.baseVertex],[1,3,1]);
+    assert.equal(second.bounds.center.x,1);
     assert.equal(r.vertexCount,3);assert.equal(r.bounds.size.x,2);assert.equal(r.bounds.center.x,1);
     r.bounds.size.x=34;assert.equal(x('GetSubMesh',[0]).bounds.size.x,2);
     assert.throws(()=>x('SetSubMesh',[0,sm(8,0),0]));
@@ -154,4 +158,108 @@ test('GPU buffer aliases affect drawing without leaking into the CPU mesh or sur
     api.destroy(base);
     assert.equal(gpu(s,index,'IsValid'),0);
     assert.equal(s.compute.storage.allocated,0);
+});
+
+test('points, strips and pairs survive base offsets, topology swaps and raw submesh writes',()=>{
+    const {s,api,n,base:m}=setup();
+    const x=(name,args=[],fmt)=>mesh(s,m,name,args,fmt);
+    x('set_vertices',[Array.from({length:6},(_,i)=>v(i,i%3,1))]);
+    for(const [mode,indices] of [[5,[0,3,2,4,1]],[3,[3,0,1,2]],[4,[0,1,2,4]],[2,[0,3,1,2]],[0,[0,1,3]]]){
+        x('SetIndices',[indices,mode,0,1,1]);
+        assert.equal(x('GetTopology',[0]),mode);
+        assert.equal(x('GetSubMesh',[0]).topology,mode);
+        assert.deepEqual(Array.from(x('GetIndices',[0,0])),indices);
+        const draw=api.draws(n)[0];
+        assert.equal(draw.data.mode??0,mode===2?0:mode);
+        assert.deepEqual(Array.from(draw.data.indices),mode===2?[1,4,2,1,2,3]:indices.map(i=>i+1));
+        assert(api.interleaved(draw,true).every(Number.isFinite));
+    }
+    const last=api.draws(n)[0];
+    for(const [mode,indices] of [[3,[0,1,2]],[0,[0,1]],[2,[0,1,2]],[1,[0,1,2]],[8,[]],[5,[6]]])
+        assert.throws(()=>x('SetIndices',[indices,mode,0]));
+    assert.equal(api.draws(n)[0],last);
+    x('SetIndexBufferParams',[8,0]);
+    x('SetIndexBufferData',[[0,1,3,2,3,2,0,1],0,0,8,0],'UInt16');
+    const desc=(topology,indexStart,indexCount)=>({topology,indexStart,indexCount,baseVertex:1});
+    x('SetSubMeshes',[[desc(5,0,3),desc(3,3,2),desc(4,5,3)],0,3,0]);
+    assert.deepEqual(Array.from(api.draws(n),d=>[d.data.mode,...d.data.indices]),[[5,1,2,4],[3,3,4],[4,3,1,2]]);
+    assert.throws(()=>x('SetSubMesh',[1,desc(3,3,3),0]));
+    assert.equal(x('GetIndexCount',[1]),2);
+});
+
+test('UInt32 streams split at primitive boundaries, repeating only a shared strip endpoint',()=>{
+    const {s,api,n,base:m}=setup();
+    const count=65540,indices=Array.from({length:count},(_,i)=>i);
+    mesh(s,m,'set_indexFormat',[1]);
+    mesh(s,m,'set_vertices',[indices.map(i=>v(i,0,0))]);
+    for(const mode of [3,4,5]){
+        mesh(s,m,'SetIndices',[indices,mode,0]);
+        const pages=api.draws(n);
+        assert.equal(pages.length,2);
+        let cursor=0;
+        for(const [j,{data}] of pages.entries()){
+            assert.equal(data.mode,mode);
+            if(mode===3)assert.equal(data.indices.length%2,0);
+            if(mode===4&&j)cursor--;
+            assert(data.source.length<=65535);
+            assert(data.indices.every(i=>i<65535&&data.source[i]===cursor++));
+        }
+        assert.equal(cursor,count);
+    }
+});
+
+test('native channels use Unity stride and byte layout, including nested fields and one-component UVs',()=>{
+    const {s,base:m}=setup(),x=(name,args=[],fmt)=>mesh(s,m,name,args,fmt);
+    const raw=(layout,items,start=0,size=items.length-start)=>{
+        const view=s.buffers.borrow(items,typeof layout==='string'?4:layout[0]);
+        return {layout,$meshSource:{...view,start,size}};
+    };
+    const pair=[8,'Cell',[['row',4,'Single'],['column',0,'Single']]];
+    const trio=[12,'Coord',[['elevation',8,'Single'],['grid',0,pair]]];
+    let entries=Array.from({length:6},(_,i)=>({grid:{row:-i,column:i},elevation:i+0.125}));
+    const source=raw(trio,entries,1,5);
+    x('SetVertices',[source,1,3,0],1);
+    x('SetNormals',[source,0,3,0],1);
+    entries[2].grid.row=9;
+    assert.deepEqual(Array.from(x('get_vertices')),[2,3,4].map(i=>v(i,-i,i+.125)));
+    assert.deepEqual(Array.from(x('get_normals')),[1,2,3].map(i=>v(i,-i,i+.125)));
+    const block=raw('UInt32',[0x80402010,0x64010203,0xfffe0001]);
+    x('SetColors',[block]);
+    const rgba=x('get_colors32')[0];
+    assert.deepEqual([rgba.r,rgba.g,rgba.b,rgba.a],[16,32,64,128]);
+    assert.equal(x('GetVertexAttributeFormat',[3]),2);
+    x('SetUVs',[6,raw('Single',[7,0.5,-1.5,2]),1,3,0],1);
+    assert.equal(x('GetVertexAttributeDimension',[10]),1);
+    assert.equal(x('GetVertexBufferStride',[0]),32);
+    let list=[];
+    x('GetUVs',[6,list],8);
+    assert.deepEqual(list.map(t=>[t.x,t.y,t.z,t.w]),[[.5,0,0,0],[-1.5,0,0,0],[2,0,0,0]]);
+    x('SetIndices',[raw([2,'Ix',[['id',0,'Int16']]],[4,2,0,1,5].map(id=>({id}))),1,3,0,0,0,0],1);
+    assert.deepEqual(Array.from(x('GetIndices',[0])),[2,0,1]);
+    const quad=[16,'Slot',[['base',0,trio],['weight',12,'Single']]];
+    const data=raw(quad,entries.slice(0,3).map((base,i)=>({base,weight:i-.5})));
+    x('SetTangents',[data]);
+    x('SetColors',[data]);
+    assert.equal(x('GetVertexAttributeFormat',[3]),0);
+    assert.equal(x('get_colors')[2].a,1.5);
+    assert.equal(x('get_tangents')[0].w,-.5);
+});
+
+test('native setters reject invalid strides, deleted views and ranges without changing geometry',()=>{
+    const {s,base:m}=setup(),x=(name,args=[],fmt)=>mesh(s,m,name,args,fmt);
+    const small={layout:'Byte',$meshSource:s.buffers.borrow([1,2,3],1)};
+    const empty={layout:'UInt16',$meshSource:s.buffers.borrow([],2)};
+    const before=x('get_vertices');
+    const invalid=e=>e.$type==='System.ArgumentException',range=e=>e.$type==='System.ArgumentOutOfRangeException';
+    for(const name of ['SetVertices','SetNormals','SetTangents','SetColors','SetIndices'])
+        assert.throws(()=>x(name,[small]),invalid);
+    assert.throws(()=>x('SetUVs',[1,empty]),invalid);
+    assert.throws(()=>x('SetUVs',[8,empty]),range);
+    const data={layout:'Single',$meshSource:s.buffers.borrow([1,2,3],4)};
+    assert.throws(()=>x('SetUVs',[3,data,1,3],1),range);
+    x('SetUVs',[3,data,3,0],1);
+    data.$meshSource.block.live=false;
+    assert.throws(()=>x('SetUVs',[4,data]));
+    assert.deepEqual(x('get_vertices'),before);
+    assert.deepEqual(Array.from(x('GetIndices',[0])),[0,1,2]);
 });

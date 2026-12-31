@@ -18,6 +18,10 @@ CONTROLS = {
     'Typecase': (*TMP, 'Damage Numbers Pro'),
     'Revive': (*TMP, 'Damage Numbers Pro'),
     'Fanfare': (*TMP, 'Damage Numbers Pro', 'DOTween'),
+    **dict.fromkeys(('Flint', 'Peridot',), ('Final IK',)),
+    **dict.fromkeys(('Amber', 'Cobalt',), (*TMP, 'Damage Numbers Pro')),
+    **dict.fromkeys(('Citrine', 'Graphite', 'Heliodor', 'Jade', 'Lazuli', 'Obsidian', 'Palmtop', 'Spinel', 'Topaz',), TMP),
+    **dict.fromkeys(('Beryl',), ('DOTween',)),
 }
 FACES = ['DamageNumbersPro/Fonts/DNP' + name + '.ttf' for name in ('Bloody', 'Fire', 'Pixel', 'Saw', 'Smeary')]
 FACES.append('TextMesh Pro/Fonts/LiberationSans.ttf')

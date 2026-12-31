@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.frieze",
-  "packageSha256": "2f0c4a1e1cf8702918476dd64899ff7182b2ee7b49612caca3f1b748cf3fc3a8",
-  "scriptSha256": "802d08440b582e355026443d5362f098d9a32e8f90fe863eb490123dd2d769b7",
-  "packageBytes": 1373977,
+  "packageSha256": "73480ce3c79fd5883e5c72d7f8ab8bfe3c7310133e49413d566f5b76f415dbc1",
+  "scriptSha256": "1f1c80103196f1c684b9b90b5a07488a70c44d5f084d56e4cb02fcd9541395c9",
+  "packageBytes": 1383127,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Frieze | 8 checks, 768 measurements PASS"
   ],
   "usage": {
-    "id": "25efec8efea0158ca74e3d472b06f3a0497cddf4a77e18deb9ed67facc00bc33",
+    "id": "221165f73235f1c82c014cfe8997592ec5acbf50f248c256c6c39f8e8a232d58",
     "slots": 48,
     "methods": 10,
     "bits": "////f/+//wM=",

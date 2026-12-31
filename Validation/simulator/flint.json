@@ -1,0 +1,116 @@
+{
+  "label": "flint",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.flint",
+  "packageSha256": "707b72e16a0696cadba9bb0017e40d8a768a5759a724ad16ea7deff7797a4296",
+  "scriptSha256": "ef664f3ebbd8efc9d8647f77be12bfc6dae5ac694b74c56704a6a15884331998",
+  "packageBytes": 1138798,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 31,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FlintClient ready | 6 objects | 0 meshes | 31 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Flint | 9 checks, 59 measurements PASS"
+  ],
+  "usage": {
+    "id": "d8d413f5abdb9f4588b87d53e4a8127ef8dba85059ce3ea9f1112c4410b1e9ca",
+    "slots": 175,
+    "methods": 31,
+    "bits": "//////////9v//////////////8fgP///yM=",
+    "siteDeclarations": 175,
+    "reached": 163,
+    "emittedMethods": 31,
+    "entered": 28,
+    "enteredPublicDeclarations": 13
+  },
+  "flint": {
+    "source": [
+      "aa396cdfb0bf400f829933121386c9d6aa82fd57d72846a26260365bc475aa4a",
+      "f426bc1271fee5883e06c60984a3f943ab8839202108ba4c66e015a61acd95a6",
+      "5cb004a55fb79ec5cd2d5da16978a40a36f302755ae34a2aee2bc7965d995a39",
+      "bbe109eb1a5154f005795d7680a44c449723e1e43a22cf81099264b6ee861dc9",
+      "9da703396e30e0e73b58c6dab9d66f2222275a9c0c6c49b841e8008985e06080"
+    ],
+    "desktop": "CQAAAAkAAAAQAAAAIAAAACMAAAAnAAAAKwAAAC8AAAAzAAAANgAAADsAAAAAAEBAAAAAAI/C9TwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+PwvU8AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAABAQAAAAACPwvU8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/j8L1PAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgEAAAEA9AACAQAAAAAAAAIA/AAAAAAAAAAAAAABAAACAPwAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAQEAAAIA/AACAPwAAAAAAAAAAAAAAPwAAAAAAAEBAAACAPwAAQEAAAIA/AAAAPw==",
+    "desktopSha256": "94a6d6292c078b7359bfa093446fae77c7cc578d6ae6787a1d3951a2470a8aca",
+    "lens": "CQAAAAkAAAAQAAAAIAAAACMAAAAnAAAAKwAAAC8AAAAzAAAANgAAADsAAAAAAEBAAAAAAI/C9TwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+PwvU8AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAABAQAAAAACPwvU8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/j8L1PAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgEAAAEA9AACAQAAAAAAAAIA/AAAAAAAAAAAAAABAAACAPwAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAQEAAAIA/AACAPwAAAAAAAAAAAAAAPwAAAAAAAEBAAACAPwAAQEAAAIA/AAAAPw==",
+    "lensSha256": "94a6d6292c078b7359bfa093446fae77c7cc578d6ae6787a1d3951a2470a8aca",
+    "summary": [
+      {
+        "stage": "Pose and curve 1",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 2",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 3",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 4",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 5",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 6",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 7",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 8",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose and curve 9",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -904,7 +904,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             entry.depth=null;
         }
         const viewport=info.drawViewport;
-        if(!image.adjusted&&!grade&&!depth&&!viewport&&!post){
+        if(!image.adjusted&&!grade&&!depth&&!viewport&&!info.drawCrop&&!post){
             if(entry.crop)entry.crop.obj.enabled=false;
             return out;
         }
@@ -1018,6 +1018,11 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 p.aoStyle=new vec4(0,1,1,4);
                 p.aoDepth=white;
             }
+        }
+        if(crop.point!==!!info.drawPoint){
+            const sampler=crop.quad.pass.samplers?.baseTex;
+            if(sampler)sampler.filtering=info.drawPoint?FilteringMode.Nearest:FilteringMode.Bilinear;
+            crop.point=!!info.drawPoint;
         }
         let {u,t,x,y}=image;
         if(info.drawCrop){
@@ -1393,7 +1398,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                     const lower=layer.background;
                     const fields={...info,graphViews:null,graphDraws:layer.graphDraws,graphSubview:true,onlyDraws:true,
                         featureCopy:true,grade:null,kernels:null,priorGrade:null,priorKernels:null,
-                        drawViewport:layer.drawViewport,drawCrop:layer.drawCrop,post:null,
+                        drawViewport:layer.drawViewport,drawCrop:layer.drawCrop,drawPoint:layer.drawPoint,post:null,
                         clearFlags:lower&&clearBackground?info.clearFlags:4,mask:-1,
                         customView:layer.view||info.customView,customProjection:layer.project||info.customProjection};
                     if(lower)clearBackground=false;

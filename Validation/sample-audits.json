@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.72.0",
-  "bindings": "4810aee03d6602dd8b4fb8b231fa43bacdf6905ccdaf2d86bb6fdaddf00708bc",
+  "release": "0.73.0",
+  "bindings": "276dc070e7158a56c176894464a36c3a80982e3f5c4db693ab168e2b1285fa70",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -29,7 +29,7 @@
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 1285,
+      "methods": 1421,
       "errors": 0,
       "warnings": 90,
       "diagnostics": {
@@ -53,9 +53,9 @@
       "scene": "Starter Assets",
       "missing": 0,
       "objects": 540,
-      "methods": 3421,
+      "methods": 3603,
       "errors": 0,
-      "warnings": 22,
+      "warnings": 23,
       "diagnostics": {
         "PS107": 1,
         "PS142": 2,
@@ -73,7 +73,8 @@
         "PS437": 1,
         "PS452": 1,
         "PS488": 1,
-        "PS500": 1
+        "PS500": 1,
+        "PS511": 1
       },
       "failures": {}
     },
@@ -82,9 +83,9 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 933,
-      "methods": 3992,
+      "methods": 4172,
       "errors": 0,
-      "warnings": 33,
+      "warnings": 34,
       "diagnostics": {
         "PS105": 9,
         "PS107": 1,
@@ -104,7 +105,8 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1,
-        "PS500": 1
+        "PS500": 1,
+        "PS511": 1
       },
       "failures": {}
     },
@@ -113,9 +115,9 @@
       "scene": "World Space UI",
       "missing": 0,
       "objects": 367,
-      "methods": 4152,
+      "methods": 4332,
       "errors": 0,
-      "warnings": 33,
+      "warnings": 34,
       "diagnostics": {
         "PS107": 1,
         "PS146": 6,
@@ -139,7 +141,8 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1,
-        "PS500": 1
+        "PS500": 1,
+        "PS511": 1
       },
       "failures": {}
     },
@@ -148,9 +151,9 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 975,
-      "methods": 4199,
+      "methods": 4378,
       "errors": 0,
-      "warnings": 27,
+      "warnings": 28,
       "diagnostics": {
         "PS107": 1,
         "PS153": 1,
@@ -172,7 +175,8 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1,
-        "PS500": 1
+        "PS500": 1,
+        "PS511": 1
       },
       "failures": {}
     },

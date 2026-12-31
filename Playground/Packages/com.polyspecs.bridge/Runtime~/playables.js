@@ -304,8 +304,14 @@ function polyPlayables(M,S){
         o.g.outputs.delete(o);o.valid=false;o.source=null;
         if(o.type===animOut)o.binding=null;
     }
-    function stopCallbacks(n){
-        if(n.running){n.running=false;callback(n,'OnBehaviourPause',{...n.frame,effectivePlayState:0,deltaTime:0})}
+    function stopCallbacks(n,stopFrame=null){
+        if(n.running){
+            n.running=false;
+            const frame={...n.frame,deltaTime:0};
+            if(stopFrame==null)frame.effectivePlayState=0;
+            else{frame.frameId=stopFrame;frame.evaluationType=1}
+            callback(n,'OnBehaviourPause',frame);
+        }
         if(n.started){n.started=false;callback(n,'OnGraphStop')}
     }
     function remove(n,tree=false){
@@ -367,9 +373,8 @@ function polyPlayables(M,S){
     }
     function evaluate(g,seconds,manual=true){
         if(g.evaluating)fail('recursive evaluation');
-        // Evaluating before the end of the player loop consumes a
-        // pending Stop without pausing and restarting each behaviour.
-        if(manual)g.stopping=false;
+        // Stop is drained by the player loop even after a synchronous
+        // Evaluate. Only Play before that boundary cancels the queued stop.
         const dt=float(seconds),frameId=g.frame+=2;
         g.evaluating=true;
         const rate=!manual&&g.mode===1?S.time.timeScale:1;
@@ -462,7 +467,12 @@ function polyPlayables(M,S){
             }
             else if(g.stopping){
                 g.stopping=false;
-                for(const n of g.nodes)stopCallbacks(n);
+                // The player loop schedules a pause on the next playback
+                // traversal. It keeps the last effective play state and
+                // consumes one frame ID, with no evaluate/process pair.
+                const stopFrame=g.frame+2;
+                g.frame++;
+                for(const n of g.nodes)stopCallbacks(n,stopFrame);
             }
         }
         // Unity retires handles destroyed during Update before LateUpdate.

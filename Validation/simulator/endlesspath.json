@@ -4,20 +4,21 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.endlesspath",
-  "packageSha256": "d4c37e1128edbef6b5b9bc493987ceac210642c2e1bd14c189d21a9e35f05674",
-  "scriptSha256": "535556de334681b4c1663a445b87b1530853e6b108efef21ee2d615a53ec2be1",
-  "packageBytes": 2373352,
+  "packageSha256": "fc20919264442b74c769f4e71ccf2e4c4d280df84bbe6f2f758d3ebabf2c8d57",
+  "scriptSha256": "e7901d6aebcb0efddcb1b97fa3b0c791c8dedf9f5aa37b6f90002a4849cb109f",
+  "packageBytes": 2545100,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 1834,
   "textures": 2,
-  "nativeBytes": 2300960,
+  "nativeBytes": 2406064,
   "objects": 11,
   "scripts": 5,
   "methods": 21,
   "diagnostics": [
     "PS170",
     "PS340",
+    "PS107",
     "PS452"
   ],
   "warningCount": 0,
@@ -28,7 +29,7 @@
     "Routes | endlesspath 240 frames"
   ],
   "usage": {
-    "id": "8b7669dd8c47f579e9a2fe13dd1ba995bc58a4e5d47c026f879814efab1f2f63",
+    "id": "cf65a48601786a94dee32cba5769bc88f5794b3cdc56f58f8215dab9f4396bc2",
     "slots": 102,
     "methods": 21,
     "bits": "HwDw/6f+xfjf/////r//Bw==",
@@ -79,9 +80,9 @@
       "partial": 0,
       "moving": 22
     },
-    "fps": 46.21809819843779,
-    "p95": 20.13,
-    "late": 6,
-    "captureSha256": "7e96b1586a58d45b3da302d06934808a1ded85794ccf35595326548063754b53"
+    "fps": 45.008197117900096,
+    "p95": 20.135,
+    "late": 5,
+    "captureSha256": "6a8ef7bfdf094bf6a1077a4be19dfaf9dbb4e39a90aff73c375ae1e79b4bdeec"
   }
 }

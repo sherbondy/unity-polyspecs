@@ -409,10 +409,10 @@ function polyNavMesh(M,S){
         if(type==='AI.NavMesh')return staticCall(name,args);
         if(type===pathType){
             if(name==='.ctor')return path();
-            if(name==='get_corners')return x.corners.map(copy);
+            if(name==='get_corners')return N.linked(x).map(copy);
             if(name==='GetCornersNonAlloc'){
-                const n=Math.min(a.length,x.corners.length);
-                for(let i=0;i<n;i++)a[i]=copy(x.corners[i]);
+                const points=N.linked(x),n=Math.min(a.length,points.length);
+                for(let i=0;i<n;i++)a[i]=copy(points[i]);
                 return n;
             }
             if(name==='ClearCorners')return N.clear(x);

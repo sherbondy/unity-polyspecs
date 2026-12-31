@@ -74,7 +74,11 @@ export function playerFolder(root,name,shared=false){
     const report=read(reportFile);
     assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
     assert.equal(report.unity,'6000.7.1f1');
-    assert.equal(report.playerTarget,'StandaloneOSX');
+    // The local reference always runs on macOS. The Lens can use a
+    // different set of Unity player assemblies and preprocessor symbols.
+    const expected=profiles[name]?.scriptTarget??'StandaloneOSX';
+    assert(['StandaloneOSX','Android'].includes(expected),'Unknown managed code target');
+    assert.equal(report.playerTarget,expected,'Wrong Unity player assemblies for '+name);
     assert.equal(report.mode,'Standalone');
     assert(report.accepted===true&&report.signatureVerified===true,'Export a signed build first');
     const file=join(folder,'PolySpecs.spk');

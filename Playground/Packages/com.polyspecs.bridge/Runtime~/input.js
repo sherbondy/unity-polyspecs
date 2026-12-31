@@ -398,8 +398,15 @@ function polyActions(M,S){
             case 'reference':a.$type='InputSystem.InputActionReference';a.$asset=true;a.action=at(a.action);break;
         }
     }
+    // Compact exports keep the referenced action and its map, but may
+    // omit the enclosing asset and sibling maps. Wait until all asset
+    // links have been populated before deciding which form we received.
+    for(const ref of library)if(ref.type==='reference'&&ref.action){
+        if(ref.action.map?.asset)setReference(ref,ref.action);
+        else ref.compact=true;
+    }
     const project=at(S.doc.projectActions);
-    const hooks={layouts,paths,pipeline,stream:()=>events,device,read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
+    const hooks={layouts,paths,pipeline,beforeBindings,afterBindings,stream:()=>events,device,read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
         resolve(a){
             if(!a.enabled||!a.plan)return hooks.change(a);
             profileCache=null;handPresses=new WeakMap();touchActions.remove(a);
@@ -416,6 +423,7 @@ function polyActions(M,S){
             // pressed flag is reset until the next threshold change.
             a.pressed=false;
             a.plan=next;
+            a.initialPending=a.wantsInitialStateCheck;
             if(a.map)a.map.handChannels=null;
             a.skipped=null;
             touchActions.add(a);
@@ -451,6 +459,14 @@ function polyActions(M,S){
                 if(a.enabled)pipeline.arm(a,true);
             }
         },
+        // Initial state checks run before this update's queued input.
+        // A newly bound held key can perform and release in the same update.
+        initial(){
+            for(const a of actions.slice())if(a.initialPending&&a.enabled&&!touchActions.has(a)){
+                a.initialPending=false;
+                if(a.wantsInitialStateCheck&&a.phase===1)phases.step(a);
+            }
+        },
         control,device,notify:deviceEvent,step,tick,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
         contacts,hardware,stick:sources.stick,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
         dirty(d){
@@ -465,6 +481,25 @@ function polyActions(M,S){
         if(value==null)throw S.exception('A name or ID is required.','System.ArgumentNullException');
         const text=lower(value?.$type==='System.Guid'?value.id:value);
         return /^\{[0-9a-f-]{36}\}$/.test(text)?text.slice(1,-1):text;
+    }
+    function setReference(ref,action){
+        const map=action?.map;
+        if(action&&(!map?.asset||map.asset.$dead))
+            throw S.exception('The action must belong to an InputActionAsset','System.InvalidOperationException');
+        ref.compact=false;
+        ref.action=action||null;
+        ref.owner=map?.asset||null;
+        ref.actionId=action?.guid;
+        ref.name=action?(map.name?map.name+'/':'')+(action.name||''):'';
+        return ref;
+    }
+    function referenced(ref){
+        if(!ref||ref.$dead)return null;
+        if(ref.compact)return ref.action;
+        const asset=ref.owner||ref.action?.map?.asset;
+        if(!asset||asset.$dead)return null;
+        if(ref.action?.map?.asset===asset)return ref.action;
+        return ref.action=ref.actionId?find(asset,ref.actionId):null;
     }
     function findMap(asset,key,required=false){
         key=actionKey(key);
@@ -493,16 +528,44 @@ function polyActions(M,S){
     function enabled(x){
         return !!x&&(x.maps?x.maps.some(enabled):x.actions?x.actions.some(enabled):!!x.enabled);
     }
-    function enable(x,on,fromMap=false){
+    const ownerOf=x=>x.map?.asset||x.map||x.asset||x;
+    function resolveOwner(x){
+        const owner=ownerOf(x);
+        if(!owner.resolved){owner.resolved=true;notify(owner,8)}
+    }
+    // A changed binding mask or override forces a full resolve of
+    // the shared action state. Restore only actions enabled on entry.
+    function beforeBindings(owner){
+        if(!owner.resolved)return null;
+        const restore=[];
+        for(const m of owner.maps||[owner]){
+            if(!m.actions){if(m.enabled)restore.push(m);continue}
+            const active=m.actions.filter(a=>a.enabled);
+            if(!active.length)continue;
+            if(active.length===m.actions.length)restore.push(m);
+            else restore.push(...active);
+        }
+        for(const item of restore)enable(item,false);
+        notify(owner,7);
+        return restore;
+    }
+    function afterBindings(owner,restore){
+        for(const m of owner.maps||[owner])for(const a of m.actions||[m])hooks.change(a);
+        if(!restore)return;
+        for(const item of restore)enable(item,true,false,true);
+        notify(owner,8);
+        for(const item of restore)if(enabled(item))notify(item,item.actions?2:0);
+    }
+    function enable(x,on,fromMap=false,resolving=false){
         if(!x)return;
         if(x.maps||x.actions){
             const before=enabled(x);
-            for(const c of x.maps||x.actions)enable(c,on,!!x.actions);
+            for(const c of x.maps||x.actions)enable(c,on,!!x.actions,resolving);
             x.enabled=on;
             if(x.actions&&before!==enabled(x)){
                 const owner=x.asset||x;
-                if(users&&on&&!owner.resolved){owner.resolved=true;notify(owner,8)}
-                notify(x,on?2:3);
+                if(on)resolveOwner(owner);
+                if(!resolving)notify(x,on?2:3);
             }
             return;
         }
@@ -527,7 +590,10 @@ function polyActions(M,S){
         }else{
             touchActions.remove(x);phases.cancel(x);
         }
-        if(!fromMap)notify(x,on?0:1);
+        if(!fromMap){
+            if(on)resolveOwner(x);
+            if(!resolving)notify(x,on?0:1);
+        }
     }
     function dispose(x){
         if(!x)return;
@@ -819,7 +885,7 @@ function polyActions(M,S){
             case 'InputSystem.InputActionMap':
                 return x.asset?inputText(x.asset)+':'+(x.name||''):x.name||'<Unnamed Action Map>';
             case 'InputSystem.InputActionReference':{
-                const a=x.action;
+                const a=referenced(x);
                 if(!a)return (x.name||'')+' (UnityEngine.InputSystem.InputActionReference)';
                 return (a.map?.asset?(a.map.asset.name||'')+':':'')+(a.map?(a.map.name||'')+'/'+(a.name||''):a.guid||'');
             }
@@ -1133,9 +1199,16 @@ function polyActions(M,S){
             return handsAvailable?device('XRHandDevice',name==='get_leftHand'?1:2):null;
         if(type==='InputSystem.InputActionReference'||type==='InputSystem.InputActionProperty'){
             if(name==='.ctor')return {type:'property',action:a&&a.type==='reference'?a.action:a,reference:a&&a.type==='reference'?a:null};
-            if(name==='op_Implicit')return a&&a.action||null;
-            if(name==='Create')return {$type:'InputSystem.InputActionReference',$asset:true,type:'reference',action:a};
-            if(name==='get_asset')return x.action?.map?.asset||null;
+            if(name==='op_Implicit')return referenced(a);
+            if(name==='Create')return setReference({$type:type,$asset:true,$clone:true,type:'reference'},a);
+            if(name==='Set'){
+                if(args.length===1){setReference(x,a);return}
+                if(!a||a.$dead||!b||!c)throw S.exception('Specify an asset, map and action','System.ArgumentNullException');
+                setReference(x,find(findMap(a,b,true),c,true));return;
+            }
+            if(name==='get_asset')return x.action?.map?.asset||x.owner||null;
+            if(name==='ToInputAction'||name==='get_action')
+                return type==='InputSystem.InputActionReference'?referenced(x):x.reference?referenced(x.reference):x.action||null;
             return x[k]||null;
         }
         if(type==='InputSystem.InputAction+CallbackContext'){
@@ -1313,7 +1386,7 @@ function polyActions(M,S){
             case 'get_processors':return x.processors||null;
             case 'get_interactions':return x.interaction||null;
             case 'get_expectedControlType':return x.expected||null;
-            case 'get_controls':return actionControls(x);
+            case 'get_controls':resolveOwner(x);return actionControls(x);
             case 'GetTimeoutCompletionPercentage':return x.driving?.managed?interactions.progress(x):x.timeout?clamp((clock()-x.timeout.start)/x.timeout.duration):+(x.phase===3);
             case 'get_activeControl':return x.activeControl;
             case 'get_inProgress':case 'IsInProgress':return +(x.phase===2||x.phase===3);
@@ -1347,7 +1420,7 @@ function polyActions(M,S){
         }
     }
     if(project)enable(project,true);
-    return {inputText,events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
+    return {inputText,events,referenced,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
         capture,tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,participant,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         controller:S.doc.gameControllers?events?.controller:null,controllerSettings:S.doc.gameControllers,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};

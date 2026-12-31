@@ -74,13 +74,13 @@ function polyActionBindings(M,S,hooks){
         if(value==null&&before==null||
            value!=null&&before!=null&&value.length===before.length&&value.every((d,i)=>before[i]===d))return;
         const maps=owner.maps||[owner],parent=owner.asset||owner;
-        hooks.notify(parent,7);
+        if(parent.resolved)hooks.notify(parent,7);
         owner.devices=value?.slice()??null;
         for(const m of maps){
             if(owner!==m&&m.devices!=null)continue;
             for(const a of m.actions)hooks.resolve(a);
         }
-        hooks.notify(parent,8);
+        if(parent.resolved)hooks.notify(parent,8);
     }
     function accepts(action,b){
         const map=action.map;
@@ -91,13 +91,10 @@ function polyActionBindings(M,S,hooks){
         return matches(action.mask,item,true)&&matches(map?.mask,item,true)&&matches(map?.asset?.mask,item,true);
     }
     function mask(x,value){
-        if(value==null&&!x.mask)return;
+        if(value==null&&!x.mask||equals(x.mask,value))return;
         const owner=x.map?.asset||x.map||x.asset||x;
-        const actions=x.maps?x.maps.flatMap(m=>m.actions):x.actions||[x];
-        hooks.notify(owner,7);
         x.mask=value==null?null:M.copy(value);
-        for(const action of actions)hooks.change(action);
-        hooks.notify(owner,8);
+        hooks.afterBindings(owner,hooks.beforeBindings(owner));
     }
     // Part layouts describe the value a composite consumes. An axis can
     // accept a key, a button, a trigger or a single stick direction.

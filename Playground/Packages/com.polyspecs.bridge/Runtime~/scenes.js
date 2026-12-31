@@ -249,6 +249,9 @@ function polyScenes(M,S){
     function call(type,name,target,args,identity){
         const x=S.get(target),[a,b]=args,key=name.slice(4);
         if(type===idType)return idCall(name,x,a,b);
+        // ScriptableObject assets (including runtime settings) already live
+        // independently of scene roots, until explicit unload or destruction.
+        if(type==='Object'&&a?.$asset===true&&!a.$dead)return;
         if(type==='Object')return keep(a?.$node);
         if(type==='GameObject')return of(x.$node);
         if(type==='AsyncOperation'){

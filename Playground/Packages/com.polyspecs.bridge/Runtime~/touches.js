@@ -313,7 +313,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             case 'get_touches':return (legacyMulti?legacy:legacy.slice(0,1)).map(legacyValue);
             case 'GetTouch':
                 if(!Number.isInteger(a)||a<0||a>=legacy.length||!legacyMulti&&a!==0)
-                    throw S.exception('Touch index out of range');
+                    throw S.exception('Touch index out of range','System.ArgumentException');
                 return legacyValue(legacy[a]);
         }
     }

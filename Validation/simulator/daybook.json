@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.daybook",
-  "packageSha256": "1b72495f2a65e72d83ea32404fec2b6c175f4a1c0ae2fd7ace43972fa03e2525",
-  "scriptSha256": "974fbbec2181504aa778179973616109ed1d6f6620bb26cadfe4920e8c7a51c8",
-  "packageBytes": 1611635,
+  "packageSha256": "ede29e8a5a37d42ffd349090ac44774624c4c48623f1579f6ddb830838a2636e",
+  "scriptSha256": "74c91cc63f0f81411c18793225c7fcc786c434d32fa25df2460efc0b8fb60155",
+  "packageBytes": 1620109,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Daybook | 8 checks, 115 measurements PASS"
   ],
   "usage": {
-    "id": "d60ff6b0b94a9776583e8645e4643be859c526eed89f809a9e7d36445e220b28",
+    "id": "d9447e6f9fb1ac87bf71a6b1bddd45a918fc4cd393a9e7d8019e4b8dc8e3ef34",
     "slots": 96,
     "methods": 103,
     "bits": "//////////+//f8g////v7MzMwASAAgABA==",

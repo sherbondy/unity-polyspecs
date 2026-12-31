@@ -391,7 +391,16 @@ function motors(js) {
     if(count!==2)throw Error('Review Box2D motor constraints');
     return js;
 }
+// The native mouse joint damps angular velocity once per solver step.
+// Scaling this factor by 60 * dt in the script port changes the torque
+// response at Unity's default 50 Hz, particularly for off-centre grabs.
+function mouseJoint(js) {
+    const damping='wB *= Math.max(0, 1 - 0.02 * (60 * data.step.dt));';
+    if(js.split(damping).length!==2)throw Error('Review target joint damping');
+    return js.replace(damping,'wB *= 0.98;');
+}
 const changes = {
+    mouse_joint:mouseJoint,
     dynamic_tree:sweptBounds, broad_phase:broadPhase, world:continuous, island:islands,
     prismatic_joint:sliders, revolute_joint:hinges, wheel_joint:wheels, motor_joint:motors,
     collide_edge:adjacent, collide_polygon:polygonContacts, contact:manifold,
@@ -415,7 +424,7 @@ const { outputFiles } = await build({
     // Only Box2D's optional profile counters use the browser timer.
     define: { 'performance.now': 'Date.now' }, lineLimit: 1000,
     platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'ascii',
-    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, edge registration and swept bounds, polygon fixture orientation, flipped contact IDs, float arithmetic, motor and contact evaluation order, secondary impact order, compound pair order, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
+    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, target joint angular damping, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, edge registration and swept bounds, polygon fixture orientation, flipped contact IDs, float arithmetic, motor and contact evaluation order, secondary impact order, compound pair order, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
 });
 const js = outputFiles[0].text;
 if (/\b(?:require|eval|Function)\s*\(/.test(js)) throw Error('Dynamic code in physics bundle');

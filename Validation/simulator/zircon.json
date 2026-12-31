@@ -1,0 +1,123 @@
+{
+  "label": "zircon",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.zircon",
+  "packageSha256": "7e19c095743b8611c27cb4aa90c61cb5e9b92adc50316f31674046e6239cb46b",
+  "scriptSha256": "8fff710aa90fe5eda466d7e54fdda5be70195da000a105d80119d1ca6f99592d",
+  "packageBytes": 1359111,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 30,
+  "nativeBytes": 25064,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ZirconClient ready | 3 objects | 1 meshes | 15 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Zircon | 7 checks, 128 measurements PASS"
+  ],
+  "usage": {
+    "id": "8d1be629fca98a9d22da3b79578e26b8f742e7d0e21c3276ee50294441097327",
+    "slots": 103,
+    "methods": 15,
+    "bits": "//////////////P///8/",
+    "siteDeclarations": 103,
+    "reached": 101,
+    "emittedMethods": 15,
+    "entered": 15,
+    "enteredPublicDeclarations": 1
+  },
+  "zircon": {
+    "source": [
+      "d52427a2b46fccb3398fb373fac842764fe367b059080daf5d000f852f088397",
+      "c0b39acf1b19d84dbd2408528938ae720f2d307e7d3a498708e3c073e40c96dc",
+      "e9fde4ac6920b84acba8466b8c39d275b89c18678a49a31b464a57d12e6c1599",
+      "ffdeaf69ffe3a456f8e48c1a38c7c130a2408176656bb584a34f3b33cb96ae49",
+      "58171e9fd35519515ac9cc73dca914120935a2696c236913e1fe9fb62c8da9a5"
+    ],
+    "desktop": "CgAAAAcAAAATAAAAJgAAACoAAAA9AAAAUAAAAGMAAAB5AAAAfAAAAH8AAACAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIBAAAAAQAAAwEAAAIBAAACAQAAAAAAAAAAAAAAAQQAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAQQAAwEAAAABBAAAAQQAAgEEAAEBBAABAQQAAAEEAAAAAAAAAAAAAAD8AAAA/AAAAAAAAAD8AAIA/AAAAPwAAAAAAAAA/AACAPwAAIEEAAIBAAADgQAAAwEAAACBBAADAQAAAwEAAAABBAAAAAAAAAAAAAEA/AAAAPwAAAAAAAAA/AACAPwAAAD8AAAAAAAAAPwAAgD8AAAA/AAAAAAAAAD8AAIA/AAAAPwAAAAAAAAA/AACAPwAAIEEAAIBAAADgQAAAwEAAACBBAAAAQQAAgD8AAAAAAAAAAAAAAEAAAMBAAAAQQQAAgD8=",
+    "desktopSha256": "fc9fabf65efb61e3d41aef3eb7c12ae5c53eb0fcbd6f2772ba6ebb2ee52dca0a",
+    "lens": "CgAAAAcAAAATAAAAJgAAACoAAAA9AAAAUAAAAGMAAAB5AAAAfAAAAH8AAACAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIBAAAAAQAAAwEAAAIBAAACAQAAAAAAAAAAAAAAAQQAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAQQAAwEAAAABBAAAAQQAAgEEAAEBBAABAQQAAAEEAAAAAAAAAAAAAAD8AAAA/AAAAAAAAAD8AAIA/AAAAPwAAAAAAAAA/AACAPwAAIEEAAIBAAADgQAAAwEAAACBBAADAQAAAwEAAAABBAAAAAAAAAAAAAEA/AAAAPwAAAAAAAAA/AACAPwAAAD8AAAAAAAAAPwAAgD8AAAA/AAAAAAAAAD8AAIA/AAAAPwAAAAAAAAA/AACAPwAAIEEAAIBAAADgQAAAwEAAACBBAAAAQQAAgD8AAAAAAAAAAAAAAEAAAMBAAAAQQQAAgD8=",
+    "lensSha256": "fc9fabf65efb61e3d41aef3eb7c12ae5c53eb0fcbd6f2772ba6ebb2ee52dca0a",
+    "summary": [
+      {
+        "stage": "Value animation 1",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 2",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 3",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 4",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 5",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 6",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 7",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 8",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 9",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Value animation 10",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -17,7 +17,7 @@ m=runpy.run_path('tools/stage-player.py')
 src=m['probe_source']
 print(json.dumps({n:{'trace':src(n,n+'Trace.js').decode(),
                     'capture':src(n,n+'Capture.cs').decode()} for n in m['PROBES']}))
-`]));
+`],{maxBuffer:8*1024*1024}));
     assert.deepEqual(Object.keys(generated),Object.keys(probes));
     for(const [name,p] of Object.entries(probes)){
         const {trace,capture}=probeSources(root,name,p.sections);
@@ -41,7 +41,7 @@ test('all probes wait for the 60-frame checkpoint, send ordered bytes once and l
         });
         const total=209,t={count:total,checks:1,stage:p.sections,age:2,firing:true,
             complete:false,sections:[total],samples:Array.from({length:total},(_,i)=>i/4)};
-        const scene={find:()=>({scripts:[t]}),apiUsage:{emit:()=>log.push('coverage')},
+        const scene={adapter:{},find:()=>({scripts:[t]}),apiUsage:{emit:()=>log.push('coverage')},
             legacy:{setKeys:keys=>buttons.push(Array.from(keys))}};
         if(p.replay==='Markers'){
             scene.adapter={environment:{images:{open:()=>({read(){},close(){}})}}};
@@ -128,6 +128,25 @@ test('completion is independent of byte comparison, stage ordering and signed so
     rejects({entered:3},/entries differ/);
     rejects({reached:2,bits:bitmap(0x34,0x04)},/reached 2 declarations/);
     rejects({entered:1,bits:bitmap(0x35,0)},/entered 1 methods/);
+    const strictOptions={title,stages,checks:2,methods:2,calls:3,completeExcept:['Widget::B','Widget::D'],
+        sources:['Players/Flare/Runtime/FlareTrial.cs'],accept:(a,b)=>a===b};
+    const strict=pairedValues(strictOptions);
+    const exact={...record(),packageSha256:'c'.repeat(64),usage:{...coverage.usage,
+        id:'a'.repeat(64),entered:6,bits:bitmap(0xf5,7)}};
+    const map={sha256:exact.packageSha256,apiUsageId:exact.usage.id,methods:6,
+        apiUsageSlots:['Widget::A','Widget::B','Widget::C','Widget::D','Widget::E']};
+    const report=join(home,'report.json');
+    writeFileSync(report,JSON.stringify(map));
+    strict.capture(lines(data),exact,home);
+    assert.deepEqual(exact.flare.unreached,[[1,'Widget::B'],[3,'Widget::D']]);
+    strict.verify(exact);
+    assert.throws(()=>strict.verify({...exact,usage:{...exact.usage,entered:5,bits:bitmap(0xf5,3)}}),/every emitted/);
+    assert.throws(()=>strict.verify({...exact,usage:{...exact.usage,bits:bitmap(0xf3,7)}}),/declaration gaps/);
+    assert.throws(()=>pairedValues({...strictOptions,completeExcept:['X::Y','X::Y']}),/Repeated coverage/);
+    writeFileSync(report,JSON.stringify({...map,apiUsageId:'b'.repeat(64)}));
+    assert.throws(()=>strict.capture(lines(data),structuredClone(exact),home),/Different declaration map/);
+    writeFileSync(report,JSON.stringify({...map,apiUsageSlots:map.apiUsageSlots.slice().reverse().map(x=>x.replace('B','F'))}));
+    assert.throws(()=>strict.capture(lines(data),structuredClone(exact),home),/Unexpected untouched/);
     const reordered=lines(data);
     [reordered[1],reordered[2]]=[reordered[2],reordered[1]];
     assert.throws(()=>capture(reordered,record(),home),/expected next byte/);

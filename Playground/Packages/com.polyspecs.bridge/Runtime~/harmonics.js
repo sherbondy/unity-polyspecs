@@ -108,7 +108,10 @@ function polyHarmonics(M,S){
             }
             columns[6].next[dest]=M.q(item.shr8,item.shg8,item.shb8,1);
         }
-        for(const {key,next} of columns)block.values[key]=next;
+        for(const {key,next} of columns){
+            block.values[key]=next;
+            if(next.length)block.values[key.slice(7)]=M.copy(next[0]);
+        }
     }
     function packed(p,reflection){
         const sky=[];

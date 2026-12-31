@@ -21,8 +21,22 @@ function polyTextRuns(M,S,faces){
         const initial={font:primary,flags:c.fontStyle||0,weight:c.fontWeight||400,color:c.color,
             size:em,shift:0,align:c.horizontalAlignment||0,nobr:false,link:-1,extra:0,mono:0};
         let style=initial;
+        // Collapse ordinary spaces per line, preserving explicit line
+        // breaks, nonbreaking spaces and character styles on either side.
+        function trimSpace(){
+            if(!text.endsWith(' '))return;
+            text=text.slice(0,-1);
+            styles.pop();
+            offsets.delete(text.length);
+        }
         function append(input,token=style){
             if(!input)return;
+            if(c.preProcessFlags&1){
+                if(input===' '||input==='\t'){
+                    if(!text.length||text.endsWith(' ')||text.endsWith('\n')||text.endsWith('\r'))return;
+                    input=' ';
+                }else if(input==='\n'||input==='\r')trimSpace();
+            }
             if(token.flags&8)input=input.toLowerCase();
             else if(token.flags&48){
                 if((token.flags&32)&&input!==input.toUpperCase())token={...token,size:int(token.size*.8)};
@@ -154,14 +168,11 @@ function polyTextRuns(M,S,faces){
                         }
                     }
                 }
-                if(c.preProcessFlags&1&&/[ \r\n\t]/.test(symbol)){
-                    if(text.endsWith(' '))continue;
-                    symbol=' ';
-                }
                 append(symbol);
             }
         }
         scan(raw,0);
+        if(c.preProcessFlags&1)trimSpace();
         return {styles,offsets,sprites,text,tinted,initial};
     }
     function metric(info,size){
@@ -256,15 +267,15 @@ function polyTextRuns(M,S,faces){
                     }
                     advance+=g.advance;
                 }
-                const extra=style.extra+int(size*(c.characterSpacing||0)/6400)+
-                    (blank?int(size*(c.wordSpacing||0)/6400):0)+
+                const tracking=style.extra+(blank?Math.floor:int)(size*(c.characterSpacing||0)/6400)+
                     int(size*(fakeBold?font.boldSpacing||0:font.normalSpacingOffset||0)/6400);
+                const extra=tracking+(blank?int(size*(c.wordSpacing||0)/6400):0);
                 const space=int((font.info.m_TabWidth||font.info.m_PointSize*.25)*box.scale);
                 const move=style.mono?int((style.mono-advance)*.5):0;
                 const gap=offsets.get(i)||0;
                 const index=ch.token;
                 result.push({start:i,end:j,cp:ch.cp,level,style,font,items,box,lineBox,fakeBold,fakeItalic,
-                    hard:ch.hard,blank,tab,space,move,gap,extra,advance:style.mono||advance,index,
+                    hard:ch.hard,blank,tab,space,move,gap,tracking,extra,advance:style.mono||advance,index,
                     soft:!style.nobr&&(blank||ch.cp===45||ch.cp===0xad||ch.cp===0x200b||
                         ch.cp>=0x2e80&&ch.cp<=0x9fff)});
             }
@@ -368,17 +379,47 @@ function polyTextRuns(M,S,faces){
                 const id=faces.id(font,0x2026);
                 const box=metric(font.info,sample.style.size);
                 const advance=Math.round((faces.glyph(font,id)?.m_Metrics.m_HorizontalAdvance||0)*box.scale)||sample.style.size;
-                let used=advance,left=0,right=visible.length;
-                while(left<right){
-                    const before=c.overflow===1||c.overflow===3&&left<=visible.length-right;
-                    const t=visible[before?left:right-1];
-                    const w=t.advance+t.gap+t.extra;
-                    if(used+w>width)break;
-                    used+=w;
-                    if(before)left++;else right--;
+                // The middle position reserves half the remaining width for
+                // the prefix. Fill the suffix with the space actually left.
+                // Keep whole shaped clusters, including kerning and tracking.
+                let used=advance,left=0,right=visible.length,tail=0;
+                if(c.overflow!==2){
+                    const prefix=c.overflow===3?(width-advance)/2:width-advance;
+                    while(left<right){
+                        const t=visible[left];
+                        const w=t.advance+t.gap+t.extra;
+                        const allowance=c.overflow===3||t.blank?0:t.tracking;
+                        if(used-advance+w-allowance>prefix)break;
+                        used+=w;tail=t.tracking;left++;
+                    }
                 }
+                if(c.overflow!==1){
+                    const tracking=visible[visible.length-1].tracking;
+                    while(left<right){
+                        const t=visible[right-1];
+                        const w=t.advance+t.gap+t.extra;
+                        if(used+w-tracking>width)break;
+                        used+=w;tail=tracking;right--;
+                    }
+                }
+                used-=tail;
                 for(let j=left;j<right;j++)visible[j].elided=true;
-                line.ellipsis={before:visible[left]||null,font,box,id,advance,style:sample.style};
+                // TextCore paints a shorter line but preserves insertion
+                // positions in the source string. End and start anchor the
+                // uncut run on the visible side. Middle replaces the last
+                // hidden advance, leaving all prior hidden stops coincident.
+                let last=left;
+                if(c.overflow===1){
+                    while(last&&visible[last-1].blank)last--;
+                }else last=visible.length;
+                if(last)visible[last-1].caretTrim=tail;
+                if(c.overflow===3){
+                    for(let j=left;j<right;j++)visible[j].caretAdvance=j===right-1?advance:0;
+                }
+                line.caretShift=c.overflow===2?used-line.width:0;
+                line.ellipsis={font,box,id,advance,style:sample.style,
+                    fakeBold:sample.fakeBold,fakeItalic:sample.fakeItalic,
+                    trim:right===visible.length?tail:0};
                 line.width=used;elided=true;
             }
             flow.width=Math.max(flow.width,line.width);
@@ -489,10 +530,11 @@ function polyTextRuns(M,S,faces){
             const l=lines[row],align=l.units[0]?.style.align??initial.align;
             const remaining=c.screenWidth<0?0:c.screenWidth-l.width;
             const justify=remaining>0&&(align===4||align===3&&!l.final);
-            const spaces=justify?l.units.filter(t=>!t.trim&&t.blank).length:0;
+            const spaces=justify?l.units.filter(t=>!t.elided&&!t.trim&&t.blank).length:0;
             const start=align===1?int(remaining/2):align===2?remaining:0;
             const baseline=l.baseline+dy,y=(l.top+l.height+dy)/64;
-            let pen=start,stretch=0;
+            let pen=start,stretch=0,ellipsis=l.ellipsis;
+            let logical=start+(l.caretShift||0);
             const regions=[];
             const active={};
             const mark=(index,x)=>{
@@ -502,15 +544,22 @@ function polyTextRuns(M,S,faces){
             if(!l.units.length)mark(l.start,start);
             for(const t of reorder(l.units.slice(),c.languageDirection===1)){
                 const reverse=!!(t.level&1);
-                if(l.ellipsis?.before===t){
-                    const ell=l.ellipsis;
-                    draw(ell,{id:ell.id,dx:0,dy:0},pen,baseline);
+                // The ink and the selection have independent advances.
+                let replacement=0;
+                if(t.elided&&ellipsis){
+                    pen-=ellipsis.trim;
+                    draw(ellipsis,{id:ellipsis.id,dx:0,dy:0},pen,baseline);
+                    replacement=ellipsis.advance;
+                    ellipsis=null;
                 }
-                pen+=t.gap;
+                if(!t.elided)pen+=t.gap;
                 const origin=pen;
-                const expand=spaces&&t.blank&&!t.trim?int(++stretch*remaining/spaces)-int((stretch-1)*remaining/spaces):0;
-                const next=origin+t.advance+t.extra+expand;
-                const width=t.hard||t.trim?Math.round((t.font.info.m_TabWidth||1)*t.box.scale):next-origin;
+                const expand=spaces&&t.blank&&!t.trim&&!t.elided?int(++stretch*remaining/spaces)-int((stretch-1)*remaining/spaces):0;
+                const next=t.elided?origin+replacement:origin+t.advance+t.extra+expand;
+                if(t.caretAdvance===undefined)logical+=t.gap;
+                const cellStart=logical;
+                logical+=t.caretAdvance??(t.advance+t.extra+expand-(t.caretTrim||0));
+                const width=t.hard||t.trim?Math.round((t.font.info.m_TabWidth||1)*t.box.scale):logical-cellStart;
                 // One grapheme can own several positioned glyphs. A ligature
                 // can span several graphemes with interior caret positions.
                 const offsets=[];
@@ -518,14 +567,14 @@ function polyTextRuns(M,S,faces){
                     offsets.push(j);j=bounds.right(j);
                 }
                 for(let i=0;i<offsets.length;i++){
-                    const x=origin+int((reverse?offsets.length-i:i)*width/offsets.length);
-                    const right=origin+int((reverse?offsets.length-i-1:i+1)*width/offsets.length);
+                    const x=cellStart+int((reverse?offsets.length-i:i)*width/offsets.length);
+                    const right=cellStart+int((reverse?offsets.length-i-1:i+1)*width/offsets.length);
                     mark(offsets[i],x);
                     const end=offsets[i+1]??t.end;
                     for(let j=offsets[i]+1;j<end;j++)carets[j]=carets[offsets[i]];
                     l.cells.push({start:offsets[i],end,x:x/64,right:right/64});
                 }
-                if(t.end===l.after&&!t.hard&&!t.trim)mark(t.end,reverse?origin:next);
+                if(t.end===l.after&&!t.hard&&!t.trim)mark(t.end,reverse?cellStart:logical);
                 if(!t.elided&&!t.hard&&!t.trim&&!limited(t,row)){
                     const flags=t.style.flags;
                     for(const flag of [512,4,64]){

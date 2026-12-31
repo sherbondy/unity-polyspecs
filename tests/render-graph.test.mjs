@@ -125,12 +125,17 @@ test('graph dimensions and fixed RTHandles reflect the active camera',()=>{
         const imported=graphCall('ImportTexture',h);
         assert.equal(imported.index,graphCall('ImportTexture',h).index);
         a.width=42;assert.equal(alloc(),1);
-        assert.equal(h.released,true);
+        // The old fixed descriptor remains reusable until the pool purges it.
+        assert.ok(h.rt.created);
+        a.width=96;assert.equal(alloc(),1);
+        assert.equal(owner.h,h);
         call(R+'RTHandle','Release',owner.h);
         call(R+'RTHandle','Release',owner.h);
         assert.equal(call(texture,'IsValid',graphCall('ImportTexture',owner.h)),0);
     });
     g.tick(10);
+    assert.equal(g.state.targets.allocated,96*64+42*64);
+    g.state.features.call('Rendering.Universal.RenderingUtils','SetMaxRTHandlePoolCapacity',null,[0]);
     assert.equal(g.state.targets.allocated,96*64);
 });
 test('raster passes record data before execution and enforce builder lifetime',()=>{
@@ -310,4 +315,51 @@ test('BlitMaterialParameters preserves independent property blocks, texture slot
     ]);
     invalid=true;
     assert.throws(()=>g.tick(),/source texture/);
+});
+
+test('RenderGraph blit scales and offsets compose across passes without retaining mutable vectors',()=>{
+    let outside=false;
+    const g=graphTrial(({graphCall,call,graph,color})=>{
+        const tmp=graphCall('CreateTexture',color);
+        const scale={x:.5,y:-1},offset={x:.25,y:outside?1.5:1};
+        const blit=(source,destination,s,o,mode)=>call(G+'Util.RenderGraphUtils','AddBlitPass',null,
+            [graph,source,destination,s,o,mode],'','graph source destination scale offset filterMode');
+        blit(color,tmp,scale,offset,1);
+        scale.x=1;offset.y=0;
+        blit(tmp,color,{x:-.5,y:.25},{x:.75,y:.125},0);
+    });
+    g.tick();
+    const {drawCrop,drawViewport,drawPoint}=g.state.features.output(g.state.find('Scope'),{});
+    assert.deepEqual(Array.from(drawCrop),[.625,.875,-.25,-.25]);
+    assert.equal(drawViewport,null);
+    assert.equal(drawPoint,true);
+    outside=true;
+    assert.throws(()=>g.tick(),/recorded image/);
+});
+
+test('recorded camera scissor and viewport jointly clip a flipped source inside a raster pass',()=>{
+    let width,height;
+    const g=graphTrial(({s,graphCall,call,builder,color,resource})=>{
+        const tmp=graphCall('CreateTexture',color);
+        const desc=graphCall('GetTextureDesc',color);
+        width=desc.width;height=desc.height;
+        const {data,b,command}=builder();
+        data.color=color;
+        command('UseTexture',color);
+        command('SetRenderAttachment',tmp,0);
+        command('SetRenderFunc',{id:5});
+        s.features.dispose(b);
+        call(resourceType,'set_cameraColor',resource,[tmp]);
+    },{render:(s,data,{cmd})=>{
+        const op=(n,x)=>s.call(R+'RasterCommandBuffer',n,cmd,[x]);
+        op('SetViewport',{x:.25*width,y:0,width:.5*width,height});
+        op('EnableScissorRect',{x:.5*width,y:.25*height,width:.5*width,height:.5*height});
+        s.features.call(R+'Blitter','BlitTexture',null,
+            [cmd,data.color,{x:-1,y:1,z:1,w:0},0,false],'','','cmd source scaleBias mipLevel bilinear');
+    }});
+    g.tick();
+    const view=g.state.features.output(g.state.find('Scope'),{});
+    assert.deepEqual(Array.from(view.drawViewport),[.5,.25,.25,.5]);
+    assert.deepEqual(Array.from(view.drawCrop),[.5,.25,-.5,.5]);
+    assert.equal(view.drawPoint,true);
 });

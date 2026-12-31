@@ -1,0 +1,126 @@
+{
+  "label": "jasper",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.jasper",
+  "packageSha256": "68e58fdaacd62595153eecb2f0b83662a400e915c86a695f6f1f98c821b38611",
+  "scriptSha256": "300d79be3f38a5496d60f2a4d36460837e816fb561bac73ec12506650b3ebdfd",
+  "packageBytes": 1414571,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 19,
+  "diagnostics": [
+    "PS334",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "JasperClient ready | 2 objects | 0 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Jasper | 5 checks, 175 measurements PASS"
+  ],
+  "usage": {
+    "id": "8ab5ff3fbacdb57fd16813921cb008122e4bfcb9d1341e1b9d87ef8a32795086",
+    "slots": 119,
+    "methods": 19,
+    "bits": "///////+//////////////8D",
+    "siteDeclarations": 119,
+    "reached": 118,
+    "emittedMethods": 19,
+    "entered": 19,
+    "enteredPublicDeclarations": 3
+  },
+  "jasper": {
+    "source": [
+      "c63fa4d0e2d638673e768010b08878ee7e6b142047999529570672c348b22df7",
+      "b613118832742032d5697ff0786aca0f91c8e25a9cc2015ec38a701733389092",
+      "8976291aadcddecf9db47947a0076d2644f414bdd21ad24ec1b9a3cebb9562b4",
+      "3aec2204d3d3094736cc0b71b4d193c8ff98c5ceed5b293830681e873b37accf",
+      "58171e9fd35519515ac9cc73dca914120935a2696c236913e1fe9fb62c8da9a5"
+    ],
+    "desktop": "CgAAAAUAAAAWAAAAMQAAAE8AAABqAAAAiAAAAIsAAACOAAAAkQAAAJQAAACvAAAAAAA8QwAAgEIAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAEA/AACAPgAAAD4AAIA+AAAAPwAAQD8AAMDBAADAQAAAtEIAAPBBAKAMwwAAyMEAgDtDAADIQgAAwEAAAIA/AACAPwAAgD8AAABAAAAQQAAAgD8AAIBAAADAQAAACMEAAAAAAAAAAAAA4EAAALBBAAAAAAAAQMEAADDBAAAAAAAAQMEAADBBAAAAAAAAoMAAADBBAAAAAAAAoMAAADDBAAAAAAAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAAAAAAAAAACCQwAADEMAAALDAACMwgAAgkMAAAxDAACAPgAAgD4AAAA/AACAPgAAYD8AAEA/AADAQQAAwEAAALRCAADwQQCAO8IAAMjBAIA7QwAAyEIAAIA/AAAAAAAAwEAAAIA/AACAPwAAgD8AAOBAAAD4QAAAgD8AAIBAAADAQAAA/EEAAAAAAAAAAAAA4EAAALBBAAAAAAAA4EEAADDBAAAAAAAA4EEAADBBAAAAAAAADEIAADBBAAAAAAAADEIAADDBAAAAAAAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAAAAAAAAAACCQwAADEMAAALDAACMwgAAgkMAAAxDAACAPgAAQD8AAAA/AACAPgAAYD8AAEA/AADAQQAAwMAAALRCAADwQQCAO8IAAJbCAIA7QwAAyEIAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACIQQAAAAAAAIA/AACQQQAAAAAAAAAAAAAIQgAAwEAAAIA/AACAPwAAgD8AAAAAAACIwAAAgD8AAIBAAADAQAAAxMEAAAAAAAAAAAAA4EAAALBBAAAAAAAA4MEAADDBAAAAAAAA4MEAADBBAAAAAAAAqMEAADBBAAAAAAAAqMEAADDBAAAAAA==",
+    "desktopSha256": "88562be6131ca331917e847ed2bf06a9dc63ec0786c3c41133f0b7f0233084c9",
+    "lens": "CgAAAAUAAAAWAAAAMQAAAE8AAABqAAAAiAAAAIsAAACOAAAAkQAAAJQAAACvAAAAAAA8QwAAgEIAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAEA/AACAPgAAAD4AAIA+AAAAPwAAQD8AAMDBAADAQAAAtEIAAPBBAKAMwwAAyMEAgDtDAADIQgAAwEAAAIA/AACAPwAAgD8AAABAAAAQQAAAgD8AAIBAAADAQAAACMEAAAAAAAAAAAAA4EAAALBBAAAAAAAAQMEAADDBAAAAAAAAQMEAADBBAAAAAAAAoMAAADBBAAAAAAAAoMAAADDBAAAAAAAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAAAAAAAAAACCQwAADEMAAALDAACMwgAAgkMAAAxDAACAPgAAgD4AAAA/AACAPgAAYD8AAEA/AADAQQAAwEAAALRCAADwQQCAO8IAAMjBAIA7QwAAyEIAAIA/AAAAAAAAwEAAAIA/AACAPwAAgD8AAOBAAAD4QAAAgD8AAIBAAADAQAAA/EEAAAAAAAAAAAAA4EAAALBBAAAAAAAA4EEAADDBAAAAAAAA4EEAADBBAAAAAAAADEIAADBBAAAAAAAADEIAADDBAAAAAAAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAAAAAAAAAACCQwAADEMAAALDAACMwgAAgkMAAAxDAACAPgAAQD8AAAA/AACAPgAAYD8AAEA/AADAQQAAwMAAALRCAADwQQCAO8IAAJbCAIA7QwAAyEIAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACIQQAAAAAAAIA/AACQQQAAAAAAAAAAAAAIQgAAwEAAAIA/AACAPwAAgD8AAAAAAACIwAAAgD8AAIBAAADAQAAAxMEAAAAAAAAAAAAA4EAAALBBAAAAAAAA4MEAADDBAAAAAAAA4MEAADBBAAAAAAAAqMEAADBBAAAAAAAAqMEAADDBAAAAAA==",
+    "lensSha256": "88562be6131ca331917e847ed2bf06a9dc63ec0786c3c41133f0b7f0233084c9",
+    "summary": [
+      {
+        "stage": "uGUI state 1",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 2",
+        "count": 27,
+        "equal": 27,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 3",
+        "count": 30,
+        "equal": 30,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 4",
+        "count": 27,
+        "equal": 27,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 5",
+        "count": 30,
+        "equal": 30,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 6",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 7",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 8",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 9",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "uGUI state 10",
+        "count": 27,
+        "equal": 27,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

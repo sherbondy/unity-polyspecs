@@ -208,3 +208,34 @@ test('The published C# picker saves, restores and cancels right-hand binding cha
         assert.deepEqual(log,['[PolySpecs] Guide picker, right pinch, save, restore, cancel and disable PASS']);
     }
 });
+
+test('Runtime action references follow Set, survive renames and release independently from the imported asset',()=>{
+    const {s,asset,jump,other,call,tick}=setup();
+    const type='InputSystem.InputActionReference',property='InputSystem.InputActionProperty';
+    const created=call(type,'Create',null,jump);
+    const fresh=s.call('ScriptableObject','CreateInstance',null,[],type);
+    const linked=call(property,'.ctor',null,created);
+    const direct=call(property,'.ctor',null,jump);
+    assert.equal(call(type,'get_asset',created),asset);
+    assert.equal(call(type,'op_Implicit',null,created),jump);
+    assert.equal(call(type,'get_action',fresh),null);
+    call(type,'Set',fresh,asset,'player','jump');
+    assert.equal(call(type,'ToInputAction',fresh),jump);
+    call(type,'Set',created,other);
+    assert.equal(call(property,'get_action',linked),other);
+    assert.equal(call(property,'get_action',direct),jump);
+    other.name='Strike';
+    assert.equal(call(type,'ToString',created),'Profile:Player/Strike');
+    assert.throws(()=>call(type,'Set',created,asset,'Player','Absent'),/Missing/);
+    assert.throws(()=>call(type,'Set',created,asset,'','Strike'),/Specify/);
+    assert.throws(()=>call(type,'Set',created,{name:'Loose'}),/belong/);
+    assert.equal(call(type,'get_action',created),other);
+    call(type,'Set',created,null);
+    assert.equal(call(property,'get_action',linked),null);
+    assert.equal(call(type,'get_asset',created),null);
+    for(const x of [created,fresh])s.call('Object','Destroy',null,[x]);
+    tick();assert(created.$dead&&fresh.$dead);
+    assert.equal(call(type,'op_Implicit',null,fresh),null);
+    assert(!asset.$dead&&jump.enabled&&other.enabled);
+    assert.throws(()=>s.call('Object','Destroy',null,[asset]),/bundled/);
+});

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.gesso",
-  "packageSha256": "aaf2c019ee7489c9d599bddfe8285c4248c08650fbd10a0781006275e1155c50",
-  "scriptSha256": "e50085ae5e7f8b0c95e9f72708ca6a5d916ca69d048abefcb6094fb2e95b60c9",
-  "packageBytes": 1392963,
+  "packageSha256": "3d5288f43d7562915c0d34c7e1d1e9598b488a90bb40f5da7030680ac3b03012",
+  "scriptSha256": "e88886eb274bd1eca3e7a73a50ea917005a0af6318a7800df8feb765e7950fca",
+  "packageBytes": 1401640,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Gesso | 37 checks, 3552 measurements PASS"
   ],
   "usage": {
-    "id": "264674d806e6684938a7f61816d9f429cc93373e0f1e6ed8a297bf88a8663e14",
+    "id": "6ea1f6c26a7af24e551755592f388cf3fdb01700a79c70a98063f6a1670270a6",
     "slots": 53,
     "methods": 10,
     "bits": "/////+//938=",

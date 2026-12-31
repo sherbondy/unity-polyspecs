@@ -80,3 +80,18 @@ test('unmatched players can never enter the passing or timed lists',()=>{
         assert.equal(typeof reader('Control').inspect,'function');
     }
 });
+
+test('interleaved vertices preserve exact indices, packed bytes and trailing fields',()=>{
+    const layout=[['Ribbon',22],['Zero vertices',4]];
+    const rule={stride:9,skip:4,ranges:[[0,3],[7,9]],below:1e-6,phases:[0]};
+    const accept=channels(layout,[rule]);
+    for(let i=0;i<22;i++){
+        const axis=i>=4&&(i-4)%9;
+        assert.equal(accept(0,5e-7,0,i),axis!==false&&(axis<3||axis>6));
+        assert.equal(accept(0,-1e-6,0,i),false);
+    }
+    for(let i=0;i<4;i++)assert.equal(accept(0,1e-8,1,i),false);
+    for(const skip of [-5,0,1,3.5,NaN,null,22,31])
+        assert.throws(()=>channels(layout,[{...rule,skip}]));
+    assert.throws(()=>channels(layout,[rule,{skip:0,stride:22,ranges:[[4,5]],phases:[0],below:1e-7}]),/Overlapping/);
+});

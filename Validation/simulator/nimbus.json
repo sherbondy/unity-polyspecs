@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.nimbus",
-  "packageSha256": "673d0226fbc48b7b8722c754632ccf4a000201249b924e6fa33228799d03a7d1",
-  "scriptSha256": "c6c4f1cd40bcaee8da4b85cd0ac5b650cdfcb324f3171d654205fd0b48e72bdb",
-  "packageBytes": 1200592,
+  "packageSha256": "d36b67fd9466823bb509cd835b78d1edda9d37abe7c2300dae33ecfb65444df8",
+  "scriptSha256": "c552851234ef07928865e7e9a4ee19728b65b7f6ad1765654515a7de1f150a95",
+  "packageBytes": 1222511,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Nimbus | 72 checks, 1023 measurements PASS"
   ],
   "usage": {
-    "id": "f887429af11b2382efe6090215bbc73bc8de78b53e4fa210aa51c33ab3b0437e",
+    "id": "3c4db77b65788c8ab201dc3c43a8a573a1b021a8fb924d41abb3b3687edc6b09",
     "slots": 60,
     "methods": 8,
     "bits": "//////////UP",

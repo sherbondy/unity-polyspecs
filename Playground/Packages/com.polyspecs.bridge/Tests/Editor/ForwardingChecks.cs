@@ -48,8 +48,10 @@ namespace PolySpecs.Checks.Editor
         {
             var compiler = ForPlayer();
             Assert.IsTrue(Accepted(compiler, typeof(LineRenderer).GetMethod("SetColors")));
-            Assert.IsTrue(Accepted(compiler, typeof(ParticleSystem).GetMethod("get_startSize")));
-            Assert.IsTrue(Accepted(compiler, typeof(ParticleSystem).GetMethod("set_startRotation3D")));
+            // Unity stores GetActiveScene() in a Scene local and takes its
+            // address before reading buildIndex or name.
+            Assert.IsTrue(Accepted(compiler, typeof(Application).GetMethod("get_loadedLevel")));
+            Assert.IsTrue(Accepted(compiler, typeof(Application).GetMethod("get_loadedLevelName")));
         }
 
         [Test]
@@ -59,6 +61,8 @@ namespace PolySpecs.Checks.Editor
             Assert.IsFalse(Accepted(compiler, typeof(LineRenderer).GetMethod("SetPosition")));
             Assert.IsFalse(Accepted(compiler, typeof(LineRenderer).GetMethod("get_startColor")));
             Assert.IsFalse(Accepted(compiler, typeof(ParticleSystem).GetMethod("get_main")));
+            Assert.IsFalse(Accepted(compiler, typeof(ParticleSystem).GetMethod("get_startSize")));
+            Assert.IsFalse(Accepted(compiler, typeof(ParticleSystem).GetMethod("set_startRotation3D")));
             Assert.IsFalse(Accepted(compiler, typeof(ParticleSystem).GetMethod(nameof(ToString), Type.EmptyTypes)));
             Assert.IsFalse(Accepted(compiler, typeof(ForwardingChecks).GetMethod(nameof(Apply))));
             Assert.IsFalse(Accepted(compiler, typeof(Vector3).GetConstructor(new[] {typeof(float),typeof(float),typeof(float)})));

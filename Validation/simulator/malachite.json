@@ -1,0 +1,102 @@
+{
+  "label": "malachite",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.malachite",
+  "packageSha256": "0058dc2c739c0d14b3d07cde6d337a035040a99086a304c48a161d08c08774ad",
+  "scriptSha256": "ef17af761c3c445ba28326b51e5ce3251a9aa69a59687b8812c5c5cc4699b434",
+  "packageBytes": 1104139,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MalachiteClient ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Malachite | 3 checks, 124 measurements PASS"
+  ],
+  "usage": {
+    "id": "5c76f2209f9636c465cd3e9b2b6b7e979f7859fb09028de1c83c5102a75299a2",
+    "slots": 52,
+    "methods": 15,
+    "bits": "//////8///8F",
+    "siteDeclarations": 52,
+    "reached": 50,
+    "emittedMethods": 15,
+    "entered": 14,
+    "enteredPublicDeclarations": 8
+  },
+  "malachite": {
+    "source": [
+      "9ef5b940688b7a2724c753a6f3cc2e20fd87dda1b1e8135db0191db92581f8d9",
+      "db158d1e316ecf867d64bb651967c60ce7eb25a5715d8a74ded74251c68a4e18",
+      "3635561c5cd1704df94ec280bbf7051ee756d30bb4fdb4e289a8192dd6b4f11a",
+      "50bb7a21559ba7405a962c15f4196b3efc7f3f126319b99147522f974db0f01a",
+      "0fe2c30c3952e5a0f9f91d27d877a95a38eba11dfa4e5c645fc0c861c178d2c0"
+    ],
+    "desktop": "BwAAAAMAAAAUAAAAKgAAAEAAAABWAAAAYgAAAHcAAAB8AAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACgQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAABAAAAAQAAAAAAAAEBAAAAAAAAAgD8AAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABAQAAAQEAAAIA/AACAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAOBAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAMEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAKhBAADAQAAAgEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AALBBAADQQQAA4EEAAHBBAAAYQgAASEIAAHBBAABIQg==",
+    "desktopSha256": "c7f1c561c525fee9eaa8ec970b9fb8d322f4ece3351257bd84c45ffb4c2380df",
+    "lens": "BwAAAAMAAAAUAAAAKgAAAEAAAABWAAAAYgAAAHcAAAB8AAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACgQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAABAAAAAQAAAAAAAAEBAAAAAAAAAgD8AAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AABAQAAAQEAAAIA/AACAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAOBAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAMEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAKhBAADAQAAAgEEAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AALBBAADQQQAA4EEAAHBBAAAYQgAASEIAAHBBAABIQg==",
+    "lensSha256": "c7f1c561c525fee9eaa8ec970b9fb8d322f4ece3351257bd84c45ffb4c2380df",
+    "summary": [
+      {
+        "stage": "Target identity",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Multicast delegates",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Invoke both targets",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "MethodInfo.Invoke",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "DynamicInvoke",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Virtual dispatch",
+        "count": 21,
+        "equal": 21,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Final values",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

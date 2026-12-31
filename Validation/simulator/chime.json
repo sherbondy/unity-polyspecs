@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.chime",
-  "packageSha256": "3af39f5f6c36c510d0499dc33d4a08546f45d72cb91685a97899b5a5713a73a2",
-  "scriptSha256": "f1b5da0260fa7e4262552629896767564262c1a208a21440b1376efa16b5ca3f",
-  "packageBytes": 1182000,
+  "packageSha256": "3c780dd198d8a81669a6b6a82a85f6d8cd92db247ed365a8aab6748cdf84eea6",
+  "scriptSha256": "0bb38ee0adb6a9666287832c6a950aa411baf75d1a24bae07a020ba1353566a9",
+  "packageBytes": 1189061,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -25,7 +25,7 @@
     "Chime | 20 checks, 94 measurements PASS"
   ],
   "usage": {
-    "id": "4bf4d3bccbe6268608f435bfee1855c248ef55ef3dd1cf0ef4f6a37efde9b4e4",
+    "id": "870fdb4751e0bc5a7af414f7495b1ebd1b2da1bf88fcc3e4aaac4c8ec394590e",
     "slots": 36,
     "methods": 14,
     "bits": "////3/f/Aw==",

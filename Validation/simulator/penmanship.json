@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.penmanship",
-  "packageSha256": "3c8505a9d9153a5b8efec813928328856a1a399973b805f477199df1d7bbd7c7",
-  "scriptSha256": "3b347bae4a14b1ff728f8a3c62f4010dd7c9d8feda31d884d4fb9a14d0af5c9a",
-  "packageBytes": 1424981,
+  "packageSha256": "453275e45ff3964aab3a73a8f4a584bc85eb25e16911e0c2fd3c994b725e0bfd",
+  "scriptSha256": "3d171d0c27a03445497835dd5263e41fc1d779279a007be004e37696493b693d",
+  "packageBytes": 1434173,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "Penmanship | 44 checks, 1974 measurements PASS"
   ],
   "usage": {
-    "id": "69c84be853723a83a8b31103d5462aa1b68814894371803c41c5e886f60be51d",
+    "id": "2f3597b2fca9f5c803bd7c56c622b54f1d44d8dbd2e47ca33755270a083c6131",
     "slots": 61,
     "methods": 10,
     "bits": "//////8///9/",

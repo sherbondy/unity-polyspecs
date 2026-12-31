@@ -168,3 +168,100 @@ test('Batched list culling matches independent per-object queries as frusta and 
     }
     assert(shown>100&&hidden>100);
 });
+
+function particlesByCamera(mode,loop=true,world=false,config={}){
+    const s=polyScene({v:1,particles:true,particleApi:true,particleCull:true,curves:true,camera:1,
+        particleTrails:true,mutableMeshes:[],types:{},
+        nodes:[{id:1,camera:true,p:[100,0,-8]},
+            {id:2,kind:'ParticleSystemRenderer',parts:[{color:[1,1,1,1]}],particles:{
+                duration:3,loop,auto:true,prewarm:false,delay:0,life:5,speed:0,size:.4,spin:0,flip:0,
+                tint:[1,1,1,1],gravity:0,speedScale:1,world,scale:'Local',unscaled:false,capacity:8,stop:'None',
+                seed:1,emitting:false,rate:0,distance:0,bursts:[],frames:[{texture:null,uv:[0,0,1,1]}],
+                align:'View',mode:'Billboard',pivot:[0,0,0],cullingMode:mode,...config}}]},[]);
+    const fx=s.map[2].fx,obj=s.map[2].components.ParticleSystemRenderer;
+    const call=(name,...args)=>s.call('ParticleSystem',name,fx.c,args);
+    const main=call('get_main'),run=(k,...args)=>s.call(main.$type,k,main,args);
+    const look=x=>s.call('Transform','set_position',s.map[1].components.Transform,[{x,y:0,z:-8}]);
+    const tick=(n=1)=>{for(let i=0;i<n;i++)s.tick(.05)};
+    const active=()=>s.call('Renderer','get_isVisible',obj,[]);
+    const at=v=>assert.ok(Math.abs(call('get_time')-v)<1e-5,call('get_time')+' vs '+v);
+    return {s,fx,run,call,active,look,tick,at};
+}
+
+test('Offscreen particle clocks pause, catch up or run per emitter and authored culling mode',()=>{
+    for(const [mode,loop,hidden,resumed] of [[0,true,.05,.1],[0,false,.3,.4],[1,false,.05,.4],[2,false,.05,.1],[3,true,.3,.4]]){
+        const {at,run,call,active,look,tick}=particlesByCamera(mode,loop);
+        assert.equal(run('get_cullingMode'),mode);
+        tick(6);assert.equal(active(),0);at(hidden);
+        assert.equal(call('get_isPaused'),0);
+        look(0);assert.equal(active(),1);
+        tick(2);at(resumed);
+        run('set_cullingMode',3);look(100);
+        tick(3);at(resumed+.15);
+    }
+});
+
+test('World-space particles stay visible after their emitter moves, explicit bounds still win',()=>{
+    const {s,call,active,tick,at}=particlesByCamera(2,true,true);
+    const origin={x:100,y:0,z:0};
+    call('Emit',{$type:'ParticleSystem+EmitParams',position:origin,startLifetime:2,startSize3D:{x:.5,y:.5,z:.5}},1);
+    tick(3);at(.15);assert.equal(active(),1);
+    const ren=s.map[2].components.ParticleSystemRenderer;
+    const bb=s.call('Renderer','get_bounds',ren,[]);
+    assert(bb.center.x+bb.extents.x>100);
+    s.call('Renderer','set_bounds',ren,[{center:{x:4,y:0,z:0},extents:{x:2,y:2,z:2}}]);
+    assert.equal(active(),0);tick(3);at(.2);
+    s.call('Renderer','ResetBounds',ren,[]);
+    assert.equal(active(),1);tick(3);at(.3);
+    call('Clear',false);
+    assert.equal(active(),0);
+});
+
+test('A disabled particle renderer still simulates, bakes UI geometry and drains on StopEmitting',()=>{
+    for(const mode of [0,1,2,3]){
+        const {s,call,active,tick,at}=particlesByCamera(mode,true,false,{life:.5,emitting:true,rate:10});
+        const ren=s.map[2].components.ParticleSystemRenderer;
+        s.call('Renderer','set_enabled',ren,[0]);
+        tick(7);
+        assert.equal(active(),0);
+        at(.35);
+        assert.equal(call('get_particleCount'),3);
+        const mesh=s.meshes.create('Overlay');
+        s.call('ParticleSystemRenderer','BakeMesh',ren,[mesh,s.map[1].components.Camera,0]);
+        assert.equal(mesh.vertices.length,12);
+        call('Stop',false,1);
+        tick(2);
+        assert.equal(call('get_isEmitting'),0);
+        assert.equal(call('get_isPlaying'),1);
+        tick(10);
+        assert.equal(call('get_particleCount'),0);
+        assert.equal(call('get_isStopped'),1);
+    }
+});
+
+test('Disabling a particle renderer preserves the last culling decision until it rejoins a camera',()=>{
+    for(const mode of [0,1,2]){
+        const {s,active,look,tick,at}=particlesByCamera(mode);
+        const ren=s.map[2].components.ParticleSystemRenderer;
+        const show=on=>s.call('Renderer','set_enabled',ren,[+on]);
+        tick(3);at(.05);
+        show(false);look(0);tick(3);at(.05);
+        show(true);tick(2);
+        const resumed=mode===1?.4:.1;
+        at(resumed);
+        show(false);look(100);tick(3);
+        assert.equal(active(),0);
+        at(resumed+.15);
+        show(true);tick(3);at(resumed+.2);
+    }
+});
+
+test('forceRenderingOff keeps the enabled renderer in particle visibility evaluation',()=>{
+    const {s,active,look,tick,at}=particlesByCamera(1);
+    const ren=s.map[2].components.ParticleSystemRenderer;
+    look(0);
+    s.call('Renderer','set_forceRenderingOff',ren,[1]);
+    tick(4);assert.equal(active(),0);at(.05);
+    s.call('Renderer','set_forceRenderingOff',ren,[0]);
+    tick(2);assert.equal(active(),1);at(.3);
+});

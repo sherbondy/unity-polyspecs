@@ -90,6 +90,8 @@ def context(page, code):
                         result="System.Collections.IEnumerator")
     if page == "Rig":
         return fragment(code, args="SkinnedMeshRenderer hand")
+    if page == "RendererFeatures":
+        return fragment(code, imports="UnityEngine.Rendering", args="Camera camera")
     if page == "Sprites":
         return fragment(code, args="Texture2D front, Texture2D back, SpriteRenderer face")
     if page == "Tabletop":

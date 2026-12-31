@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.wallet",
-  "packageSha256": "ae0c712c8ed679ea96eebf23d01e5c8ed5fffbbf20f49c3524a738f3a39ff2a4",
-  "scriptSha256": "46a40955773ef330a6982cf8aece8e37b867a9371b3e1e87131648aa56d9f277",
-  "packageBytes": 1101482,
+  "packageSha256": "50d20d03a97ddc53e9c5b221f0f164ea9611f91a5e9c29f24c0a781e02b8acff",
+  "scriptSha256": "ace6dd3e287f3cbba45352f7cd6fc59fac6445d1d8e5e3ab29882273373e7435",
+  "packageBytes": 1106184,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Wallet | 1 checks, 27 measurements PASS"
   ],
   "usage": {
-    "id": "e0620d49ed5633fdaa21646ce6a12af0a230f59495c5f40458b79c55c4863346",
+    "id": "345b348adcb7361a60b791281589d82212e5976bae5dd59544b565c0a2bda263",
     "slots": 70,
     "methods": 84,
     "bits": "/////+99F3/v////Nd/+979/HAM=",

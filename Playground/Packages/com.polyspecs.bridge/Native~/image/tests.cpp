@@ -89,6 +89,45 @@ void invalid() {
     CHECK(!out.size && load.width == 0);
 }
 
+// Check chunked output, chroma sampling, alpha stripping and the budget
+// through the same memory callbacks that the shipped JPEG archive uses.
+void jpegLimits() {
+    constexpr int w = 157, h = 119;
+    std::vector<uint8_t> pixels(w * h * 4);
+    uint32_t seed = 41;
+    for (auto& x : pixels) { seed = seed * 1664525u + 1013904223u; x = uint8_t(seed >> 24); }
+    Buffer jpg;
+    write(JPEG, w, h, 4, 1, 100, pixels, jpg);
+    CHECK(usedScratch() == 0 && jpg.size > 8192);
+    size_t i = 2;
+    while (i + 11 < jpg.size && jpg.data[i] == 255 && jpg.data[i+1] != 0xc0)
+        i += 2 + size_t(jpg.data[i+2]) * 256 + jpg.data[i+3];
+    CHECK(i + 11 < jpg.size && jpg.data[i+1] == 0xc0 && jpg.data[i+9] == 3 && jpg.data[i+11] == 0x22);
+    for (size_t j = 3; j < pixels.size(); j += 4) pixels[j] ^= 0xff;
+    Buffer alt;
+    write(JPEG, w, h, 4, 1, 100, pixels, alt);
+    CHECK(jpg.size == alt.size && !std::memcmp(jpg.data, alt.data, jpg.size));
+
+    for (size_t n : {i + 4, jpg.size / 2, jpg.size - 2, jpg.size - 1}) {
+        Request r{};
+        Buffer image;
+        CHECK(!convert(r, jpg.bytes().first(n), image));
+        CHECK(r.width == 0 && r.height == 0 && usedScratch() == 0);
+    }
+    for (size_t ceiling : {0, 2048, 8192}) {
+        setScratchCeiling(ceiling);
+        Request read{}, save{JPEG, w, h, 4, 1, 98};
+        Buffer image, file;
+        CHECK(!convert(read, jpg.bytes(), image) && usedScratch() == 0);
+        CHECK(!convert(save, pixels, file) && usedScratch() == 0);
+    }
+    setScratchCeiling(Pixels * 4);
+    Request read{};
+    Buffer image;
+    CHECK(convert(read, jpg.bytes(), image));
+    CHECK(read.width == w && read.height == h && read.channels == 3 && usedScratch() == 0);
+}
+
 void limits() {
     for (const auto k : {PNG, JPEG, EXR}) {
         int stride = k == EXR ? 4 : 1;
@@ -133,6 +172,7 @@ int bridge() {
 int main(int argc, char** argv) {
     if (argc == 2 && std::strcmp(argv[1],"--bridge") == 0) return bridge();
     invalid();
+    jpegLimits();
     limits();
     for (int format : {10, 12, 26, 27}) for (int quality : {0, 256}) {
         int n = format == 26 ? 1 : format == 27 ? 2 : 4;

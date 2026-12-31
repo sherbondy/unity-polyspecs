@@ -63,7 +63,10 @@ function polyNavQueries(M,S,state){
             const p=start?arc.startPos:arc.endPos;
             return {left:p,right:p};
         }
-        return {left:add(span.center,scale(span.axis,span.low)),right:add(span.center,scale(span.axis,span.high))};
+        // The span axis is defined by the authored link direction. The
+        // portal's left and right are relative to the query's travel direction.
+        const low=add(span.center,scale(span.axis,span.low)),high=add(span.center,scale(span.axis,span.high));
+        return arc.reverse?{left:high,right:low}:{left:low,right:high};
     }
     function connect(from,to,edge,portal){
         if(!from.adjacent.some(a=>a.to===to&&a.edge===edge&&N.sq(a.left,portal.left)<1e-9&&N.sq(a.right,portal.right)<1e-9))
@@ -89,7 +92,7 @@ function polyNavQueries(M,S,state){
             if(!group)continue;
             const a=cellGroup.get(t),d=cellGroup.get(arc.to);
             const entrance=portal(arc,true),exit=portal(arc,false);
-            const closer=N.sq(entrance.left,arc.link.startPoint)<=N.sq(entrance.left,arc.link.endPoint);
+            const closer=!arc.reverse;
             connect(a,group,255,entrance);
             connect(group,d,closer?1:0,exit);
         }
@@ -221,7 +224,7 @@ function polyNavQueries(M,S,state){
                 const old=best.get(next);
                 if(old?.closed)continue;
                 if(!old&&best.size>=x.state.max){s.detail|=exhausted;continue}
-                const p=N.between(arc.left,arc.right,.5),gap=N.sq(p,d);
+                const p=next.link&&old?.p||N.between(arc.left,arc.right,.5),gap=N.sq(p,d);
                 let g=item.g+len(sub(item.p,p))*cost;
                 if(next===goal)g+=Math.sqrt(gap)*f.costs[next.area];
                 if(old&&old.g<=g+1e-7)continue;

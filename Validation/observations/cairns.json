@@ -1,0 +1,149 @@
+{
+  "label": "cairns",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cairns",
+  "packageSha256": "8b4f128d15ad3d6c492c4969f9887d2794b55e48ff0d5ca6df0fa65e65cb032d",
+  "scriptSha256": "9d57403645b0dc5c290cfb97db53715ea62f4d4def0a30b01a0819ea4f93a369",
+  "packageBytes": 1272652,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 112304,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CairnsClient ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Cairns | 99 checks, 264 measurements PASS"
+  ],
+  "usage": {
+    "id": "8b7faaab73f912e651d20edd9ac6d369cd4f3496f7e56812395cbbba700fdf62",
+    "slots": 73,
+    "methods": 8,
+    "bits": "//////8//////wE=",
+    "siteDeclarations": 73,
+    "reached": 71,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "cairns": {
+    "source": [
+      "06ca1a822735b5a8ca1f9dd8327fff1680d2b3a6d5e3753664de8fda9e57bd02",
+      "a42884bce27e4acb9969b17edfe8f77f61049d400af8985b585e8c1b528c14e3",
+      "68f40ae1634c59fd50a9b701e7aa58b43d4a23ab08becb8b902cef0aba235ccd",
+      "4eab32ae0cb0ca5d0e604111041b3db7714af8d7417e4b54eccb3425270c96ec",
+      "663a3f22b2d2777dc49d26b6e85968d0c934d8f5a7fa738dfb3cc8c3a37d7eed",
+      "055992126de85b71172781af83630eba65e2459f812e90421a01b8fe5fe0f878"
+    ],
+    "desktop": "DAAAAGMAAAAWAAAALAAAAEIAAABYAAAAbgAAAIQAAACaAAAAsAAAAMYAAADcAAAA8gAAAAgBAAAAAAAAAACAQAAAgEDQzMw8AADgQAAAoEAAAAAANDX1QAAAoEAAAAAAZmYGQQAAgEDQzMw8AAAQQQAAAAAAAEBAAABAQAAAQEAAAAAAAABAQAAAQEAAAEBAAAAAAAAAgEAAAIBA0MzMPAAA4EAAAKBAAAAAAAAA6EAAADBBAAAAAOz/C0EAAEBB0MzMPAAAEEEAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAACAQNDMzDwAABBBAACgQAAAAABmZgZBAACgQAAAAAA0NfVAAACAQNDMzDwAAOBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDQzMw8AAAQQQAAoEAAAAAAAAAQQQAAMEEAAAAAAAAQQQAAQEHQzMw8AAAQQQAAAAAAAEBAAACAQAAAgEAAAAAAAABAQAAAgEAAAIBAAAAAAAAAgEAAAEBB0MzMPAAAEEEAADBBAAAAAAAADEEAAKBAAAAAACgA6EAAAIBA0MzMPAAA4EAAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAABAQdDMzDwAABBBAAAwQQAAAAAAABBBAACgQAAAAAAAABBBAACAQNDMzDwAABBBAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDQzMw8AADgQAAAoEAAAAAANDX1QAAAoEAAAAAAZmYGQQAAgEDQzMw8AAAQQQAAAAAAAEBAAABAQAAAQEAAAAAAAABAQAAAQEAAAEBAAAAAAAAAgEAAAIBA0MzMPAAA4EAAAKBAAAAAAAAA6EAAADBBAAAAAOz/C0EAAEBB0MzMPAAAEEEAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAACAQNDMzDwAABBBAACgQAAAAABmZgZBAACgQAAAAAA0NfVAAACAQNDMzDwAAOBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDQzMw8AAAQQQAAoEAAAAAAAAAQQQAAMEEAAAAAAAAQQQAAQEHQzMw8AAAQQQAAAAAAAEBAAACAQAAAgEAAAAAAAABAQAAAgEAAAIBAAAAAAAAAgEAAAEBB0MzMPAAAEEEAADBBAAAAAAAADEEAAKBAAAAAACgA6EAAAIBA0MzMPAAA4EAAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAABAQdDMzDwAABBBAAAwQQAAAAAAABBBAACgQAAAAAAAABBBAACAQNDMzDwAABBBAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEA=",
+    "desktopSha256": "2b1dfb9bd7fd497b7f7d44ee97d33716135fa28b5db02ffccbf6fcb1a5f7505a",
+    "lens": "DAAAAGMAAAAWAAAALAAAAEIAAABYAAAAbgAAAIQAAACaAAAAsAAAAMYAAADcAAAA8gAAAAgBAAAAAAAAAACAQAAAgEDNzMw8AADgQAAAoEAAAAAANTX1QAAAoEAAAAAAZmYGQQAAgEDNzMw8AAAQQQAAAAAAAEBAAABAQAAAQEAAAAAAAABAQAAAQEAAAEBAAAAAAAAAgEAAAIBAzczMPAAA4EAAAKBAAAAAAAAA6EAAADBBAAAAAOz/C0EAAEBBzczMPAAAEEEAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAACAQM3MzDwAABBBAACgQAAAAABmZgZBAACgQAAAAAA1NfVAAACAQM3MzDwAAOBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDNzMw8AAAQQQAAoEAAAAAAAAAQQQAAMEEAAAAAAAAQQQAAQEHNzMw8AAAQQQAAAAAAAEBAAACAQAAAgEAAAAAAAABAQAAAgEAAAIBAAAAAAAAAgEAAAEBBzczMPAAAEEEAADBBAAAAAAAADEEAAKBAAAAAACgA6EAAAIBAzczMPAAA4EAAAAAAAABAQAAAQEAAAEBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAIBAAABAQc3MzDwAABBBAAAwQQAAAAAAABBBAACgQAAAAAAAABBBAACAQM3MzDwAABBBAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDNzMw8AADgQAAAoEAAAAAANTX1QAAAoEAAAAAAZmYGQQAAgEDNzMw8AAAQQQAAAAAAAEBAAABAQAAAQEAAAAAAAABAQAAAQEAAAEBAAAAAAAAAgEAAAIBAzczMPAAA4EAAAKBAAAAAAAAA6EAAADBBAAAAAOz/C0EAAEBBzczMPAAAEEEAAAAAAABAQAAAgEAAAIBAAAAAAAAAQEAAAIBAAACAQAAAAAAAAIBAAACAQM3MzDwAABBBAACgQAAAAABmZgZBAACgQAAAAAA1NfVAAACAQM3MzDwAAOBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEAAAAAAAACAQAAAgEDNzMw8AAAQQQAAoEAAAAAAAAAQQQAAMEEAAAAAAAAQQQAAQEHNzMw8AAAQQQAAAAAAAEBAAACAQAAAgEAAAAAAAABAQAAAgEAAAIBAAAAAAAAAgEAAAEBBzczMPAAAEEEAADBBAAAAAAAADEEAAKBAAAAAACgA6EAAAIBAzczMPAAA4EAAAAAAAABAQAAAQEAAAEBAAAAAAAAAQEAAAEBAAABAQAAAAAAAAIBAAABAQc3MzDwAABBBAAAwQQAAAAAAABBBAACgQAAAAAAAABBBAACAQM3MzDwAABBBAAAAAAAAQEAAAEBAAABAQAAAAAAAAEBAAABAQAAAQEA=",
+    "lensSha256": "496f2a4d21037f9572cdd1bd6cd5f9f7921ba2a55501cd433ba8b86b93bd0c90",
+    "summary": [
+      {
+        "stage": "Forward south to north",
+        "count": 22,
+        "equal": 19,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Forward south to east",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Forward north to south",
+        "count": 22,
+        "equal": 19,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Forward north to east",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Forward east to south",
+        "count": 22,
+        "equal": 16,
+        "peak": 1,
+        "missed": 4,
+        "first": {
+          "offset": 16,
+          "player": 4,
+          "lens": 3
+        }
+      },
+      {
+        "stage": "Forward east to north",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Reversed south to north",
+        "count": 22,
+        "equal": 19,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Reversed south to east",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Reversed north to south",
+        "count": 22,
+        "equal": 19,
+        "peak": 4.76837158203125e-7,
+        "missed": 0
+      },
+      {
+        "stage": "Reversed north to east",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      },
+      {
+        "stage": "Reversed east to south",
+        "count": 22,
+        "equal": 16,
+        "peak": 1,
+        "missed": 4,
+        "first": {
+          "offset": 16,
+          "player": 4,
+          "lens": 3
+        }
+      },
+      {
+        "stage": "Reversed east to north",
+        "count": 22,
+        "equal": 20,
+        "peak": 5.587935447692871e-9,
+        "missed": 0
+      }
+    ]
+  },
+  "status": "different"
+}

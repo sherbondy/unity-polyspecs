@@ -29,7 +29,7 @@ try{
     var json=JsonConvert.SerializeObject(probe.result);
     Object.DestroyImmediate(host);
     var clean=new GameObject("Playback");
-    clean.AddComponent<GraphProbe>();
+    clean.AddComponent<GraphProbe>().singleFrame = true;
     var trace=Path.GetFullPath("Builds/graph-proof.js");
     File.WriteAllText("Builds/graph-reference.json",json);
     File.WriteAllText(trace,"const graphReference="+json+";\n"+File.ReadAllText("Inputs/GraphTrace.js"));

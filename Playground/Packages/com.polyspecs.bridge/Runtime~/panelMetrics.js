@@ -88,8 +88,9 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     }
     function style(e){
         const s=e.editText?.style??e.style,r=e.raw;
+        const white=s.whiteSpace??r.whiteSpace??0;
         return {gap:dimension(e,'unityParagraphSpacing',true),
-            wrap:(s.whiteSpace??r.whiteSpace??0)===0,
+            wrap:white===0||white===3,collapse:!e.entry&&(white===0||white===1),
             align:s.unityTextAlign??r.align??0,
             trim:(s.overflow??r.overflow)===1&&(s.textOverflow??r.textOverflow)===1,
             mode:s.unityTextOverflowPosition??r.unityTextOverflowPosition??0};
@@ -122,8 +123,11 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
                 atlas.m_CharacterTable.push({m_Unicode:chars.charCodeAt(i),m_GlyphIndex:i+1});
             }
         }
+        // The player creates a dynamic TextCore FontAsset for a Font.
+        // Its default synthetic bold tracking is 7 percent of the em.
+        // CreateNativeFontAsset receives a 26.6 percentage value.
         key=registry.assetApi('CreateNativeFontAsset',null,
-            [info,font,null,null,font.id,[],[],[],0,35,.75,0,10,0,atlas]);
+            [info,font,null,null,font.id,[],[],[],0,35,.75,7*64,10,0,atlas]);
         pointers.set(font,key);
         return key;
     }
@@ -131,7 +135,7 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     function shaped(e,face,text,size,rich,rect,settings,measure){
         const id=pointer(face);
         const units=n=>Math.round(n*64);
-        const config={fontAsset:id,fontSize:units(size),richTextEnabled:rich,
+        const config={fontAsset:id,fontSize:units(size),richTextEnabled:rich,preProcessFlags:settings.collapse?1:0,
             screenWidth:rect.width>=0?units(rect.width):-1,screenHeight:rect.height>=0?units(rect.height):-1,
             wordWrapEnabled:settings.wrap,horizontalAlignment:settings.align%3,
             verticalAlignment:Math.floor(settings.align/3),overflow:settings.trim?settings.mode+1:0,
@@ -221,7 +225,7 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
         if(!metrics)return null;
         const text=override??selection.caption(e),rich=selection.rich(e);
         const size=dimension(e,'fontSize',true),settings=style(e);
-        const key=[text,f,rich,size,settings.gap,settings.wrap,settings.align,settings.trim,settings.mode,
+        const key=[text,f,rich,size,settings.gap,settings.wrap,settings.collapse,settings.align,settings.trim,settings.mode,
             rect.x,rect.y,rect.width,rect.height,dimension(e,'letterSpacing',true),
             dimension(e,'wordSpacing',true),e.style.unityFontStyleAndWeight,advanced(e),
             e.style.unityTextAutoSize??e.raw.unityTextAutoSize];
@@ -249,7 +253,10 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
         const d=e.entry;
         const text=d?.isPasswordField?String.fromCharCode(d.maskChar).repeat(e.text.length):undefined;
         const data=layout(e,d?.editRect,text);
-        if(j>=0&&data?.carets?.[j])return M.copy(data.carets[j]);
+        if(j>=0&&data?.carets?.length){
+            const entry=data.carets[Math.min(j,data.carets.length-1)];
+            if(entry)return M.copy(entry);
+        }
         if(!data||j<0||!data.items.length){
             const p=box(e);
             return v2(p.x,p.y);

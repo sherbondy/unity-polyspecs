@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {polyScene,polyMath} from '../tools/runtime.mjs';
 
 const {color}=polyMath(),red=color(1,0,0,1),green=color(0,1,0,1),blue=color(0,0,1,1);
-function scene(linear=false){
+function scene(linear=false,formats){
     const s=polyScene({v:1,nodes:[],types:{},buffers:true,pixels:true,cubemaps:true,
-        commands:true,targets:{linear},transfers:true,readback:true,scheduling:true,compute:{shaders:{}}},[]);
+        commands:true,targets:{linear,formats},transfers:true,readback:true,scheduling:true,compute:{shaders:{}}},[]);
     const api=type=>(name,obj,...args)=>s.call(type,name,obj,args);
     const cmd=api('Rendering.CommandBuffer'),rt=api('RenderTexture'),tex=api('Texture2D'),cube=api('Cubemap');
     const graphics=(name,...args)=>s.call('Graphics',name,null,args);
@@ -251,4 +251,56 @@ test('The first stereo write skips native readback but a previously drawn half s
     rt('Release',p);rt('Create',p);
     rt('ConvertToEquirect',t,p,0);
     assert.equal(calls,1);
+});
+
+test('half and float attachments preserve HDR through clear, subrect copy, explicit mips and a blit',()=>{
+    for(const [id,g,format,channels,bytes] of [
+        [11,52,20,4,4],[2,48,17,4,2],[12,50,19,2,4],
+        [13,46,16,2,2],[14,49,18,1,4],[15,45,15,1,2]
+    ]){
+        const {s,tex,rt,graphics,read}=scene(false,{0:[0,8,4],[id]:[id,g,g]});
+        const make=size=>{
+            const t=rt('.ctor',null,size,size,0,id);
+            rt('set_useMipMap',t,1);
+            rt('set_autoGenerateMips',t,0);
+            rt('Create',t);
+            return t;
+        };
+        function values(t,m=0){
+            const data=Uint8Array.from(read(t,m));
+            const width=Math.max(1,t.width>>m);
+            assert.equal(data.length,width*width*channels*bytes);
+            return bytes===4?[...new Float32Array(data.buffer)]:
+                Array.from(new Uint16Array(data.buffer),polyMath().unhalf);
+        }
+        const src=tex('.ctor',null,4,4,format,false,true),dst=make(4),small=make(2);
+        const pixels=Array.from({length:16},(_,i)=>color(-3+i/4,i*2,8.5-i,1+i/16));
+        const first=([r,g,b,a])=>[r,g,b,a].slice(0,channels);
+        const average=i=>first([-3+i/4,i*2,8.5-i,1+i/16]);
+        const repeated=(n,p)=>Array(n).fill(p).flat();
+        tex('SetPixels',src,pixels);
+        tex('Apply',src,false,false);
+        graphics('CopyTexture',src,0,0,dst,0,0);
+        const original=pixels.flatMap((_,i)=>average(i));
+        assert.deepEqual(values(dst),original);
+        rt('GenerateMips',dst);
+        const reduced=[2.5,4.5,10.5,12.5].flatMap(average);
+        assert.deepEqual(values(dst,1),reduced);
+        assert.deepEqual(values(dst,2),average(7.5));
+        graphics('Blit',dst,small);
+        assert.deepEqual(values(small),reduced);
+        rt('set_active',null,dst);
+        const copy=tex('.ctor',null,4,4,format,false,true);
+        tex('ReadPixels',copy,{x:0,y:0,width:4,height:4},0,0,false);
+        assert.equal(tex('GetPixel',copy,2,1).r,-1.5);
+        s.call('GL','Clear',null,[false,true,color(-4,8,3,1.25)]);
+        const clear=first([-4,8,3,1.25]),changed=repeated(16,clear);
+        assert.deepEqual(values(dst),changed);
+        graphics('CopyTexture',small,0,0,0,0,2,2,dst,0,0,1,1);
+        changed.splice(channels*5,channels*2,...reduced.slice(0,channels*2));
+        changed.splice(channels*9,channels*2,...reduced.slice(channels*2));
+        assert.deepEqual(values(dst),changed);
+        assert.deepEqual(values(dst,1),reduced);
+        assert.deepEqual(values(small),reduced);
+    }
 });

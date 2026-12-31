@@ -301,7 +301,7 @@ function polyParticleTrails(M,S,fx){
         }
         return true;
     }
-    function append(n,right,up,map,bake=null){
+    function append(n,right,up,map,bake=null,allocatePage=null){
         const f=n.fx,c=f.cfg,t=c.trails,material=n.parts[1];
         if(!f.history||!t||(!bake&&(!t.enabled||!material||material.hidden||material.passDisabled)))return;
         const w=S.world(n),iq=inv(w.q),world=c.world||t.worldSpace;
@@ -348,7 +348,8 @@ function polyParticleTrails(M,S,fx){
             }
             const faces=form(sides,tangents,along,back,Math.max(1e-6,Math.abs(fx.value(c.size,0,1))*scaleFactor));
             if(!part||part.vertices.length/12+count*2>65534){
-                part={vertices:[],indices:[],trail:true,texture:material?.texture??null};
+                part=allocatePage?allocatePage():{vertices:[],indices:[]};
+                part.trail=true;part.texture=material?.texture??null;
                 if(bake&&(t.customStreams?t.streams.includes(2):t.generateLightingData))part.tangents=[];
                 map.set('particle-trail-'+page++,part);
             }
@@ -390,7 +391,7 @@ function polyParticleTrails(M,S,fx){
     // TEXCOORD channels. Write the actual width, including a one-float
     // final channel, so C# can query the layout or read the raw vertex data.
     const texKeys=['uv','uv2','uv3','uv4','uv5','uv6','uv7','uv8'];
-    function extraUV(mesh,streams,row,x,y,paint,id,linear){
+    function attributes(streams,row,x,y,paint,id,linear){
         const values=[],p=row.p;
         const vector=a=>values.push(a.x,a.y,a.z);
         const size=row.size;
@@ -465,6 +466,9 @@ function polyParticleTrails(M,S,fx){
                 case 52:values.push(row.width??size.x);break;
             }
         }
+        return values;
+    }
+    function extraUV(mesh,values){
         const length=Math.min(32,values.length);
         for(let j=0;j<length;j+=4){
             const key=texKeys[j/4],width=Math.min(length-j,4);
@@ -473,13 +477,85 @@ function polyParticleTrails(M,S,fx){
             mesh[key].push(width<3?v2(u,a):width===3?v(u,a,b):M.q(u,a,b,values[j+3]));
         }
     }
-    function bake(n,trails,args){
-        const mesh=args[0];
-        if(!mesh||mesh.$type!=='Mesh')throw S.exception('Expected a writable mesh','System.ArgumentNullException');
-        const camera=(args.length===3?args[1]:S.cameras.main())?.$node;
+    // Each RFloat texel is a 32-bit vertex word. Keep the packed Color32
+    // bits intact, including words which would otherwise be NaN floats.
+    // Index textures use numeric floats, with the optional second channel
+    // identifying the particle sharing the local index buffer.
+    function textureWriter(args,map,stride,flags,billboard,trails,capacity){
+        const compact=!!(flags&8)&&!trails,paired=!!(flags&16);
+        const first=args[0],second=args[1]?.$ref?args[1]:null;
+        let vertices=0,count=0;
+        for(const data of map.values()){
+            count+=data.indices.length;
+            const size=data.vertices.length/12;
+            if(!compact)vertices+=size;
+            else if(billboard)vertices+=size/4;
+            else for(let j=0;j<size;j++)if(data.samples[j].first===j)vertices++;
+        }
+        if(!vertices||!count)return null;
+        // The player grows each target independently, in blocks of whole
+        // records. One extra column and row are reserved even on exact
+        // division. Grow at equality so the allocation retains a spare slot.
+        const plan=(ref,elements,width,block,format)=>{
+            const old=S.get(ref);
+            if(old?.data&&!old.$dead&&old.width%width===0&&old.width*old.height>elements*width)
+                return [old,old.width,old.height,format];
+            const slots=Math.ceil(Math.max(elements,capacity)/block)*block;
+            const columns=Math.floor(Math.sqrt(slots/width))+1;
+            return [old,columns*width,Math.floor(slots/columns)+1,format];
+        };
+        const textures=[plan(first,vertices,stride,64,18)];
+        if(second)textures.push(plan(second,count,1,trails?256:128,paired?19:18));
+        const [vtex,itex]=S.pixels.outputs(textures);
+        let at=0,next=0;
+        function word(x){vtex.view.setFloat32(at,x,true);at+=4}
+        function vector(p){word(p.x);word(p.y);word(p.z)}
+        function rgba(c){
+            const value=byte(c.r)|byte(c.g)<<8|byte(c.b)<<16|byte(c.a)<<24;
+            vtex.view.setUint32(at,value,true);at+=4;
+        }
+        function index(i,owner){
+            itex.view.setFloat32(next,i,true);next+=4;
+            if(paired){itex.view.setFloat32(next,owner,true);next+=4}
+        }
+        function triangles(data,base){
+            if(!itex)return;
+            const ii=data.indices;
+            // A billboard instance needs just one shared six-index quad.
+            // Don't expose the unused tail of the renderer's allocation.
+            if(compact&&billboard&&base)return;
+            const end=compact&&billboard?6:ii.length;
+            for(let j=0;j<end;j+=3){
+                const x=ii[j],y=ii[j+2],z=ii[j+1];
+                if(!paired){index(base+x);index(base+y);index(base+z);continue}
+                if(billboard){
+                    const start=x-x%4,owner=(base+start)/4;
+                    if(j%6){index(2,owner);index(3,owner);index(0,owner)}
+                    else{index(0,owner);index(1,owner);index(2,owner)}
+                }else{
+                    const row=data.samples[x],offset=row.first??-base;
+                    index(x-offset,row.index);index(y-offset,row.index);index(z-offset,row.index);
+                }
+            }
+        }
+        function finish(){
+            S.pixels.apply(vtex,false,false);
+            if(itex)S.pixels.apply(itex,false,false);
+            S.write(first,vtex);if(second)S.write(second,itex);
+            return count;
+        }
+        return {compact,word,vector,rgba,triangles,finish};
+    }
+    function bake(n,trails,args,texture=false){
+        const mesh=texture?null:args[0],model=n.fx.cfg.mode==='Mesh';
+        if(!texture&&mesh?.$type!=='Mesh')throw S.exception('Expected a writable mesh','System.ArgumentNullException');
+        const argc=texture&&args[1]?.$ref?2:1,explicit=args.length===argc+2;
+        if(texture&&argc===1&&model)
+            throw S.exception('Baking mesh particles to texture requires supplying an indices texture','System.InvalidOperationException');
+        const camera=(explicit?args[argc]:S.cameras.main())?.$node;
         if(!camera)throw S.exception('Expected a camera for particle baking','System.ArgumentNullException');
         const flags=args[args.length-1]|0,w=S.particles.space(n.fx),view=S.cameras.motion(camera);
-        S.meshes.call('Mesh','Clear',mesh,[0]);
+        if(mesh)S.meshes.call('Mesh','Clear',mesh,[0]);
         const right=rotate(view.q,v(1)),up=rotate(view.q,v(0,1));
         const c=n.fx.cfg,t=c.trails;
         const place=c.world||!(flags&1)?p=>p:flags&2?
@@ -490,48 +566,100 @@ function polyParticleTrails(M,S,fx){
         const coords=!streams||streams.includes(4),colors=!streams||streams.includes(3);
         const tangents=streams?streams.includes(2):trails&&t?.generateLightingData;
         const extra=streams?.some(x=>x>4);
-        const indices=extra?new Map(n.fx.items.map((p,i)=>[trails?p.trailId:p,{p,index:i}])):null;
+        const reverse=!trails&&!model;
+        const samples=extra||texture&&!reverse&&!!(flags&24);
+        const indices=samples?new Map(n.fx.items.map((p,i)=>[trails?p.trailId:p,{p,index:i}])):null;
         const request={flags,eye:view.p,camera,place,indices,tangents};
         const map=trails?new Map():S.particles.faces(n,right,up,request);
         if(trails)append(n,right,up,map,request);
-        mesh.layout=[];
-        if(map.size){
-            mesh.layout.push([0,0,3,0]);
-            if(normals)mesh.layout.push([1,0,3,0]);
-            if(tangents)mesh.layout.push([2,0,4,0]);
-            if(colors)mesh.layout.push([3,2,4,0]);
-            if(!extra&&coords)mesh.layout.push([4,0,2,0]);
-        }
         const linear=c.applyActiveColorSpace!==false&&(S.doc.linearPasses||S.doc.host?.quality?.activeColorSpace===1);
         const channel=(a,alpha=false)=>{
             const x=Math.round(255*clamp(a))/255;
             return linear&&!alpha?Math.round(255*M.scalar('GammaToLinearSpace',[x]))/255:x;
         };
-        const reverse=!trails&&n.fx.cfg.mode!=='Mesh';
+        let writer=null;
+        if(texture){
+            const data=map.values().next().value;
+            if(!data?.vertices.length)return 0;
+            const size=extra?attributes(streams,data.samples[0],0,0,color(),0,linear).length:coords?2:0;
+            const stride=3+(normals?3:0)+(tangents?4:0)+(colors?1:0)+size;
+            writer=textureWriter(args,map,stride,flags,reverse,trails,n.fx.highWater||0);
+            if(!writer)return 0;
+        }else{
+            mesh.layout=[];
+            if(map.size){
+                mesh.layout.push([0,0,3,0]);
+                if(normals)mesh.layout.push([1,0,3,0]);
+                if(tangents)mesh.layout.push([2,0,4,0]);
+                if(colors)mesh.layout.push([3,2,4,0]);
+                if(!extra&&coords)mesh.layout.push([4,0,2,0]);
+            }
+        }
+        let base=0;
         for(const data of map.values()){
-            const arr=data.vertices,base=mesh.vertices.length;
+            const arr=data.vertices;
             for(let j=0;j<arr.length/12;j++){
+                if(writer?.compact&&(reverse?j%4:j!==data.samples[j].first))continue;
                 const i=(reverse?j^3:j)*12;
                 let p=v(arr[i],arr[i+1],-arr[i+2]);
-                if(!trails&&!reverse)p=place(p);
-                mesh.vertices.push(p);
+                if(!trails&&model)p=place(p);
+                if(writer)writer.vector(p);else mesh.vertices.push(p);
                 if(normals){
-                    const normal=v(arr[i+3],arr[i+4],-arr[i+5]);
-                    mesh.normals.push(!trails&&!reverse&&(flags&1)?unit(rotate(w.q,div(normal,w.s))):normal);
+                    let normal=v(arr[i+3],arr[i+4],-arr[i+5]);
+                    if(!trails&&model&&(flags&1))normal=unit(rotate(w.q,div(normal,w.s)));
+                    if(writer)writer.vector(normal);else mesh.normals.push(normal);
                 }
-                const row=extra?data.samples[j]:null;
+                if(data.tangents){
+                    const a=data.tangents[j];
+                    if(writer){writer.vector(a);writer.word(a.w)}
+                    else mesh.tangents.push(a);
+                }
+                if(colors){
+                    const rgba=color(channel(arr[i+8]),channel(arr[i+9]),channel(arr[i+10]),channel(arr[i+11],true));
+                    if(writer)writer.rgba(rgba);else mesh.colors.push(rgba);
+                }
                 if(extra){
-                    const tint=color(arr[i+8],arr[i+9],arr[i+10],arr[i+11]);
-                    extraUV(mesh,streams,row,arr[i+6],arr[i+7],tint,trails?base+j:reverse?j%4:j-row.first,linear);
-                }else if(coords)mesh.uv.push(v2(arr[i+6],arr[i+7]));
-                if(colors)mesh.colors.push(color(channel(arr[i+8]),channel(arr[i+9]),channel(arr[i+10]),channel(arr[i+11],true)));
-                if(data.tangents)mesh.tangents.push(data.tangents[j]);
+                    const row=data.samples[j],tint=color(arr[i+8],arr[i+9],arr[i+10],arr[i+11]);
+                    const values=attributes(streams,row,arr[i+6],arr[i+7],tint,trails?base+j:reverse?j%4:j-row.first,linear);
+                    if(writer)for(const value of values)writer.word(value);
+                    else extraUV(mesh,values);
+                }else if(coords){
+                    if(writer){writer.word(arr[i+6]);writer.word(arr[i+7])}
+                    else mesh.uv.push(v2(arr[i+6],arr[i+7]));
+                }
             }
             const ii=data.indices;
-            for(let i=0;i<ii.length;i+=3)mesh.parts[0].indices.push(base+ii[i],base+ii[i+2],base+ii[i+1]);
+            if(writer)writer.triangles(data,base);
+            else for(let i=0;i<ii.length;i+=3)mesh.parts[0].indices.push(base+ii[i],base+ii[i+2],base+ii[i+1]);
+            base+=arr.length/12;
         }
+        if(writer)return writer.finish();
         mesh.vertexCount=mesh.vertices.length;
         S.meshes.measure(mesh);S.meshes.dirty(mesh,true);
+    }
+    // Flag-based APIs use a representative stream for each group. A
+    // request adds an entire group only when its leader is absent.
+    const groups=[[0],[1],[2],[3],[4],[5,8,9],[10,11],[14],[16],[19],[21,22],[34],[38],[25,27]];
+    function flags(c,op,mask){
+        const list=(c.streams||[0,1,3,4]).slice();
+        let found=0;
+        for(let i=0;i<groups.length;i++){
+            const bit=1<<i,group=groups[i];
+            if(!(mask&bit))continue;
+            if(list.includes(group[0]))found|=bit;
+            if(op==='EnableVertexStreams'&&!(found&bit))list.push(...group);
+            if(op==='DisableVertexStreams'){
+                // The old random flag removes StableRandomXYZW rather
+                // than the StableRandomXYZ stream it tests and enables.
+                for(const key of group){
+                    const index=list.indexOf(key===25?26:key);
+                    if(index>=0)list.splice(index,1);
+                }
+            }
+        }
+        if(op==='GetEnabledVertexStreams')return found;
+        if(op==='AreVertexStreamsEnabled')return +(found===mask);
+        c.streams=list;c.customStreams=true;
     }
     function renderer(n,name,args){
         const a=args[0],t=settings(n.fx);
@@ -552,15 +680,27 @@ function polyParticleTrails(M,S,fx){
                 S.visual.setMaterial(part,a,false);return;
             }
             case 'BakeMesh':case 'BakeTrailsMesh':return bake(n,name==='BakeTrailsMesh',args);
+            case 'BakeTexture':case 'BakeTrailsTexture':return bake(n,name==='BakeTrailsTexture',args,true);
+            case 'EnableVertexStreams':case 'DisableVertexStreams':
+            case 'GetEnabledVertexStreams':case 'AreVertexStreamsEnabled':
+                return flags(n.fx.cfg,name,a);
             case 'get_activeVertexStreamsCount':case 'get_activeTrailVertexStreamsCount':
             case 'SetActiveVertexStreams':case 'GetActiveVertexStreams':
             case 'SetActiveTrailVertexStreams':case 'GetActiveTrailVertexStreams':{
                 const state=name.includes('Trail')?t:n.fx.cfg;
                 const streams=state.streams||[0,1,3,4];
-                if(name.startsWith('get_'))return streams.length;
+                // The native API reserves a position entry even if the
+                // list omits it. With other streams present it exposes
+                // the stream enum's end marker in that slot (Unity 6.7).
+                const extra=!streams.includes(0)&&!streams.includes(53);
+                if(name.startsWith('get_'))return streams.length+Number(extra);
                 if(!Array.isArray(a))throw S.exception('Expected a stream list','System.ArgumentNullException');
                 if(name[0]==='S'){state.streams=a.slice();state.customStreams=true}
-                else{a.length=0;for(const stream of streams)a.push(stream)}
+                else{
+                    a.length=0;
+                    for(const stream of streams)a.push(stream);
+                    if(extra)a.push(streams.length?53:0);
+                }
                 return;
             }
         }

@@ -26,16 +26,16 @@
   },
   "errors": 0,
   "sources": {
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "db268cfed8be25bd922e62532e7155a15012894dcd6c915936905ee6fd86229c",
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "c71dbdb10bb3c0dca6ec25c39319ffa06fc6f81be12902837e125b1491fcf480",
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/textRuns.js": "4606adbd825abc920cb80140a278983a82c2ed15a1f23b370443b7822738f144",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "4974cc91b0b6546d3192c0ab66fae4e47e59fc119cd66b4ae105ef944a35856a",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "70abe4dbdd270fd92b49b37c9f5ace17f59b6876223f28090712ac00fa022884",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textRuns.js": "727ab1b1419fd16bc8d782f33715937f8b9120e7fc618f04935373647ab9e727",
     "Playground/Packages/com.polyspecs.bridge/Runtime~/textEditing.js": "fc20182a9d4153d74f559997d0950dc906a8faf4b3989db073b3fcfc2e13acf1",
     "Playground/Packages/com.polyspecs.bridge/Native~/build-text.py": "60f670a60550e0e64506084b6bf208e9646cdfa183a3dd4cac108a48ca991381",
-    "Playground/Packages/com.polyspecs.bridge/Native~/text/CMakeLists.txt": "2f9de71d557bd79b723c42325dea8b3d9c1627d570a536882c57e605dac9fcf6",
-    "Playground/Packages/com.polyspecs.bridge/Native~/text/face.cpp": "460431f7f94f6f3480048cdfad502b12fdb962606551807db03847b8cca79c8b",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/CMakeLists.txt": "ac23e0b9413f4baf353b70ae8060edbccc8b84120e5e23fd6dcaff077f90b13f",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/face.cpp": "8733cdf29b4ce78913ba67e7d544755ceafa21c3b74df642b2025855cbb1a962",
     "Playground/Packages/com.polyspecs.bridge/Native~/text/shape.hpp": "ed15c050f491fcbeaeaa56d135207c85a90a424c83566bd78b9b839ece2f5ec2",
-    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.so": "308b8378ff00e5ab06c74c8f861c5a5b62b57012205c94d95b8e10b08af63b51",
-    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.dylib": "b66ee4da20fccf44054396df2b0e808a8b6ed76d67c21882334bba607db111a6",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.so": "38f95d8f075f8695a91b6d121b662cc924e054ba07a99633bd3bf383bb8f9dfc",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.dylib": "f86e3a522caeba13a8224ffd68135028b87aa1130931c57ebd512ddb74876b04",
     "Validation/Editor/TypeTrials.cs": "bbd7f5d06986f5ef4135b155a831656ba035d12781e3f713e9b485a073823be4",
     "tools/text-layout.mjs": "5a5fd69934cca12a7fa0af7755f47b9b10252e4fd06e0a9fb640f659e5ad4fa1"
   }

@@ -96,7 +96,11 @@ public class FinishOnSelect : MonoBehaviour
 
 Cache [Shader.PropertyToID](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Shader.PropertyToID.html) inside the running game. Save the property name in files and send the name across a connection. The Unity Editor and a running Lens can assign different numbers to the same name.
 
-Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `GetInt` use a float slot. Keep a single type per property ID. In a linear project, reading a block color with `GetVector` can expose the converted values.
+Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `GetInt` use a float slot.
+
+For a tint animation, check the shader property first. URP Lit uses `_BaseColor` and Unlit/Color uses `_Color`. A tween can write a [four-component vector](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/material/setvector) to the material’s color property. Its fourth component controls alpha. To fade the object, choose a transparent surface in Unity.
+
+For a property block in a linear project, [SetColor](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/materialpropertyblock/setcolor) takes an sRGB color and converts the RGB channels. Use `SetVector` for raw values such as a direction and strength. Reading a block color with `GetVector` can expose the converted values.
 
 Use the indexed overload for one material slot. An indexed block takes precedence over the renderer-wide block. Remove it with `target.SetPropertyBlock(null, 0)` to restore the renderer-wide values. Color overrides and HDR material colors pass through different color conversions. Avoid manually converting a `SetColor` input twice.
 

@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cornerpace",
-  "packageSha256": "64281c5f6213850f8f54b6c75b4107346d084a81e96a6dbc25c116c121987ec8",
-  "scriptSha256": "47776e2cf1611eb7e9a92f23ab049c10d1a661f1044f73ee1c331d80d46e92b6",
-  "packageBytes": 2145253,
+  "packageSha256": "65bf21e044fb099e2ee159488e7e8342a9fd7d1575730db78c410e2e3d95574d",
+  "scriptSha256": "a0cc83b73c28b0630ae4c4d165cfc55db3e7b25e9fc7ee00604438c721421972",
+  "packageBytes": 2311624,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 1060,
   "textures": 1,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 8,
   "scripts": 2,
   "methods": 7,
@@ -28,7 +28,7 @@
     "Routes | cornerpace 240 frames"
   ],
   "usage": {
-    "id": "f7c815ee3a3822d245102c43e56753bf1b739a695f37e50f3689f2f0ac30c100",
+    "id": "6846949a7f58afeea17e2d8377bd6ae654f755aeb8edea66e201e86af3cd4e6c",
     "slots": 61,
     "methods": 7,
     "bits": "//+/GBT///8P",
@@ -43,20 +43,20 @@
     "frames": 240,
     "agents": 1,
     "count": 31,
-    "near": 8,
+    "near": 23,
     "sameGoal": 31,
     "status": 31,
     "comparable": 31,
     "queries": 31,
     "counts": 3,
     "visits": 3,
-    "worst": 0.18339207463078494,
-    "worstFrame": 136,
+    "worst": 0.04772480632146471,
+    "worstFrame": 160,
     "worstAgent": 0,
     "beforeGoalChange": {
       "count": 31,
-      "near": 8,
-      "worst": 0.18339207463078494,
+      "near": 23,
+      "worst": 0.04772480632146471,
       "first": []
     },
     "player": {
@@ -79,9 +79,9 @@
       "partial": 0,
       "moving": 30
     },
-    "fps": 57.62061435099021,
-    "p95": 18.868,
+    "fps": 57.663129594279816,
+    "p95": 18.424,
     "late": 2,
-    "captureSha256": "77ac4db7855f8db6ecad60d7cac061aea4d532a2a9c8ad686224b62023bb06c2"
+    "captureSha256": "1e8896f31989ef97b49faf5dc5571d61b60d4849f3f6ca930b82f58c3b362446"
   }
 }

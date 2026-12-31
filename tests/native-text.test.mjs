@@ -45,7 +45,7 @@ function setup(){
     const edit=(name,...args)=>call('TextEditingService',name,null,h,...args);
     const select=(name,...args)=>call('TextSelectionService',name,null,h,...args);
     const owner={$asset:true,m_GlyphTable:[],m_CharacterTable:[]};
-    for(const ch of ' AB'){
+    for(const ch of ' AB…'){
         const id=ch.charCodeAt(0);
         owner.m_GlyphTable.push({m_Index:id,m_Scale:1,m_Metrics:{m_Width:8,m_Height:8,
             m_HorizontalAdvance:ch==='B'?12:8,m_HorizontalBearingX:0,m_HorizontalBearingY:8}});
@@ -142,4 +142,54 @@ test('Changed material checksums preserve the existing UTF-16 CRC32 representati
     assert.notEqual(crc(),777);
     m.values.wind=7;
     assert.equal(crc(),777);
+});
+
+test('Advanced Text keeps the visible suffix beside the ellipsis at start and middle',()=>{
+    const {S,config,h,layout,generate,select}=setup();
+    const text='AABBBABA',count=text.length;
+    const a=S.buffers.make('Unity.Collections.NativeArray`1',count,4,0,2);
+    for(let i=0;i<count;i++)S.buffers.put(a,i,text.charCodeAt(i));
+    config.wordWrapEnabled=false;
+    for(const tracking of [0,1]){
+        config.screenWidth=(36+tracking*2)*64;
+        config.characterSpacing=tracking*400; // 6.25% of 16px
+        for(const [mode,expected,positions] of [
+            [1,'AAB…',[0,8+tracking,16+2*tracking,28+2*tracking]],
+            [2,'…ABA',[0,8,16+tracking,28+2*tracking]],
+            [3,'A…BA',[0,8+tracking,16+tracking,28+2*tracking]]
+        ]){
+            config.overflow=mode;
+            const output=layout(a,count,{});
+            assert(output.isElided);
+            assert.equal(output.totalWidth,config.screenWidth);
+            const glyphs=output.m_MeshInfosPtr[0].m_TextElementInfosPtr;
+            assert.equal(String.fromCodePoint(...glyphs.map(g=>g.glyphID)),expected);
+            assert.deepEqual(Array.from(glyphs,g=>g.bottomLeft.position.x),positions);
+            const at=i=>select('GetCursorPositionFromLogicalIndex',i).x;
+            const t=tracking;
+            // ITextSelection follows the underlying text. A start
+            // ellipsis can put source-string stops to the left of the box.
+            const stops=mode===1?[0,8+t,16+2*t,28+2*t,40+3*t,52+4*t,60+5*t,72+6*t,80+7*t]:
+                mode===2?[-44-5*t,-36-4*t,-28-3*t,-16-2*t,-4-t,8,16+t,28+2*t,36+2*t]:
+                [0,8+t,8+t,8+t,8+t,8+t,16+t,28+2*t,36+2*t];
+            assert.deepEqual(stops.map((_,i)=>at(i)),stops);
+            assert.equal(generate('GetParsedText',h),text);
+        }
+    }
+    S.buffers.dispose(a);
+    generate('Destroy',h);
+});
+
+test('TextCore collapses spaces per line only when requested and keeps source fields editable',()=>{
+    const {S,config,h,layout,generate}=setup();
+    const text='  A   B  \n  A  A  ';
+    const a=S.buffers.make('Unity.Collections.NativeArray`1',text.length,4,0,2);
+    for(let i=0;i<text.length;i++)S.buffers.put(a,i,text.charCodeAt(i));
+    for(const flags of [0,1,0]){
+        config.preProcessFlags=flags;
+        layout(a,text.length,{});
+        assert.equal(generate('GetParsedText',h),flags?'A B\nA A':text);
+    }
+    S.buffers.dispose(a);
+    generate('Destroy',h);
 });

@@ -14,6 +14,13 @@ function polyParticleApi(M,S){
         else{range.mode=raw.min?2:1;range.curveMultiplier=raw.factor;range.curveMin=raw.min||null;range.curveMax=raw.max}
         return range;
     }
+    // Native modules use a unit scale on a constant range. Managed
+    // MinMaxCurve constructors leave the unused multiplier at zero.
+    function moduleCurve(raw){
+        const result=curve(raw);
+        if(result.mode===0||result.mode===3)result.curveMultiplier=1;
+        return result;
+    }
     function pack(c){
         if(typeof c==='number')return c;
         if(c.mode===0)return c.constantMax;
@@ -124,7 +131,7 @@ function polyParticleApi(M,S){
             case 'SetColor':data.color=colors(b);return;
             case 'GetVector':case 'SetVector':
                 if(b<0||b>=4)throw S.exception('Expected a vector component between 0 and 3','System.ArgumentOutOfRangeException');
-                if(name==='GetVector')return curve(data.values[b]);
+                if(name==='GetVector')return moduleCurve(data.values[b]);
                 data.values[b]=pack(d);return;
         }
     }
@@ -171,7 +178,16 @@ function polyParticleApi(M,S){
         fx.replace(f,list,slots);
         if(paired)fx.trails.restore(f,trails,slots);
     }
+    const seedBits=new DataView(new ArrayBuffer(4));
     function particle(type,name,x,a){
+        if(name==='get_randomValue'){
+            seedBits.setUint32(0,x.randomSeed,true);
+            return seedBits.getFloat32(0,true);
+        }
+        if(name==='set_randomValue'){
+            seedBits.setFloat32(0,a,true);
+            x.randomSeed=seedBits.getUint32(0,true);return;
+        }
         if(name.startsWith('Reset')){
             let key=name[5].toLowerCase()+name.slice(6);
             if(['rotation','angularVelocity','startSize'].includes(key))key+='3D';
@@ -187,7 +203,8 @@ function polyParticleApi(M,S){
             const size=fx.sizeAt(c,p,t);
             return name==='GetCurrentSize'?size.x:size;
         }
-        const k=name.slice(4),scalar=k==='startSize'||k==='rotation'||k==='angularVelocity';
+        const field=name.slice(4),k=field==='lifetime'?'remainingLifetime':field==='size'?'startSize':field==='color'?'startColor':field;
+        const scalar=k==='startSize'||k==='rotation'||k==='angularVelocity';
         const key=scalar?k+'3D':k;
         if(name.startsWith('get_')){
             if(k==='totalVelocity')return add(x.velocity,x.animatedVelocity);
@@ -204,7 +221,7 @@ function polyParticleApi(M,S){
     }
     const burstType='ParticleSystem+Burst';
     function burst(b){
-        return {$type:burstType,$struct:true,time:b?.at||0,count:curve(b?.count??0),cycleCount:b?.cycles??1,
+        return {$type:burstType,$struct:true,time:b?.at||0,count:moduleCurve(b?.count??0),cycleCount:b?.cycles??1,
             repeatInterval:b?.every??0,probability:b?.probability??1};
     }
     function burstData(b){
@@ -269,6 +286,11 @@ function polyParticleApi(M,S){
     }
     function shapeParam(c,k,read,a){
         const d=c.shape;
+        if(k==='randomDirection'){
+            if(read)return +(d.random>=.5);
+            d.random=a?1:0;return;
+        }
+        if(k==='box')k='scale';
         if(k==='boxThickness'){
             if(read)return v(...(d.boxThickness||[0,0,0]));
             d.boxThickness=[clamp(a.x),clamp(a.y),clamp(a.z)];return;
@@ -281,8 +303,12 @@ function polyParticleApi(M,S){
         if(fx.surfaces&&/mesh|sprite|texture|normalOffset/i.test(k))return fx.surfaces.field(d,k,read,a);
         if(k==='position'||k==='scale'||k==='rotation'){
             const key=k==='position'?'offset':k;
-            if(read)return k==='rotation'?M.angles(M.vec(d.rotation)):v(...d[key]);
-            d[key]=ar(k==='rotation'?M.euler(a):a);return;
+            if(k==='rotation'){
+                if(read)return d.rotationDegrees?v(...d.rotationDegrees):M.angles(M.vec(d.rotation));
+                d.rotationDegrees=ar(a);d.rotation=ar(M.euler(a));return;
+            }
+            if(read)return v(...d[key]);
+            d[key]=ar(a);return;
         }
         if(k==='arc'||k==='angle'){
             if(read)return d[k]*M.deg;
@@ -300,7 +326,7 @@ function polyParticleApi(M,S){
         cameraVelocityScale:0,minParticleSize:0,maxParticleSize:.5,shadowBias:0,sortingFudge:0};
     function renderer(n,name,args){
         const a=args[0];
-        if(name==='BakeMesh'||name.includes('Trail')||name.endsWith('_trailMaterial')||name.includes('VertexStreams'))
+        if(name==='BakeMesh'||name==='BakeTexture'||name.includes('Trail')||name.endsWith('_trailMaterial')||name.includes('VertexStreams'))
             return fx.trails.renderer(n,name,args);
         const c=n.fx.cfg,read=name.startsWith('get_'),k=name.slice(4);
         if(k==='mesh'||k==='meshDistribution'||name==='SetMeshes'||name==='GetMeshes'||
@@ -356,7 +382,7 @@ function polyParticleApi(M,S){
         return n.fx.c;
     }
     const main={startSize:'size',startSizeX:'size',startSizeY:'height',startSizeZ:'depth',startRotationX:'spinX',startRotationY:'spinY',startLifetime:'life',startSpeed:'speed',startDelay:'delay',gravityModifier:'gravity',startRotation:'spin',startRotationZ:'spin'};
-    const emission={rateOverTime:'rate',rateOverDistance:'distance'};
+    const emission={rateOverTime:'rate',rate:'rate',rateOverDistance:'distance'};
     const limiter={limit:'speed',limitX:0,limitY:1,limitZ:2,drag:'drag'};
     const turbulence={strength:'strengthX',strengthX:'strengthX',strengthY:'strengthY',strengthZ:'strengthZ',
         remap:'remapX',remapX:'remapX',remapY:'remapY',remapZ:'remapZ',scrollSpeed:'scrollSpeed',
@@ -453,6 +479,15 @@ function polyParticleApi(M,S){
                     if(c.frame==null)c.frame={factor:.9999,max:S.curves.decode({$curve:[[0,0,1,1],[1,1,1,1]]})};
                 }
                 const sheet=c.sheet;
+                if(k==='useRandomRow'){
+                    if(read)return +(sheet.rowMode===1);
+                    sheet.rowMode=+!!a;return;
+                }
+                if(k==='flipU'||k==='flipV'){
+                    const axis=k==='flipU'?0:1;
+                    if(read)return c.flipUV?.[axis]??0;
+                    (c.flipUV??=[0,0,0])[axis]=a;return;
+                }
                 c.image??=c.frames[0];
                 if(k==='speedRange')return interval(sheet,'range',[0,1]);
                 if(k==='cycleCount'){
@@ -486,12 +521,19 @@ function polyParticleApi(M,S){
                 settings=c.inherit||(c.inherit={enabled:false,mode:0,curve:0});
                 break;
             case 'ParticleSystem+EmissionModule':
+                // Unity keeps the deprecated selector fixed at Time.
+                if(k==='type')return read?0:undefined;
                 if(name.includes('Burst')||k==='burstCount')return schedule(c,name,args);
                 fields=emission;break;
             case 'ParticleSystem+MainModule':
                 if(k==='customSimulationSpace'){
                     if(read)return S.map[c.customSpace]?.components.Transform||null;
                     c.customSpace=a?.$node?.id||0;return;
+                }
+                if(k==='cullingMode'){
+                    if(read)return c.cullingMode||0;
+                    if(c.cullingMode!==a){c.cullingMode=clamp(a|0,0,3);f.skipped=0}
+                    return;
                 }
                 if(k==='duration'){
                     if(read)return c.duration;
@@ -528,7 +570,7 @@ function polyParticleApi(M,S){
                     return;
                 }
                 if(k==='ringBufferLoopRange')return interval(c,k,[0,1]);
-                if(k==='flipRotation')return prop('flip',c.flip||0);
+                if(k==='flipRotation'||k==='randomizeRotationDirection')return prop('flip',c.flip||0);
                 if(k==='scalingMode'){
                     const modes=['Hierarchy','Local','Shape'];
                     if(read)return Math.max(0,modes.indexOf(c.scale));
@@ -567,16 +609,18 @@ function polyParticleApi(M,S){
                 settings=c.contacts||(c.contacts={enabled:false,world:false,planes:[],bounce:1,dampen:0,lifetimeLoss:0,
                     dynamic:true,mask:-1,minKillSpeed:0,maxKillSpeed:10000,radiusScale:1,messages:false});
                 const defaults={mode:0,maxCollisionShapes:256,colliderForce:0,
+                    quality:0,voxelSize:.5,enableInteriorCollisions:false,
                     multiplyColliderForceByCollisionAngle:true,multiplyColliderForceByParticleSize:true,
                     multiplyColliderForceByParticleSpeed:true};
                 if(Object.prototype.hasOwnProperty.call(defaults,k)){
                     if(read)return +(settings[k]??defaults[k]);
                     settings[k]=typeof defaults[k]==='boolean'?!!a:k==='mode'?+(a===1):
-                        k==='maxCollisionShapes'?Math.max(1,a|0):a;
+                        k==='maxCollisionShapes'?Math.max(0,a|0):k==='quality'?clamp(a|0,0,2):
+                        k==='voxelSize'?Math.max(.0001,a):a;
                     return;
                 }
                 const planes=settings.planes||(settings.planes=[]);
-                if(k==='planeCount')return planes.length;
+                if(k==='planeCount'||k==='maxPlaneCount')return planes.length;
                 if(name==='GetPlane')return S.map[planes[a]]?.components.Transform||null;
                 if(name==='SetPlane'||name==='AddPlane'){
                     const i=name==='AddPlane'?planes.length:a;
@@ -591,7 +635,7 @@ function polyParticleApi(M,S){
                 const key={type:'world',collidesWith:'mask',sendCollisionMessages:'messages',enableDynamicColliders:'dynamic'}[k]||k;
                 if(['radiusScale','minKillSpeed','maxKillSpeed','mask','world','enabled','dynamic','messages'].includes(key)){
                     if(read)return +settings[key];
-                    settings[key]=typeof settings[key]==='boolean'?!!a:key==='mask'?a|0:Math.max(0,a);
+                    settings[key]=typeof settings[key]==='boolean'?!!a:key==='mask'?a|0:Math.max(key==='radiusScale'?.0001:0,a);
                     return;
                 }
                 fields={bounce:'bounce',dampen:'dampen',lifetimeLoss:'lifetimeLoss'};break;
@@ -620,8 +664,13 @@ function polyParticleApi(M,S){
                 if(typeof raw==='number')settings[field]=a;
                 else if(Array.isArray(raw))settings[field]=[raw[0],a]; // TwoConstants exposes its maximum as the multiplier.
                 else raw.factor=a;
-            }else if(read)return curve(raw);
+            }else if(read)return moduleCurve(raw);
             else settings[field]=pack(a);
+            if(field==='dampen'&&settings===c.contacts){
+                const entry=settings[field];
+                if(typeof entry==='number')settings[field]=clamp(entry);
+                else if(Array.isArray(entry))settings[field]=entry.map(x=>clamp(x));
+            }
             if(field==='delay'&&!f.running&&!f.paused&&!f.elapsed)
                 f.wait=Math.max(0,fx.value(c.delay,0,.5));
             if(field==='startFrame'||field==='frame'){
@@ -646,10 +695,57 @@ function polyParticleApi(M,S){
         }
         return fx.call(type,name,x,args);
     }
+    // Older games use ParticleSystem properties directly. Route these
+    // through the module implementation so changes made via either API
+    // share curve modes, capacity limits, and simulation state.
+    const emitterFields={
+        duration:'duration',loop:'loop',playOnAwake:'playOnAwake',maxParticles:'maxParticles',
+        simulationSpace:'simulationSpace',scalingMode:'scalingMode',playbackSpeed:'simulationSpeed',
+        startSpeed:'startSpeedMultiplier',startSize:'startSizeMultiplier',startRotation:'startRotationMultiplier',
+        startLifetime:'startLifetimeMultiplier',startDelay:'startDelayMultiplier',gravityModifier:'gravityModifierMultiplier',
+        enableEmission:'enabled',startColor:'startColor',startRotation3D:'startRotation3D',emissionRate:'rateOverTimeMultiplier'
+    };
+    function emitterProperty(f,x,name,args){
+        const k=name.slice(4),a=args[0],prefix=name.slice(0,4),read=prefix==='get_';
+        const take=(field,value,emission=false)=>moduleCall(f,
+            emission?'ParticleSystem+EmissionModule':'ParticleSystem+MainModule',prefix+field,x,read?[]:[value]);
+        if(k==='startRotation3D'){
+            if(read)return v(take('startRotationXMultiplier'),take('startRotationYMultiplier'),take('startRotationZMultiplier'));
+            take('startRotationXMultiplier',a.x);take('startRotationYMultiplier',a.y);take('startRotationZMultiplier',a.z);return;
+        }
+        if(k==='startColor'){
+            if(read)return take('startColor').colorMax;
+            return take('startColor',paint(ar(a)));
+        }
+        // Unlike rateMultiplier, assigning emissionRate replaces a range
+        // or a curve with a new constant.
+        if(k==='emissionRate'&&!read)return take('rateOverTime',curve(a),true);
+        return take(emitterFields[k],a,k==='enableEmission'||k==='emissionRate');
+    }
+    function legacyEmission(args){
+        if(args.length===1)return args[0];
+        const [position,velocity,size,lifetime,startColor]=args;
+        return {...zero(particleType),position,velocity,startSize3D:v(size,size,size),
+            remainingLifetime:lifetime,startLifetime:lifetime,startColor,randomSeed:5,euler:true};
+    }
     function call(type,name,target,x,args){
-        if(type==='ParticleSystemForceField')return fx.fields.access(x,name,args,curve,pack);
-        if(type==='ParticleSystem+ExternalForcesModule'||name==='get_externalForces')return fx.fields.external(x.$node.fx,name,args,curve,pack);
-        if(type==='ParticleSystem+LightsModule'||name==='get_lights')return fx.fields.lights(x.$node.fx,name,args,curve,pack);
+        const value=invoke(type,name,target,x,args);
+        const fx=x?.$node?.fx;
+        if(fx&&(fx.running||fx.paused)&&(
+            type==='ParticleSystem'&&(name.startsWith('set_')||name==='SetParticles'||
+                name==='SetParticlesAndTrails'||name==='SetTrails'||name==='SetCustomParticleData')||
+            type.endsWith('Module')&&/^(set_|Set|Add|Remove)/.test(name)))fx.procedural=false;
+        return value;
+    }
+    function invoke(type,name,target,x,args){
+        if(type==='ParticleSystem'){
+            if(name==='SetMaximumPreMappedBufferCounts')return fx.bufferLimit(args[0],args[1]);
+            if(name==='ResetPreMappedBufferMemory')return fx.resetBuffers();
+        }
+        if(type==='ParticleSystem+TriggerModule'&&name==='get_maxColliderCount')name='get_colliderCount';
+        if(type==='ParticleSystemForceField')return fx.fields.access(x,name,args,moduleCurve,pack);
+        if(type==='ParticleSystem+ExternalForcesModule'||name==='get_externalForces')return fx.fields.external(x.$node.fx,name,args,moduleCurve,pack);
+        if(type==='ParticleSystem+LightsModule'||name==='get_lights')return fx.fields.lights(x.$node.fx,name,args,moduleCurve,pack);
         if(type==='ParticleSystem+ColliderData')return fx.triggers.info(x,name,args);
         if(type==='ParticleSystem+TriggerModule'||name==='get_trigger')return fx.triggers.component(x.$node.fx,name,args);
         if(type===burstType)return burstCall(name,target,x,args);
@@ -663,9 +759,17 @@ function polyParticleApi(M,S){
             return;
         }
         const f=x.$node.fx;
-        if(type==='ParticleSystem+SubEmittersModule')return fx.links.call(f,name,args);
+        if(type==='ParticleSystem+SubEmittersModule'){
+            if(/^(get|set)_(birth|collision|death)[01]$/.test(name))
+                throw S.exception('The method or operation is not implemented.','System.NotImplementedException');
+            return fx.links.call(f,name,args);
+        }
         if(type==='ParticleSystem+CustomDataModule')return custom(f,name,args);
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
+        if((name.startsWith('get_')||name.startsWith('set_'))&&Object.prototype.hasOwnProperty.call(emitterFields,name.slice(4)))
+            return emitterProperty(f,x,name,args);
+        if(name==='Emit'&&(args.length===5||args.length===1&&typeof args[0]==='object'))
+            return fx.call(type,name,x,[legacyEmission(args),1,true]);
         if(name==='get_trails')return {$type:'ParticleSystem+TrailModule',$node:f.n};
         if(name==='GetTrails')return fx.trails.capture(f,args[0]);
         if(name==='SetTrails')return fx.trails.restore(f,args[0]);

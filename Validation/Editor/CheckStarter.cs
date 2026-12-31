@@ -42,6 +42,9 @@ try
         if(desk)expected.Add("warning PS146");
         if(scene.name=="Beacon Atlas")expected.Add("warning PS334");
         if(scene.name=="Echo Keys")expected.Add("warning PS369");
+        // Field Notes blits the viewfinder into a photo. That operation
+        // includes the readable texture transfer path in the build.
+        if(scene.name=="Field Notes")expected.Add("warning PS153");
         if(scene.name is "Beacon Atlas" or "Breakwater" or "Cloud Post" or "Hand Lab" or "Lantern Trail" or
             "Orbit Foundry" or "Port Shift" or "Prism Relay" or "Signal Garden" or "Stride Sync" or "Updraft")
             expected.Add("warning PS500");

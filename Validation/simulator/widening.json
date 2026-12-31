@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.widening",
-  "packageSha256": "d76d0f0280ea66108dd4d0c7293ade7e07cfdc08d58a01715a86a3c51062c047",
-  "scriptSha256": "874641ccddf6f5b4f90f311e8aca6f6b60e215422e6ad70dc9b65ad6a7106bb2",
-  "packageBytes": 992040,
+  "packageSha256": "1986f2b134df8f8a957a636e25e03b49a02384c425383e27fceaeb19cf31c09a",
+  "scriptSha256": "1197d64d68e8e76d1967bfb7ff1570affd39955c9b994c0ca196aa1844857f39",
+  "packageBytes": 997548,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Widening | 7 checks, 210 measurements PASS"
   ],
   "usage": {
-    "id": "9b6325841994b89fedf6a09f6635a35b79790dc41aca8a27fdfc3ae487b5c5a1",
+    "id": "bcd76d78a2b38b81a5040c170037ecbbf28bf3f6c01bc7438818b32925a0e78f",
     "slots": 11,
     "methods": 6,
     "bits": "P/8B",

@@ -99,3 +99,25 @@ test('a verified run stays inside its lab and cannot replace an earlier recordin
     writeFileSync(pointer,other);
     assert.throws(()=>playerFolder(home,name),/symbolic link/);
 });
+
+test('a mobile managed build cannot silently switch to desktop player assemblies',t=>{
+    const home=realpathSync(mkdtempSync(join(tmpdir(),'player-target-')));
+    t.after(()=>rmSync(home,{force:true,recursive:true}));
+    const mobile=Object.keys(profiles).filter(k=>profiles[k].scriptTarget==='Android');
+    assert(mobile.length);
+    for(const name of mobile){
+        const id=name.toLowerCase(),project=profiles[name].project;
+        const base=join(home,'.work/Unity67',project||name,'Builds');
+        const folder=join(base,name+'-'+'e'.repeat(32));
+        mkdirSync(folder,{recursive:true});
+        writeFileSync(join(base,'latest-'+id+'.txt'),folder);
+        writeFileSync(join(folder,'PolySpecs.spk'),'signed');
+        const report={unity:'6000.7.1f1',mode:'Standalone',accepted:true,signatureVerified:true,
+            packageId:'dev.polyspecs.tests.'+id,sha256:hash('signed'),packageBytes:6};
+        for(const target of ['StandaloneOSX','iOS',null,'Android']){
+            writeFileSync(join(folder,'report.json'),JSON.stringify({...report,playerTarget:target}));
+            if(target==='Android')assert.equal(playerFolder(home,name,!!project),folder);
+            else assert.throws(()=>playerFolder(home,name,!!project),/Wrong Unity player assemblies/);
+        }
+    }
+});

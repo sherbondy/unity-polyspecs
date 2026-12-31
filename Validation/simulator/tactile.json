@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tactile",
-  "packageSha256": "4123609e21d95021bc5610347e7c2d5f8b81e292f4539d6999340d4614b9daac",
-  "scriptSha256": "5e6be4dee7bb9fba8e0a7cb21ae9c937d7d8a7ef7ddd696b4894fb8f7ae7e2ac",
-  "packageBytes": 3560141,
+  "packageSha256": "b3168d99db43554dd1b3b32c1a0b7566bf29529b1e8f8ac2f40600802e061822",
+  "scriptSha256": "95439ce8060fc3942a81d6d5fcd93ccf29fc5d56e042681b91fa9d8ae1387ddc",
+  "packageBytes": 3571051,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -28,7 +28,7 @@
     "Tactile | 15 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "8d23851bbe95316aa91887da87f465f96ee45c9c350d6d0b3f5b1ebde44c26f8",
+    "id": "fe9419b9ee946a9fbb9792ddfd2509928e4a080ab1433030c7d069f7acfa14c7",
     "slots": 937,
     "methods": 1215,
     "bits": "////////M+hnQwMLCz8CIQAsJJ77//d/F2YAPNz/8Q9QFDkAA2j52/8peFeAYLEOAEgAEAePI0RAMwCAAAAAAGBwPQAAvQAGAIQHDPg6AyABAGIABnAFAAAAH///f/8PAgYAAAD4/7+AKAngJgBABBgAAAAAfr+IAOj6C+DgPvD/v/N/gAIA/gEoDwDyAAAAAHD0uf83Dv/HH4cI+H+AInjfAAALMAIAAECQsPdJ8n9LBPpRAwAAQI5Jk3wAAADAB2D8fwIAAAAAANg5GcAAASgMzQAgAAAAvEwfBDwAgAMEAAD4z4c/AAAAAAAADvz/P/5BAHABgAEAABL+/y8AAADYBwAAAAAAAAAAAAA=",

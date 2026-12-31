@@ -90,12 +90,12 @@ test('wrappers distinguish render texture ownership, external texture access and
     const owner=g('Alloc',[rt,true],'tex transferOwnership','RenderTexture');
     g('Release',[owner]);assert.equal(s.targets.allocated,0);
 });
-test('shared scaled descriptors resize in place and reallocate on policy changes',()=>{
+test('shared scaled descriptors resize and follow the URP allocation pool policy',()=>{
     const {s,g,h,invoke}=harness();
     g('Initialize',[140,96]);g('SetReferenceSize',[70,64]);
     assert.deepEqual(g('CalculateRatioAgainstMaxSize',[70,24]),M.v2(.5,.25));
     const d=s.targets.descriptor([64,64,0,0]),state={h:null},slot=s.ref(state,'h');
-    const update=factor=>invoke(U,'ReAllocateHandleIfNeeded',null,[slot,factor,d,1,1,'Map'],'handle scaleFactor descriptor filterMode wrapMode name');
+    const update=factor=>invoke(U,'ReAllocateHandleIfNeeded',null,[slot,factor,d,1,1,''],'handle scaleFactor descriptor filterMode wrapMode name');
     assert.equal(update(M.v2(.5,.25)),1);
     const old=state.h;
     assert.equal(old.rt.width,70);
@@ -105,6 +105,96 @@ test('shared scaled descriptors resize in place and reallocate on policy changes
     assert.equal(state.h,old);assert.equal(old.rt.width,95);
     assert.equal(update(M.v2(.5,.25)),0);
     assert.equal(update(M.v2(.25,.5)),1);
+    // URP uses a scaled descriptor key that omits the scale factor.
+    // Reallocation may therefore return the previous object immediately.
+    assert.equal(state.h,old);assert.equal(state.h.rt.width,95);
+    assert.equal(invoke(U,'SetMaxRTHandlePoolCapacity',null,[0]),1);
+    assert.equal(update(M.v2(.25,.5)),1);
     assert.equal(old.rt,null);assert.equal(state.h.rt.width,48);
     h(state.h,'Release');assert.equal(s.targets.allocated,0);
+});
+
+function reallocation(){
+    const {s,g,h,invoke}=harness();
+    const d=s.targets.descriptor([18,12,0,0]),owner={},slot=s.ref(owner,'tex');
+    const resize=(name='Panel',bias=0)=>invoke(U,'ReAllocateHandleIfNeeded',null,
+        [slot,d,0,1,1,bias,name],'handle descriptor filterMode wrapMode anisoLevel mipMapBias name');
+    const capacity=n=>invoke(U,'SetMaxRTHandlePoolCapacity',null,[n]);
+    return {s,g,h,d,resize,capacity,owner,invoke,slot};
+}
+
+test('A replaced texture is available for three more frames, with explicit release and capacity invalidation',()=>{
+    const {s,d,h,resize,capacity,owner}=reallocation();
+    s.time.frameCount=1;
+    resize();
+    const a=owner.tex;
+    d.width+=4;
+    assert.equal(resize(),1);
+    const b=owner.tex;
+    assert.notEqual(a,b);
+    s.time.frameCount=4;s.features.begin();
+    assert.ok(a.rt.created);
+    d.width-=4;assert.equal(resize(),1);assert.equal(owner.tex,a);
+    s.time.frameCount=5;s.features.begin();
+    assert.ok(b.rt);
+    s.time.frameCount=8;s.features.begin();
+    assert.equal(b.rt,null);
+    assert.ok(a.rt.created);
+    d.width+=4;resize();
+    assert.notEqual(owner.tex,b);
+    capacity(0);
+    assert.equal(a.rt,null);
+    assert.ok(owner.tex.rt.created);
+    h(owner.tex,'Release');assert.equal(s.targets.allocated,0);
+});
+
+test('Pool identity includes mip generation, bias, case-sensitive names, and storage options',()=>{
+    const {s,d,h,resize,capacity,owner}=reallocation();
+    d.useMipMap=true;d.autoGenerateMips=false;
+    assert.equal(resize(),1);
+    const a=owner.tex;
+    assert.equal(resize(),0);
+    d.autoGenerateMips=true;assert.equal(resize(),1);
+    const b=owner.tex;
+    assert.equal(b.rt.autoGenerateMips,true);
+    d.autoGenerateMips=false;assert.equal(resize(),1);
+    assert.equal(owner.tex.rt.autoGenerateMips,false);
+    assert.equal(resize('panel'),1);
+    assert.equal(owner.tex.name,'panel');
+    assert.equal(resize(''),1);
+    assert.equal(owner.tex.name,'');
+    assert.equal(resize('Panel'),1);assert.equal(owner.tex,a);
+    assert.equal(resize('Panel',.25),0);
+    assert.equal(resize('Background',.25),1);
+    assert.equal(resize('Background',.25),1);
+    assert.equal(owner.tex.rt.mipMapBias,.25);
+    capacity(0);assert.equal(a.rt,null);
+    h(owner.tex,'Release');assert.equal(s.targets.allocated,0);
+});
+
+test('Invalid and over-budget replacements preserve the live handle and a legal replacement sheds stale targets',()=>{
+    const {s,d,h,resize,capacity,owner}=reallocation();
+    d.width=512;d.height=1024;
+    assert.equal(resize(),1);
+    const initial=owner.tex;
+    d.width=65536;
+    assert.throws(()=>resize(),e=>/dimensions/.test(e.message));
+    assert.equal(owner.tex,initial);
+    assert.ok(initial.rt.created);
+    d.width=1024;
+    const reserve=Array.from({length:3},()=>s.targets.call('RenderTexture','.ctor',null,[d]));
+    reserve.push(s.targets.call('RenderTexture','.ctor',null,[{...d,width:512}]));
+    for(const t of reserve)s.targets.create(t);
+    d.width=900;
+    assert.throws(()=>resize(),e=>/megapixel|dimensions/.test(e.message));
+    assert.ok(initial.rt.created);assert.equal(owner.tex,initial);
+    d.width=500;
+    assert.equal(resize(),1);
+    assert.equal(initial.rt,null);
+    assert.equal(owner.tex.rt.width,500);
+    capacity(0);
+    d.width=504;assert.equal(resize(),1);
+    assert.equal(owner.tex.rt.width,504);
+    for(const t of reserve)s.targets.release(t,true);
+    h(owner.tex,'Release');assert.equal(s.targets.allocated,0);
 });

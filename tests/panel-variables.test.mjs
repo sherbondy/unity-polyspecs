@@ -154,3 +154,20 @@ test('custom keys compare names and closed generic types independently',()=>{
     assert.equal(s.call(id,'op_Inequality',null,[a,property('--b','Color')],'Color'),1);
     assert.equal(s.call(id,'GetHashCode',a,[]),s.call('System.Object','GetHashCode','--a',[]));
 });
+
+test('Adding an observer does not reskin the panel, and both listeners see the next change',()=>{
+    const {root,bay,dock,letter,invoke,attach,tick,on}=app(),seen=[];
+    on(root,'CustomStyleResolved',()=>seen.push('root'));
+    on(dock,'CustomStyleResolved',()=>seen.push('A'));
+    attach();tick();tick();
+    assert.deepEqual(seen,['root','A']);
+    const revision=[root,dock,letter].map(e=>e.styleRevision);
+    on(root,'CustomStyleResolved',()=>seen.push('newRoot'));
+    on(dock,'CustomStyleResolved',()=>seen.push('B'));
+    root.panel.dirty=true;
+    tick();
+    assert.deepEqual(seen,['root','A']);
+    assert.deepEqual([root,dock,letter].map(e=>e.styleRevision),revision);
+    invoke(bay,'AddToClassList','fall');tick();tick();
+    assert.deepEqual(seen,['root','A','A','B']);
+});

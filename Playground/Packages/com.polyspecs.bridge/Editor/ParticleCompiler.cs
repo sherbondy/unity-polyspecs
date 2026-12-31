@@ -150,7 +150,13 @@ namespace PolySpecs.Editor
                 {"rate",Range(e.rateOverTime)},{"distance",Range(e.rateOverDistance)},
                 {"bursts",new JArray(Enumerable.Range(0,e.burstCount).Select(i=>Bursts(e.GetBurst(i))))}
             };
-            if(!live)moduleSources.Add((node,em,system,path));
+            if(!live){
+                moduleSources.Add((node,em,system,path));
+                em["cullingMode"]=(int)m.cullingMode;
+                if(renderer&&m.cullingMode!=ParticleSystemCullingMode.AlwaysSimulate&&
+                    (m.loop||m.cullingMode!=ParticleSystemCullingMode.Automatic))
+                    data["particleCull"]=true;
+            }
             if(m.gravitySource==ParticleSystemGravitySource.Physics2D)em["gravity2"]=true;
             if(m.emitterVelocityMode==ParticleSystemEmitterVelocityMode.Custom){
                 em["motion"]=V(m.emitterVelocity);

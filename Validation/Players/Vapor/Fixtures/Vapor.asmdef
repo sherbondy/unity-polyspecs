@@ -1,0 +1,7 @@
+{
+  "name": "Vapor",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

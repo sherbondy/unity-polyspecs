@@ -230,5 +230,12 @@ function polyMeshCooking(M,S){
             case 'set_convex':if(!!value!==!!shape.convex)set(shape,get(shape),!!value);return;
         }
     }
-    return {build,use,release,call,finish,bake,forget};
+    function replace(shape,data,destination){
+        const flags=options(shape.cookingOptions);
+        const model=build(data,!!shape.convex,flags);
+        if(model)model.sourceMesh=destination;
+        use(shape,model);
+        shape.mesh=destination;shape.cookingOptions=flags;
+    }
+    return {build,use,release,call,finish,bake,forget,replace};
 }

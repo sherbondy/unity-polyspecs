@@ -54,6 +54,25 @@ test('the current character guide rejects mixed baselines, swapped rigs and unve
     }
 });
 
+test('navigation keeps every agent sample and reports slow frames even above 30 fps',()=>{
+    const {table,values}=projectCoverage();
+    const ids=['gatewidth','deckdrop','bankturn','endlesspath','islandpath','sculptpath',
+        'tilemaze','stairpath','cornerpace'];
+    const captures=ids.map(id=>report(id).comparison);
+    const sum=fn=>captures.reduce((n,r)=>n+fn(r),0);
+    assert.equal(values.count,sum(r=>r.count));
+    assert.equal(values.pre,sum(r=>r.beforeGoalChange.count));
+    assert.equal(values.preNear,sum(r=>r.beforeGoalChange.near));
+    assert.equal(values.near,sum(r=>r.near));
+    assert.equal(values.status,sum(r=>r.status));
+    for(const [i,r] of captures.entries()){
+        const row=table.split('\n').find(line=>line.includes('/'+ids[i]+'.json)'));
+        assert.ok(row);
+        assert.ok(row.endsWith('| '+r.fps.toFixed(1)+' | '+r.p95.toFixed(2)+' ms | '+r.late+' / '+r.frames+' |'));
+        assert.ok(row.includes('| '+r.near+' / '+r.count+' |'));
+    }
+});
+
 test('updating comparison tables is idempotent, preserves surrounding prose and rejects conflicting markers',()=>{
     for(const [update,table] of [[characterGuide,characterTable()],[navigationGuide,projectCoverage().table]]){
         const prefix='## Measurements\n\n',suffix='\n\n## More\n\nSee also.\n';

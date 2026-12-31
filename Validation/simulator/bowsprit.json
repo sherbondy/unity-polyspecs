@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.bowsprit",
-  "packageSha256": "1c78bce58c892894d84ba7dd14c3839253a07623fe44484b82f4fd001a5dfcda",
-  "scriptSha256": "1b6f04e804e033ee1d7f645b9bbd4022e037db6b99c17e144872c02bdf5f468a",
-  "packageBytes": 2616608,
+  "packageSha256": "d2c59069c1b5d7487417c175d56630c6102885d2f12d99c476bc01d83d237b1e",
+  "scriptSha256": "e028d301b1d642a4a8134b13ede982b8eeac3f1b36df4ea57fd204039af444a2",
+  "packageBytes": 2626732,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Bowsprit | 20 checks, 290 measurements PASS"
   ],
   "usage": {
-    "id": "ead673d00850981967cb016748f948b9ef0c40e02a810432479392f75084738e",
+    "id": "62747dd49afe2ccdfc6a5142166ca5b5293523623d9d7acd55949540bbedab43",
     "slots": 74,
     "methods": 27,
     "bits": "///////////b/v//Fw==",

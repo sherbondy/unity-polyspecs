@@ -7,6 +7,17 @@ function polyPanelMotion(M,S,read,dirty){
     const stamp=()=>Math.round(S.time.unscaledTime*1000);
     const isColor=k=>k==='color'||k.endsWith('Color');
     const defaults=k=>isColor(k)?color(0,0,0,0):0;
+    // StyleValues is a struct around a lazily allocated StyleValueCollection.
+    // Copies before the first read or write have independent storage. Copies
+    // of an initialized value (including an animation target) share the list.
+    const entries=x=>x.$values??x;
+    function values(x){
+        if(!x.$values){
+            const list=x.$values=Object.create(null);
+            for(const k of Object.keys(x))if(k[0]!=='$')list[k]=x[k];
+        }
+        return x.$values;
+    }
     const outQuad={builtin:[exp+'Easing','OutQuad'],args:1};
     const ease=polyPanelEasing(S);
     function blend(a,b,t){
@@ -19,9 +30,10 @@ function polyPanelMotion(M,S,read,dirty){
         if(b?.y!==undefined)return v2(f(a.x,b.x),f(a.y,b.y));
         if(b?.$type===styleType){
             const values=S.zero(styleType);
+            a=entries(a);b=entries(b);
             for(const k of Object.keys(b)){
                 if(k[0]==='$')continue;
-                if(a[k]===undefined)fail('Missing initial style for '+k);
+                if(a[k]===undefined)throw S.exception('Missing initial style for '+k,'System.ArgumentException');
                 values[k]=blend(a[k],b[k],t);
             }
             return values;
@@ -30,9 +42,10 @@ function polyPanelMotion(M,S,read,dirty){
     }
     function style(e,to){
         const out=S.zero(styleType);
-        for(const k of Object.keys(to)){
+        for(const k of Object.keys(entries(to))){
             if(k[0]==='$')continue;
-            const value=read(e,k);
+            const key=k==='borderColor'?'borderLeftColor':k;
+            const value=S.toolkit.call(api+'IResolvedStyle','get_'+key,e.style,[]);
             out[k]=copy(isColor(k)?value?.r!=null?value:color(1,1,1,1):value?.value??value);
         }
         return out;
@@ -60,12 +73,18 @@ function polyPanelMotion(M,S,read,dirty){
             case 'Position':return S.toolkit.call(api+'ITransform','set_position',e.transform,[value]);
             case 'Rotation':return S.toolkit.call(api+'ITransform','set_rotation',e.transform,[value]);
             case 'Style':
+                // Use normal inline writes so the transition, layout and
+                // paint paths see each edge. Border color is one animation
+                // channel sampled from the left edge and assigned to all.
+                value=entries(value);
                 for(const k of Object.keys(value)){
                     if(k[0]==='$')continue;
-                    t[k]=value[k];
-                    if(k.startsWith('padding'))e.repaint=true;
+                    if(k==='borderColor'){
+                        for(const side of ['Left','Top','Right','Bottom'])
+                            S.toolkit.call(api+'IStyle','set_border'+side+'Color',t,[copy(value[k])]);
+                    }else S.toolkit.call(api+'IStyle','set_'+k,t,[value[k]]);
                 }
-                break;
+                return;
         }
         dirty(e);
     }
@@ -73,7 +92,7 @@ function polyPanelMotion(M,S,read,dirty){
         const base=token&&token!=='System.Single'?S.zero(token):0;
         return {$type:exp+'ValueAnimation`1',owner,interpolator,token,durationMs:400,easingCurve:outQuad,
             autoRecycle:true,isRunning:false,from:copy(base),to:base,hasFrom:false,initialValue:null,
-            valueUpdated:null,onAnimationCompleted:null,recycled:false,mode:null};
+            valueUpdated:null,onAnimationCompleted:null,recycled:false};
     }
     function reset(a){
         active.delete(a);
@@ -96,27 +115,42 @@ function polyPanelMotion(M,S,read,dirty){
     }
     function from(a){
         if(!a.hasFrom){
-            if(a.initialValue)a.from=copy(S.broadcast(a.initialValue,[a.owner]));
-            else if(a.mode)a.from=current(a.owner,a.mode,a.to);
-            a.hasFrom=true;
+            if(a.initialValue){a.from=copy(S.broadcast(a.initialValue,[a.owner]));a.hasFrom=true}
         }
         return a.from;
     }
+    const native=(fn,args,action=false)=>({$nativeDelegate:fn,id:{},receiver:null,args,
+        $type:(action?'System.Action`':'System.Func`')+(args+(action?0:1))});
+    const interpolate=native(blend,3),writers=new Map();
+    function writer(mode){
+        if(!writers.has(mode))writers.set(mode,native((owner,v)=>apply(owner,mode,v),2,true));
+        return writers.get(mode);
+    }
     function transition(owner,name,args,param){
         const [first,second,third,fourth]=args;
-        const a=create(owner,null);
+        const a=create(owner,interpolate);
         if(name==='Start'&&args.length===4){
-            if(param==='System.Func`2'||first?.id!=null||first?.builtin||first?.chain)a.initialValue=first;
-            else {a.from=copy(first);a.hasFrom=true}
+            if(param==='System.Func`2'||first?.id!=null||first?.builtin||first?.chain||first?.$nativeDelegate)a.initialValue=first;
+            else{
+                const source=copy(first);
+                a.initialValue=native(()=>copy(source),1);
+            }
             a.to=copy(second);a.valueUpdated=fourth;
         }else{
-            a.mode=name==='Start'?'Style':name;
+            const mode=name==='Start'?'Style':name;
             if(args.length===3){
-                a.hasFrom=true;
-                a.from=copy(first);
+                const source=copy(first);
+                a.initialValue=native(()=>copy(source),1);
                 a.to=copy(second);
-            }else a.to=copy(first);
+            }else{
+                const target=copy(first);
+                a.initialValue=native(e=>current(e,mode,target),1);
+                a.to=copy(first);
+            }
+            a.valueUpdated=writer(mode);
         }
+        // ValueAnimation exposes these delegates. A caller can invoke,
+        // replace or remove any of them independently before the next tick.
         a.durationMs=Math.max(1,args.length>2?third:second);
         return start(a);
     }
@@ -134,10 +168,10 @@ function polyPanelMotion(M,S,read,dirty){
             if(!a.isRunning||!owner?.panel||!owner.panel.document.$enabled)continue;
             const fraction=clamp((time-a.start)/a.durationMs);
             const t=a.easingCurve?S.broadcast(a.easingCurve,[fraction]):fraction;
-            const initial=from(a);
-            const value=a.interpolator?S.broadcast(a.interpolator,[copy(initial),copy(a.to),t]):blend(initial,a.to,t);
-            if(a.valueUpdated)S.broadcast(a.valueUpdated,[owner,copy(value)]);
-            else if(a.mode)apply(owner,a.mode,value);
+            if(a.interpolator){
+                const value=S.broadcast(a.interpolator,[copy(from(a)),copy(a.to),t]);
+                if(a.valueUpdated)S.broadcast(a.valueUpdated,[owner,copy(value)]);
+            }
             if(fraction>=1&&a.isRunning)stop(a);
         }
     }
@@ -152,8 +186,12 @@ function polyPanelMotion(M,S,read,dirty){
                 if(target?.$ref)S.write(target,zero);
                 return zero;
             }
-            if(name.startsWith('get_'))return copy(x[k]??defaults(k));
-            x[k]=copy(a);
+            const list=values(x);
+            if(target?.$ref)S.write(target,x);
+            if(name.startsWith('get_'))return copy(list[k]??defaults(k));
+            // Unity 6000.7.1f1 writes FlexGrow (46) from this one setter.
+            // Its getter, like the resolved style, still reads FlexShrink (47).
+            list[k==='flexShrink'?'flexGrow':k]=copy(a);
             return;
         }
         if(name==='Create'||name==='.ctor')return create(a,b,generic);

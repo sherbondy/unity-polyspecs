@@ -2,7 +2,6 @@
 // particle modules. Unity stores a stepped tangent as infinity.
 function polyCurves(M,S){
     const {clamp,copy,color}=M;
-    const mix=(a,b,t)=>a+(b-a)*t;
     const key=(time=0,value=0,inTangent=0,outTangent=0,inWeight=0,outWeight=0,weightedMode=0)=>
         ({$type:'Keyframe',time:Math.fround(time),value:Math.fround(value),
             inTangent:Math.fround(inTangent),outTangent:Math.fround(outTangent),
@@ -72,45 +71,83 @@ function polyCurves(M,S){
         }
         return Math.fround(bezier(a.value,a.value+w0*dt*a.outTangent,b.value-w1*dt*b.inTangent,b.value,(l+r)*.5));
     }
-    const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
-    const gamma=c=>c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055;
-    function lab(c,convert){
-        const r=convert?linear(c.r):c.r,g=convert?linear(c.g):c.g,b=convert?linear(c.b):c.b;
-        const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b);
-        const m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b);
-        const s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
-        return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,
-            .0259040371*l+.7827717662*m-.808675766*s];
+    const linear=c=>c>=1?c**fp(2.2):c<=fp(.04045)?c/fp(12.92):fp(fp(c+fp(.055))/fp(1.055))**fp(2.4);
+    // Quantize linear RGB on the sRGB byte grid before decoding back to
+    // Color. Mantissa interpolation follows Fabian Giesen's public-domain
+    // method (https://gist.github.com/rygorous/2203834). Coefficients are
+    // derived from the sRGB transfer curve in tests/curves.test.mjs.
+    const srgbCoefficients=[
+        115,13,122,13,128,13,135,13,141,13,148,13,154,13,161,13,
+        167,26,180,26,193,26,206,26,218,26,231,26,244,26,257,26,
+        270,51,296,51,321,51,347,51,373,51,399,51,424,51,450,51,
+        476,103,527,103,579,103,630,103,682,103,733,103,785,103,836,103,
+        888,206,991,206,1094,206,1197,206,1300,206,1403,197,1501,188,1595,181,
+        1687,344,1858,322,2019,304,2171,288,2315,274,2452,262,2583,252,2709,242,
+        2831,459,3060,430,3275,405,3477,384,3670,366,3853,350,4028,336,4195,323,
+        4359,612,4664,574,4951,541,5222,513,5478,489,5722,467,5956,448,6180,431,
+        6398,817,6806,766,7189,722,7550,685,7892,653,8218,624,8530,598,8829,576,
+        9119,1091,9664,1022,10175,964,10657,914,11114,871,11549,833,11966,799,12365,768,
+        12753,1456,13480,1365,14162,1287,14805,1221,15415,1163,15996,1112,16552,1066,17085,1025,
+        17602,1944,18574,1822,19484,1718,20342,1629,21157,1552,21932,1484,22674,1423,23385,1369,
+        24076,2595,25372,2432,26587,2294,27733,2175,28820,2072,29856,1981,30845,1900,31795,1827
+    ];
+    function srgb(x){
+        if(!(x>=1/8192))return 0;
+        if(x>=1)return fp(x**fp(1/2.2));
+        bits.setFloat32(0,x);
+        const u=bits.getUint32(0),j=((u>>>20)-912)*2;
+        const byte=(srgbCoefficients[j]*512+srgbCoefficients[j+1]*((u>>>12)&255))>>>16;
+        return fp(byte*fp(1/255));
+    }
+    const dot=(a,x,b,y,c,z)=>fp(fp(fp(a)*x)+fp(fp(fp(b)*y)+fp(fp(c)*z)));
+    const cube=v=>fp(fp(v*v)*v);
+    // The change of basis from cube-root LMS to Oklab is linear.
+    // Interpolate before it so the two inverse transforms cancel without
+    // rounding the endpoints a second time.
+    function coneResponse(c,convert){
+        const r=convert?fp(linear(fp(c.r))):fp(c.r);
+        const g=convert?fp(linear(fp(c.g))):fp(c.g);
+        const b=convert?fp(linear(fp(c.b))):fp(c.b);
+        return [fp(Math.cbrt(dot(.4122214708,r,.5363325363,g,.0514459929,b))),
+            fp(Math.cbrt(dot(.2119034982,r,.6806995451,g,.1073969566,b))),
+            fp(Math.cbrt(dot(.0883024619,r,.2817188376,g,.6299787005,b)))];
     }
     function perceptual(a,b,t,convert){
-        const x=lab(a,convert),y=lab(b,convert);
-        const L=mix(x[0],y[0],t),A=mix(x[1],y[1],t),B=mix(x[2],y[2],t);
-        const l=(L+.3963377774*A+.2158037573*B)**3;
-        const m=(L-.1055613458*A-.0638541728*B)**3;
-        const s=(L-.0894841775*A-1.291485548*B)**3;
-        const r=4.0767416621*l-3.3077115913*m+.2309699292*s;
-        const g=-1.2684380046*l+2.6097574011*m-.3413193965*s;
-        const z=-.0041960863*l-.7034186147*m+1.707614701*s;
-        const srgb=x=>Math.round(clamp(gamma(x))*255)/255;
+        const x=coneResponse(a,convert),y=a===b?x:coneResponse(b,convert);
+        const l=cube(blend(x[0],y[0],t)),m=cube(blend(x[1],y[1],t)),s=cube(blend(x[2],y[2],t));
+        const r=dot(4.0767416621,l,-3.3077115913,m,.2309699292,s);
+        const g=dot(-1.2684380046,l,2.6097574011,m,-.3413193965,s);
+        const z=dot(-.0041960863,l,-.7034186147,m,1.707614701,s);
         return convert?color(srgb(r),srgb(g),srgb(z)):color(r,g,z);
     }
+    // Key positions are UInt16 ticks. Evaluation keeps the fractional part
+    // of the sample time and rounds each interpolation operation to Single.
+    const fp=Math.fround;
+    function blend(a,b,t){
+        a=fp(a);b=fp(b);
+        return fp(a+fp(fp(b-a)*t));
+    }
+    const keyTick=k=>Math.round(fp(clamp(fp(k.time))*65535));
     function segment(keys,t,fixed){
-        if(t<=keys[0].time)return [keys[0],keys[0],0];
-        const i=search(keys,t),a=keys[i-1];
-        if(i===keys.length||t===a.time)return [a,a,0];
-        const b=keys[i];
-        return [a,b,fixed?1:(t-a.time)/(b.time-a.time)];
+        let last=keys[0],start=keyTick(last);
+        if(t<=start)return [last,last,0];
+        for(let i=1;i<keys.length;i++){
+            const next=keys[i],end=keyTick(next);
+            if(t<=end)return fixed?[next,next,0]:[last,next,fp(fp(t-start)/(end-start))];
+            last=next;start=end;
+        }
+        // The last span is evaluated at weight one when time exceeds
+        // the final key. For large changes this can round differently.
+        return fixed||keys.length===1?[last,last,0]:[keys[keys.length-2],last,1];
     }
     function gradient(g,t){
-        t=clamp(Math.fround(t));
+        t=fp(clamp(fp(t))*65535);
         const [left,right,f]=segment(g.colorKeys,t,g.mode===1),a=left.color,b=right.color;
         const c=g.mode===2?perceptual(a,b,f,g.colorSpace!==1):
-            color(mix(a.r,b.r,f),mix(a.g,b.g,f),mix(a.b,b.b,f));
+            color(blend(a.r,b.r,f),blend(a.g,b.g,f),blend(a.b,b.b,f));
         const [ka,kb,u]=segment(g.alphaKeys,t,g.mode===1);
-        // Evaluate returns four Singles. Preserve that boundary before a
-        // caller converts a channel to Color32 or scales it by opacity.
-        c.r=Math.fround(c.r);c.g=Math.fround(c.g);c.b=Math.fround(c.b);
-        c.a=Math.fround(mix(ka.alpha,kb.alpha,u));
+        c.r=fp(c.r);c.g=fp(c.g);c.b=fp(c.b);
+        c.a=blend(ka.alpha,kb.alpha,u);
         return c;
     }
     function add(c,k){
@@ -167,7 +204,7 @@ function polyCurves(M,S){
         if(!keys||keys.length<2||keys.length>8)return fallback;
         return sort(keys).map(k=>{
             if(k.color)k.color.a=1;
-            k.time=Math.fround(Math.round(clamp(k.time)*65535)/65535);return k;
+            k.time=fp(keyTick(k)/65535);return k;
         });
     }
     function call(type,name,target,args){

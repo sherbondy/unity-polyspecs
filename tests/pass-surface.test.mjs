@@ -7,8 +7,8 @@ const identity=[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0];
 function offscreen(linear=false){
     const taps=[[1,0,.25],[0,0,.5],[-1,0,.25]];
     const s=polyScene({v:1,nodes:[],scale:100,origin:[0,0,0],rotation:[0,0,0,1],host:{},
-        commands:true,materialOps:true,features:true,fullScreenPasses:true,pipelineHooks:true,
-        targets:{linear,z:-.5,w:.5,y:1,textureY:-1},blitKernels:{Seam:{passes:[taps],input:'_MainTex'}}},[]);
+        commands:true,materialOps:true,features:true,fullScreenPasses:true,pixels:true,transfers:true,pipelineHooks:true,
+        targets:{linear,formats:{0:[0,8,4],7:[0,8,4],11:[11,52,52],2:[2,48,48]},z:-.5,w:.5,y:1,textureY:-1},blitKernels:{Seam:{passes:[taps],input:'_MainTex'}}},[]);
     const call=(x,n,...args)=>s.call(typeof x==='string'?x:x.$type,n,typeof x==='string'?null:x,args);
     const target=(w,h=1)=>call(T,'.ctor',w,h,0);
     const image=(a,w=a.length)=>{
@@ -190,4 +190,113 @@ test('a built-in fullscreen fill uses the live color, independent of the source 
     assert.deepEqual(red(dst),[102,102,102,102]);
     call('Graphics','Blit',src,dst,{$type:'Material',shader:{name:'Unlit/Texture'}},0);
     assert.deepEqual(red(dst),red(src));
+});
+
+function blitter(s,buffer,name,keys,...values){
+    return s.features.call(R+'Blitter',name,null,[buffer,...values],'','','cmd '+keys);
+}
+test('Blitter switches explicit targets and samples a deferred destination using recorded UVs',()=>{
+    const {s,call,cmd,execute,image,red}=offscreen();
+    const a=image([10,30,50,70]),b=image([9,9,9,9,9,9]),c=image([5,5,5,5,5,5]);
+    const src={$type:R+'RTHandle',rt:a},dst={$type:R+'RTHandle',rt:b};
+    const area={x:1,y:0,width:4,height:1};
+    blitter(s,cmd,'BlitCameraTexture','source destination destViewport mipLevel bilinear',src,dst,area,0,0);
+    area.x=90;
+    call(cmd,'SetRenderTarget',c);
+    call(cmd,'SetViewport',{x:1,y:0,width:4,height:1});
+    call(cmd,'EnableScissorRect',{x:2,y:0,width:3,height:1});
+    const uv={x:-1,y:1,z:1,w:0};
+    blitter(s,cmd,'BlitTexture','source scaleBias mipLevel bilinear',src,uv,0,0);
+    uv.x=1;uv.z=0;
+    assert.deepEqual(red(c),[5,5,5,5,5,5]);
+    execute();
+    assert.deepEqual(red(b),[9,10,30,50,70,9]);
+    assert.deepEqual(red(c),[5,5,50,30,10,5]);
+    assert.equal(s.targets.active,null);
+    src.released=true;
+    assert.throws(execute,/Released RTHandle/);
+    assert.equal(s.targets.active,null);
+});
+
+test('Blitter point, bilinear and mip selection override the texture state and clamp edge samples',()=>{
+    const {s,call,cmd,execute,target,image,red}=offscreen();
+    const a=image([0,240]),point=target(4),linear=target(4),flipped=target(4);
+    a.filter=1;
+    const run=(b,scale,bias,mip,filter)=>blitter(s,cmd,'BlitCameraTexture',
+        'source destination scaleBias mipLevel bilinear',a,b,{x:scale,y:1,z:bias,w:0},mip,filter);
+    run(point,1,0,0,0);run(linear,1,0,0,1);run(flipped,-2,1.5,0,1);
+    execute();
+    assert.deepEqual(red(point),[0,0,240,240]);
+    assert.deepEqual(red(linear),[0,60,180,240]);
+    assert.deepEqual(red(flipped),[240,240,0,0]);
+    call(cmd,'Clear');
+    run(linear,1,0,1,0);
+    execute();
+    assert.deepEqual(red(linear),[0,0,240,240]);
+    assert.throws(()=>run(point,1,0,NaN,0),/finite/);
+    call(cmd,'Clear');
+    const t=target(4,2);
+    call(t,'set_useMipMap',1);
+    s.targets.uploaded(t,Uint8Array.from([0,16,96,112,32,48,128,144].flatMap(x=>[x,0,0,255])));
+    call(t,'GenerateMips');
+    const sample=(dst,lod,filter)=>blitter(s,cmd,'BlitCameraTexture',
+        'source destination mipLevel bilinear',t,dst,lod,filter);
+    sample(point,1,0);sample(linear,.75,1);sample(flipped,8,1);
+    execute();
+    // PointClamp reads the base level on Metal. LinearClamp uses
+    // bilinear taps from the nearest mip, clamped to the resident chain.
+    assert.deepEqual(red(point),[32,48,128,144]);
+    assert.deepEqual(red(linear),[24,48,96,120]);
+    assert.deepEqual(red(flipped),[72,72,72,72]);
+    call(cmd,'Clear');
+    sample(point,.501,1);sample(linear,.55,1);sample(flipped,-1,1);
+    execute();
+    assert.deepEqual(red(point),[16,32,112,128]);
+    assert.deepEqual(red(point),red(flipped));
+    assert.deepEqual(red(linear),[24,48,96,120]);
+});
+
+test('a material pass reads and updates float and half storage without clipping HDR at the display copy',()=>{
+    const {s,call,mat,cmd,execute}=offscreen();
+    const wide=id=>call(T,'.ctor',3,1,0,id);
+    const floats=t=>Array.from(new Float32Array(Uint8Array.from(s.transfers.download(t,0).data).buffer));
+    const a=wide(11),b=wide(2),c=wide(11);
+    const clear=(t,r,g,b,a)=>{
+        call(cmd,'SetRenderTarget',t);call(cmd,'ClearRenderTarget',0,1,{r,g,b,a});
+    };
+    clear(a,3.125,-.25,.25,1.75);clear(b,9,-2,.75,.875);
+    call(cmd,'EnableScissorRect',{x:1,y:0,width:1,height:1});
+    const grade=identity.slice();grade[0]=2;grade[9]=.125;grade[12]=-2;
+    call(cmd,'Blit',a,b,mat(grade),0);
+    call(cmd,'Blit',b,c,mat(),0);
+    execute();
+    const edge=[9,-2,.75,.875],middle=[6.25,-.125,-.5,1.75];
+    assert.deepEqual(floats(c),[...edge,...middle,...edge]);
+    assert.deepEqual(floats(a),Array(3).fill([3.125,-.25,.25,1.75]).flat());
+});
+
+test('a Blitter copy material chooses point or bilinear at execution and accepts explicit target identifiers',()=>{
+    const {s,call,cmd,execute,target,image,red}=offscreen();
+    const material=s.features.call(R+'Blitter','GetBlitMaterial',null,[2,0]);
+    const src=image([120,240]),point=target(4),linear=target(4);
+    const id=texture=>({$type:R+'RenderTargetIdentifier',texture});
+    const blit=(dst,pass)=>blitter(s,cmd,'BlitTexture','source destination material pass',id(src),id(dst),material,pass);
+    blit(point,0);blit(linear,1);
+    execute();
+    assert.deepEqual(red(point),[120,120,240,240]);
+    assert.deepEqual(red(linear),[120,150,210,240]);
+    call(cmd,'Clear');blit(point,2);
+    assert.throws(execute,/pass/i);
+});
+
+test('Metal half targets narrow shader colors toward zero without changing CPU half conversion',()=>{
+    const {s,call,cmd,execute}=offscreen();
+    const float=call(T,'.ctor',2,1,0,11),half=call(T,'.ctor',2,1,0,2);
+    call(cmd,'SetRenderTarget',float);
+    const v=1+15/16384;
+    call(cmd,'ClearRenderTarget',0,1,{r:v,g:-v,b:31.7,a:1});
+    blitter(s,cmd,'BlitCameraTexture','source destination mipLevel bilinear',float,half,0,1);
+    execute();
+    const bytes=Uint8Array.from(s.transfers.download(half,0).data);
+    assert.deepEqual(Array.from(new Uint16Array(bytes.buffer)).slice(0,4),[0x3c00,0xbc00,0x4fec,0x3c00]);
 });

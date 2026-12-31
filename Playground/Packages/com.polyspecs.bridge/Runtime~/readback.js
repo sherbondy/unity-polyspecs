@@ -32,7 +32,7 @@ function polyReadback(M,S){
                 graphicsFormat:t.graphicsFormat,data:bytes,view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
         }
         if(t.readable&&!t.uploaded&&!t.target&&!t.$volume&&t.byteCount>0&&!t.data)S.pixels.prepare(t);
-        if(m&&t.target&&S.transfers){
+        if((m||t.dimension===4)&&t.target&&S.transfers){
             const level=S.transfers.download(t,m);
             ({width,height,format,depth,data:bytes}=level);
             if(format===9||format===63)srgb=false;
@@ -44,9 +44,8 @@ function polyReadback(M,S){
             depth=t.volumeDepth||1;
             if(t.computePixels){
                 bytes=t.computePixels;
-                const layout=S.compute.images.layout(t.computeId);
-                format=layout.format;
-                if(!format)integer=layout.stride;
+                format=fmt.storage.texture[t.computeId];
+                if(!format)integer=fmt.storage.strides[t.computeId];
             }else{
                 if(depth!==1)bad('The volume has no completed GPU output');
                 if(t.channel&&t.cpu){

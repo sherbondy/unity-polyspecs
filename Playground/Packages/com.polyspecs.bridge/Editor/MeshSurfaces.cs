@@ -113,15 +113,24 @@ namespace PolySpecs.Editor
             for(int part=0;part<source.subMeshCount;part++){
                 var section=source.GetSubMesh(part);
                 if(section.indexCount==0)continue;
-                Require(section.topology==MeshTopology.Triangles&&section.indexCount%3==0,"Triangulate all submeshes.");
-                Require(section.indexCount/3<=MaxTriangles-number,"Split this collider into fewer than 131,073 triangles per mesh.");
+                // MeshCollider uses the triangle view of every submesh.
+                // Guides and points contribute no faces or triangle numbers.
+                bool quads=section.topology==MeshTopology.Quads;
+                if(!quads&&section.topology!=MeshTopology.Triangles)continue;
+                int width=quads?4:3;
+                Require(section.indexCount%width==0,"Incomplete mesh primitive.");
+                Require(section.indexCount/width*(quads?2:1)<=MaxTriangles-number,
+                    "Split this collider into fewer than 131,073 triangles per mesh.");
                 using var indices=new NativeArray<int>(section.indexCount,Allocator.Temp);
                 source.GetIndices(indices,part,true);
-                for(int j=0;j<indices.Length;j+=3,number++){
-                    int a=indices[j],b=indices[j+1],c=indices[j+2];
+                void Add(int a,int b,int c){
                     Require((uint)a<points.Length&&(uint)b<points.Length&&(uint)c<points.Length,"Invalid mesh index.");
-                    var face=new Face(a,b,c,number,points);
+                    var face=new Face(a,b,c,number++,points);
                     if(face.normal!=Vector3.zero)faces.Add(face);
+                }
+                for(int j=0;j<indices.Length;j+=width){
+                    Add(indices[j],indices[j+1],indices[j+2]);
+                    if(quads)Add(indices[j],indices[j+2],indices[j+3]);
                 }
             }
             Require(faces.Count>0,"No usable triangles.");

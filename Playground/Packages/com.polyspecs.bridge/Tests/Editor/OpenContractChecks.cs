@@ -15,6 +15,22 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void StringLiteralsPreserveCodeUnitsBeforeCrossingTheUtf8Boundary()
+        {
+            var utf8=new System.Text.UTF8Encoding(false,true);
+            Assert.AreEqual("null",Format.Quote(null));
+            Assert.AreEqual("\"かな🌊\"",Format.Quote("かな🌊"));
+            Assert.IsFalse(Format.UnpairedSurrogate("🌊"));
+            foreach(var pair in new[]{
+                ("\uD800.",@"\ud800."),("a\uDFFFb",@"a\udfffb"),("🌊\uDBFF",@"\ud83c\udf0a\udbff"),
+                ("\uD840\uD800\uDC00",@"\ud840\ud800\udc00"),("\uDE00\uD800",@"\ude00\ud800")}){
+                Assert.IsTrue(Format.UnpairedSurrogate(pair.Item1));
+                var source=Format.Quote(pair.Item1);
+                Assert.AreEqual("\""+pair.Item2+"\"",utf8.GetString(utf8.GetBytes(source)).ToLowerInvariant());
+            }
+        }
+
+        [Test]
         public void NestedEnumLiteralsKeepUnsignedOrderWithoutAnArrayOfAnOpenType()
         {
             foreach(var closed in new[]{typeof(Container<int>.Mark),typeof(Container<Guid>.Side)}){

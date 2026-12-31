@@ -134,6 +134,18 @@ function polyTypeInfo(S){
     }
     const facts=S.doc.types.$typeFacts;
     const descriptor=k=>facts&&Object.prototype.hasOwnProperty.call(facts,k)?facts[k]:S.rectArrays?.info(k);
+    // Resolve a retained CLR slot by identity, not name. Reflected calls
+    // and open instance delegates can receive a new target on every call.
+    // A closed delegate captures the selected method once at binding time.
+    function resolveSlot(method,target){
+        if(!method.dispatch||target==null)return method;
+        for(let key=S.boxes.name(target);key&&key!==method.owner;key=descriptor(key)?.base){
+            const entry=methods.get(key)?.find(m=>m.dispatch===method.dispatch);
+            if(entry)return definitions.has(method)?specialize(entry,method.generic):entry;
+        }
+        return method;
+    }
+    S.resolveSlot=resolveSlot;
     // IL newobj, MethodInfo.CreateDelegate and Delegate.CreateDelegate
     // share the invocation machinery. Bind name-based overloads against
     // metadata, with the return and parameter variance checks Mono applies
@@ -178,6 +190,7 @@ function polyTypeInfo(S){
         if(!compatible(token,closed?params.slice(1):params))return invalid();
         if(closed&&(bound==null?descriptor(params[0])?.IsValueType:
             !S.boxes.matches(bound,params[0])&&!same(params[0],S.boxes.name(bound))))return invalid();
+        if(instance&&closed)token=resolveSlot(token,bound);
         return S.boxes.tag({id:token.id,receiver:bound,args:spec.args.length,$type:spec.type,
             bound:closed,openInstance:instance&&!closed,method:token},delegate);
     }
@@ -770,13 +783,7 @@ function polyTypeInfo(S){
             try{
                 // Reflected accessors use the most derived override, including
                 // when the PropertyInfo came from a base class declaration.
-                let method=x;
-                if(instance&&x.dispatch){
-                    for(let key=S.boxes.name(a);key&&key!==x.owner;key=descriptor(key)?.base){
-                        const member=methods.get(key)?.find(m=>m.dispatch===x.dispatch);
-                        if(member){method=definitions.has(x)?specialize(member,x.generic):member;break}
-                    }
-                }
+                const method=instance?resolveSlot(x,a):x;
                 const receiver=a?.$box?S.ref(a,'value'):S.receiver(a);
                 const result=method.delegate?S.broadcast(receiver,inputs):S.run(method.id,instance?[receiver,...inputs]:inputs);
                 if(!x.params)return result;

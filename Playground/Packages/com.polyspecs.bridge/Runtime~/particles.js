@@ -126,8 +126,11 @@ function polyParticles(M,S){
         if(s.scatter)p=add(p,scale(sphere(f),s.scatter*Math.cbrt(rand(f))));
         if(s.spherical)d=unit(add(scale(d,1-s.spherical),scale(unit(p),s.spherical)));
         if(s.random)d=unit(add(scale(d,1-s.random),scale(sphere(f),s.random)));
-        const rot=vec(s.rotation);
-        return [add(vec(s.offset),rotate(rot,mul(p,vec(s.scale)))),rotate(rot,d),paint];
+        const rot=vec(s.rotation),axes=vec(s.scale);
+        // Stretch the particle direction with the shape, then normalize
+        // before applying the main module's start speed.
+        if(axes.x!==axes.y||axes.x!==axes.z||axes.x<0)d=unit(mul(d,axes));
+        return [add(vec(s.offset),rotate(rot,mul(p,axes))),rotate(rot,d),paint];
     }
     const phaseOf=(range,speed)=>{
         const [a,b]=range;
@@ -164,13 +167,17 @@ function polyParticles(M,S){
         return paint;
     }
     const appearance=(c,p,t,tint)=>({dimensions:sizeAt(c,p,t,true),rgba:times(colorAt(c,p,t),tint)});
-    function emit(f,count,phase,params,birth,source=null){
+    function emit(f,count,phase,params,birth,source=null,explicit=false){
+        // Emit(Particle) supplies an already aged particle. An expired
+        // record cannot take up a ring slot or start a trail. EmitParams
+        // supplies overrides for a new particle, including its initial life.
+        if(explicit&&(params.startLifetime<=0||params.remainingLifetime<=0))return;
         allocate(f);
         const c=f.cfg,emitter=S.world(f.n),w=c.custom?space(f):emitter;
         count=Math.min(Math.max(0,Math.floor(count)),c.ringBufferMode?4096:Math.min(c.capacity-f.items.length,4096-used));
-        const frame=count&&c.shape&&c.shape.enabled!==false&&surfaces?.source(c.shape)?surfaces.prepare(f,c.shape):null;
+        const frame=!explicit&&count&&c.shape&&c.shape.enabled!==false&&surfaces?.source(c.shape)?surfaces.prepare(f,c.shape):null;
         for(let i=0;i<count;i++){
-            const result=shape(f,i,count,frame);if(!result)continue;
+            const result=explicit?[v(),v()]:shape(f,i,count,frame);if(!result)continue;
             let [p,d,paint]=result;
             const t=rand(f),life=value(c.life,phase,t);
             const speed=value(c.speed,phase,rand(f));
@@ -209,7 +216,7 @@ function polyParticles(M,S){
             if(source)links.locate(c,item,w,source,c.custom?local(w,emitter.p):null);
             if(params)S.particleApi.override(item,params,c,w,c.custom?local(w,emitter.p):null);
             item.life=Math.max(.0001,item.life);
-            setAge(item);
+            setAge(item,explicit?params.remainingLifetime:undefined);
             if(birth)item.birthStep=fp(birth(i));
             if(c.ringBufferMode&&f.items.length>=c.capacity){
                 const slot=f.cursor%c.capacity,old=f.items[slot];
@@ -227,6 +234,7 @@ function polyParticles(M,S){
             if(c.trails?.enabled)trails?.born(f,item,w);
             if(f.links?.enabled)links.born(f,item);
         }
+        f.highWater=Math.max(f.highWater||0,f.items.length);
         if(c.trails?.enabled&&c.ringBufferMode)trails?.step(f,0,w);
         if(f.items.length)active.add(f);
     }
@@ -234,6 +242,7 @@ function polyParticles(M,S){
         used-=f.items.length;
         f.items.length=0;f.cursor=0;f.events?.clear();
         triggers?.reset(f);
+        contacts?.reset(f,true);
         if(f.history)trails.clear(f);
     }
     // PlaybackState describes the emitter, not its live particle buffer.
@@ -265,12 +274,27 @@ function polyParticles(M,S){
         f.widths=!!(c.size3D??(c.height!==undefined))||!!(enabled(c.sizeSpeed)&&c.sizeSpeed.separateAxes)||
             !!((c.sizeOn??(c.sizeLife!==undefined))&&(c.sizeAxes??(c.heightLife!==undefined)));
     }
+    // The player recomputes procedural eligibility when an emitter
+    // starts. A live module edit makes the current run stateful. Merely
+    // reading a handle or changing a stopped configuration does not.
+    function supportsProcedural(f){
+        const c=f.cfg;
+        const nonzero=x=>Array.isArray(x)?x.some(nonzero):!!(typeof x==='object'&&x?x.factor:x);
+        return !(c.world||c.custom||nonzero(c.distance)||
+            c.force&&c.forceOn!==false&&c.forceRandom||
+            c.velocity&&c.velocityOn!==false&&(nonzero(c.orbit)||nonzero(c.radial))||
+            c.limit?.enabled||enabled(c.rotationSpeed)||c.noise?.enabled||
+            f.external?.enabled||c.contacts?.enabled||f.overlap?.enabled||
+            f.links?.enabled||c.trails?.enabled);
+    }
     function begin(f,restart=false,due=null){
         allocate(f);
         if(restart)clear(f);
         if(!restart&&f.paused){f.paused=false;f.running=true;active.add(f);return}
         if(f.running&&!restart)return;
+        f.procedural=supportsProcedural(f);
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
+        f.culled=false;f.skipped=0;
         f.running=true;f.paused=false;f.elapsed=0;f.scroll=0;f.shapeTravel=0;
         if(f.emitterTable)f.emitterTable.cursor=0;
         f.clock=0;f.wait=Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;f.wrap=false;
@@ -282,6 +306,7 @@ function polyParticles(M,S){
         }
     }
     function finish(f,notify=true){
+        f.culled=false;f.skipped=0;
         f.running=f.paused=false;active.delete(f);
         if(!notify)return;
         if(f.cfg.stop==='Destroy')S.dispose(f.n);
@@ -451,7 +476,7 @@ function polyParticles(M,S){
             if(c.limit?.enabled)speed=limit(c,p,t,dt,w,speed);
             p.total=speed;
             if(space&&travel>0){
-                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){
+                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t),index)){
                     if(f.links?.enabled)links.signal(f,p,2);
                     retire(items,index--);continue;
                 }
@@ -582,7 +607,7 @@ function polyParticles(M,S){
                     clear(fx);fx.running=false;fx.clock=fx.wait=0;fx.elapsed=0;fx.state=fx.cfg.seed||1;
                 }else begin(fx,true);
             }
-            contacts?.begin(fx);triggers?.begin(fx);
+            contacts?.begin(fx,true);triggers?.begin(fx);
         }
         let left=duration;
         while(left>1e-8){
@@ -600,7 +625,7 @@ function polyParticles(M,S){
     // Only automatic prewarm inside a sliced scene switch can yield.
     // Ordinary Simulate, Play and the initial scene finish synchronously.
     function* simulateSteps(f,t,fixed,due,manual=false){
-        contacts?.begin(f);triggers?.begin(f);
+        contacts?.begin(f,manual);triggers?.begin(f);
         let left=Math.min(Math.max(t,0),60);
         const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(fp(fp(left)/fp(max))));
@@ -635,12 +660,70 @@ function polyParticles(M,S){
         else if(f.history)trails.clear(f);
         active.delete(f);
     }
+    // Include detached particles and trail points when evaluating a renderer.
+    // The local emitter can leave the view while a world-space effect is
+    // still visible. Explicit local or world bounds take precedence.
+    function volume(f,base){
+        if(!f.items.length&&!f.history)return base;
+        const c=f.cfg,owner=S.world(f.n),stretch=c.mode==='Stretch'&&(c.stretchOptions||c.stretch);
+        const size=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?f.n.s:owner.s;
+        const pivot=c.pivot||[0,0,0];
+        let a=base.min.x,b=base.min.y,d=base.min.z,i=base.max.x,j=base.max.y,k=base.max.z;
+        function include(p,r){
+            a=Math.min(a,p.x-r);b=Math.min(b,p.y-r);d=Math.min(d,p.z-r);
+            i=Math.max(i,p.x+r);j=Math.max(j,p.y+r);k=Math.max(k,p.z+r);
+        }
+        let radius=0;
+        for(const p of f.items){
+            const h=sizeAt(c,p,clamp(p.life>0?p.age/p.life:0),true);
+            let r=Math.hypot((.5+Math.abs(pivot[0]))*h.x*size.x,(.5+Math.abs(pivot[1]))*h.y*size.y,
+                ((c.mode==='Mesh'?.5:0)+Math.abs(pivot[2]||0))*h.z*size.z);
+            if(stretch)r*=Math.max(1,Math.abs(stretch.length||0));
+            if(stretch&&stretch.velocity)r+=Math.abs(stretch.velocity)*len(vector(f,p.total||p.velocity));
+            radius=Math.max(radius,r);
+            include(point(f,p.p),r);
+        }
+        if(f.history)for(const trace of f.history.records.values()){
+            for(let t=trace.start;t<trace.points.length;t++){
+                const p=trace.points[t].p;
+                include(c.trails.worldSpace?p:point(f,p),radius);
+            }
+        }
+        const min=v(a,b,d),max=v(i,j,k),span=sub(max,min);
+        return {center:scale(add(min,max),.5),size:span,extents:scale(span,.5),min,max};
+    }
+    function pauses(c){
+        const mode=c.cullingMode||0;
+        return mode===1||mode===2||mode===0&&c.loop;
+    }
+    function visibility(){
+        let views;
+        for(const f of active){
+            if(f.n.dead||f.paused||!f.enabled||!pauses(f.cfg)){
+                f.culled=false;continue;
+            }
+            // A disabled renderer receives no visibility updates. Keep the
+            // last decision, initially running for mesh-baked UI emitters.
+            // forceRenderingOff still participates in camera culling.
+            if(!f.n.visible)continue;
+            if(!views)views=S.cameras.enabled().map(c=>S.targets.selection(c,S.targets.planesFor(c)));
+            // A standalone data-only scene can have no virtual camera.
+            f.culled=views.length>0&&!views.some(visible=>visible(f.n));
+        }
+    }
     function tick(){
+        contacts?.frame(active,pauses);
         for(const f of active){
             if(f.paused||!f.enabled||f.n.dead)continue;
             const dt=(f.cfg.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime)*f.cfg.speedScale;
             if(dt>0){
-                simulate(f,dt,false);
+                if(f.culled&&pauses(f.cfg)){
+                    if(f.cfg.cullingMode===1)f.skipped=(f.skipped||0)+dt;
+                    continue;
+                }
+                const skipped=f.skipped||0;
+                f.skipped=0;
+                simulate(f,dt+skipped,false);
                 if(S.particleJobs&&!f.n.dead)S.hook(f.n,'OnParticleUpdateJobScheduled',[]);
             }
         }
@@ -697,6 +780,7 @@ function polyParticles(M,S){
         }
         switch(name){
             case 'get_main':case 'get_emission':return {$type:'ParticleSystem+'+(k==='main'?'Main':'Emission')+'Module',$node:f.n};
+            case 'get_proceduralSimulationSupported':case 'get_automaticCullingEnabled':return +(f.procedural!==false);
             case 'get_particleCount':return f.items.length;
             case 'get_isPlaying':return +!!(!f.paused&&(f.running||f.items.length&&active.has(f)));
             case 'get_isEmitting':return +!!(c.emitting&&f.running&&!f.paused);
@@ -723,7 +807,7 @@ function polyParticles(M,S){
                 // Manual emission resumes particles without resuming a
                 // paused emission clock. Clear can then drain the system.
                 if(f.paused){f.paused=false;f.running=false}
-                emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
+                emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a,null,null,d===true);return;
             case 'Simulate':
                 if(links&&(b===undefined||b||f.links?.enabled))return simulateGroup(f,a,d===undefined||d,fixed===undefined||fixed,b===undefined||b);
                 each(f.n,b===undefined||b,fx=>{
@@ -904,27 +988,68 @@ function polyParticles(M,S){
             radius:(1+Math.abs(gain))*Math.hypot(width,height)};
     }
     const eulerRotation=(x,y,z)=>M.euler(x*M.deg,y*M.deg,z*M.deg);
-    function geometry(n,right=v(1),up=v(0,1)){
-        const data=faces(n,right,up);
-        if(n.fx.cfg.trails?.enabled&&trails)trails.append(n,right,up,data);
+    // MeshBuilder consumes its input synchronously. Keep numeric staging
+    // arrays only across uploads, never across script-visible mesh bakes.
+    const vertices=[],indices=[];
+    let maxVertices=4,maxIndices=4,retained=0,epoch=0;
+    function restrict(stack,count){
+        while(stack.length>count)retained-=stack.pop().length;
+    }
+    function bufferLimit(vCount,iCount){
+        maxVertices=Math.max(0,vCount|0);maxIndices=Math.max(0,iCount|0);
+        restrict(vertices,maxVertices);restrict(indices,maxIndices);
+    }
+    function resetBuffers(){
+        epoch++;vertices.length=indices.length=retained=0;
+    }
+    function take(stack){
+        if(!stack.length)return [];
+        const row=stack.pop();retained-=row.length;row.length=0;
+        return row;
+    }
+    function keep(stack,row,limit){
+        // Bound retained numeric storage even for many textures or meshes.
+        if(stack.length>=limit||retained+row.length>262144)return;
+        retained+=row.length;stack.push(row);
+    }
+    const fresh=()=>({vertices:[],indices:[]});
+    const staging=()=>({vertices:take(vertices),indices:take(indices)});
+    function submit(n,right,up,write){
+        const id=epoch,groups=geometry(n,right,up,staging);
+        try{write(groups)}
+        finally{
+            if(epoch===id)for(const page of groups.values()){
+                keep(vertices,page.vertices,maxVertices);
+                keep(indices,page.indices,maxIndices);
+            }
+        }
+    }
+    function geometry(n,right=v(1),up=v(0,1),allocatePage=fresh){
+        const data=faces(n,right,up,null,allocatePage);
+        if(n.fx.cfg.trails?.enabled&&trails)trails.append(n,right,up,data,null,allocatePage);
         return data;
     }
     // A billboard's corner normals blend the rounded silhouette with
     // the facing direction. Preserve the opposite pairs for a shifted pivot.
     function corners(x,y,pivot,normalDirection,dead,right,up){
-        const u=unit(add(scale(x,pivot[0]-.5),scale(y,pivot[1]+.5)));
-        const r=unit(add(scale(x,pivot[0]+.5),scale(y,pivot[1]+.5)));
-        const factor=Math.SQRT1_2*Math.cos(.5*Math.PI*normalDirection);
-        const normal=dead?unit(cross(right,up)):scale(cross(u,r),1-factor);
+        // Work in the same precision as the renderer. At a fully flat
+        // setting even the input rounding to cosf is visible in an RFloat bake.
+        const corner=dx=>{
+            const p=unit(add(scale(x,pivot[0]+dx),scale(y,pivot[1]+.5)));
+            return v(fp(p.x),fp(p.y),fp(p.z));
+        };
+        const u=corner(-.5),r=corner(.5);
+        const factor=fp(fp(Math.SQRT1_2)*fp(Math.cos(fp(fp(.5*Math.PI)*normalDirection))));
+        const normal=dead?unit(cross(right,up)):scale(cross(u,r),fp(1-factor));
         const a=scale(u,factor),b=scale(r,factor);
         return [sub(normal,b),sub(normal,a),add(normal,b),add(normal,a)];
     }
-    function faces(n,right,up,bake=null){
+    function faces(n,right,up,bake=null,allocatePage=fresh){
         const f=n.fx,c=f.cfg,batches=new Map(),w=S.world(n);
         if(!f.items.length||c.mode==='None')return batches;
         let items=ordered(n,right,up);
         if(!bake&&f.history)items=items.filter(p=>!p.afterglow&&p.age<p.life);
-        if(c.mode==='Mesh')return c.models?.length&&models?models.geometry(n,right,up,frame,appearance,items,bake):batches;
+        if(c.mode==='Mesh')return c.models?.length&&models?models.geometry(n,right,up,frame,appearance,items,bake,allocatePage):batches;
         const pivot=c.pivot||[0,0,0],iq=inv(w.q);
         const camera=bake?.camera||S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
         const view=spriteView(c,camera,right,up);
@@ -971,7 +1096,7 @@ function polyParticles(M,S){
             const normals=sheet?.classic&&!dead?Array(4).fill(cross(unit(y),unit(x))):
                 bake||c.normalDirection!==undefined?corners(x,y,pivot,c.normalDirection??1,dead,right,up):null;
             let part=batches.get(img.texture);
-            if(!part){part={vertices:[],indices:[]};batches.set(img.texture,part)}
+            if(!part){part=allocatePage();batches.set(img.texture,part)}
             const base=part.vertices.length/12;
             if(bake?.indices){
                 const row={...bake.indices.get(p),size:dim,center,image:img};
@@ -999,9 +1124,10 @@ function polyParticles(M,S){
             list[i].trailId=f.items[slots?slots[i]:i]?.trailId;
         }
         f.items=list.slice(0,count);f.cursor=0;
+        f.highWater=Math.max(f.highWater||0,count);
         if(f.cfg.trails?.enabled)trails?.step(f,0,space(f));
         // Buffer edits preserve the emitter clock. A stopped system owns
         // live, renderable data without scheduling a simulation step.
     }
-    return {spaceNode,space,point,toOwner,vector,attach,enable,call,live,release,tick,geometry,faces,trails,links,triggers,fields,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt,setAge};
+    return {spaceNode,space,point,toOwner,vector,attach,enable,call,live,release,tick,volume,visibility,geometry,submit,bufferLimit,resetBuffers,faces,trails,links,triggers,fields,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt,setAge};
 }

@@ -104,13 +104,22 @@ namespace PolySpecs.Editor
             }
             return ms.ToArray();
         }
-        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null,byte[] colors=null,byte[] secondary=null)
+        internal static int PrimitiveWidth(MeshTopology mode)=>mode switch {
+            MeshTopology.Triangles=>3,MeshTopology.Quads=>4,MeshTopology.Lines=>2,
+            MeshTopology.LineStrip=>1,MeshTopology.Points=>1,_=>0
+        };
+
+        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null,byte[] colors=null,byte[] secondary=null,MeshTopology topology=MeshTopology.Triangles)
         {
-            if(ix.Length==0 || ix.Length%3!=0 || ix.Any(x=>x>=p.Length))throw new InvalidDataException("Invalid triangle indices.");
+            int width=PrimitiveWidth(topology);
+            if(width==0||topology==MeshTopology.Quads||ix.Length==0||ix.Length%width!=0||
+               (topology==MeshTopology.LineStrip&&ix.Length<2)||ix.Any(x=>x>=p.Length))
+                throw new InvalidDataException("Invalid mesh primitive indices.");
             var vertices=Pack(p,n,uv);
             var bytes=new byte[ix.Length*2];
             Buffer.BlockCopy(ix,0,bytes,0,bytes.Length);
             string id=Hash(vertices).Substring(0,16)+Hash(bytes).Substring(0,16);
+            if(topology!=MeshTopology.Triangles)id+="P"+(int)topology;
             if(skin!=null)id+=SkinData.Digest(skin);
             if(morph!=null)id+="B"+SkinData.Digest(morph);
             if(tangent!=null){
@@ -128,6 +137,7 @@ namespace PolySpecs.Editor
             if(meshes[id]==null)
             {
                 meshes[id]=new JObject{{"v",Convert.ToBase64String(vertices)},{"i",Convert.ToBase64String(bytes)}};
+                if(topology!=MeshTopology.Triangles)meshes[id]["mode"]=(int)topology;
                 if(skin!=null)meshes[id]["skin"]=skin;
                 if(secondary!=null)meshes[id]["uv1"]=Convert.ToBase64String(secondary);
                 if(colors!=null)meshes[id]["color32"]=Convert.ToBase64String(colors);
@@ -137,7 +147,7 @@ namespace PolySpecs.Editor
                     report.assets["morph/"+name+"/"+id.Substring(id.Length-12)]=morph.ToString(Newtonsoft.Json.Formatting.None).Length;
                 }
                 report.meshes++;
-                report.triangles+=ix.Length/3;
+                if(topology==MeshTopology.Triangles)report.triangles+=ix.Length/3;
                 report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(colors?.Length??0)+(secondary?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
             }
             return id;
@@ -200,7 +210,11 @@ namespace PolySpecs.Editor
             {
                 var desc=m.GetSubMesh(sub);
                 if(desc.indexCount==0)continue;
-                if(desc.topology!=MeshTopology.Triangles){report.Error("PS102",path,"Triangulate lines, quads and points before export.");continue;}
+                int width=PrimitiveWidth(desc.topology);
+                if(width==0||desc.indexCount%width!=0){report.Error("PS102",path,"Use complete triangles, quads, lines, line strips or points.");continue;}
+                bool strip=desc.topology==MeshTopology.LineStrip;
+                if(strip&&desc.indexCount==1)continue;
+                var topology=desc.topology==MeshTopology.Quads?MeshTopology.Triangles:desc.topology;
                 using var indices=new NativeArray<int>(desc.indexCount,Allocator.Temp);
                 m.GetIndices(indices,sub,true);
                 var source=new List<int>();
@@ -218,7 +232,17 @@ namespace PolySpecs.Editor
                         }
                         for(int j=0;j<ix.Count;j++)ix[j]=checked((ushort)indices[j]);
                     }
-                    byte[] tangent=withTangent?TangentFrame(p,n,uv,ix,source,tangents):null;
+                    // Triangulate only at the draw boundary. Scripts retain the
+                    // original four-index faces, base vertex and LOD ranges.
+                    var draw=ix;
+                    if(desc.topology==MeshTopology.Quads){
+                        draw=new List<ushort>(ix.Count/4*6);
+                        for(int j=0;j<ix.Count;j+=4){
+                            draw.Add(ix[j]);draw.Add(ix[j+1]);draw.Add(ix[j+2]);
+                            draw.Add(ix[j]);draw.Add(ix[j+2]);draw.Add(ix[j+3]);
+                        }
+                    }
+                    byte[] tangent=withTangent?TangentFrame(p,n,uv,topology==MeshTopology.Triangles?draw:new List<ushort>(),source,tangents):null;
                     byte[] tint=null;
                     if(withColor){
                         tint=new byte[source.Count*4];
@@ -237,15 +261,13 @@ namespace PolySpecs.Editor
                             System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(secondary.AsSpan(i*8+4),BitConverter.SingleToInt32Bits(v.y));
                         }
                     }
-                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent,tint,secondary);
+                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),draw.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent,tint,secondary,topology);
                     if(clothChunks!=null)clothChunks.Add(source.ToArray());
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
                 }
-                for(int j=0;j<indices.Length;j++)
+                void Append(int idx)
                 {
-                    if(j%3==0&&p.Count>65532)Flush();
-                    int idx=indices[j];
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
@@ -253,6 +275,15 @@ namespace PolySpecs.Editor
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);
+                }
+                for(int j=0;j<indices.Length;j++){
+                    if(j%width==0&&p.Count>65535-width){
+                        Flush();
+                        // Start the next draw at the previous endpoint so the
+                        // boundary segment belongs to exactly one line strip.
+                        if(strip)Append(indices[j-1]);
+                    }
+                    Append(indices[j]);
                 }
                 if(ix.Count>0)Flush();
             }

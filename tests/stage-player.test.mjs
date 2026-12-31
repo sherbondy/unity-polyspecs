@@ -136,3 +136,26 @@ rejects(ValueError,'Hoist',parent,None,sdk)
 assert not (parent/'Hoist').exists()
 `);
 });
+
+test('shared player builds keep package flags for both desktop and Android compilation',()=>{
+    run(`
+env = build.__globals__
+names = [name for name, profile in env['PROBES'].items()
+         if name in env['LOCAL'] and name not in env['UPSTREAM'] and profile.get('project') == 'PanelTrials'][:2]
+assert len(names) == 2
+for i, lab in enumerate(names):
+    env['PROBES'][lab] = dict(env['PROBES'][lab], project='MixedBuild')
+    if i == 0:
+        env['PROBES'][lab]['scriptTarget'] = 'Android'
+    else:
+        env['PROBES'][lab]['tweens'] = True
+for label, labs in [('MobileFirst', names), ('MobileLast', list(reversed(names)))]:
+    env['COHORTS'][label] = labs
+    project = build(label, parent)
+    settings = (project/'ProjectSettings/ProjectSettings.asset').read_text()
+    for target in ('Standalone', 'Android'):
+        line = next(s.strip() for s in settings.splitlines() if s.strip().startswith(target + ': DOTWEEN'))
+        assert set(line.split(': ')[1].split(';')) == {'DOTWEEN','DOTWEEN_UITOOLKIT','UNITASK_DOTWEEN_SUPPORT'}
+assert 'Android:' not in tools['settings']('DesktopOnly', {'tweens': True})
+`);
+});

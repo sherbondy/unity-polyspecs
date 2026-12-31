@@ -87,6 +87,12 @@ For effects with **Collision** set to **World**, use **Collides With** to limit 
 
 The [runtime emitter test](../Validation/simulator/flight.json) creates a system with `AddComponent<ParticleSystem>()`. Its 96 paths include local and world axes, moving centers of rotation, reverse and zero speed, and an FPS-driven sprite sheet. The test reads back 1,632 values. One easy mistake is multiplying `totalVelocity` by the speed modifier. Unity applies the modifier when advancing position. Read the velocity and position separately.
 
+### Draw particles in a Canvas
+
+For a custom `MaskableGraphic`, disable the Particle System Renderer before the first frame and supply your Canvas mesh from `BakeMesh`. Leave the GameObject active. The emitter can run with `Renderer.isVisible` false, including when a camera excludes the UI layer. After `StopEmitting`, keep rebuilding the graphic until the last particle expires.
+
+For an effect that switches between the world and a Canvas, use `ParticleSystemCullingMode.AlwaysSimulate` when its clock must keep advancing. Disabling a renderer after it went out of view preserves its last culling decision. An enabled renderer with `forceRenderingOff` still takes part in visibility checks and can pause the clock.
+
 ### Reuse slots
 
 [Ring buffer mode](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ParticleSystemRingBufferMode.html) changes how particles retire. **Pause Until Replaced** holds lifetime at its endpoint. Motion can continue. **Loop Until Replaced** repeats the selected portion of the lifetime. A displaced particle can finish its remaining life alongside the replacement. Leave room in the scene budget for that overlap.
@@ -133,6 +139,14 @@ public sealed class PaperContacts : MonoBehaviour
 ```
 
 Compare the point, incoming velocity and normal in world space. The [folded mesh trial](../Validation/simulator/confetti.json) checks a translated callback, 1,728 position coordinates, 432 motion values and 106 ring positions against Unity. Contact motion is approximate. Each substep resolves at most three impacts per particle. Large steps, changing collider motion, shallow contacts and thin geometry can diverge.
+
+### Choose collision quality
+
+Use **High** for moving platforms, doors or a collider that can disappear during play. It tests the current geometry. **Medium** and **Low** trade accuracy for a smaller per-frame query cost. Each emitter remembers up to 4,096 contact planes on a voxel grid. **Low** looks for new contacts every fifth simulation tick.
+
+A cached bounce can persist after the floor moves or is removed. Clearing particles leaves the grid intact. A change to **Voxel Size** starts a new grid. Set `QualitySettings.particleRaycastBudget` to limit new searches across emitters. PolySpecs schedules groups of four particles, so the exact count and order can differ between machines. A manual `Simulate` call can reuse stored planes without spending another frame's budget.
+
+To test an effect, release the same particles twice, move the surface between bursts and compare the rebounds. [Downpour](../Validation/Players/Downpour/Runtime/DownpourTrial.cs) changes the floor, layers and cache settings. [Squall](../Validation/Players/Squall/Runtime/SquallTrial.cs) varies the distance and query budget.
 
 ## Spawn sparks and track a trigger
 

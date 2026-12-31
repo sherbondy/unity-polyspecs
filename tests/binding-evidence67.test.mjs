@@ -9,14 +9,16 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,620);
+    assert.equal(Object.keys(latest.programs).length,691);
+    assert.deepEqual(latest.scriptTargets.palmtop,{reference:'StandaloneOSX',scriptTarget:'Android'});
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
     const labels=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(labels.length,263);
+    assert.equal(labels.length,339);
     assert.equal(new Set(labels).size,labels.length,'Every player label must be unique');
     const open=new Set(comparisons.open.map(e=>e.id));
     const clients=labels.filter(k=>!open.has(k));
-    assert.equal(clients.length,255);
+    assert.equal(clients.length,326);
+    assert.equal(open.size,13);
     for(const id of open){
         assert(labels.includes(id));
         assert(!Object.hasOwn(latest.programs,id),'A divergent run contributed to the call inventory');
@@ -28,6 +30,9 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
         assert.equal(group?.clients[key],lab,lab+' is missing from the release inventory');
         assert.equal(group.reader,lab);
         assert.equal(group.format,'inline');
+        const target=profiles[lab].scriptTarget;
+        if(!open.has(key))assert.deepEqual(latest.scriptTargets[key],target===undefined?
+            undefined:{reference:'StandaloneOSX',scriptTarget:target});
     }
     for(const id of [...clients,'replay-forms','replay-freight','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
@@ -60,13 +65,18 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
     for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
-        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',272,48],['Carousel',254,29],
+        ['Tiles',255,31],['Patterns',259,35],['Room',241,17],['Match',253,29],['Hall',272,48],['Carousel',254,29],
+        ['Events',242,18],['Films',241,17],
+        ['AtomTrials',311,87],['MineralTrials',239,15],
         ['Collider',231,8],['Cutouts',232,27],['Impulse',252,28],['SandPit',232,27]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);
     }
     for(const [name,calls] of [
+        ['TouchScreenKeyboard',['Open','get_status','set_selection','get_selection','get_text']],
+        ['UIElements.TextElement',['MeasureTextSize','get_isElided','get_parsedText']],
+        ['ParticleSystem+CollisionModule',['get_quality','set_quality','set_voxelSize','set_collidesWith','set_colliderForce']],
         ['XR.Interaction.Toolkit.XRInteractionManager',['CanSelect','GetRegisteredInteractables','SelectEnter']],
         ['XR.Interaction.Toolkit.Filtering.XRTargetFilter',['AddEvaluator','MoveEvaluatorTo','RemoveEvaluator']],
         ['XR.Interaction.Toolkit.Interactables.XRGrabInteractable',['AddSingleGrabTransformer','AddMultipleGrabTransformer']],
@@ -113,6 +123,7 @@ test('the module inventory covers every engine overload, including unvisited API
     const rows=Object.values(modules);
     assert.equal(rows.length,66);
     assert.equal(rows.reduce((sum,r)=>sum+r.methods,0),44396);
+    assert(rows.reduce((sum,r)=>sum+r.observed,0)>=21440);
     assert(rows.some(r=>r.methods>0&&r.observed===0));
     const math=modules['UnityEngine.MathematicsModule'];
     assert.equal(math.methods,9311);
@@ -223,6 +234,11 @@ rejects(lambda x: x['programs'].pop('warriors'))
 rejects(lambda x: x['programs'].pop('xr-selection'))
 rejects(lambda x: x['inputs'].pop('Catalog'))
 rejects(lambda x: x['inputs'].pop('ContactGame'))
+rejects(lambda x: x.pop('scriptTargets'))
+rejects(lambda x: x['scriptTargets'].update(contact={'reference':'StandaloneOSX','scriptTarget':'Android'}))
+for name in data['scriptTargets']:
+    rejects(lambda x: x['scriptTargets'].pop(name))
+    rejects(lambda x: x['scriptTargets'][name].update(reference='Android'))
 rejects(lambda x: x['programs'].pop('digitizer'))
 rejects(lambda x: x['programs'].pop('contact'))
 rejects(lambda x: x['inputs'].pop('Films'))

@@ -1,0 +1,118 @@
+{
+  "label": "topaz",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.topaz",
+  "packageSha256": "e03581fdaed28d75c2e1f18ef17e425776ecda33d7ebbe3011acdd48c20b0be9",
+  "scriptSha256": "084841aec67a7ad722c61e21d530d240a188a48fccfe6918c0e424046ba671c2",
+  "packageBytes": 2646666,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 1209400,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 320,
+  "diagnostics": [
+    "PS167",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TopazClient ready | 2 objects | 0 meshes | 320 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Topaz | 11 checks, 85 measurements PASS"
+  ],
+  "usage": {
+    "id": "3e0481251dc44705d5803b29ea57e1ffa694c92e88f1a0818f78984ebf208bff",
+    "slots": 337,
+    "methods": 320,
+    "bits": "/////////98f//+f9v+f/q3//xfDXX/Iv/+XEX//////////948ftOYA/v//////B2jl///z/5+pcv/+//b/APA/OPs9SPw/TQ4AAACAOIQGAQA=",
+    "siteDeclarations": 337,
+    "reached": 272,
+    "emittedMethods": 320,
+    "entered": 194,
+    "enteredPublicDeclarations": 115
+  },
+  "topaz": {
+    "source": [
+      "08b8d551259842029e78378b16f4ce24eff35c678077097c492090ef08f7aeb0",
+      "4ca19c4b482664c58517d8aff3e5adcfcb35e63cd3c554ed4d04b72f689a5a64",
+      "f64aeb1ea1dbfcfeb5469dc199b3c6271f77d66bebce0055bc0690517c6f3721",
+      "10941cb27a2dd7588fb218d817744e0998ae227b9dd23ae8d339d51e33586189",
+      "dc235ae9b9628d44f4902726b51d2fb44b282bffc3e5d5619b3f9c75fa5859d4"
+    ],
+    "desktop": "CAAAAAsAAAAHAAAAEgAAABgAAAAyAAAAPAAAAEAAAABGAAAAVQAAAAAAAEQAAABEAACgQAAAgD8AAIA/AAAAAAAAgD8AAAAAAABAPwAAAD4AAMA+AAAwQQAAgD8AAOBBAACwQQAA8EEAAJhBAACgPwAAgD8AAIA/AACAPwAAAEQAAABEAACAPwAAgD8AAIA/AAAQQgBA1EEAINxBAACgPQAg3EEAgNVBAABAQAAAEEEAANBBAADYQQAAQD8AAIA/AACAPwAAZEIAwNJBACDcQQAAMD4AINxBAIDVQQAAQEAAABBBAADQQQAA2EEAAEA/AAAQQgAAZEIAAIA/AAAAQAAAQMAAAAAAAACAwAAAoEAAAAAAAAAAAAAAAECA8PtHAAAAAAAAAAAAAIA/AAAAAAAAAEMAAABDAACAPwAAgD8AAIA/AACAPwAAgD8AAGRCAMB8QQAghEEAAOA9ACCEQQAggEEAAEBAAAAQQQAAcEEAAIBBAABAPwAAgD8=",
+    "desktopSha256": "e852726cf20284b91ef6f21fe9c22ec1a7cc112dc6754d2b7766e3ab3bd46237",
+    "lens": "CAAAAAsAAAAHAAAAEgAAABgAAAAyAAAAPAAAAEAAAABGAAAAVQAAAAAAAEQAAABEAACgQAAAgD8AAIA/AAAAAAAAgD8AAAAAAABAPwAAAD4AAMA+AAAwQQAAgD8AAOBBAACwQQAA8EEAAJhBAACgPwAAgD8AAIA/AACAPwAAAEQAAABEAACAPwAAgD8AAIA/AAAQQgBA1EEAINxBAACgPQAg3EEAgNVBAABAQAAAEEEAANBBAADYQQAAQD8AAIA/AACAPwAAZEIAoNJBACDcQQAAMD4AINxBAIDVQQAAQEAAABBBAADQQQAA2EEAAEA/AAAQQgAAZEIAAIA/AAAAQAAAQMAAAAAAAACAwAAAoEAAAAAAAAAAAAAAAECA8PtHAAAAAAAAAAAAAIA/AAAAAAAAAEMAAABDAACAPwAAgD8AAIA/AACAPwAAgD8AAGRCAMB8QQAghEEAAOA9ACCEQQAggEEAAEBAAAAQQQAAcEEAAIBBAABAPwAAgD8=",
+    "lensSha256": "53010bbd6edfe80e4092ae52d26e8288fb137ccded612196a292a4ccfbcbe2d8",
+    "summary": [
+      {
+        "stage": "Distance field atlas",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Face metadata",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Score characters",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Glyph indices",
+        "count": 26,
+        "equal": 25,
+        "peak": 0.015625,
+        "missed": 1,
+        "first": {
+          "offset": 16,
+          "player": 26.34375,
+          "lens": 26.328125
+        }
+      },
+      {
+        "stage": "Pair placement",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Supplementary character",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Bitmap font",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Separate sizes",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  },
+  "status": "different"
+}

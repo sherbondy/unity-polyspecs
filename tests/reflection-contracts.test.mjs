@@ -92,3 +92,36 @@ for(const members of [false,true])test('declaring types of open parameters come 
         assert.equal(s.call('System.Type','IsAssignableFrom','IComparable<'+a+'>',[arg]),+(arg===a));
     }
 });
+
+test('open delegates dispatch per target and closed virtual delegates bind the most derived method',()=>{
+    const n='System.Int32',a='Award',f='Shared',r='System.Reflection.MethodInfo';
+    const types={
+        $typeFacts:{Base:{base:'System.Object'},Round:{base:'Base',assign:['Base']},Final:{base:'Round',assign:['Round','Base']}},
+        $reflection:{},$bindDelegates:{[a]:{args:[n],returns:n,type:a},[f]:{args:['Base',n],returns:n,type:f}},
+        $delegates:[a,f]
+    };
+    for(const [id,key]of ['Base','Round','Final'].entries())types.$reflection[key]={
+        name:key,full:key,assembly:'Game',methods:[{id,name:'Score',args:[n],returns:n,params:[[n,0]],
+            result:[n,0],token:3+id,flags:20,dispatch:id===2?'Final#5':'Base#3'}]
+    };
+    const s=polyScene({v:1,nodes:[],types,valueContracts:true},
+        [1,2,4].map(factor=>(_,[obj,x])=>obj.score+=factor*x));
+    const method=key=>s.call('System.Type','GetMethod',key,['Score']);
+    const base=method('Base'),round=method('Round');
+    const bind=(type,...args)=>s.call(r,'CreateDelegate',base,[type,...args],'method');
+    const first={$type:'Base',score:0},second={$type:'Round',score:0},third={$type:'Final',score:0};
+    const shared=bind(f);
+    assert.equal(s.broadcast(shared,[first,3]),3);
+    assert.equal(s.broadcast(shared,[second,5]),10);
+    // A hidden slot with the same name must not intercept this override.
+    assert.equal(s.broadcast(shared,[third,2]),4);
+    assert.equal(s.delegateMethod(shared),base);
+    assert.throws(()=>s.broadcast(shared,[null,2]),e=>e.$type==='System.NullReferenceException');
+    const closed=bind(a,second);
+    assert.equal(s.delegateMethod(closed),round);
+    const group={id:1,$type:a,receiver:second,args:1};
+    assert.ok(s.equalDelegates(group,closed));
+    assert.equal(s.boxes.hash(group),s.boxes.hash(closed));
+    assert.equal(s.broadcast(closed,[4]),18);
+    assert.equal(s.broadcast(s.combine(closed,group),[1]),22);
+});

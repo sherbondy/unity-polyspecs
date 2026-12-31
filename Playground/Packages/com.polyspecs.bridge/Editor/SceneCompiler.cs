@@ -394,6 +394,8 @@ namespace PolySpecs.Editor
                 BakeGenericAvatars();
                 ExportAvatars();
                 EnvironmentProfile();
+                if(data["particleContacts"]!=null&&data["host"]?["quality"]==null)
+                    data["particleRaycastBudget"]=QualitySettings.particleRaycastBudget;
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesNavMesh)ExportNavigation(scene.name);
                 if(scripts.UsesValueContracts)data["valueContracts"]=true;
@@ -406,6 +408,11 @@ namespace PolySpecs.Editor
                 if(scripts.UsesAnimationEvents)data["animationEvents"]=true;
                 if(scripts.UsesAnimatorVisibility||data["animationCull"]!=null){
                     data["animationCull"]=true;
+                    data["values"]=true;
+                    data["clip"]=true;
+                }
+                if(scripts.UsesParticleVisibility||scripts.Creates("ParticleSystem")||data["particleCull"]!=null){
+                    data["particleCull"]=true;
                     data["values"]=true;
                     data["clip"]=true;
                 }
@@ -612,6 +619,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesFeatures){
                     data["features"]=true;
                     if(scripts.Compatibility)data["renderCompatibility"]=true;
+                    if(scripts.UsesRendererLists&&scripts.UsesMotionFilters)data["filterMotion"]=true;
                 }
                 if(scripts.UsesFormats)data["graphicsFormats"]=scripts.FormatProfile();
                 if(scripts.UsesXRDisplay){
@@ -818,6 +826,18 @@ namespace PolySpecs.Editor
                 if(scripts.UsesAR){
                     data["ar"]=new JObject{{"planes",scripts.UsesARPlanes},{"anchors",scripts.UsesARAnchors}};
                     if(scripts.UsesARRecords)data["ar"]["records"]=true;
+                    if(scripts.UsesARPoints){
+                        data["ar"]["points"]=true;
+                        if(options.pointCloudConfidence){
+                            data["ar"]["pointConfidence"]=true;
+                            report.Warn("PS525",scene.name,"Point confidence uses experimental Lens APIs. Limit this build to private previews and disable Point Cloud Confidence before distribution.");
+                        }
+                        report.Warn("PS524",scene.name,"Point clouds require world tracking. Validate feature hits on SPECS and handle absent point identifiers or confidence values. Keep spatial data on the device.");
+                    }
+                    if(scripts.UsesARMeshes){
+                        data["ar"]["meshes"]=true;
+                        report.Warn("PS523",scene.name,"Scene reconstruction requires a readable Lens World Mesh. Verify support, scale and update cost on SPECS. Mesh density, bounded scanning and attribute availability are provider dependent.");
+                    }
                     if(scripts.UsesARImages){
                         data["ar"]["images"]=true;
                         if(scripts.ReadsImageData)ImageData();
@@ -825,7 +845,7 @@ namespace PolySpecs.Editor
                         report.Warn("PS507",scene.name,"Image tracking uses Lens markers. Print at the declared physical size and check detection, loss and alignment on SPECS.");
                     }
                     if(scripts.ARLayouts!=null)data["ar"]["layouts"]=scripts.ARLayouts;
-                    if((scripts.UsesARPlanes||scripts.UsesARAnchors||scripts.UsesARImages)&&
+                    if((scripts.UsesARPlanes||scripts.UsesARAnchors||scripts.UsesARImages||scripts.UsesARMeshes||scripts.UsesARPoints)&&
                         ((int?)data["xr"]?["trackedCamera"]!=0||(bool?)data["followCamera"]==true||
                          (bool?)data["followViewer"]==true||data["display"]!=null))
                         report.Warn("PS476",scene.name,"For world-locked placement, use a spatial scene with an enabled Tracked Pose Driver (Rotation And Position) on the main camera. Disable Follow Camera and Follow Viewer.");

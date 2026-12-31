@@ -1,4 +1,17 @@
 {
+  "Agate": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Alignment": {
     "sections": 14,
     "hz": 30,
@@ -20,6 +33,20 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Amber": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials",
+    "unitask": true
   },
   "Andante": {
     "sections": 24,
@@ -77,6 +104,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Basalt": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Bascule": {
     "sections": 34,
@@ -163,6 +200,21 @@
     "packages": {
       "xr.interaction.toolkit": "3.7.0"
     }
+  },
+  "Beryl": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials",
+    "tweens": true,
+    "unitask": true
   },
   "Billfold": {
     "sections": 20,
@@ -252,6 +304,39 @@
       "visualeffectgraph": "17.7.0"
     }
   },
+  "Cairns": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Calcite": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Caldera": {
+    "sections": 96,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Caliper": {
     "sections": 8,
     "hz": 30,
@@ -270,6 +355,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Canals": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Canopy": {
     "sections": 10,
@@ -321,6 +416,16 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Causeway": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Chalk": {
     "sections": 9,
     "hz": 30,
@@ -329,6 +434,20 @@
       480
     ],
     "packages": {}
+  },
+  "Chert": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.arfoundation": "6.7.1",
+      "xr.core-utils": "6.0.0",
+      "xr.management": "6.0.0"
+    },
+    "project": "AtomTrials"
   },
   "Chime": {
     "sections": 8,
@@ -351,6 +470,42 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Cirrus": {
+    "sections": 38,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Citrine": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Cobalt": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Collage": {
     "sections": 10,
     "hz": 30,
@@ -372,6 +527,16 @@
     "unitask": true,
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Convoy": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Coronet": {
     "sections": 14,
@@ -482,6 +647,16 @@
       600
     ]
   },
+  "Downpour": {
+    "sections": 48,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Dredge": {
     "sections": 11,
     "hz": 30,
@@ -513,6 +688,16 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Emulsion": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Escrow": {
     "sections": 9,
@@ -582,6 +767,19 @@
     "project": "LibraryTrials",
     "inputBackend": "Both"
   },
+  "Feldspar": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Ferry": {
     "sections": 5,
     "hz": 30,
@@ -611,6 +809,52 @@
       800,
       600
     ]
+  },
+  "Flightpath": {
+    "sections": 28,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Flint": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Fluorite": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Flurry": {
+    "sections": 48,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Flywheel": {
     "sections": 68,
@@ -683,6 +927,16 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Gaffer": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Galleys": {
     "sections": 14,
     "hz": 30,
@@ -692,6 +946,30 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Gamut": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Garnet": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials",
+    "unitask": true
   },
   "Gauges": {
     "sections": 8,
@@ -735,6 +1013,16 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Geyser": {
+    "sections": 72,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Gimbal": {
     "sections": 16,
     "hz": 30,
@@ -747,6 +1035,16 @@
       "xr.hands": "1.10.0"
     }
   },
+  "Glacier": {
+    "sections": 192,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Glaze": {
     "sections": 18,
     "hz": 30,
@@ -755,6 +1053,16 @@
       600
     ],
     "packages": {}
+  },
+  "Gneiss": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Gouache": {
     "sections": 8,
@@ -765,6 +1073,19 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Graphite": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Gyrostat": {
     "sections": 5,
@@ -790,6 +1111,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Halftone": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Harbour": {
     "sections": 9,
@@ -819,6 +1150,19 @@
     ],
     "packages": {}
   },
+  "Heliodor": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Heliograph": {
     "sections": 7,
     "hz": 30,
@@ -840,6 +1184,19 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Hotkeys": {
+    "sections": 28,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Imprint": {
     "sections": 93,
@@ -906,6 +1263,42 @@
     "defaultAssembly": true,
     "project": "LibraryTrials",
     "inputBackend": "Both"
+  },
+  "Jade": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Jasper": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Jersey": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Journal": {
     "sections": 8,
@@ -1005,6 +1398,16 @@
     ],
     "packages": {}
   },
+  "Lacquer": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Lading": {
     "sections": 7,
     "hz": 30,
@@ -1014,6 +1417,29 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Latitudes": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Lazuli": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Leaflet": {
     "sections": 7,
@@ -1091,6 +1517,19 @@
     "project": "LibraryTrials",
     "inputBackend": "Both"
   },
+  "Magnet": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Mailroom": {
     "sections": 7,
     "hz": 30,
@@ -1102,6 +1541,39 @@
     "realtime": true,
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Malachite": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Marionette": {
+    "sections": 40,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Marl": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Marquee": {
     "sections": 24,
@@ -1117,6 +1589,16 @@
     },
     "replay": "Markers"
   },
+  "Merino": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Metronome": {
     "sections": 12,
     "hz": 30,
@@ -1127,6 +1609,16 @@
     "packages": {
       "render-pipelines.universal": "17.7.0"
     }
+  },
+  "Mica": {
+    "sections": 17,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Monastery": {
     "sections": 4,
@@ -1212,6 +1704,20 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Obsidian": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials",
+    "unitask": true
+  },
   "Octave": {
     "sections": 16,
     "hz": 30,
@@ -1229,6 +1735,29 @@
       600
     ],
     "packages": {}
+  },
+  "Onyx": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Opal": {
+    "sections": 11,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Operators": {
     "sections": 4,
@@ -1311,6 +1840,34 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Palmtop": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials",
+    "replay": "Keyboard",
+    "scriptTarget": "Android"
+  },
+  "Pane": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "AtomTrials",
+    "offscreen": true
+  },
   "Panorama": {
     "sections": 36,
     "hz": 30,
@@ -1360,6 +1917,16 @@
     ],
     "packages": {}
   },
+  "Pendulum": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Penmanship": {
     "sections": 6,
     "hz": 30,
@@ -1369,6 +1936,19 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Peridot": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Permit": {
     "sections": 7,
@@ -1539,6 +2119,19 @@
     ],
     "packages": {}
   },
+  "Quartz": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Quilt": {
     "sections": 10,
     "hz": 30,
@@ -1584,6 +2177,16 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Rest": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Revive": {
     "sections": 5,
@@ -1637,6 +2240,16 @@
     ],
     "packages": {}
   },
+  "Rivulet": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Roadster": {
     "sections": 60,
     "hz": 30,
@@ -1661,6 +2274,32 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Rutile": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
+  "Sash": {
+    "sections": 20,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "AtomTrials",
+    "offscreen": true
   },
   "Satchel": {
     "sections": 12,
@@ -1698,6 +2337,16 @@
     "defaultAssembly": true,
     "project": "LibraryTrials",
     "inputBackend": "Both"
+  },
+  "Schist": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Sconce": {
     "sections": 29,
@@ -1755,6 +2404,16 @@
     ],
     "packages": {}
   },
+  "Shale": {
+    "sections": 13,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Shore": {
     "sections": 16,
     "hz": 30,
@@ -1798,6 +2457,16 @@
     ],
     "packages": {}
   },
+  "Signalbox": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Signet": {
     "sections": 8,
     "hz": 30,
@@ -1819,6 +2488,39 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Sleet": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Snowline": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Sodalite": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Solstice": {
     "sections": 8,
@@ -1848,6 +2550,29 @@
     ],
     "packages": {}
   },
+  "Spindrift": {
+    "sections": 3,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Spinel": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Spinner": {
     "sections": 14,
     "hz": 30,
@@ -1866,6 +2591,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Squall": {
+    "sections": 64,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Stand": {
     "sections": 6,
@@ -1899,6 +2634,26 @@
       480
     ],
     "packages": {}
+  },
+  "Strata": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
+  "Strides": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Strobe": {
     "sections": 8,
@@ -1969,6 +2724,16 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Talc": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Tandem": {
     "sections": 12,
     "hz": 30,
@@ -1995,6 +2760,16 @@
     "unitask": true,
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Telltale": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Thimble": {
     "sections": 30,
@@ -2038,6 +2813,19 @@
       600
     ]
   },
+  "Topaz": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
+  },
   "Touchpad": {
     "sections": 12,
     "hz": 30,
@@ -2050,6 +2838,19 @@
       96
     ],
     "packages": {}
+  },
+  "Tourmaline": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   },
   "Tower": {
     "sections": 6,
@@ -2074,6 +2875,16 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Towpath": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Trellis": {
     "sections": 15,
     "hz": 30,
@@ -2097,6 +2908,20 @@
       "xr.management": "6.0.0",
       "xr.arfoundation": "6.7.1"
     }
+  },
+  "Tuff": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.arfoundation": "6.7.1",
+      "xr.core-utils": "6.0.0",
+      "xr.management": "6.0.0"
+    },
+    "project": "AtomTrials"
   },
   "Tumbler": {
     "sections": 6,
@@ -2156,6 +2981,19 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Twill": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "AtomTrials",
+    "offscreen": true
+  },
   "Typecase": {
     "sections": 5,
     "hz": 30,
@@ -2187,6 +3025,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Vapor": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
   },
   "Vault": {
     "sections": 7,
@@ -2312,6 +3160,16 @@
       600
     ]
   },
+  "Windlass": {
+    "sections": 48,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "AtomTrials"
+  },
   "Wisp": {
     "sections": 15,
     "hz": 30,
@@ -2335,5 +3193,18 @@
     "defaultAssembly": true,
     "project": "LibraryTrials",
     "inputBackend": "Both"
+  },
+  "Zircon": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "MineralTrials"
   }
 }

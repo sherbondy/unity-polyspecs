@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.scrim",
-  "packageSha256": "89578001e081796e5297c8959b4271f56cc2b3914a83140f38b1d8b8aa0bdc49",
-  "scriptSha256": "dc27f37db0cfd1e4182b8b68dc6ffd031ee82714ff0cafe4e221e6674a2e381e",
-  "packageBytes": 1645656,
+  "packageSha256": "2519cc00d9f25c9341fe6366924699e75ddd70ff8b1c463c0d9dde733f09a25d",
+  "scriptSha256": "7c3c27942f20e11540e64e729581394e2f8d82d1e4b9391181d307f511d5fe12",
+  "packageBytes": 1678926,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -28,7 +28,7 @@
     "Scrim | 15 checks, 23520 measurements PASS"
   ],
   "usage": {
-    "id": "118706776c455a17d8f0ae7bfeadf13522e76ef07c90d4684edbb687479be3bb",
+    "id": "c65060c818066bd938f123d87b42e5af1862234e9c5ae0670f9e77f786c007a5",
     "slots": 79,
     "methods": 27,
     "bits": "//////9/8gMAgP8/AAA=",

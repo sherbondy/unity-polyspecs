@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "7657a2dd5ba7ab3c7decfcd6037a09d874b43a27a8341e6a81c32d464c4d947e",
+  "sourcesSha256": "098ce6601f4bf3544fcea7cbb18d6e6b7766decd298ad987b4f610aa0cf89a9f",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 14736,
-      "matchingNameUnused": 12775
+      "matchingName": 14916,
+      "matchingNameUnused": 12955
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 16081,
-      "matchingNameUnused": 15694
+      "matchingName": 16086,
+      "matchingNameUnused": 15699
     },
     ".NET": {
       "methods": 24194,
@@ -26701,6 +26701,21 @@
           0,
           0
         ],
+        "Set": [
+          2,
+          0,
+          0
+        ],
+        "ToInputAction": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_action": [
           1,
           0,
@@ -39171,7 +39186,17 @@
           0,
           0
         ],
+        "ResetPreMappedBufferMemory": [
+          1,
+          0,
+          0
+        ],
         "SetCustomParticleData": [
+          1,
+          0,
+          0
+        ],
+        "SetMaximumPreMappedBufferCounts": [
           1,
           0,
           0
@@ -39211,6 +39236,11 @@
           0,
           0
         ],
+        "get_automaticCullingEnabled": [
+          1,
+          0,
+          0
+        ],
         "get_collision": [
           1,
           0,
@@ -39231,10 +39261,25 @@
           0,
           0
         ],
+        "get_duration": [
+          1,
+          0,
+          0
+        ],
         "get_emission": [
           1,
           1,
           1
+        ],
+        "get_emissionRate": [
+          1,
+          0,
+          0
+        ],
+        "get_enableEmission": [
+          1,
+          0,
+          0
         ],
         "get_externalForces": [
           1,
@@ -39242,6 +39287,11 @@
           0
         ],
         "get_forceOverLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_gravityModifier": [
           1,
           0,
           0
@@ -39296,10 +39346,20 @@
           0,
           0
         ],
+        "get_loop": [
+          1,
+          0,
+          0
+        ],
         "get_main": [
           1,
           1,
           1
+        ],
+        "get_maxParticles": [
+          1,
+          0,
+          0
         ],
         "get_noise": [
           1,
@@ -39307,6 +39367,21 @@
           0
         ],
         "get_particleCount": [
+          1,
+          0,
+          0
+        ],
+        "get_playOnAwake": [
+          1,
+          0,
+          0
+        ],
+        "get_playbackSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_proceduralSimulationSupported": [
           1,
           0,
           0
@@ -39326,7 +39401,17 @@
           0,
           0
         ],
+        "get_scalingMode": [
+          1,
+          0,
+          0
+        ],
         "get_shape": [
+          1,
+          0,
+          0
+        ],
+        "get_simulationSpace": [
           1,
           0,
           0
@@ -39337,6 +39422,41 @@
           0
         ],
         "get_sizeOverLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_startColor": [
+          1,
+          0,
+          0
+        ],
+        "get_startDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_startLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_startRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_startRotation3D": [
+          1,
+          0,
+          0
+        ],
+        "get_startSize": [
+          1,
+          0,
+          0
+        ],
+        "get_startSpeed": [
           1,
           0,
           0
@@ -39381,7 +39501,87 @@
           0,
           0
         ],
+        "set_emissionRate": [
+          1,
+          0,
+          0
+        ],
+        "set_enableEmission": [
+          1,
+          0,
+          0
+        ],
+        "set_gravityModifier": [
+          1,
+          0,
+          0
+        ],
+        "set_loop": [
+          1,
+          0,
+          0
+        ],
+        "set_maxParticles": [
+          1,
+          0,
+          0
+        ],
+        "set_playOnAwake": [
+          1,
+          0,
+          0
+        ],
+        "set_playbackSpeed": [
+          1,
+          0,
+          0
+        ],
         "set_randomSeed": [
+          1,
+          0,
+          0
+        ],
+        "set_scalingMode": [
+          1,
+          0,
+          0
+        ],
+        "set_simulationSpace": [
+          1,
+          0,
+          0
+        ],
+        "set_startColor": [
+          1,
+          0,
+          0
+        ],
+        "set_startDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_startLifetime": [
+          1,
+          0,
+          0
+        ],
+        "set_startRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_startRotation3D": [
+          1,
+          0,
+          0
+        ],
+        "set_startSize": [
+          1,
+          0,
+          0
+        ],
+        "set_startSpeed": [
           1,
           0,
           0
@@ -39563,6 +39763,11 @@
           0,
           0
         ],
+        "get_enableInteriorCollisions": [
+          1,
+          0,
+          0
+        ],
         "get_enabled": [
           1,
           0,
@@ -39584,6 +39789,11 @@
           0
         ],
         "get_maxKillSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_maxPlaneCount": [
           1,
           0,
           0
@@ -39618,6 +39828,11 @@
           0,
           0
         ],
+        "get_quality": [
+          1,
+          0,
+          0
+        ],
         "get_radiusScale": [
           1,
           0,
@@ -39629,6 +39844,11 @@
           0
         ],
         "get_type": [
+          1,
+          0,
+          0
+        ],
+        "get_voxelSize": [
           1,
           0,
           0
@@ -39664,6 +39884,11 @@
           0
         ],
         "set_enableDynamicColliders": [
+          1,
+          0,
+          0
+        ],
+        "set_enableInteriorCollisions": [
           1,
           0,
           0
@@ -39718,6 +39943,11 @@
           0,
           0
         ],
+        "set_quality": [
+          1,
+          0,
+          0
+        ],
         "set_radiusScale": [
           1,
           0,
@@ -39729,6 +39959,11 @@
           0
         ],
         "set_type": [
+          1,
+          0,
+          0
+        ],
+        "set_voxelSize": [
           1,
           0,
           0
@@ -39899,6 +40134,16 @@
           0,
           0
         ],
+        "get_rate": [
+          1,
+          0,
+          0
+        ],
+        "get_rateMultiplier": [
+          1,
+          0,
+          0
+        ],
         "get_rateOverDistance": [
           1,
           0,
@@ -39919,12 +40164,27 @@
           0,
           0
         ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
         "set_burstCount": [
           1,
           0,
           0
         ],
         "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_rate": [
+          1,
+          0,
+          0
+        ],
+        "set_rateMultiplier": [
           1,
           0,
           0
@@ -39945,6 +40205,11 @@
           1
         ],
         "set_rateOverTimeMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_type": [
           1,
           0,
           0
@@ -40751,6 +41016,11 @@
         2
       ],
       "members": {
+        "get_cullingMode": [
+          1,
+          0,
+          0
+        ],
         "get_customSimulationSpace": [
           1,
           0,
@@ -40807,6 +41077,11 @@
           0
         ],
         "get_prewarm": [
+          1,
+          0,
+          0
+        ],
+        "get_randomizeRotationDirection": [
           1,
           0,
           0
@@ -40971,6 +41246,11 @@
           0,
           0
         ],
+        "set_cullingMode": [
+          1,
+          0,
+          0
+        ],
         "set_customSimulationSpace": [
           1,
           0,
@@ -41027,6 +41307,11 @@
           0
         ],
         "set_prewarm": [
+          1,
+          0,
+          0
+        ],
+        "set_randomizeRotationDirection": [
           1,
           0,
           0
@@ -41752,12 +42037,27 @@
           0,
           0
         ],
+        "get_color": [
+          1,
+          0,
+          0
+        ],
+        "get_lifetime": [
+          1,
+          0,
+          0
+        ],
         "get_position": [
           1,
           0,
           0
         ],
         "get_randomSeed": [
+          1,
+          0,
+          0
+        ],
+        "get_randomValue": [
           1,
           0,
           0
@@ -41773,6 +42073,11 @@
           0
         ],
         "get_rotation3D": [
+          1,
+          0,
+          0
+        ],
+        "get_size": [
           1,
           0,
           0
@@ -41822,12 +42127,27 @@
           0,
           0
         ],
+        "set_color": [
+          1,
+          0,
+          0
+        ],
+        "set_lifetime": [
+          1,
+          0,
+          0
+        ],
         "set_position": [
           1,
           0,
           0
         ],
         "set_randomSeed": [
+          1,
+          0,
+          0
+        ],
+        "set_randomValue": [
           1,
           0,
           0
@@ -41843,6 +42163,11 @@
           0
         ],
         "set_rotation3D": [
+          1,
+          0,
+          0
+        ],
+        "set_size": [
           1,
           0,
           0
@@ -42104,6 +42429,11 @@
           0,
           0
         ],
+        "get_box": [
+          1,
+          0,
+          0
+        ],
         "get_boxThickness": [
           1,
           0,
@@ -42205,6 +42535,11 @@
           0
         ],
         "get_radiusThickness": [
+          1,
+          0,
+          0
+        ],
+        "get_randomDirection": [
           1,
           0,
           0
@@ -42334,6 +42669,11 @@
           0,
           0
         ],
+        "set_box": [
+          1,
+          0,
+          0
+        ],
         "set_boxThickness": [
           1,
           0,
@@ -42435,6 +42775,11 @@
           0
         ],
         "set_radiusThickness": [
+          1,
+          0,
+          0
+        ],
+        "set_randomDirection": [
           1,
           0,
           0
@@ -42816,12 +43161,72 @@
           0,
           0
         ],
+        "get_birth0": [
+          1,
+          0,
+          0
+        ],
+        "get_birth1": [
+          1,
+          0,
+          0
+        ],
+        "get_collision0": [
+          1,
+          0,
+          0
+        ],
+        "get_collision1": [
+          1,
+          0,
+          0
+        ],
+        "get_death0": [
+          1,
+          0,
+          0
+        ],
+        "get_death1": [
+          1,
+          0,
+          0
+        ],
         "get_enabled": [
           1,
           0,
           0
         ],
         "get_subEmittersCount": [
+          1,
+          0,
+          0
+        ],
+        "set_birth0": [
+          1,
+          0,
+          0
+        ],
+        "set_birth1": [
+          1,
+          0,
+          0
+        ],
+        "set_collision0": [
+          1,
+          0,
+          0
+        ],
+        "set_collision1": [
+          1,
+          0,
+          0
+        ],
+        "set_death0": [
+          1,
+          0,
+          0
+        ],
+        "set_death1": [
           1,
           0,
           0
@@ -42871,6 +43276,16 @@
           0
         ],
         "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_flipU": [
+          1,
+          0,
+          0
+        ],
+        "get_flipV": [
           1,
           0,
           0
@@ -42940,6 +43355,11 @@
           0,
           0
         ],
+        "get_useRandomRow": [
+          1,
+          0,
+          0
+        ],
         "get_uvChannelMask": [
           1,
           0,
@@ -42956,6 +43376,16 @@
           0
         ],
         "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_flipU": [
+          1,
+          0,
+          0
+        ],
+        "set_flipV": [
           1,
           0,
           0
@@ -43016,6 +43446,11 @@
           0
         ],
         "set_timeMode": [
+          1,
+          0,
+          0
+        ],
+        "set_useRandomRow": [
           1,
           0,
           0
@@ -43328,6 +43763,11 @@
           0
         ],
         "get_inside": [
+          1,
+          0,
+          0
+        ],
+        "get_maxColliderCount": [
           1,
           0,
           0
@@ -43817,6 +44257,48 @@
         ]
       }
     },
+    "ParticleSystemJobs.IJobParticleSystemExtensions": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "EarlyJobInit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystemJobs.IJobParticleSystemParallelForBatchExtensions": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "EarlyJobInit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystemJobs.IJobParticleSystemParallelForExtensions": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "EarlyJobInit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "ParticleSystemJobs.IParticleSystemJobExtensions": {
       "totals": [
         3,
@@ -43960,7 +44442,17 @@
         0
       ],
       "members": {
+        "AreVertexStreamsEnabled": [
+          1,
+          0,
+          0
+        ],
         "BakeMesh": [
+          4,
+          0,
+          0
+        ],
+        "BakeTexture": [
           4,
           0,
           0
@@ -43970,12 +44462,32 @@
           0,
           0
         ],
+        "BakeTrailsTexture": [
+          2,
+          0,
+          0
+        ],
+        "DisableVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "EnableVertexStreams": [
+          1,
+          0,
+          0
+        ],
         "GetActiveTrailVertexStreams": [
           1,
           0,
           0
         ],
         "GetActiveVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "GetEnabledVertexStreams": [
           1,
           0,
           0
@@ -52384,6 +52896,16 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "GetShaderPassName": [
           1,
           0,
@@ -52400,6 +52922,21 @@
           0
         ],
         "get_enableInstancing": [
+          1,
+          0,
+          0
+        ],
+        "get_fallbackMaterial": [
+          1,
+          0,
+          0
+        ],
+        "get_lodCrossFadeStencilMask": [
+          1,
+          0,
+          0
+        ],
+        "get_mainLightIndex": [
           1,
           0,
           0
@@ -52434,12 +52971,37 @@
           0,
           0
         ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
         "set_enableDynamicBatching": [
           1,
           0,
           0
         ],
         "set_enableInstancing": [
+          1,
+          0,
+          0
+        ],
+        "set_fallbackMaterial": [
+          1,
+          0,
+          0
+        ],
+        "set_lodCrossFadeStencilMask": [
+          1,
+          0,
+          0
+        ],
+        "set_mainLightIndex": [
           1,
           0,
           0
@@ -52502,7 +53064,32 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_batchLayerMask": [
+          1,
+          0,
+          0
+        ],
         "get_defaultValue": [
+          1,
+          0,
+          0
+        ],
+        "get_excludeMotionVectorObjects": [
+          1,
+          0,
+          0
+        ],
+        "get_forceAllMotionVectorObjects": [
           1,
           0,
           0
@@ -52522,6 +53109,36 @@
           0,
           0
         ],
+        "get_sortingLayerRange": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_batchLayerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_excludeMotionVectorObjects": [
+          1,
+          0,
+          0
+        ],
+        "set_forceAllMotionVectorObjects": [
+          1,
+          0,
+          0
+        ],
         "set_layerMask": [
           1,
           0,
@@ -52533,6 +53150,11 @@
           0
         ],
         "set_renderingLayerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_sortingLayerRange": [
           1,
           0,
           0
@@ -54625,6 +55247,21 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "get_all": [
           1,
           0,
@@ -54646,6 +55283,16 @@
           0
         ],
         "get_upperBound": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -55295,6 +55942,65 @@
         ]
       }
     },
+    "Rendering.SortingLayerRange": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_all": [
+          1,
+          0,
+          0
+        ],
+        "get_lowerBound": [
+          1,
+          0,
+          0
+        ],
+        "get_upperBound": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_lowerBound": [
+          1,
+          0,
+          0
+        ],
+        "set_upperBound": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Rendering.SortingSettings": {
       "totals": [
         16,
@@ -55307,12 +56013,72 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_cameraPosition": [
+          1,
+          0,
+          0
+        ],
         "get_criteria": [
           1,
           0,
           0
         ],
+        "get_customAxis": [
+          1,
+          0,
+          0
+        ],
+        "get_distanceMetric": [
+          1,
+          0,
+          0
+        ],
+        "get_worldToCameraMatrix": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_cameraPosition": [
+          1,
+          0,
+          0
+        ],
         "set_criteria": [
+          1,
+          0,
+          0
+        ],
+        "set_customAxis": [
+          1,
+          0,
+          0
+        ],
+        "set_distanceMetric": [
+          1,
+          0,
+          0
+        ],
+        "set_worldToCameraMatrix": [
           1,
           0,
           0
@@ -56551,6 +57317,11 @@
         ],
         "ReAllocateIfNeeded": [
           3,
+          0,
+          0
+        ],
+        "SetMaxRTHandlePoolCapacity": [
+          1,
           0,
           0
         ],
@@ -89346,6 +90117,51 @@
           0,
           0
         ],
+        "get_borderBottomLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderLeftWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderRightWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopWidth": [
+          1,
+          0,
+          0
+        ],
         "get_bottom": [
           1,
           0,
@@ -89442,6 +90258,51 @@
           0
         ],
         "set_backgroundColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderLeftWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderRightWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopWidth": [
           1,
           0,
           0
@@ -90572,6 +91433,11 @@
           0,
           0
         ],
+        "get_unityEditorTextRenderingMode": [
+          1,
+          0,
+          0
+        ],
         "get_unityFont": [
           1,
           0,
@@ -91020,6 +91886,11 @@
           0,
           0
         ],
+        "get_unityEditorTextRenderingMode": [
+          1,
+          0,
+          0
+        ],
         "get_unityFont": [
           1,
           0,
@@ -91441,6 +92312,11 @@
           0
         ],
         "set_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
+        "set_unityEditorTextRenderingMode": [
           1,
           0,
           0
@@ -143704,6 +144580,45 @@
       ],
       "members": {
         "get_disablesLegacyInput": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.XRMeshSubsystem": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "GenerateMeshAsync": [
+          2,
+          0,
+          0
+        ],
+        "GetUpdatedMeshTransforms": [
+          1,
+          0,
+          0
+        ],
+        "SetBoundingVolume": [
+          1,
+          0,
+          0
+        ],
+        "TryGetMeshInfos": [
+          1,
+          0,
+          0
+        ],
+        "get_meshDensity": [
+          1,
+          0,
+          0
+        ],
+        "set_meshDensity": [
           1,
           0,
           0

@@ -47,6 +47,10 @@ namespace PolySpecs.Editor
                 report.Error("PS306","Build","Unknown standalone script target.");
                 return false;
             }
+            if(ScriptCompiler.DefineError(options.extraScriptingDefines) is string defineError){
+                report.Error("PS306","Build",defineError);
+                return false;
+            }
             if(target!=ScriptCompiler.ManagedTarget(options.scriptTarget,target))
                 report.Warn("PS463","Unity build","Asset callbacks run on "+target+". Standalone code uses "+options.scriptTarget+". Check any platform-specific assets.");
             report.budgetBytes=options.Budget;
@@ -92,7 +96,7 @@ namespace PolySpecs.Editor
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
                     assetBundleManifestPath=options.assetBundleManifestPath,
-                    extraScriptingDefines=ScriptCompiler.PlayerDefines(options.profileFrames),
+                    extraScriptingDefines=ScriptCompiler.PlayerDefines(options.profileFrames,options.extraScriptingDefines),
                     // On an incremental hit Unity reuses the player scene but skips its
                     // processors. Their changes to shared assets would then be absent
                     // from the Editor snapshot even though the player contains them.

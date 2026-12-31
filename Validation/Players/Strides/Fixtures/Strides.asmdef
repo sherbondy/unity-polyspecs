@@ -1,0 +1,9 @@
+{
+  "name": "Strides",
+  "references": [
+    "Unity.Collections",
+    "Unity.Burst",
+    "Unity.Mathematics"
+  ],
+  "allowUnsafeCode": true
+}

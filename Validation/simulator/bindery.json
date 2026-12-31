@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.bindery",
-  "packageSha256": "aa1bb2e0e178304bb912e6c5dbc29f2a1381bda4c2a969653d0ccae64e103698",
-  "scriptSha256": "312cc3228abd6c21fc86210364fbdc5640666073c8ac86b046c675439ff33f14",
-  "packageBytes": 1387874,
+  "packageSha256": "b92bde4a2134930cf51b7d9a48f39e55675d4e7781fc6f93ff8175ae7fd34779",
+  "scriptSha256": "a58c3bd54d02beb2ed3a8c7b23a223ee7a466941d711a2f025ab71ffb6435383",
+  "packageBytes": 1396761,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Bindery | 8 checks, 240 measurements PASS"
   ],
   "usage": {
-    "id": "786f604fb26d5dc2fb20755ccdb0c3a1a405430f7184dd8ecf69fef73d492452",
+    "id": "52c42f9d7d4d5daa6a009c709ad074e2aab87dc8c4ffe30ba2e30d12160334cd",
     "slots": 55,
     "methods": 11,
     "bits": "////////2/8D",

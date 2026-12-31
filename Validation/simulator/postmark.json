@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.postmark",
-  "packageSha256": "b06c585920acedec6e076191b579d3d0f286f53e18d471ab5ae3ced4933023a6",
-  "scriptSha256": "6df9e93549f13058436f3577cf434efba374d9db6cc18fcd36c2639a136d98aa",
-  "packageBytes": 2009728,
+  "packageSha256": "281a25350a6f60fd75be4183898af1bf64bebfa5604c9e8a59b4562673153921",
+  "scriptSha256": "86ec7ad4ccc6c04e683ee8796067212e7056864489c89ac4d1e8c1e851577f45",
+  "packageBytes": 2016621,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Postmark | 9 checks, 28 measurements PASS"
   ],
   "usage": {
-    "id": "2696d68414e3f28a96f2a852236e2ec98f11496b4dd6e7aa5e7f9be9658fdc15",
+    "id": "de0c347083c07f114751f8201a15c82030f5eed21320f5546a93f029657dda39",
     "slots": 367,
     "methods": 552,
     "bits": "///f/r8/LOD//////7r3///8t/9/+rP/HiB//3MewAFA+FpgAAAgAIA///8wwf1/fl/c//+/MJn/f35ff/0zAGC0/6+f1gFA7wAE9/hvANABgI8FQIQBwIE/nEMCBAAAAAAAAAAA4PePX4EAAOgDAszmdg==",

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.alignment",
-  "packageSha256": "f1f1c5b6b830e6c699614b2ba716535400682caecbf26d718ae95ec4e01fd137",
-  "scriptSha256": "8d12597f78574bd64fc7e995e61e8d4a6afb6536c413bcc9a868b97ce6d75654",
-  "packageBytes": 1042402,
+  "packageSha256": "0d2f524a79f9e212fa3c1d18690caf67c4f8cfdb3f24dcd39e9ad3b25c03e1c9",
+  "scriptSha256": "77b9dc58990e721fd1f8525e131aa4d2551f5df7872866df584410242463f4db",
+  "packageBytes": 1047819,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Alignment | 1 checks, 127 measurements PASS"
   ],
   "usage": {
-    "id": "8d53c161ad81e6a504bd6bb75378bfb6d4fbbc7062edc40e2ca6b76129e4519d",
+    "id": "d0825691e3ab22ca775ecd878cc94a377335202ea96c7363aa813129888b4217",
     "slots": 22,
     "methods": 8,
     "bits": "///tPw==",

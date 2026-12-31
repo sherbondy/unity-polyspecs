@@ -198,6 +198,7 @@ namespace PolySpecs.Editor
         internal bool UsesFeatures {get;private set;}
         internal bool UsesFullScreen {get;private set;}
         internal bool UsesRendererLists {get;private set;}
+        internal bool UsesMotionFilters {get;private set;}
         internal bool UsesRenderState {get;private set;}
         internal bool DynamicDepth {get;private set;}
         internal Action IncludeRenderers;
@@ -267,7 +268,7 @@ namespace PolySpecs.Editor
                 case "Rendering.RenderStateBlock":case "Rendering.StencilState":case "Rendering.DepthState":
                 case "Rendering.RasterState":case "Rendering.BlendState":case "Rendering.RenderTargetBlendState":
                 case UniversalPrefix+"StencilStateData":
-                case "Rendering.RenderQueueRange":case "Rendering.FilteringSettings":case "Rendering.DrawingSettings":
+                case "Rendering.SortingLayerRange":case "Rendering.RenderQueueRange":case "Rendering.FilteringSettings":case "Rendering.DrawingSettings":
                 case "Rendering.SortingSettings":case "Rendering.RendererList":case "Rendering.RendererListParams":
                 case "Rendering.IBaseCommandBuffer":case "Rendering.IRasterCommandBuffer":
                 case "Rendering.CommandBufferHelpers":case "Rendering.UnsafeCommandBuffer":case "Rendering.RasterCommandBuffer":
@@ -329,6 +330,8 @@ namespace PolySpecs.Editor
                 MissingPassTextures.Add(name.Substring(4));
             if(type=="Rendering.RendererListParams"||type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"||
                type=="Rendering.RenderGraphModule.RenderGraph"&&name=="CreateRendererList")UsesRendererLists=UsesShaderInfo=true;
+            if(type=="Rendering.FilteringSettings"&&(name==".ctor"||name=="set_excludeMotionVectorObjects"||name=="set_forceAllMotionVectorObjects"))
+                UsesMotionFilters=true;
             if(type=="Rendering.RenderStateBlock"||type=="Rendering.DepthState")DynamicDepth=true;
             if(type=="Rendering.RenderStateBlock"||type=="Rendering.StencilState"||type=="Rendering.DepthState"||
                 type=="Rendering.DrawingSettings"&&name=="set_overrideShader")UsesRenderState=true;

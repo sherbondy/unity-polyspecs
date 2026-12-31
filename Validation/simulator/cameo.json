@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameo",
-  "packageSha256": "67c61477b0f42b981e066f22567ccce571a39a0486876f97cf85f374a3edc7bd",
-  "scriptSha256": "69a08e88e0fb0092a5472486ca39a48bd8f8c7ae413df60226debf7c2c0beec7",
-  "packageBytes": 1363320,
+  "packageSha256": "02c2800833de30a53763cb29948715f09426648ac678850ab3b5bf1308625204",
+  "scriptSha256": "674781b7f664f66fc8e8ccf80a1dc598b8c43ace8421a6048fb3dea4ad2a7959",
+  "packageBytes": 1373746,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -21,13 +21,11 @@
   "checkpoints": [
     "CameoClient ready | 3 objects | 1 meshes | 9 methods | NDK | 2 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "CameoClient ready | 3 objects | 1 meshes | 9 methods | NDK | 2 runtime objects",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 8 objects",
     "Cameo | 16 checks, 383 measurements PASS"
   ],
   "usage": {
-    "id": "6ac238b93367ef9fa9acdd052c71232acda94360c32207ffb04b5f71d814e9b3",
+    "id": "38ef81cb5cd2c29103e0c3422c9e6b0ff2c3c99591959cfbd484aa55735a3d27",
     "slots": 46,
     "methods": 9,
     "bits": "///////nfQ==",

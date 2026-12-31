@@ -45,7 +45,7 @@ export function projectCoverage(){
     // Keep the full denominator and require all previously verified status
     // results. Movement has a separate, incomplete score.
     assert.equal(values.queries,all);
-    assert(values.status>=477&&values.near>=215,'Inspect the route regressions');
+    assert(values.status>=493&&values.near>=305,'Inspect the route regressions');
     const fps=rig.map(s=>s.fps);
     const overview=[
         'The six [animation jobs](Animation.md#check-the-supplied-pose) matched '+count(sum(rig,'close'))+
@@ -57,13 +57,13 @@ export function projectCoverage(){
             shots.frames+' updates. The Simulator averaged '+shots.fps.toFixed(1)+' fps. Across nine [AI Navigation scenes](Navigation.md#compare-the-nine-samples), '+
             values.queries+' of '+values.measured+' path search outcomes agreed. Only '+values.near+' of '+all+' agent positions were within 1 cm.'
     ].join('\n\n');
-    const rows=['| Unity example | Search result | Agent state | Within 1 cm | Worst gap | Simulator fps |',
-        '| --- | ---: | ---: | ---: | ---: | ---: |'];
+    const rows=['| Unity example | Search result | Agent state | Within 1 cm | Worst gap | Simulator fps | Frame p95 | Over 33.33 ms |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
     for(const q of tracked){
         const distance=q.worst<.001?'<1 mm':q.worst<1?(q.worst*1000).toFixed(1)+' mm':q.worst.toFixed(2)+' m';
         rows.push('| ['+title[q.label]+'](../Validation/simulator/'+q.label+'.json) | '+
             q.queries+' / '+q.comparable+' | '+q.status+' / '+q.count+' | '+q.near+' / '+q.count+' | '+
-            distance+' | '+q.fps.toFixed(1)+' |');
+            distance+' | '+q.fps.toFixed(1)+' | '+q.p95.toFixed(2)+' ms | '+q.late+' / '+q.frames+' |');
     }
     const table=rows.join('\n')+'\n\nThe search result matched at '+values.queries+' of '+measured+
         ' points. Agent state matched at '+values.status+' of '+all+'. Positions matched within 1 cm at '+

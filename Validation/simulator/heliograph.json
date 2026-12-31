@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.heliograph",
-  "packageSha256": "67d2eb51367e7d7a28381f05d75761e79b5e4aa0f88b975f77101fae327c248d",
-  "scriptSha256": "955167030c00144d8c2de83321d5c35bbd9a7518ce6d531b28adcae22df4370a",
-  "packageBytes": 1905365,
+  "packageSha256": "88ebd380e6924464d1bbd5d1ab4a6bc3e4dff75b671ab64601ff33bb540a2ae4",
+  "scriptSha256": "e0ea498d672c2cf2eda423c163790607caf908155bf2f6489ebea063bbb29109",
+  "packageBytes": 1909828,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Heliograph | 2 checks, 33 measurements PASS"
   ],
   "usage": {
-    "id": "09a2cc4832b21083f26ada5d6b1028b992d8651c26a745a5e8345695b24ff741",
+    "id": "8f391844d8bbb16102e4502fa1805e9f84027b49490b83f5d88235bb7056f671",
     "slots": 301,
     "methods": 496,
     "bits": "////////A2D3///Hu6Me8GvVBT+4FsKA8aMt88+HYP7//f9DQOD3v///Rv/1/zjgq/f/BwAQg/8FDoFguIMPABmEoduGOVjvfM5f9B/zf4Dn+/33L78CAQBQHxCgMTl4EAACAA==",

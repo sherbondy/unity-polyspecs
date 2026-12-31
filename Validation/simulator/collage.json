@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.collage",
-  "packageSha256": "14fb7849fd22bf0d23ba203d6571330e199f6881dba838d2a5e408c92a23ae35",
-  "scriptSha256": "a73f6c26568a1adcdda9c0856b02cc3b9817016a923e56804f9d2c928d2f639a",
-  "packageBytes": 1428277,
+  "packageSha256": "3bdd0146f7e606d553aab840a03a02b2b32fc556fbdae375409fa866f578ea2a",
+  "scriptSha256": "d3401341cc1bc06f13454a56647e829d7729b404f3ca1d267195d6ec13440963",
+  "packageBytes": 1439644,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "Collage | 2 checks, 987 measurements PASS"
   ],
   "usage": {
-    "id": "13265dba733c20909a82f708e69d3a064e1b0fad86483c647ba034f7fe2b0403",
+    "id": "f394217f87eac1126c96153d75bfd15dd9e89138c7f681161934bb3d92701d58",
     "slots": 119,
     "methods": 59,
     "bits": "////////////////n////////////wM=",

@@ -113,9 +113,9 @@ Each row links to the recording for a signed standalone Lens and its Unity 6.7 m
 
 | Interaction | Size | Compared | Mean fps | Frame p95 | Slowest | Late |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Simple Multiplayer joins, ownership, teleport and respawn](../Validation/simulator/tandem.json) | 1.37 MB | 4,032 values | 28.19 | 42.41 ms | 134.93 ms | 41 / 96 |
-| [On-Screen Controls, overlapping contacts and cancellation](../Validation/simulator/touchpad.json) | 1.42 MB | 1,248 values | 27.97 | 47.49 ms | 135.16 ms | 49 / 96 |
-| [UI vs Game Input, aim, firing and menu focus](../Validation/simulator/turnstile.json) | 2.71 MB | 2,304 values | 27.88 | 44.19 ms | 142.11 ms | 46 / 96 |
+| [Simple Multiplayer joins, ownership, teleport and respawn](../Validation/simulator/tandem.json) | 1.38 MB | 4,032 values | 28.25 | 45.38 ms | 120.90 ms | 33 / 96 |
+| [On-Screen Controls, overlapping contacts and cancellation](../Validation/simulator/touchpad.json) | 1.42 MB | 1,248 values | 27.97 | 42.98 ms | 131.50 ms | 65 / 96 |
+| [UI vs Game Input, aim, firing and menu focus](../Validation/simulator/turnstile.json) | 2.71 MB | 2,304 values | 27.75 | 43.88 ms | 155.96 ms | 53 / 96 |
 | [Platformer run and pickup](../Validation/simulator/pines.json) | 6.97 MB | 4,880 values | 15.65 | 75.44 ms | 680.43 ms | 160 / 160 |
 | [Starter Assets jump and camera](../Validation/simulator/ridgeline.json) | 5.49 MB | 13,920 values | 28.79 | 35.47 ms | 360.31 ms | 89 / 240 |
 | [Space Shooter wave and score](../Validation/simulator/starlane.json) | 5.95 MB | 745 values | 24.46 | 51.37 ms | 2014.58 ms | 76 / 303 |
@@ -131,20 +131,25 @@ These signed runs have at least one value outside the comparison limits. They ar
 
 | Test | Outside limits | What changed |
 | --- | ---: | --- |
-| [Color over lifetime compared with the source gradient](../Validation/observations/vellum.json) | 40 / 10,352 | Color-over-lifetime and a directly sampled gradient can round an 8-bit channel differently. |
-| [Gradient keys, fixed interpolation, perceptual blending and color space](../Validation/observations/gouache.json) | 1,880 / 11,376 | Gradient interpolation and conversion to an 8-bit color produce different values at some stops. |
-| [Cubemap sampling across rectangular, square and odd-sized targets](../Validation/observations/horizon.json) | 2,218 / 18,312 | At some target sizes, equirectangular conversion rounds colors differently and selects a different mip near the edge. |
-| [Cubemap sampling with point and filtered mip levels](../Validation/observations/solstice.json) | 1,440 / 26,322 | Filtering and mip selection differ near the lower edge of the wide equirectangular target. |
+| [Cubemap sampling across rectangular, square and odd-sized targets](../Validation/observations/horizon.json) | 210 / 18,312 | The wide equirectangular view differs by one level in some 8-bit color channels. |
 | [Custom filter materials, parameter order and nested backdrops](../Validation/observations/damask.json) | 140 / 22,008 | Custom material and backdrop composition differ by a single level in some 8-bit color channels. |
 | [Tint, opacity, hue, blur and shadows on an offscreen panel](../Validation/observations/scrim.json) | 556 / 23,520 | Intermediate render targets, blur and shadow composition differ by up to two levels in an 8-bit color channel. |
 | [Cinemachine Brain update modes and wheel contacts](../Validation/observations/roadster.json) | 5,575 / 7,320 | Wheel speed, tire slip, suspension and vehicle motion diverge in the two Cinemachine cars. |
 | [Text generation, wrapping and scaling](../Validation/observations/imprint.json) | 65 / 19,344 | The legacy TextGenerator returns different color or auxiliary vertex fields on zero-area space quads. |
+| [Particles released against and inside a solid surface](../Validation/observations/sleet.json) | 8 / 252 | Particles released near a surface can come to rest at slightly different positions. |
+| [Wide navigation links and sliced path searches with both query APIs](../Validation/observations/cairns.json) | 8 / 264 | Sliced navigation searches report different node counts on some wide-link paths. |
+| [Blit HDR textures through viewports and clipping rectangles. Read back the source and destination after each command buffer.](../Validation/observations/pane.json) | 57 / 7,680 | Point sampling can choose an adjacent texel at a boundary inside a fractional viewport. |
+| [Nested CPU samples, shared recorder state and per-frame block counts](../Validation/observations/pendulum.json) | 38 / 322 | The Lens records named CPU samples when frame profiling is on. The unconnected Unity player leaves these markers inactive. |
+| [Truncation with changing font size and letter spacing](../Validation/observations/lazuli.json) | 1 / 2,988 | One truncated label with negative letter spacing measures one pixel wider. |
+| [Painter2D paths, rounded corners and vector image output](../Validation/observations/sodalite.json) | 403 / 8,848 | Coverage and color differ on some vector image edges and gradients. |
+| [Idle touch frames, mouse and key releases, IME settings and invalid indices](../Validation/observations/telltale.json) | 4 / 225 | The two players report different touch capabilities with no fingers down. |
+| [TextCore font creation, glyph metrics and adjustment records](../Validation/observations/topaz.json) | 1 / 85 | One glyph metric differs by a single 1/64-pixel step. |
 
 Run `node tools/check-differences.mjs` from the repository root to see the first mismatch in each affected section. The command exits with status 1 while differences remain.
 
 ### Check individual systems
 
-Across 214 numeric tests, 314,588 of 356,098 values were equal. The remaining values met each test’s limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce the tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).
+Across 285 numeric tests, 447,054 of 491,350 values were equal. The remaining values met each test’s limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce the tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).
 
 The following checks measure behavior. For timing, use the game runs above.
 
@@ -154,9 +159,9 @@ Follow a purchase from the counter to the saved balance. Compare the original Ba
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Bagel Express recipes, shop upgrades, milestones, rewards and saved games](../Validation/simulator/orders.json) | 2.29 MB | 2,006 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Bagel Express recipes, shop upgrades, milestones, rewards and saved games](../Validation/simulator/orders.json) | 2.30 MB | 2,006 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
 | [PlayerPrefs value types, defaults and reloading serialized inventory](../Validation/simulator/pantry.json) | 1.08 MB | 355 values | None |
-| [AssetBundle type filters, subassets, deferred loading and unloading](../Validation/simulator/lading.json) | 1.27 MB | 32 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [AssetBundle type filters, subassets, deferred loading and unloading](../Validation/simulator/lading.json) | 1.28 MB | 32 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 
 #### Particle systems
 
@@ -164,14 +169,16 @@ Replay deterministic emitters, sample the living particles and inspect billboard
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Particle lifetime, motion, color, recycling and replay](../Validation/simulator/firework.json) | 1.09 MB | 3,000 values | None |
-| [Billboard dimensions, camera alignment, roll and stretch](../Validation/simulator/halation.json) | 1.17 MB | 5,790 values | None |
-| [Legacy particle and line properties alongside current module settings](../Validation/simulator/spool.json) | 1.10 MB | 238 values | None |
-| [Baked vertices, color and bounds after camera motion](../Validation/simulator/nimbus.json) | 1.20 MB | 1,023 values | [PS178](https://polyspecs.dev/diagnostics/#PS178) |
-| [Pause, delay, drain and stop across a particle lifetime](../Validation/simulator/cinder.json) | 1.08 MB | 770 values | None |
-| [Silent, repeating and single bursts with delayed emission](../Validation/simulator/bellows.json) | 1.07 MB | 2,380 values | None |
-| [Simulation and playback rates across child emitters](../Validation/simulator/fusebox.json) | 1.08 MB | 756 values | None |
-| [Manual and automatic simulation with startup delays](../Validation/simulator/primer.json) | 1.07 MB | 1,120 values | None |
+| [Particle lifetime, motion, color, recycling and replay](../Validation/simulator/firework.json) | 1.14 MB | 3,000 values | None |
+| [Billboard dimensions, camera alignment, roll and stretch](../Validation/simulator/halation.json) | 1.19 MB | 5,790 values | None |
+| [Legacy particle and line properties alongside current module settings](../Validation/simulator/spool.json) | 1.14 MB | 238 values | None |
+| [Baked vertices, color and bounds after camera motion](../Validation/simulator/nimbus.json) | 1.22 MB | 1,023 values | [PS178](https://polyspecs.dev/diagnostics/#PS178) |
+| [Pause, delay, drain and stop across a particle lifetime](../Validation/simulator/cinder.json) | 1.12 MB | 770 values | None |
+| [Silent, repeating and single bursts with delayed emission](../Validation/simulator/bellows.json) | 1.11 MB | 2,380 values | None |
+| [Simulation and playback rates across child emitters](../Validation/simulator/fusebox.json) | 1.12 MB | 756 values | None |
+| [Manual and automatic simulation with startup delays](../Validation/simulator/primer.json) | 1.11 MB | 1,120 values | None |
+| [Color over lifetime compared with the source gradient](../Validation/simulator/vellum.json) | 1.12 MB | 10,352 values | None |
+| [Gradient keys, fixed interpolation, perceptual blending and color space](../Validation/simulator/gouache.json) | 1.01 MB | 11,376 values | None |
 
 #### Render targets and panel filters
 
@@ -179,9 +186,10 @@ Compare individual pixels and the settings used to produce them. Open comparison
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
+| [Cubemap sampling with point and filtered mip levels](../Validation/simulator/solstice.json) | 1.21 MB | 26,322 values | [PS489](https://polyspecs.dev/diagnostics/#PS489), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
 | [Inline filter parameters and mutations after assignment](../Validation/simulator/vitrine.json) | 1.59 MB | 451 values | None |
-| [Stacked shadow and hue filters through stylesheet changes](../Validation/simulator/frit.json) | 1.58 MB | 326 values | None |
-| [Bagel Express particle shader, material overrides, USS and three UV channels](../Validation/simulator/wisp.json) | 2.84 MB | 3,848 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS170](https://polyspecs.dev/diagnostics/#PS170) |
+| [Stacked shadow and hue filters through stylesheet changes](../Validation/simulator/frit.json) | 1.59 MB | 326 values | None |
+| [Bagel Express particle shader, material overrides, USS and three UV channels](../Validation/simulator/wisp.json) | 2.89 MB | 3,848 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS170](https://polyspecs.dev/diagnostics/#PS170) |
 
 #### Document lifecycle and input
 
@@ -189,14 +197,14 @@ Move elements between live documents, change focus and follow pointer routing th
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Panel ownership, sorting, reparenting and attachment callbacks](../Validation/simulator/bindery.json) | 1.39 MB | 240 values | None |
-| [Focus and blur as controls move between documents](../Validation/simulator/galleys.json) | 1.34 MB | 182 values | None |
-| [Offscreen drawing during removal, restoration and visibility changes](../Validation/simulator/frieze.json) | 1.37 MB | 768 values | None |
-| [Repaint scheduling, sorting and geometry during consecutive updates](../Validation/simulator/gesso.json) | 1.39 MB | 3,552 values | None |
-| [Focus, input states and transformed bounds across the hierarchy](../Validation/simulator/palisade.json) | 1.41 MB | 1,423 values | None |
-| [Nested scroll views and wheel event propagation at the limits](../Validation/simulator/estuary.json) | 1.47 MB | 192 values | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
-| [Custom ContainsPoint overrides, touch cancellation and picking through controls](../Validation/simulator/pinhole.json) | 1.70 MB | 410 values | None |
-| [uGUI color transitions, interruptions and forced canvas updates](../Validation/simulator/strobe.json) | 1.17 MB | 172 values | None |
+| [Panel ownership, sorting, reparenting and attachment callbacks](../Validation/simulator/bindery.json) | 1.40 MB | 240 values | None |
+| [Focus and blur as controls move between documents](../Validation/simulator/galleys.json) | 1.35 MB | 182 values | None |
+| [Offscreen drawing during removal, restoration and visibility changes](../Validation/simulator/frieze.json) | 1.38 MB | 768 values | None |
+| [Repaint scheduling, sorting and geometry during consecutive updates](../Validation/simulator/gesso.json) | 1.40 MB | 3,552 values | None |
+| [Focus, input states and transformed bounds across the hierarchy](../Validation/simulator/palisade.json) | 1.42 MB | 1,423 values | None |
+| [Nested scroll views and wheel event propagation at the limits](../Validation/simulator/estuary.json) | 1.48 MB | 192 values | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Custom ContainsPoint overrides, touch cancellation and picking through controls](../Validation/simulator/pinhole.json) | 1.71 MB | 410 values | None |
+| [uGUI color transitions, interruptions and forced canvas updates](../Validation/simulator/strobe.json) | 1.18 MB | 172 values | None |
 
 #### UI Toolkit layout and painting
 
@@ -204,16 +212,16 @@ Measure content, border geometry and panel vertices after layout, transform and 
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Background anchors, repeats, cover and contain on changing aspect ratios](../Validation/simulator/collage.json) | 1.43 MB | 987 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Aspect ratios through flex growth, shrink, constraints and absolute positioning](../Validation/simulator/aspect.json) | 1.37 MB | 864 values | None |
-| [Restoring stylesheet values after changing or resetting inline styles](../Validation/simulator/overprint.json) | 1.40 MB | 1,260 values | [PS146](https://polyspecs.dev/diagnostics/#PS146) |
-| [Paint and layout invalidation after direct edits and style resets](../Validation/simulator/foil.json) | 1.42 MB | 702 values | [PS146](https://polyspecs.dev/diagnostics/#PS146) |
-| [Button icon, label and action as images change size or disappear](../Validation/simulator/cameo.json) | 1.36 MB | 383 values | None |
-| [Curved panel vertices and nested element transforms](../Validation/simulator/bowsprit.json) | 2.62 MB | 290 values | None |
-| [World-space mesh data at different sizes and scales](../Validation/simulator/deckle.json) | 2.61 MB | 1,828 values | None |
-| [Screen-space mesh data at different sizes and scales](../Validation/simulator/facing.json) | 2.61 MB | 1,828 values | None |
-| [Pixel alignment and transforms at fractional panel scales](../Validation/simulator/inset.json) | 1.36 MB | 520 values | None |
-| [Margins, padding, borders and content bounds after pixel alignment](../Validation/simulator/hatch.json) | 1.36 MB | 1,000 values | None |
+| [Background anchors, repeats, cover and contain on changing aspect ratios](../Validation/simulator/collage.json) | 1.44 MB | 987 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Aspect ratios through flex growth, shrink, constraints and absolute positioning](../Validation/simulator/aspect.json) | 1.38 MB | 864 values | None |
+| [Restoring stylesheet values after changing or resetting inline styles](../Validation/simulator/overprint.json) | 1.41 MB | 1,260 values | [PS146](https://polyspecs.dev/diagnostics/#PS146) |
+| [Paint and layout invalidation after direct edits and style resets](../Validation/simulator/foil.json) | 1.43 MB | 702 values | [PS146](https://polyspecs.dev/diagnostics/#PS146) |
+| [Button icon, label and action as images change size or disappear](../Validation/simulator/cameo.json) | 1.37 MB | 383 values | None |
+| [Curved panel vertices and nested element transforms](../Validation/simulator/bowsprit.json) | 2.63 MB | 290 values | None |
+| [World-space mesh data at different sizes and scales](../Validation/simulator/deckle.json) | 2.62 MB | 1,828 values | None |
+| [Screen-space mesh data at different sizes and scales](../Validation/simulator/facing.json) | 2.62 MB | 1,828 values | None |
+| [Pixel alignment and transforms at fractional panel scales](../Validation/simulator/inset.json) | 1.37 MB | 520 values | None |
+| [Margins, padding, borders and content bounds after pixel alignment](../Validation/simulator/hatch.json) | 1.37 MB | 1,000 values | None |
 
 #### Panel text and selection
 
@@ -221,12 +229,12 @@ Inspect line breaks and selection with the same text and font on each runtime.
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [TextField cursor ranges, Unicode and paragraph selection](../Validation/simulator/penmanship.json) | 1.42 MB | 1,974 values | [PS334](https://polyspecs.dev/diagnostics/#PS334) |
-| [Label selection, rendered text overrides and visibility](../Validation/simulator/leaflet.json) | 1.37 MB | 194 values | None |
-| [Label measurement, wrapping, alignment and truncation with the sample font](../Validation/simulator/letterpress.json) | 3.38 MB | 669 values | None |
-| [Caret positions, wrapping, scrolling and password text](../Validation/simulator/linotype.json) | 3.44 MB | 612 values | None |
-| [Editable text, viewport, nested layout and padding](../Validation/simulator/typesetter.json) | 3.46 MB | 1,584 values | None |
-| [Best-fit font constraints and text measurement across sizes](../Validation/simulator/slab.json) | 3.38 MB | 613 values | None |
+| [TextField cursor ranges, Unicode and paragraph selection](../Validation/simulator/penmanship.json) | 1.43 MB | 1,974 values | [PS334](https://polyspecs.dev/diagnostics/#PS334) |
+| [Label selection, rendered text overrides and visibility](../Validation/simulator/leaflet.json) | 1.38 MB | 194 values | None |
+| [Label measurement, wrapping, alignment and truncation with the sample font](../Validation/simulator/letterpress.json) | 3.39 MB | 669 values | None |
+| [Caret positions, wrapping, scrolling and password text](../Validation/simulator/linotype.json) | 3.45 MB | 612 values | None |
+| [Editable text, viewport, nested layout and padding](../Validation/simulator/typesetter.json) | 3.47 MB | 1,584 values | None |
+| [Best-fit font constraints and text measurement across sizes](../Validation/simulator/slab.json) | 3.40 MB | 613 values | None |
 
 #### Properties and compiled calls
 
@@ -234,11 +242,11 @@ Read typed values and check control flow, reflection metadata and guarded native
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Property accessors, custom attributes, indices and nested structures](../Validation/simulator/daybook.json) | 1.61 MB | 115 values | None |
-| [Property bags for lists, dictionaries, sets and boxed values](../Validation/simulator/journal.json) | 1.37 MB | 77 values | None |
+| [Property accessors, custom attributes, indices and nested structures](../Validation/simulator/daybook.json) | 1.62 MB | 115 values | None |
+| [Property bags for lists, dictionaries, sets and boxed values](../Validation/simulator/journal.json) | 1.38 MB | 77 values | None |
 | [Property conversion of enums, nullable values and custom types](../Validation/simulator/shorthand.json) | 1.38 MB | 167 values | None |
-| [Primitive TypeConversion limits and boxed property containers](../Validation/simulator/nominal.json) | 1.34 MB | 563 values | None |
-| [Signed and unsigned arithmetic, promotion and branch comparisons](../Validation/simulator/widening.json) | 0.99 MB | 210 values | None |
+| [Primitive TypeConversion limits and boxed property containers](../Validation/simulator/nominal.json) | 1.35 MB | 563 values | None |
+| [Signed and unsigned arithmetic, promotion and branch comparisons](../Validation/simulator/widening.json) | 1.00 MB | 210 values | None |
 | [Generic parameters, recursive constraints and variance](../Validation/simulator/parchment.json) | 1.03 MB | 141 values | None |
 | [Conditional branches, evaluation order, loops and finally blocks](../Validation/simulator/polaris.json) | 1.01 MB | 29 values | None |
 | [Exception filters and side effects around unavailable native imports](../Validation/simulator/barograph.json) | 0.99 MB | 9 values | [PS521](https://polyspecs.dev/diagnostics/#PS521) |
@@ -249,17 +257,17 @@ Compare the same async code across subscription, cancellation, failure, destruct
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [UniTask completion, races, failure recovery and cancellation](../Validation/simulator/broadside.json) | 1.86 MB | 43 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Asynchronous LINQ over changing offers, groups and joins](../Validation/simulator/drizzle.json) | 1.83 MB | 97 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Lazy task creation, completions, interlocked state and scheduler callbacks](../Validation/simulator/turbine.json) | 1.82 MB | 27 values | [PS338](https://polyspecs.dev/diagnostics/#PS338), [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [UniTask completion, races, failure recovery and cancellation](../Validation/simulator/broadside.json) | 1.87 MB | 43 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Asynchronous LINQ over changing offers, groups and joins](../Validation/simulator/drizzle.json) | 1.84 MB | 97 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Lazy task creation, completions, interlocked state and scheduler callbacks](../Validation/simulator/turbine.json) | 1.83 MB | 27 values | [PS338](https://polyspecs.dev/diagnostics/#PS338), [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 | [Subscriptions, cancellation, disposal and task tracking](../Validation/simulator/heliograph.json) | 1.91 MB | 33 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
 | [Completion sources and asynchronous enumeration through errors and closure](../Validation/simulator/telegraph.json) | 1.84 MB | 19 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Reflection over UniTask state machines and compiler-generated callbacks](../Validation/simulator/operators.json) | 1.95 MB | 14 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Reflection over UniTask state machines and compiler-generated callbacks](../Validation/simulator/operators.json) | 1.96 MB | 14 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
 | [Scheduled work, frame delays, timeouts and cancellation](../Validation/simulator/concert.json) | 1.42 MB | 9 values | None |
-| [Reactive properties bound to a button, cancellation and destruction](../Validation/simulator/ticket.json) | 1.55 MB | 18 values | None |
+| [Reactive properties bound to a button, cancellation and destruction](../Validation/simulator/ticket.json) | 1.56 MB | 18 values | None |
 | [Asynchronous prefab instantiation, parenting and cancellation](../Validation/simulator/ferry.json) | 1.40 MB | 56 values | None |
-| [Deferred orders, duplicate suppression, refunds and faulted tasks](../Validation/simulator/escrow.json) | 1.10 MB | 64 values | None |
-| [Exception details, serialization and closed comparison interfaces on boxed and constrained values](../Validation/simulator/recovery.json) | 1.73 MB | 97 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Deferred orders, duplicate suppression, refunds and faulted tasks](../Validation/simulator/escrow.json) | 1.11 MB | 64 values | None |
+| [Exception details, serialization and closed comparison interfaces on boxed and constrained values](../Validation/simulator/recovery.json) | 1.74 MB | 97 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
 
 #### Requests and resource lifetime
 
@@ -267,11 +275,11 @@ Trace request handlers and callbacks through completion, interruption, cancellat
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [UniTask request completion, cancellation and subsequent requests](../Validation/simulator/postmark.json) | 2.01 MB | 28 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
-| [Deadlines, abort ordering, callbacks and handler disposal](../Validation/simulator/mailroom.json) | 1.87 MB | 50 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [UniTask request completion, cancellation and subsequent requests](../Validation/simulator/postmark.json) | 2.02 MB | 28 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Deadlines, abort ordering, callbacks and handler disposal](../Validation/simulator/mailroom.json) | 1.88 MB | 50 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
 | [Parallel requests, cancellation and recovery with retained handlers](../Validation/simulator/satellite.json) | 2.03 MB | 35 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
 | [Scripted downloads, chunk boundaries, stream abort and response state](../Validation/simulator/pigeon.json) | 1.87 MB | 127 values | [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS322](https://polyspecs.dev/diagnostics/#PS322) |
-| [Handler state at abort for buffers, bundles, files, textures, audio and scripts](../Validation/simulator/packet.json) | 2.21 MB | 98 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS322](https://polyspecs.dev/diagnostics/#PS322) |
+| [Handler state at abort for buffers, bundles, files, textures, audio and scripts](../Validation/simulator/packet.json) | 2.22 MB | 98 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS322](https://polyspecs.dev/diagnostics/#PS322) |
 | [Resources, archive loading, cancellation and downloaded asset access](../Validation/simulator/itinerary.json) | 2.19 MB | 92 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
 
 #### Reflection and diagnostics
@@ -283,11 +291,11 @@ Inspect retained player members, generic type handles, method locations and mana
 | [Runtime handles, generic definitions, function identity and type lookup](../Validation/simulator/permit.json) | 1.13 MB | 91 values | None |
 | [Module tokens for types, fields and methods, including invalid lookups](../Validation/simulator/gazette.json) | 1.07 MB | 76 values | None |
 | [Stack frames, nested calls, rethrows and dispatch](../Validation/simulator/logbook.json) | 1.08 MB | 217 values | None |
-| [Stack traces across UniTask and retained state machines](../Validation/simulator/tower.json) | 2.10 MB | 35 values | [PS338](https://polyspecs.dev/diagnostics/#PS338), [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS356](https://polyspecs.dev/diagnostics/#PS356), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Stack traces across UniTask and retained state machines](../Validation/simulator/tower.json) | 2.11 MB | 35 values | [PS338](https://polyspecs.dev/diagnostics/#PS338), [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS356](https://polyspecs.dev/diagnostics/#PS356), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS337](https://polyspecs.dev/diagnostics/#PS337) |
 | [Thread stacks, scopes, constructor names and source positions](../Validation/simulator/nocturne.json) | 1.75 MB | 80 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
-| [Nested type visibility, member flags and inherited access](../Validation/simulator/repository.json) | 1.05 MB | 445 values | None |
-| [Runtime nested types, arrays and closed generic arguments](../Validation/simulator/monastery.json) | 1.05 MB | 182 values | None |
-| [Qualified nested names and case-insensitive lookup](../Validation/simulator/watch.json) | 1.08 MB | 37 values | None |
+| [Nested type visibility, member flags and inherited access](../Validation/simulator/repository.json) | 1.06 MB | 445 values | None |
+| [Runtime nested types, arrays and closed generic arguments](../Validation/simulator/monastery.json) | 1.06 MB | 182 values | None |
+| [Qualified nested names and case-insensitive lookup](../Validation/simulator/watch.json) | 1.09 MB | 37 values | None |
 | [Nested generic types with name, visibility and inheritance checks](../Validation/simulator/emblem.json) | 1.04 MB | 82 values | None |
 
 #### Equality, ordering and buffers
@@ -296,17 +304,17 @@ Compare scalar, struct and boxed keys through generic and erased interfaces. Che
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Primitive equality, signed values, flags and enum keys](../Validation/simulator/almanac.json) | 1.12 MB | 435 values | None |
+| [Primitive equality, signed values, flags and enum keys](../Validation/simulator/almanac.json) | 1.13 MB | 435 values | None |
 | [Comparable keys, nullable values, sorting and delegates](../Validation/simulator/borough.json) | 1.12 MB | 125 values | None |
 | [Scalar and tuple keys through typed and untyped collections](../Validation/simulator/turntable.json) | 1.28 MB | 209 values | None |
-| [Asynchronous sequences of durations, tickets, prices and identifiers](../Validation/simulator/shuttle.json) | 1.83 MB | 188 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Asynchronous sequences of durations, tickets, prices and identifiers](../Validation/simulator/shuttle.json) | 1.84 MB | 188 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 | [Synchronous sequences over the same keys and values](../Validation/simulator/express.json) | 1.21 MB | 188 values | None |
-| [Nested value types, copies and hash consistency](../Validation/simulator/satchel.json) | 1.08 MB | 204 values | None |
-| [Equality and hashing for Unity vectors, colors and points](../Validation/simulator/cartography.json) | 1.07 MB | 324 values | None |
+| [Nested value types, copies and hash consistency](../Validation/simulator/satchel.json) | 1.09 MB | 204 values | None |
+| [Equality and hashing for Unity vectors, colors and points](../Validation/simulator/cartography.json) | 1.08 MB | 324 values | None |
 | [Typed and boxed value keys, nested references and nullables](../Validation/simulator/billfold.json) | 1.15 MB | 340 values | None |
 | [Asynchronous selection with Unity value comparers](../Validation/simulator/shore.json) | 1.77 MB | 144 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 | [Span copying, overlapping writes and structured records](../Validation/simulator/parcel.json) | 1.10 MB | 252 values | None |
-| [Read-only span overlap, offsets, empty spans and misalignment](../Validation/simulator/alignment.json) | 1.04 MB | 127 values | None |
+| [Read-only span overlap, offsets, empty spans and misalignment](../Validation/simulator/alignment.json) | 1.05 MB | 127 values | None |
 
 #### Collection views and property paths
 
@@ -315,22 +323,22 @@ Edit lists through their backing collections, view controllers and property bags
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
 | [Collection change notifications for insert, replace, move and reentrant edits](../Validation/simulator/notice.json) | 1.06 MB | 111 values | None |
-| [Dictionary views, key changes, enumeration and invalid updates](../Validation/simulator/wallet.json) | 1.10 MB | 27 values | None |
-| [Generic and boxed access to custom list implementations](../Validation/simulator/cupboard.json) | 1.04 MB | 36 values | None |
+| [Dictionary views, key changes, enumeration and invalid updates](../Validation/simulator/wallet.json) | 1.11 MB | 27 values | None |
+| [Generic and boxed access to custom list implementations](../Validation/simulator/cupboard.json) | 1.05 MB | 36 values | None |
 | [Observable collections and read-only views with listeners](../Validation/simulator/stand.json) | 1.10 MB | 25 values | None |
-| [Property bag registration, collection resizing and item access by path](../Validation/simulator/inventory.json) | 1.41 MB | 39 values | None |
-| [Paths into custom lists, including missing items and invalid indices](../Validation/simulator/taglist.json) | 1.38 MB | 28 values | None |
-| [Sorted dictionaries and set operations through property bags](../Validation/simulator/catalogue.json) | 1.40 MB | 46 values | None |
-| [ListView reordering, expansion and live collection changes](../Validation/simulator/roster.json) | 1.39 MB | 205 values | None |
-| [Nested ListView data, reset and replacement notifications](../Validation/simulator/casework.json) | 1.54 MB | 35 values | None |
-| [ListView through an untyped collection and fixed-size views](../Validation/simulator/bazaar.json) | 1.37 MB | 15 values | None |
-| [BindingList edits and notifications from item properties](../Validation/simulator/press.json) | 2.16 MB | 40 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
-| [Dictionary paths with case-sensitive and case-insensitive keys](../Validation/simulator/bookcase.json) | 1.42 MB | 55 values | None |
-| [Nested collection traversal, reference retention and typed keys](../Validation/simulator/baskets.json) | 1.40 MB | 35 values | None |
-| [PropertyPath text, keys, indices, names and structural equality](../Validation/simulator/docket.json) | 1.32 MB | 53 values | None |
-| [Indexed and typed property access through erased interfaces](../Validation/simulator/till.json) | 1.53 MB | 170 values | None |
-| [Custom property access, read-only values and invalid writes](../Validation/simulator/turnkey.json) | 1.34 MB | 97 values | None |
-| [Boxed and nested structure writeback through read-only parents](../Validation/simulator/vault.json) | 1.39 MB | 42 values | None |
+| [Property bag registration, collection resizing and item access by path](../Validation/simulator/inventory.json) | 1.42 MB | 39 values | None |
+| [Paths into custom lists, including missing items and invalid indices](../Validation/simulator/taglist.json) | 1.39 MB | 28 values | None |
+| [Sorted dictionaries and set operations through property bags](../Validation/simulator/catalogue.json) | 1.41 MB | 46 values | None |
+| [ListView reordering, expansion and live collection changes](../Validation/simulator/roster.json) | 1.40 MB | 205 values | None |
+| [Nested ListView data, reset and replacement notifications](../Validation/simulator/casework.json) | 1.55 MB | 35 values | None |
+| [ListView through an untyped collection and fixed-size views](../Validation/simulator/bazaar.json) | 1.38 MB | 15 values | None |
+| [BindingList edits and notifications from item properties](../Validation/simulator/press.json) | 2.17 MB | 40 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Dictionary paths with case-sensitive and case-insensitive keys](../Validation/simulator/bookcase.json) | 1.43 MB | 55 values | None |
+| [Nested collection traversal, reference retention and typed keys](../Validation/simulator/baskets.json) | 1.41 MB | 35 values | None |
+| [PropertyPath text, keys, indices, names and structural equality](../Validation/simulator/docket.json) | 1.33 MB | 53 values | None |
+| [Indexed and typed property access through erased interfaces](../Validation/simulator/till.json) | 1.54 MB | 170 values | None |
+| [Custom property access, read-only values and invalid writes](../Validation/simulator/turnkey.json) | 1.35 MB | 97 values | None |
+| [Boxed and nested structure writeback through read-only parents](../Validation/simulator/vault.json) | 1.40 MB | 42 values | None |
 
 #### Behaviour and canvas scheduling
 
@@ -338,9 +346,9 @@ Check the order of callbacks before measuring the resulting UI state.
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Execution order from script metadata during creation and reactivation](../Validation/simulator/broadcast.json) | 0.99 MB | 44 values | None |
-| [Canvas rebuild scheduling for native and custom ICanvasElement implementations](../Validation/simulator/studio.json) | 1.15 MB | 59 values | None |
-| [Selectable lifecycle with inherited, overridden and suppressed callbacks](../Validation/simulator/chime.json) | 1.18 MB | 94 values | None |
+| [Execution order from script metadata during creation and reactivation](../Validation/simulator/broadcast.json) | 1.00 MB | 44 values | None |
+| [Canvas rebuild scheduling for native and custom ICanvasElement implementations](../Validation/simulator/studio.json) | 1.16 MB | 59 values | None |
+| [Selectable lifecycle with inherited, overridden and suppressed callbacks](../Validation/simulator/chime.json) | 1.19 MB | 94 values | None |
 
 #### TextMesh Pro and game UI
 
@@ -348,16 +356,16 @@ Use the installed packages in new scenes. Compare the rendered text data, font s
 
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
-| [Damage Numbers Pro amounts, digit meshes, pooling and reuse](../Validation/simulator/revive.json) | 3.33 MB | 34 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
-| [TextMesh Pro markup, material targets and rotated geometry](../Validation/simulator/ribbon.json) | 2.98 MB | 81 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [TextMesh Pro score changes, tint and alpha](../Validation/simulator/podium.json) | 2.97 MB | 95 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [TextMesh Pro keyboard ownership, in-place typing, validation, value changes and clearing](../Validation/simulator/keynote.json) | 3.33 MB | 21 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
-| [Font fallback, mixed text, masking and restoration](../Validation/simulator/watermark.json) | 3.01 MB | 148 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Dynamic font atlas population, additional pages and reuse](../Validation/simulator/magazine.json) | 2.23 MB | 170 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Damage Numbers Pro amounts, digit meshes, pooling and reuse](../Validation/simulator/revive.json) | 3.42 MB | 34 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [TextMesh Pro markup, material targets and rotated geometry](../Validation/simulator/ribbon.json) | 3.07 MB | 81 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [TextMesh Pro score changes, tint and alpha](../Validation/simulator/podium.json) | 3.07 MB | 95 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [TextMesh Pro keyboard ownership, in-place typing, validation, value changes and clearing](../Validation/simulator/keynote.json) | 3.43 MB | 21 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Font fallback, mixed text, masking and restoration](../Validation/simulator/watermark.json) | 3.10 MB | 148 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Dynamic font atlas population, additional pages and reuse](../Validation/simulator/magazine.json) | 2.24 MB | 170 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 | [Nested masks, canvas hierarchy and layer changes](../Validation/simulator/scenery.json) | 1.32 MB | 14 values | None |
-| [Font families, collection face selection and missing glyphs](../Validation/simulator/lexicon.json) | 2.29 MB | 11 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
-| [Font fallback, submesh materials and glyph geometry on reentry](../Validation/simulator/typecase.json) | 3.89 MB | 72 values | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Dropdown labels, multiple choices, cancellation, reset and reopening](../Validation/simulator/orchard.json) | 3.09 MB | 205 values | [PS335](https://polyspecs.dev/diagnostics/#PS335), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Font families, collection face selection and missing glyphs](../Validation/simulator/lexicon.json) | 2.30 MB | 11 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Font fallback, submesh materials and glyph geometry on reentry](../Validation/simulator/typecase.json) | 3.98 MB | 72 values | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Dropdown labels, multiple choices, cancellation, reset and reopening](../Validation/simulator/orchard.json) | 3.18 MB | 205 values | [PS335](https://polyspecs.dev/diagnostics/#PS335), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
 
 #### Animation, IK and tweens
 
@@ -366,10 +374,10 @@ Run the original package code with deterministic scene changes and compare the r
 | Test | Size | Compared | Export warnings |
 | --- | ---: | ---: | --- |
 | [Final IK aiming, target changes and release](../Validation/simulator/zenith.json) | 1.28 MB | 114 values | None |
-| [Final IK grounding with ray and capsule probes across a ramp and an edge](../Validation/simulator/footbridge.json) | 2.08 MB | 260 values | None |
-| [DOTween and UniTask startup, callback order and cancellation](../Validation/simulator/sundial.json) | 2.96 MB | 37 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
-| [Camera field of view, tween progress and disposal](../Validation/simulator/ballast.json) | 2.89 MB | 30 values | None |
-| [Damage Numbers Pro, TextMesh Pro and DOTween reuse and cancellation](../Validation/simulator/fanfare.json) | 4.94 MB | 38 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Final IK grounding with ray and capsule probes across a ramp and an edge](../Validation/simulator/footbridge.json) | 2.09 MB | 260 values | None |
+| [DOTween and UniTask startup, callback order and cancellation](../Validation/simulator/sundial.json) | 2.97 MB | 37 values | [PS355](https://polyspecs.dev/diagnostics/#PS355), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Camera field of view, tween progress and disposal](../Validation/simulator/ballast.json) | 2.90 MB | 30 values | None |
+| [Damage Numbers Pro, TextMesh Pro and DOTween reuse and cancellation](../Validation/simulator/fanfare.json) | 5.02 MB | 38 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333) |
 | [DOTween rigidbody motion in 2D and 3D through restart and completion](../Validation/simulator/gyrostat.json) | 2.76 MB | 241 values | None |
 
 #### Devices and input events
@@ -400,7 +408,7 @@ Use these checks to separate asset import and lighting from command ordering and
 | [Material channels and shader changes](../Validation/simulator/glaze.json) | 1.22 MB | 3,225 values | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
 | [Lights, masks and probe arrays](../Validation/simulator/hearth.json) | 1.20 MB | 3,324 values | [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS496](https://polyspecs.dev/diagnostics/#PS496), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS501](https://polyspecs.dev/diagnostics/#PS501), [PS107](https://polyspecs.dev/diagnostics/#PS107), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
 | [Sky, reflection and ambient lighting](../Validation/simulator/daybreak.json) | 1.14 MB | 642 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS441](https://polyspecs.dev/diagnostics/#PS441), [PS498](https://polyspecs.dev/diagnostics/#PS498), [PS451](https://polyspecs.dev/diagnostics/#PS451), [PS345](https://polyspecs.dev/diagnostics/#PS345), [PS103](https://polyspecs.dev/diagnostics/#PS103) ×4, [PS452](https://polyspecs.dev/diagnostics/#PS452) |
-| [Texture conversion, projection and mip lifetime](../Validation/simulator/panorama.json) | 1.22 MB | 11,591 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
+| [Texture conversion, projection and mip lifetime](../Validation/simulator/panorama.json) | 1.23 MB | 11,591 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
 | [Forward lighting and volume profiles](../Validation/simulator/atrium.json) | 1.27 MB | 2,541 values | [PS489](https://polyspecs.dev/diagnostics/#PS489), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS500](https://polyspecs.dev/diagnostics/#PS500), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
 | [Immediate drawing and texture clipping](../Validation/simulator/chalk.json) | 1.16 MB | 1,539 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS497](https://polyspecs.dev/diagnostics/#PS497), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 
@@ -451,6 +459,130 @@ Use the desktop measurements to check compiler, data layout and lifetime behavio
 | [Object identity and destroyed references](../Validation/simulator/vestige.json) | 1.04 MB | 1,696 values | None |
 | [Binary text assets, encoding and native views](../Validation/simulator/octets.json) | 1.24 MB | 350 values | None |
 | [Job dispatch and native container ownership](../Validation/simulator/waybill.json) | 1.09 MB | 2,164 values | None |
+
+#### Particle data and trails
+
+Inspect the values behind a particle effect. Compare stream layout and baked textures separately from simulation timing.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Particle emission, state snapshots and per-particle stream values](../Validation/simulator/vapor.json) | 2.31 MB | 485 values | None |
+| [Dependent particle jobs and uneven batches](../Validation/simulator/spindrift.json) | 1.19 MB | 155 values | None |
+| [Ring buffer playback, simulation spaces and particle lifetimes](../Validation/simulator/cirrus.json) | 2.27 MB | 228 values | [PS173](https://polyspecs.dev/diagnostics/#PS173) |
+| [Particle texture layouts and active vertex streams](../Validation/simulator/mica.json) | 1.23 MB | 1,330 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Shape transforms, emission controls, curves and spread](../Validation/simulator/strata.json) | 1.24 MB | 604 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Baked trail vertices, texture capacity and index data](../Validation/simulator/rivulet.json) | 1.19 MB | 2,304 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+
+#### Particle collisions
+
+Set the raycast budget, change colliders and compare the next simulation steps. The samples record contacts and particle movement alongside the collision settings.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Collision quality, raycast limits and particle spacing](../Validation/simulator/caldera.json) | 2.24 MB | 1,248 values | None |
+| [Automatic and manual simulation at different particle speeds](../Validation/simulator/geyser.json) | 2.24 MB | 936 values | None |
+| [Cached surface hits across frames, quality changes and voxel sizes](../Validation/simulator/glacier.json) | 2.24 MB | 2,880 values | None |
+| [Partial raycast batches and a moving collision surface](../Validation/simulator/flurry.json) | 2.24 MB | 816 values | None |
+| [Dense and dispersed particles under three collision quality levels](../Validation/simulator/snowline.json) | 2.22 MB | 288 values | None |
+| [Cached contacts after collider, layer and emitter changes](../Validation/simulator/downpour.json) | 2.25 MB | 816 values | None |
+| [Raycast allocation between simultaneous emitters](../Validation/simulator/squall.json) | 2.24 MB | 1,088 values | None |
+
+#### Mesh construction and spatial data
+
+Compare vertex streams, submesh ranges and the lifecycle of AR managers. Mesh and point cloud tests run without a reconstructed room. Test live geometry on glasses.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Mesh topology, base vertices and index ranges](../Validation/simulator/opal.json) | 1.09 MB | 239 values | None |
+| [Vertex buffer layout, attribute offsets, UV channels and colors](../Validation/simulator/schist.json) | 1.14 MB | 421 values | None |
+| [Writable MeshData, interleaved buffers and snapshot ownership](../Validation/simulator/gneiss.json) | 1.15 MB | 1,827 values | None |
+| [Packed mesh streams, indices and submesh bounds](../Validation/simulator/marl.json) | 1.14 MB | 1,830 values | None |
+| [XR mesh identity, change states and transforms](../Validation/simulator/basalt.json) | 1.26 MB | 74 values | None |
+| [AR mesh manager settings, prefab binding and shutdown](../Validation/simulator/tuff.json) | 1.30 MB | 42 values | [PS523](https://polyspecs.dev/diagnostics/#PS523), [PS511](https://polyspecs.dev/diagnostics/#PS511) |
+| [AR point cloud identifiers, changes and manager lifecycle](../Validation/simulator/chert.json) | 1.28 MB | 58 values | [PS524](https://polyspecs.dev/diagnostics/#PS524) |
+
+#### Bodies and navigation
+
+Observe joint responses and the paths between disconnected islands. The navigation tests include path corners and the work done by each search.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Layer masks and collision filtering](../Validation/simulator/shale.json) | 1.30 MB | 164 values | None |
+| [Physics defaults, accumulated forces and body integration](../Validation/simulator/talc.json) | 2.05 MB | 166 values | None |
+| [Hinge and target joint motion under changing spring settings](../Validation/simulator/windlass.json) | 1.26 MB | 1,296 values | None |
+| [Runtime landing meshes, crossing direction, area masks and courier stops](../Validation/simulator/towpath.json) | 1.39 MB | 227 values | None |
+| [Link entry and exit portals, reverse queries and path slices through both navigation APIs](../Validation/simulator/causeway.json) | 1.27 MB | 768 values | None |
+
+#### Rendering settings and texture data
+
+Set render queues, layers and shader passes. Compare the resulting state, then read pixels back after texture transfers and JPEG round trips.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Single, dual and four-channel floating-point render targets](../Validation/simulator/gamut.json) | 1.18 MB | 2,526 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Cube map sampling, mip selection and floating-point readback](../Validation/simulator/latitudes.json) | 1.21 MB | 15,232 values | [PS489](https://polyspecs.dev/diagnostics/#PS489), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
+| [Shader lookup through static fields and material properties](../Validation/simulator/lacquer.json) | 1.13 MB | 797 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS182](https://polyspecs.dev/diagnostics/#PS182) |
+| [PNG and EXR images encoded from arrays and native buffers](../Validation/simulator/emulsion.json) | 1.35 MB | 3,120 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [JPEG round trips at multiple quality settings through three encoding APIs](../Validation/simulator/halftone.json) | 1.35 MB | 4,031 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Filter queues and sorting layers, copy drawing and stencil state and reject invalid shader slots](../Validation/simulator/gaffer.json) | 1.14 MB | 1,308 values | None |
+| [Allocate, resize and reuse URP render targets. Compare object identity, dimensions, scaling, sampling and mip settings.](../Validation/simulator/sash.json) | 1.35 MB | 1,360 values | [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
+| [Read back scalar and array uniforms across material copies and renderer property blocks](../Validation/simulator/merino.json) | 1.23 MB | 2,124 values | None |
+| [Check global shader values across repeated writes, list reads and array snapshots](../Validation/simulator/jersey.json) | 1.23 MB | 816 values | None |
+| [Check fractional mip selection and half-float rounding on independent HDR mip levels.](../Validation/simulator/twill.json) | 1.32 MB | 3,120 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS193](https://polyspecs.dev/diagnostics/#PS193), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178) |
+
+#### Playback and data movement
+
+Check graph callbacks, animation layers and scheduled audio. The job tests inspect the data after dependencies complete.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Playable graph traversal, evaluation and stop callbacks](../Validation/simulator/signalbox.json) | 1.03 MB | 1,848 values | None |
+| [Controller playback, triggers, mixer layers and additive animation](../Validation/simulator/marionette.json) | 1.08 MB | 760 values | None |
+| [Audio scheduling, pause and playback position](../Validation/simulator/rest.json) | 1.17 MB | 1,246 values | [PS372](https://polyspecs.dev/diagnostics/#PS372) |
+| [Parallel transform jobs, parent space and read-only scheduling](../Validation/simulator/convoy.json) | 1.18 MB | 1,836 values | None |
+| [A bounded flight history with linked-list removal and path drawing](../Validation/simulator/flightpath.json) | 1.11 MB | 697 values | None |
+| [Shared static storage, raw memory and element references](../Validation/simulator/strides.json) | 1.03 MB | 360 values | None |
+| [Job output through native queues, arrays and hash maps](../Validation/simulator/canals.json) | 1.06 MB | 1,152 values | None |
+
+#### Panel layout and input
+
+Read back both layout and resolved style after changing text, scale or control state. Input tests use isolated devices or idle frames.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Wrapping, axis reversal, margins and absolute positioning](../Validation/simulator/rutile.json) | 1.54 MB | 1,584 values | None |
+| [Percentage offsets and line alignment under reversed wrapping](../Validation/simulator/tourmaline.json) | 1.54 MB | 1,584 values | None |
+| [Inline style values and layout changes on inventory cells](../Validation/simulator/agate.json) | 1.55 MB | 1,560 values | None |
+| [Panel track sizes, spacing and resolved lengths](../Validation/simulator/onyx.json) | 1.60 MB | 2,535 values | None |
+| [Animation and transition lists, timing and easing](../Validation/simulator/quartz.json) | 1.43 MB | 489 values | None |
+| [Measuring cropped text and positioning an ellipsis](../Validation/simulator/graphite.json) | 3.52 MB | 2,988 values | None |
+| [Text overflow in narrow controls](../Validation/simulator/jade.json) | 3.52 MB | 623 values | None |
+| [Value animations, easing and completion callbacks](../Validation/simulator/zircon.json) | 1.36 MB | 128 values | None |
+| [uGUI scroll events, masking and custom geometry](../Validation/simulator/jasper.json) | 1.41 MB | 175 values | [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Input System devices, binding masks and interactive rebinding](../Validation/simulator/hotkeys.json) | 1.49 MB | 1,097 values | [PS334](https://polyspecs.dev/diagnostics/#PS334) |
+| [UI Toolkit control state, events and keyboard focus](../Validation/simulator/calcite.json) | 1.48 MB | 612 values | None |
+| [Panel scaling across reference and fallback DPI values](../Validation/simulator/fluorite.json) | 1.37 MB | 525 values | None |
+| [Dragging a card, moving a pointer manipulator and losing capture during a drop](../Validation/simulator/magnet.json) | 1.69 MB | 392 values | None |
+| [Caret positions and selection across clipped labels, alignment, spacing and ellipsis placement](../Validation/simulator/heliodor.json) | 3.52 MB | 2,232 values | None |
+| [Measure repeated spaces, negative tracking, bold text and insertion points in a label.](../Validation/simulator/citrine.json) | 3.51 MB | 4,144 values | None |
+
+#### Library calls and managed types
+
+Trace complete call paths through installed packages, font data and event handlers. A matching path describes only the operations recorded by the test.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Final IK interaction events, animation curves and controller state](../Validation/simulator/flint.json) | 1.14 MB | 59 values | None |
+| [UniTask player loop scheduling and formatted output](../Validation/simulator/garnet.json) | 1.54 MB | 129 values | [PS356](https://polyspecs.dev/diagnostics/#PS356) |
+| [Damage Numbers Pro label rendering, hiding and cancellation](../Validation/simulator/cobalt.json) | 1.13 MB | 52 values | [PS326](https://polyspecs.dev/diagnostics/#PS326) |
+| [UniTask subscriptions, cancellation and TextMesh Pro input](../Validation/simulator/obsidian.json) | 3.52 MB | 34 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Material and UI tweens with DOTween and UniTask](../Validation/simulator/beryl.json) | 2.91 MB | 129 values | None |
+| [Damage Numbers Pro label reuse with a runtime font asset](../Validation/simulator/amber.json) | 3.48 MB | 49 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS326](https://polyspecs.dev/diagnostics/#PS326) |
+| [RootMotion rotation helpers, shader matrices and property blocks](../Validation/simulator/peridot.json) | 1.12 MB | 3,230 values | None |
+| [Event registration, removal and keyboard input](../Validation/simulator/spinel.json) | 3.44 MB | 42 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Virtual method groups, delegate equality and hashed collections](../Validation/simulator/malachite.json) | 1.10 MB | 124 values | None |
+| [Text round trips with unpaired UTF-16 surrogates](../Validation/simulator/feldspar.json) | 1.09 MB | 27 values | None |
+| [TextMesh Pro keyboard editing with player-specific compilation](../Validation/simulator/palmtop.json) | 3.43 MB | 36 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
 
 #### Hand input and UI
 
@@ -568,7 +700,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 36.24 ms | 2.42 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.98 fps | 36.05 ms | 2.65 ms | Neither |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -687,7 +819,7 @@ Open a warning code to see what changes during export. A repeated code shows how
 | [Ray, shape and overlap batches](../Validation/simulator/batchqueries.json) | 262 | 781 / 781 | 0 | None |
 | [Mesh combination and tags](../Validation/simulator/geometry.json) | 296 | 3,113 / 3,189 | 5.960e-8 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
 | [Input System layouts](../Validation/simulator/devices.json) | 173 | 566 / 566 | 0 | [PS510](https://polyspecs.dev/diagnostics/#PS510) |
-| [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,150 / 1,198 | 5.960e-8 | None |
+| [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,198 / 1,198 | 0 | None |
 | [IMGUI layout and scrolling](../Validation/simulator/sheetgui.json) | 61 | 233 / 254 | 4.292e-5 | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
 | [Formation math](../Validation/simulator/formation.json) | 666 | 3,047 / 3,138 | 2.384e-7 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
 | [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,167 / 1,167 | 0 | None |

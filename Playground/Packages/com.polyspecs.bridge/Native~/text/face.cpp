@@ -72,7 +72,7 @@ class Face::State {
         put(out,0,face->units_per_EM);put(out,1,face->ascender);put(out,2,face->descender);
         put(out,3,face->height);put(out,4,face->underline_position);put(out,5,face->underline_thickness);
         put(out,6,face->num_faces);put(out,7,face->face_index);put(out,8,face->num_glyphs);
-        put(out,9,size);
+        put(out,9,size);put(out,10,FT_HAS_COLOR(face)?1:0);
         name(out,64,face->family_name);name(out,192,face->style_name);
         return 0;
     }

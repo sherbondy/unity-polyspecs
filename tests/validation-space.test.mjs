@@ -85,6 +85,27 @@ with TemporaryDirectory() as name:
     for p in (newest, latest, diff, changed, link, hold, pin, corrupt, earlier, after):
         assert (p/'PolySpecs.spk').exists() and (p/'methods.js').exists() and (p/'scene.json').exists()
     assert not check(True)
+    # Each camera project exports a single top-level scene. A second
+    # camera can use the same scene name with a different package ID.
+    lab=root/'.work/Unity67/Rigs'
+    base=lab/'Builds'
+    (lab/'ProjectSettings').mkdir(parents=True)
+    (lab/'ProjectSettings/ProjectVersion.txt').touch()
+    def camera(i, number):
+        child,row=create(i,'Cutscene',number)
+        target=base/('cameras'+number+'-'+('%032x' % i))
+        child.rename(target)
+        os.utime(target,(time.time()-4500,)*2)
+        return target,row
+    prior,_=camera(20,'05')
+    other,_=camera(21,'06')
+    live,row=camera(22,'05')
+    (base/'latest-cameras05.txt').write_text(str(live))
+    assert not check(True)
+    receipt('cameras05',row)
+    assert check()['files']==3 and check(True)['files']==3
+    assert (prior/'report.json').is_file() and not (prior/'PolySpecs.spk').exists()
+    assert all((p/'PolySpecs.spk').exists() for p in (other,live))
 `]);
 });
 
@@ -708,9 +729,15 @@ with TemporaryDirectory() as d:
         return directory
     old,pinned,linked,marker,broken,custom,manual,latest,newer=[make(i) for i in range(9)]
     symbol='Routes_BackUpThisFolder_ButDontShipItWithYourGame/lib_burst_generated'
-    for path in [old,custom]:
-        (path/symbol).mkdir(parents=True)
-        (path/symbol/'lib_burst_generated.txt').write_text('report')
+    client,both,other,extra=[make(i) for i in range(9,13)]
+    for path in (client,both,other,extra):
+        os.utime(path/'report.json',(2001,2001))
+    for path,owner in [(old,'Routes'),(custom,'Routes'),(client,'gatewidth'),
+                       (both,'Routes'),(both,'gatewidth'),(other,'Other'),(extra,'gatewidth')]:
+        folder=path/symbol.replace('Routes',owner)
+        folder.mkdir(parents=True)
+        (folder/'lib_burst_generated.txt').write_text('report')
+    (extra/symbol.replace('Routes','gatewidth')/'other.txt').touch()
     (marker/'Project/.keep').touch()
     (broken/'PolySpecs.spk').write_bytes(b'changed')
     (custom/symbol/'personal.txt').touch()
@@ -734,10 +761,10 @@ with TemporaryDirectory() as d:
     assert run()==0
     lock.unlink()
     assert compact(root,minutes=60)['runs']==0
-    assert run(True)==1 and old.is_dir()
-    assert run()==1 and not old.exists()
+    assert run(True)==2 and old.is_dir() and client.is_dir()
+    assert run()==2 and not old.exists() and not client.exists()
     assert run()==0
-    assert all(p.is_dir() for p in (pinned,linked,marker,broken,custom,manual,latest,newer))
+    assert all(p.is_dir() for p in (pinned,linked,marker,broken,custom,manual,latest,newer,both,other,extra))
     assert pointer.read_text()==str(latest)
 `]);
 });

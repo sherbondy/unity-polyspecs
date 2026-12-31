@@ -221,7 +221,7 @@ function polyFontFace(S,shared){
         catch(e){return name}
     }
     function metrics(){
-        design=Array.from(words.slice(0,10));
+        design=Array.from(words.slice(0,11));
         const [units,up,down,height,underline,thickness]=design;
         const factor=point/(units||1),value=n=>Math.fround(n*factor);
         const family=text(64),style=text(192);
@@ -435,6 +435,7 @@ function polyFontFace(S,shared){
             case 'LoadFontFace':return load(args);
             case 'SetFaceSize':return setSize(a);
             case 'GetFaceCount':return design?.[6]||0;
+            case 'IsColorFontFace':return +(design?.[10]===1);
             case 'TryGetGlyphIndex':{
                 const index=glyphIndex(a);
                 S.write(b,index);

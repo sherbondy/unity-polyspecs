@@ -76,12 +76,16 @@ function polyARTracking(M,S){
         const planes=!!host.planes&&host.planes.available!==false,anchors=!!host.anchors&&!!S.adapter.store;
         const d={$type:sub+'XR'+subsystemKind(kind)+'SubsystemDescriptor',id:'PolySpecs-'+kind};
         if(kind==='TrackedImage')images?.describe(d);
+        if(kind==='PointCloud')points?.describe(d);
         if(kind==='Session')Object.assign(d,{supportsInstall:false,supportsMatchFrameRate:false});
         if(kind==='Plane')Object.assign(d,{supportsHorizontalPlaneDetection:planes,supportsVerticalPlaneDetection:planes,
             supportsArbitraryPlaneDetection:false,supportsPlaneSubsumption:false,supportsBoundaryVertices:planes,
             supportsClassification:planes&&!!host.classification});
-        if(kind==='Raycast')Object.assign(d,{supportsWorldBasedRaycast:planes,supportsViewportBasedRaycast:planes,
-            supportedTrackableTypes:planes?15:0,supportsTrackedRaycasts:planes});
+        if(kind==='Raycast'){
+            const kinds=(planes?15:0)|(points?.available()?16:0);
+            Object.assign(d,{supportsWorldBasedRaycast:!!kinds,supportsViewportBasedRaycast:!!kinds,
+                supportedTrackableTypes:kinds,supportsTrackedRaycasts:planes});
+        }
         if(kind==='Anchor')Object.assign(d,{supportsSynchronousAdd:false,supportsTrackableAttachments:false,
             supportsSaveAnchor:anchors,supportsLoadAnchor:anchors,supportsEraseAnchor:anchors,
             supportsGetSavedAnchorIds:anchors,supportsAsyncCancellation:false});
@@ -203,7 +207,7 @@ function polyARTracking(M,S){
         m.added.clear();m.updated.clear();m.removed=[];
         const pairs=removed.map(r=>({$type:'System.Collections.Generic.KeyValuePair`2',Key:copy(r.id),Value:r.c.$dead?null:r.c}));
         try{
-            if(m.legacy)S.broadcast(m.legacy,[value(ar+'AR'+m.kind+'sChangedEventArgs',
+            if(m.legacy)S.broadcast(m.legacy,[value(ar+'AR'+m.kind+(m.kind==='PointCloud'?'':'s')+'ChangedEventArgs',
                 {added,updated,removed:pairs.map(r=>r.Value)})]);
             S.signal(m,'changed',[value(ar+'ARTrackablesChangedEventArgs`1',{
                 added:readOnly(added),updated:readOnly(updated),removed:readOnly(pairs)})]);
@@ -263,7 +267,7 @@ function polyARTracking(M,S){
     function reset(){
         for(const m of managers)for(const c of [...m.rows.values()])remove(c);
         anchors?.reset();
-        planes?.reset();images?.reset();
+        planes?.reset();images?.reset();meshes?.reset();points?.reset();
         sessionId=null;
         if(current>5)sessionChange(6,1);
     }
@@ -322,6 +326,8 @@ function polyARTracking(M,S){
     function usable(c){
         if(!live(c)||closed)return false;
         if(c.kind==='Session')return !!host.tracking&&current!==1;
+        if(c.kind==='PointCloud')return !!points?.available();
+        if(c.kind==='Raycast'&&points?.available())return true;
         if(c.kind==='Anchor')return !!host.anchors;
         if(c.kind==='TrackedImage')return !!(images?.available()&&c.imageLibrary);
         return !!host.planes&&host.planes.available!==false;
@@ -413,11 +419,13 @@ function polyARTracking(M,S){
         if(on){
             for(const m of managers)if(live(m))parent(m.$node);
         }
+        if(meshes)meshes.tick(on);
+        if(points)points.tick(on);
         if(planes)planes.tick(on);
         if(anchors)anchors.tick(on);
         if(images)images.tick(on);
         for(const m of managers)if(live(m))flush(m);
-        planes?.events();
+        planes?.events();points?.events();
     }
     function dispose(n,only=null){
         if(!only)parents.delete(n);
@@ -431,7 +439,8 @@ function polyARTracking(M,S){
             else{
                 if(c.manager)remove(c,false);
                 else if(c.kind==='Anchor')anchors?.detach(c);
-                if(c.kind!=='Anchor'&&c.kind!=='TrackedImage')planes?.destroy(c);
+                if(c.kind==='PointCloud')points?.release(c);
+                else if(c.kind!=='Anchor'&&c.kind!=='TrackedImage')planes?.destroy(c);
                 objects.delete(c);
             }
             c.$dead=true;
@@ -441,24 +450,27 @@ function polyARTracking(M,S){
             }
         }
     }
-    function pause(on){paused=on;if(on){sessionChange(5);images?.pause()}}
+    function pause(on){paused=on;if(on){sessionChange(5);images?.pause();meshes?.pause();points?.pause()}}
     function close(){
         if(closed)return;
         closed=true;
-        planes?.close();anchors?.close();images?.close();
+        planes?.close();anchors?.close();images?.close();meshes?.close();points?.close();
         managers.clear();objects.clear();sessions.clear();parents.clear();
     }
     function identifier(){
         if(!sessionId)sessionId=S.guids.call('NewGuid',null,[]);
         return copy(sessionId);
     }
-    const context={host,values,lists,live,enabled,manager,managers,objects,parent,relative,scenePose,setPose,
+    const context={host,values,lists,live,enabled,available,manager,managers,objects,parent,relative,scenePose,setPose,
         identifier,newId,register,spawn,update,remove,tracking:()=>current===7};
     const records=S.doc.ar.records?polyARRecords(M,S,context):null;
     context.records=records;
+    const points=S.doc.ar.points?polyARPoints(M,S,context):null;
+    context.points=points;
     const planes=S.doc.ar.planes?polyARPlanes(M,S,context):null;
     const anchors=S.doc.ar.anchors?polyARAnchors(M,S,context):null;
     const images=S.doc.ar.images?polyARImages(M,S,context):null;
+    const meshes=S.doc.ar.meshes?polyARMeshes(M,S,context):null;
     function call(type,name,target,args,generic,param){
         const x=S.get(target),[a,b]=args;
         if(records){
@@ -510,12 +522,13 @@ function polyARTracking(M,S){
             if(name.startsWith('get_'))return x.prefab;
             x.prefab=a;return;
         }
-        if(name==='add_trackedImagesChanged'||name==='remove_trackedImagesChanged'||name==='add_planesChanged'||name==='remove_planesChanged'||name==='add_anchorsChanged'||name==='remove_anchorsChanged'){
+        if(name==='add_pointCloudsChanged'||name==='remove_pointCloudsChanged'||
+            name==='add_trackedImagesChanged'||name==='remove_trackedImagesChanged'||name==='add_planesChanged'||name==='remove_planesChanged'||name==='add_anchorsChanged'||name==='remove_anchorsChanged'){
             x.legacy=S.combine(x.legacy,a,name[0]==='r');return;
         }
         if(name==='get_added'||name==='get_updated'||name==='get_removed')return x[name.slice(4)];
         if(type===ar+'ARSessionStateChangedEventArgs'||type===ar+'ARTrackablesChangedEventArgs`1'||
-            type===ar+'ARTrackedImagesChangedEventArgs'||type===ar+'ARPlanesChangedEventArgs'||type===ar+'ARAnchorsChangedEventArgs'){
+            type===ar+'ARPointCloudChangedEventArgs'||type===ar+'ARTrackedImagesChangedEventArgs'||type===ar+'ARPlanesChangedEventArgs'||type===ar+'ARAnchorsChangedEventArgs'){
             const state=type===ar+'ARSessionStateChangedEventArgs',modern=type===ar+'ARTrackablesChangedEventArgs`1';
             function eq(l,r){
                 if(r?.$box)r=r.value;
@@ -549,12 +562,14 @@ function polyARTracking(M,S){
             return values.call(type,name,target,args,generic,param);
         if(type===ar+'ARAnchor'||type===ar+'ARAnchorManager'||type===ar+'ARSaveOrLoadAnchorResult')
             return anchors.call(type,name,target,args,generic,param);
+        if(type===ar+'ARPointCloud'||type===ar+'ARPointCloudManager'||type===sub+'XRPointCloudSubsystem')
+            return points.call(type,name,x,args);
         if(images&&images.handles(type))return images.call(type,name,target,args,generic,param);
         if(planes)return planes.call(type,name,target,args,generic,param);
         throw Error(type+'.'+name);
     }
     function matches(x,type){
-        if(images&&images.matches(x,type))return true;
+        if(meshes?.matches(x,type)||images?.matches(x,type))return true;
         if(type===sub+'ITrackable'&&records?.owns(x?.$type))return true;
         if(type==='System.IDisposable'&&x?.$type===sub+'TrackableChanges`1')return true;
         if(x?.id&&x.$type?.startsWith(sub)&&x.$type.endsWith('SubsystemDescriptor'))
@@ -570,7 +585,7 @@ function polyARTracking(M,S){
         if(x.kind==='Session')return type===ar+'SubsystemLifecycleManager`3';
         return type===ar+'ARTrackable'||type===ar+'ARTrackable`2'||type===sub+'ITrackable';
     }
-    return {values,lists,records,images,located:anchors?.located,attach,hydrate,add,dispose,tick,call,pause,close,matches,modules,service,create};
+    return {values,lists,records,images,meshes,located:anchors?.located,attach,hydrate,add,dispose,tick,call,pause,close,matches,modules,service,create};
 }
 
 // Convert Lens tracking information to ARSessionState and NotTrackingReason.
@@ -594,13 +609,16 @@ function polyAREnvironment(M,ar,script,volume,child,log,image){
         return {state:1,reason:6};
     }
     const host={tracking};
-    if(device&&(ar.planes||ar.anchors||ar.images)){
+    if(device&&(ar.planes||ar.anchors||ar.images||ar.meshes||ar.points)){
         const coords=polySpaceCoordinates(M,volume);
         if(ar.planes){
             host.planes=polyLensPlanes(M,coords,script,device,log);
             try{host.classification=device.worldOptions.enablePlaneClassification!==undefined}catch{}
         }
         if(ar.anchors)host.anchors=polyOpenLensAnchors(coords,child);
+        if(ar.points)host.points=polyLensPoints(coords,script,device,log,
+            ar.pointConfidence&&typeof polyPointConfidence==='function'?polyPointConfidence:null);
+        if(ar.meshes)host.meshes=polyLensMeshes(M,coords,script,device,log);
         if(ar.images)host.images=polyLensImages(M,coords,script,child,image,log);
     }
     return host;

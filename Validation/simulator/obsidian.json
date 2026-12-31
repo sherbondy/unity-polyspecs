@@ -1,0 +1,129 @@
+{
+  "label": "obsidian",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.obsidian",
+  "packageSha256": "a2cd2e13e6aa2a0e587fcddfa816a67ef6db170b708600fdfe91a3c79aef62ba",
+  "scriptSha256": "fba7fb3d8078bf67f14a9eeec5c940ff33db39bc72f7780666ad02025e04cdde",
+  "packageBytes": 3516830,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 4,
+  "nativeBytes": 1209400,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1599,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS324",
+    "PS153",
+    "PS327",
+    "PS337",
+    "PS334",
+    "PS336",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ObsidianClient ready | 2 objects | 0 meshes | 1599 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Obsidian | 9 checks, 34 measurements PASS"
+  ],
+  "usage": {
+    "id": "b6ee27a8a140f10b805c3103164e24b7a8b017f47c02b8b006c4857f5ce1fc7b",
+    "slots": 1508,
+    "methods": 1599,
+    "bits": "/+8Pi/D////////LufUh/v/3/v//H+D/338CRBAAwDtA9m8Y/T8Q4B+DANz/z7/+/v9L///PFQYCAAjq/4fe/+7y///n/7H/9/yvBcgfRYjp8/2fD7P//92/IfD9P0DM////////////D4YAAACYr++wAQCCCegPCKMD/CAABAAAePr3/4CfH8AXAAAAIADkgAeADhw+BgAA0eCBAgA4AAAADAAAAACQAAAAgAAAAAAAAAAAAAAAAAD+/L/7f74vjgOg7/8B8APA/7/vvzCZOfz//h/7/SjEiAgrgqe/z+4v5/+P4AAA//9rU/vvBgEAAAgA6u+ve228/cj/O+cDh7P/8usB8BVg1P8NgoMAXuz/L8B/AwAA4OyTezAjAAAAEDAC8A8QCiYxIAASAAAAAAAAAIZ8wP38aQBAAAAHMAAAAAMMAOUHAAAAAADA+RB+AIgAAA5DggAA4AAAAACABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/P34RAgCgJwjwcwc=",
+    "siteDeclarations": 1508,
+    "reached": 737,
+    "emittedMethods": 1599,
+    "entered": 563,
+    "enteredPublicDeclarations": 229
+  },
+  "obsidian": {
+    "source": [
+      "6507bc3676e9d6a4a9d32167dbfc8e8b3576a0e854efb628a7e829e2b0db1799",
+      "43ff39ddf6747ce9377eaaf30f5b410635261900bfc08752c3de1d14718b55f1",
+      "a2cfa6892dd971823ac873391068014c7cb9fdfa726f7376d49390ca8b742c1a",
+      "3a73d056eca48ca74ece42562f48a08b25d0fe04832037c9a89e4ccf6aac8cef",
+      "1f17746f4618436ff81b83d9b4c126736a9dc6a583887fbf00a2cbd299b044aa"
+    ],
+    "desktop": "CQAAAAkAAAAEAAAACAAAAA0AAAASAAAAEwAAABgAAAAdAAAAHwAAACIAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AABBBAACAPwAAgD8AABBBAACAPwAAgEAAAIA/AACAPwAAEEEAAABBAABAQAAAAEAAAEBAAACAPwAAEEEAAEBAAACgQAAAgEAAAIA/AAAQQQAAQEAAAKBAAACAQAAAgD8AAKBAAACAPwAAgD8AAIA/",
+    "desktopSha256": "a4a3d60638fd20910b20f4d9a0e91828b4dc1646a4bcec9e0d55552cb1cc6d9a",
+    "lens": "CQAAAAkAAAAEAAAACAAAAA0AAAASAAAAEwAAABgAAAAdAAAAHwAAACIAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AABBBAACAPwAAgD8AABBBAACAPwAAgEAAAIA/AACAPwAAEEEAAABBAABAQAAAAEAAAEBAAACAPwAAEEEAAEBAAACgQAAAgEAAAIA/AAAQQQAAQEAAAKBAAACAQAAAgD8AAKBAAACAPwAAgD8AAIA/",
+    "lensSha256": "a4a3d60638fd20910b20f4d9a0e91828b4dc1646a4bcec9e0d55552cb1cc6d9a",
+    "summary": [
+      {
+        "stage": "Field event 1",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 2",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 3",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 4",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 5",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 6",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 7",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 8",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Field event 9",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "label": "snowline",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.snowline",
+  "packageSha256": "476edf2a6627a66996d2eee1882dff3c9b7f4561c8a512c1b4fda0c8463c0eba",
+  "scriptSha256": "45d3de2d04d58a74fe9784f53bb2f5e1bf5c489902fe79fd77ae0b9e0d6f380b",
+  "packageBytes": 2221648,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SnowlineClient ready | 3 objects | 0 meshes | 8 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 9 objects",
+    "Snowline | 25 checks, 288 measurements PASS"
+  ],
+  "usage": {
+    "id": "3ca1db199cfa5dc82fdd1caddb7d023426504446776c69b8a7368a1174cb44f1",
+    "slots": 61,
+    "methods": 8,
+    "bits": "////f/7///8f",
+    "siteDeclarations": 61,
+    "reached": 59,
+    "emittedMethods": 8,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "snowline": {
+    "source": [
+      "cd9ed9b4b7187e5fc60df90fa082e6b1eea3cabc8f0f4609ffc601f80e17ae13",
+      "0efaf59efe760388b78f467eed398fb9ec2bd9b4d28a7a54298795434e7d3f53",
+      "098b682c8bb26aeac02c4d26de60f49b76041979a8941b62609d1f3a71617841",
+      "dc0e4c8099d9fcc1d8c75e6df0c3ddbf2bdf022849be15533a9e717cd828307a",
+      "e7bb6d4bc80d63b837ad80a68f36c343795cee90ec0211c0e1c1f4deaca1e2d5",
+      "a275d839212b4aa2fa9ad58e694929c5eb4df6de47729a0153d5696042168b32"
+    ],
+    "desktop": "GAAAABkAAAAMAAAAGAAAACQAAAAwAAAAPAAAAEgAAABUAAAAYAAAAGwAAAB4AAAAhAAAAJAAAACcAAAAqAAAALQAAADAAAAAzAAAANgAAADkAAAA8AAAAPwAAAAIAQAAFAEAACABAAAAAAAAAACAPwAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAAAAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAABAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAACAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAIA/AACAPwAAgEMAAIBDmpmZPojC9T2amZk+AADAQM3MdEGIwvU9zcx0QQAAwEAAAIA/AAAAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQM3MdEGIwvU9zcx0QQAAwEAAAIA/AABAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQM3MdEGIwvU9zcx0QQAAwEAAAIA/AACAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQM3MdEGIwvU9zcx0QQAAwEAAAABAAACAPwAAgEMAAAAAmpmZPhDXo7yamZk+AADAwM3MdEEQ16O8zcx0QQAAwMAAAABAAAAAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwM3MdEEQ16O8zcx0QQAAwMAAAABAAABAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwM3MdEEQ16O8zcx0QQAAwMAAAABAAACAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwM3MdEEQ16O8zcx0QQAAwMAAAAAAAACAPwAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAAAAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAABAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAACAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAIA/AACAPwAAgEMAAIBDmpmZPojC9T2amZk+AADAQAAAwD6IwvU9AADAPgAAwEAAAIA/AAAAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQAAAwD6IwvU9AADAPgAAwEAAAIA/AABAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQAAAwD6IwvU9AADAPgAAwEAAAIA/AACAQAAAgEMAAIBDmpmZPojC9T2amZk+AADAQAAAwD6IwvU9AADAPgAAwEAAAABAAACAPwAAgEMAAAAAmpmZPhDXo7yamZk+AADAwAAAwD4Q16O8AADAPgAAwMAAAABAAAAAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwAAAwD4Q16O8AADAPgAAwMAAAABAAABAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwAAAwD4Q16O8AADAPgAAwMAAAABAAACAQAAAgEMAAAAAmpmZPhDXo7yamZk+AADAwAAAwD4Q16O8AADAPgAAwMA=",
+    "desktopSha256": "80dd421bd1f591e7e1ad09830fbbf61db57a32250b51595a044b6d09120b886a",
+    "lens": "GAAAABkAAAAMAAAAGAAAACQAAAAwAAAAPAAAAEgAAABUAAAAYAAAAGwAAAB4AAAAhAAAAJAAAACcAAAAqAAAALQAAADAAAAAzAAAANgAAADkAAAA8AAAAPwAAAAIAQAAFAEAACABAAAAAAAAAACAPwAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAAAAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAABAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAAAAAACAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQM3MdEGOwvU9zcx0QQAAwEAAAIA/AACAPwAAgEMAAIBDmpmZPoXC9T2amZk+AADAQM3MdEGFwvU9zcx0QQAAwEAAAIA/AAAAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQM3MdEGFwvU9zcx0QQAAwEAAAIA/AABAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQM3MdEGFwvU9zcx0QQAAwEAAAIA/AACAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQM3MdEGFwvU9zcx0QQAAwEAAAABAAACAPwAAgEMAAAAAmpmZPgbXo7yamZk+AADAwM3MdEEG16O8zcx0QQAAwMAAAABAAAAAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwM3MdEEG16O8zcx0QQAAwMAAAABAAABAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwM3MdEEG16O8zcx0QQAAwMAAAABAAACAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwM3MdEEG16O8zcx0QQAAwMAAAAAAAACAPwAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAAAAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAABAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAAAAAACAQAAAgEMAAIBDmpmZPo7C9T2amZk+AADAQAAAwD6OwvU9AADAPgAAwEAAAIA/AACAPwAAgEMAAIBDmpmZPoXC9T2amZk+AADAQAAAwD6FwvU9AADAPgAAwEAAAIA/AAAAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQAAAwD6FwvU9AADAPgAAwEAAAIA/AABAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQAAAwD6FwvU9AADAPgAAwEAAAIA/AACAQAAAgEMAAIBDmpmZPoXC9T2amZk+AADAQAAAwD6FwvU9AADAPgAAwEAAAABAAACAPwAAgEMAAAAAmpmZPgbXo7yamZk+AADAwAAAwD4G16O8AADAPgAAwMAAAABAAAAAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwAAAwD4G16O8AADAPgAAwMAAAABAAABAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwAAAwD4G16O8AADAPgAAwMAAAABAAACAQAAAgEMAAAAAmpmZPgbXo7yamZk+AADAwAAAwD4G16O8AADAPgAAwMA=",
+    "lensSha256": "46e94a069a0449f3fd9df20a7aad0cbd0978788cd36e71db2e0a7572ddda3214",
+    "summary": [
+      {
+        "stage": "Spaced · High · Frame 1",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · High · Frame 2",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · High · Frame 3",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · High · Frame 4",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Medium · Frame 1",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Medium · Frame 2",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Medium · Frame 3",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Medium · Frame 4",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Low · Frame 1",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Low · Frame 2",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Low · Frame 3",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Spaced · Low · Frame 4",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · High · Frame 1",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · High · Frame 2",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · High · Frame 3",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · High · Frame 4",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Medium · Frame 1",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Medium · Frame 2",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Medium · Frame 3",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Medium · Frame 4",
+        "count": 12,
+        "equal": 10,
+        "peak": 2.2351741790771484e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Low · Frame 1",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Low · Frame 2",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Low · Frame 3",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      },
+      {
+        "stage": "Dense · Low · Frame 4",
+        "count": 12,
+        "equal": 10,
+        "peak": 1.862645149230957e-8,
+        "missed": 0
+      }
+    ]
+  }
+}

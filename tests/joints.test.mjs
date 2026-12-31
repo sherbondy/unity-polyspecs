@@ -178,3 +178,20 @@ test('Unity 6.7 joint limits preserve the public fields and report the boundary 
     }
     assert.equal(values,192);
 });
+
+test('Target joints damp rotation once per physics step, including custom fixed timesteps',()=>{
+    for(const dt of [1/30,.02,1/60,1/90,1/120]){
+        const s=run(box(1),box(2,3));
+        const [held,free]=[s.map[1],s.map[2]];
+        const joint=s.physics.planar.joints.add(held,'TargetJoint2D');
+        assert.equal(s.component(held,'TargetJoint2D'),joint);
+        // Keep the anchor at the centre to isolate the angular damping from the spring torque.
+        held.body.angular.z=free.body.angular.z=2;
+        for(let i=1;i<=5;i++){
+            s.physics.step(dt);
+            assert(free.body.angular.z>1);
+            const ratio=held.body.angular.z/free.body.angular.z;
+            assert(Math.abs(ratio-.98**i)<1e-6,`step ${i} at ${dt}s returned ${ratio}`);
+        }
+    }
+});

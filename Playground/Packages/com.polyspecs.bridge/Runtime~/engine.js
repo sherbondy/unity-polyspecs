@@ -475,6 +475,13 @@ function polyScene(doc,program,adapter={},native=null) {
         if(a.builtin||b.builtin)return a.builtin?.[0]===b.builtin?.[0]&&a.builtin?.[1]===b.builtin?.[1];
         return a.id!=null&&a.id===b.id;
     }
+    const delegateTypes=new Set(hooks.$delegates||[]);
+    // The closed delegate type distinguishes a callable from an arbitrary
+    // object with similarly named fields. Repeated method-group conversions
+    // create new wrappers but keep the same target and method.
+    function isDelegate(d){
+        return !!d?.$type&&delegateTypes.has(d.$type);
+    }
     function equalDelegates(left,right){
         if(left===right)return true;
         if(!left||!right||!!left.chain!==!!right.chain)return false;
@@ -536,7 +543,11 @@ function polyScene(doc,program,adapter={},native=null) {
             const list=owner!=null?[S.receiver(owner)]:entry.bound?[null]:[];
             const values=entry.constant!==undefined?[entry.constant]:entry.args!==0?args:[];
             if(entry.builtin)result=S.call(entry.builtin[0],entry.builtin[1],owner,values);
-            else result=run(entry.id,list.concat(values));
+            else{
+                const id=entry.openInstance&&entry.method?.dispatch?
+                    S.resolveSlot(entry.method,args[0]).id:entry.id;
+                result=run(id,list.concat(values));
+            }
         }
         return result;
     }
@@ -569,7 +580,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(!list[i].persistent&&(name==='RemoveAllListeners'||same(list[i],args[0])))list.splice(i,1);
         }else throw exception('Unsupported UnityEvent operation '+name,'System.NotSupportedException');
     }
-    Object.assign(S,{combine,delegateCall,broadcast,signal,listen});
+    Object.assign(S,{isDelegate,equalDelegates,combine,delegateCall,broadcast,signal,listen});
     S.overridden=(slot,receiver)=>Number.isInteger(hooks.$dispatch?.[slot]?.[get(receiver)?.$type]);
     function method(slot,receiver){
         const obj=get(receiver);
@@ -968,7 +979,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyMorphs!=='undefined'&&doc.morphs)S.morphs=polyMorphs(M,S);
     if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
     if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
-    if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay||doc.animationCull))S.targets=polyRenderTargets(M,S);
+    if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay||doc.animationCull||doc.particleCull))S.targets=polyRenderTargets(M,S);
     if(doc.post)S.post=polyPostProcessing(M,S);
     if(doc.features)S.features=polyRendererFeatures(M,S);
     if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
@@ -2151,7 +2162,13 @@ function polyScene(doc,program,adapter={},native=null) {
         else if(raw.worldText){delete raw.worldText;delete raw.label;raw.kind=n.kind}
         // Per-renderer shader user data belongs to a live renderer.
         // Object.Instantiate constructs new renderer state.
-        if(n.kind==='MeshRenderer'||n.kind==='SkinnedMeshRenderer')delete raw.shaderUser;
+        // A renderer and a filter can be added independently. Components
+        // installed by RequireComponent may be cloned while the source
+        // is inactive, before user Awake adds the matching mesh filter.
+        if(n.kind==='MeshRenderer'||n.kind==='SkinnedMeshRenderer'){
+            raw.kind=n.kind;raw.visible=n.visible;
+            delete raw.shaderUser;
+        }
         if(n.renderFlags)raw.renderFlags=n.renderFlags.slice();
         if(n.forceRenderingOff!==undefined)raw.forceRenderingOff=n.forceRenderingOff;
         if(n.rendererPriority!==undefined)raw.rendererPriority=n.rendererPriority;
@@ -3534,6 +3551,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.doc.renderHooks)S.targets.finishFrame();
         else if(S.doc.aoSamples||S.post)S.cameras.prepareViews();
         if(S.doc.animationCull&&S.animation)S.animation.visibility();
+        if(S.doc.particleCull&&S.particles)S.particles.visibility();
         if(S.scheduling)yield* scheduled('PostLateUpdate','ScriptRunDelayedDynamicFrameRate',()=>resume('end'));
         else if(routines.size||tasks.length)yield* resume('end');
         flushDestroyed();

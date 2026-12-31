@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.gatewidth",
-  "packageSha256": "d9d0c60dfa4996040a6211ba030d041a1ba5908833816adc2c98892d3545c060",
-  "scriptSha256": "e12eafa4ca022251fdc190d38c71082b93b4a22d3d117a6c56aac7a0fcbeece4",
-  "packageBytes": 2213400,
+  "packageSha256": "071fe8b98b36c412bf9f35faa7f0b610035c9e8645f8e962a81487d32ff48f32",
+  "scriptSha256": "411aea2f1e40636bb38b283757ec838c923ba777bed41ed3c67aa81c1bb41de1",
+  "packageBytes": 2384678,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 292,
   "textures": 2,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 15,
   "scripts": 3,
   "methods": 6,
@@ -28,7 +28,7 @@
     "Routes | gatewidth 240 frames"
   ],
   "usage": {
-    "id": "974cddb46d029ed4ea00b86eabb20844496d50296cb3a44d7bd35bc17eb7b034",
+    "id": "51ed5325f69115957c5a27daa6fc18b7840cdb6d1782de184606f4f66cd60064",
     "slots": 64,
     "methods": 6,
     "bits": "AwD+Yvzf//8/",
@@ -43,20 +43,20 @@
     "frames": 240,
     "agents": 2,
     "count": 62,
-    "near": 27,
+    "near": 45,
     "sameGoal": 62,
-    "status": 60,
+    "status": 62,
     "comparable": 62,
     "queries": 62,
-    "counts": 57,
-    "visits": 37,
-    "worst": 1.2371961588095135,
-    "worstFrame": 144,
+    "counts": 62,
+    "visits": 42,
+    "worst": 0.05084013677721932,
+    "worstFrame": 232,
     "worstAgent": 0,
     "beforeGoalChange": {
       "count": 62,
-      "near": 27,
-      "worst": 1.2371961588095135,
+      "near": 45,
+      "worst": 0.05084013677721932,
       "first": []
     },
     "player": {
@@ -73,15 +73,15 @@
       "onMesh": 62,
       "validOrigins": 62,
       "validGoals": 62,
-      "hasPath": 51,
+      "hasPath": 53,
       "onLink": 0,
       "full": 62,
       "partial": 0,
-      "moving": 56
+      "moving": 57
     },
-    "fps": 57.432316015575644,
-    "p95": 18.705,
+    "fps": 55.501813868654494,
+    "p95": 18.246,
     "late": 2,
-    "captureSha256": "c2a989bbe8b9dee9ef5e3ec2f205061a7e8a458c99452e2d44a4f93fee0a039b"
+    "captureSha256": "4a955cafb09331dd3f068df00cca75b1a188fc9e6abdd7b3f86309b0671caf5f"
   }
 }

@@ -1,0 +1,6 @@
+{
+  "name": "Emulsion",
+  "references": [
+    "Unity.Collections"
+  ]
+}

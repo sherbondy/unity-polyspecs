@@ -3,7 +3,7 @@
 // crosses a panel boundary or the document is rotated in the room.
 function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,bounds,change){
     const {v,v2,copy}=M,api='UIElements.';
-    const captures=new Map(),held=new Map(),repeat=new Map(),primaryPress=new Map();
+    const captures=new Map(),delivered=new Map(),held=new Map(),repeat=new Map(),primaryPress=new Map();
     const releasing=new Set();
     let trackedOwner=-1;
     function forget(id){
@@ -218,10 +218,18 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             c.pending=undefined;c.outgoing=null;c.switching=false;
         }
     }
-    function capture(id,next){
-        const old=captures.get(id)||null;
-        if(old===next||next&&!next.panel)return;
+    // HasPointerCapture reads the pending owner immediately. The capture
+    // events themselves follow pointer dispatch. Several requests between
+    // input events can therefore collapse to a single transfer.
+    function capture(id,next,defer=false){
+        if(next&&!next.panel)return;
         if(next)captures.set(id,next);else captures.delete(id);
+        if(!defer)processCapture(id);
+    }
+    function processCapture(id){
+        const old=delivered.get(id)||null,next=captures.get(id)||null;
+        if(next===old)return;
+        if(next)delivered.set(id,next);else delivered.delete(id);
         if(old){
             emit(old,'PointerCaptureOut',{relatedTarget:next,pointerId:id},true);
             if(!id)emit(old,'MouseCaptureOut',{relatedTarget:next},true);
@@ -240,6 +248,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             else if(navigation)navigation.changed(e,null);
         }
         for(const [id,owner] of captures)if(owner===e)capture(id,null);
+        for(const [id,owner] of delivered)if(owner===e)processCapture(id);
         for(const [id,owner] of held)if(owner===e)forget(id);
         for(const item of clickables(e))repeat.delete(item);
         e.clickEvent=null;
@@ -470,6 +479,10 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         finally{releasing.delete(id)}
     }
     function deliver(e,name,detail,bubble,posted=null){
+        try{return propagate(e,name,detail,bubble,posted)}
+        finally{processCapture(detail.pointerId)}
+    }
+    function propagate(e,name,detail,bubble,posted){
         if(!detail.isPrimary||name==='Click')return emit(e,name,detail,bubble,false,posted);
         const event=name==='PointerCancel'?'MouseUp':name.replace(/^Pointer/,'Mouse');
         const p=detail.position,d=detail.deltaPosition,mousePosition=v2(p.x,p.y);
@@ -496,8 +509,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         }
         if(kind==='PointerCaptureHelper'){
             const cap=captures.get(b);
-            if(name==='CapturePointer')return capture(b,a);
-            if(name==='ReleasePointer'){if(cap===a||same(cap?.panel,a))capture(b,null);return}
+            if(name==='CapturePointer')return capture(b,a,true);
+            if(name==='ReleasePointer'){if(cap===a||same(cap?.panel,a))capture(b,null,true);return}
             if(name==='HasPointerCapture')return +(cap===a);
             return same(cap?.panel,a)?cap:null;
         }

@@ -1,0 +1,32 @@
+.keyboard-trace{min-inline-size:0;container-type:inline-size;margin:1.55rem 0 2rem;padding:0;border:1px solid var(--strong);border-radius:var(--round);background:var(--subtle);overflow:hidden}
+.keyboard-trace legend{margin-left:1rem;padding:0 .4rem;color:var(--text);font:550 .9rem/1.4 var(--font)}
+.key-choice{display:flex;justify-content:center;gap:.45rem;padding:1rem .75rem}
+.key-choice label{display:flex;align-items:center;justify-content:center;gap:.44rem;min-height:2.55rem;box-sizing:border-box;padding:.38rem clamp(.52rem,3cqw,1.3rem);cursor:pointer;border:1px solid var(--strong);border-radius:.5rem;font:500 .9rem var(--font);color:var(--text)}
+.key-choice label:hover{background:var(--paper)}
+.key-choice label:has(:checked){background:var(--text);color:var(--bg);border-color:var(--text)}
+.key-choice label:has(:focus-visible){outline:2px solid var(--link);outline-offset:3px}
+.key-choice label:has(:focus-visible) input{outline:none}
+.key-choice input{width:.9rem;height:.9rem;margin:0;accent-color:#5375db}
+.keyboard-trace:has([value="0"]:checked) #key-step-1,.keyboard-trace:has([value="1"]:checked) #key-step-0{display:none}
+.key-field{background:radial-gradient(ellipse at 50% 106%,#1d3243,transparent 71%),#10151f;color:#c5cfdf;text-align:center;padding:1.45rem 1rem 1.65rem;font:500 .82rem var(--font)}
+.key-string{font:500 clamp(1.7rem,8cqw,2.85rem)/1.2 var(--font);letter-spacing:-.03em;color:#fff;margin:.42rem 0 1.45rem}
+.key-string em{font-style:normal;color:#81f1c5}
+.key-string s{color:#fbb9aa;text-decoration-thickness:2px}
+.key-lengths{display:flex;align-items:center;justify-content:center;gap:clamp(.24rem,1.5cqw,.82rem);margin-bottom:.55rem;font:500 .94rem var(--mono);color:#eaf1ff}
+.key-lengths span{width:clamp(1.78rem,8cqw,2.3rem);line-height:2.03rem;border-radius:.5rem;border:1px solid #485366;background:#202936}
+.key-lengths span:last-child{color:#83f3c6;border-color:#528577;background:#143731}
+.key-lengths i{font-style:normal;color:#8f9daa}
+.key-outcome{padding:1.1rem 1.3rem 0;font:400 .94rem/1.48 var(--font);color:var(--dim)}
+.key-outcome b{display:block;color:var(--text);margin-bottom:.32rem;font-size:1rem}
+.keyboard-trace dl{display:flex;margin:1.15rem 1.3rem;gap:.82rem;justify-content:space-between}
+.keyboard-trace dl div{display:flex;flex-direction:column;gap:.2rem}
+.keyboard-trace dt{font:400 .81rem/1.45 var(--mono);color:var(--dim)}
+.keyboard-trace dd{margin:0;color:var(--text);font:500 1.45rem/1.2 var(--font);font-variant-numeric:tabular-nums}
+.key-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;padding:.9rem 1.3rem;border-top:1px solid var(--bound);color:var(--dim);font:400 .85rem/1.45 var(--font)}
+.key-foot a{white-space:nowrap;color:var(--link)}
+@container(max-width:27rem){
+    .keyboard-trace dl{display:grid;gap:.48rem;grid-template-columns:1fr}
+    .keyboard-trace dl div{flex-direction:row;align-items:center;justify-content:space-between}
+    .keyboard-trace dd{font-size:1.08rem}
+    .key-choice label{font-size:.84rem}
+}

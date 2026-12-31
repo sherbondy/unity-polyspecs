@@ -97,6 +97,32 @@ PolySpecs inspects each camera’s active renderer during standalone export. [Bu
 | [Port a compatibility pass](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/render-graph.html) | In Unity 6.7, move work from `Configure` and `Execute` into `RecordRenderGraph`. Declare every input and output. Earlier URP projects can still run the compatibility path where Unity provides it. |
 | [Frame data](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-contextcontainer) | Share an authored `ContextItem` between passes for one camera. Clear references in `Reset`. Store persistent outputs in a separate render texture. |
 
+### Crop or mirror a camera view
+
+Use a blit when a monitor or rear-view mirror needs a different part of a game camera. A source rectangle uses normalized UV coordinates. A destination viewport uses pixels. For example, this [Blitter](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.0/api/UnityEngine.Rendering.Blitter.html) call starts at the right edge, moves left across half the image and keeps the full height.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+
+static class MirrorView
+{
+    // The caller owns both RTHandles and submits the command buffer.
+    public static void Record(CommandBuffer cmd, RTHandle source, RTHandle mirror)
+    {
+        var rightHalf = new Vector4(-0.5f, 1f, 1f, 0f);
+        Blitter.BlitCameraTexture(cmd, source, mirror, rightHalf, 0f, true);
+    }
+}
+```
+
+The first two components set the scale. The last two set the offset. In [Render Graph](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.0/api/UnityEngine.Rendering.RenderGraphModule.Util.RenderGraphUtils.html), pass `new Vector2(-0.5f, 1f)` and `new Vector2(1f, 0f)` as the scale and offset of `AddBlitPass`. Use a separate output handle. Select clamp-nearest for pixel art or clamp-bilinear for a smoother image.
+
+- To draw into part of a texture, set the target and viewport before `Blitter.BlitTexture`. Enable a scissor to clip that draw without stretching the image. Disable it before drawing outside the rectangle.
+- PolySpecs combines the sampling rectangles of successive camera copies into one view. Keep the requested UVs between 0 and 1. Use the full camera image for a filter that samples neighboring pixels. A single resolve cannot preserve arbitrary earlier layers or the rounding of every intermediate texture.
+- Use mip zero for a recorded camera. For a texture with a mip chain, `Blitter` accepts a finite fractional level. The point sampler reads the base level. Bilinear sampling uses the nearest available level and filters within that level. This follows the [Unity Metal comparison](../Validation/Players/Twill/Runtime/TwillTrial.cs). Render Graph subresources and `CopyTexture` still use integer indices.
+- Both paths write a single 2D color target at its base mip. A [floating-point target](Cameras.md#preserve-values-above-white) can retain HDR values during offscreen filtering. If a cropped image shifts by one texel, check [the viewport and scissor together](../Validation/Players/Pane/Runtime/PaneTrial.cs). At a texel boundary, point sampling can select the neighboring texel.
+
 ### Select objects by layer
 
 Use `Camera.TryGetCullingParameters` to obtain a copy of the [culling parameters](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-scriptablecullingparameters). Set the layer mask, distances or frustum planes before calling `Cull`. Feed the result, filtering settings and drawing settings into a renderer list. Use that list during the same camera invocation.
@@ -108,6 +134,29 @@ The [layer check](../Validation/simulator/urp-filter.json) clears the camera to 
 Use a camera's culling result with drawing settings and filtering settings. Narrow the layer mask and queue range before creating the list. If a shader tag matters, check the tag on each material pass. A renderer with two materials can contribute to different lists.
 
 A list keeps the settings from the time it was created. Build the next list after changing the material, shader override or `RenderStateBlock`. In the [stencil example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/RenderListFeature.cs), one draw writes the mask and the next reads it. The [comparison](../Validation/simulator/renderlist.json) samples the normal mask, its inverse and the restored image.
+
+#### Filter and sort a transparent pass
+
+A GameObject layer, a rendering layer and a sorting layer are independent. This example selects GameObjects on layer 8, keeps the renderers with bit 0 or 2 set and includes sorting layer values from −2 through 4. Change all three to match the layers in your project.
+
+```csharp
+var filter = new FilteringSettings(RenderQueueRange.transparent, 1 << 8, 0x5u);
+filter.sortingLayerRange = new SortingLayerRange(-2, 4);
+
+var order = new SortingSettings(camera) {
+    criteria = SortingCriteria.CommonTransparent,
+    distanceMetric = DistanceMetric.CustomAxis,
+    customAxis = Vector3.up
+};
+var draw = new DrawingSettings(new ShaderTagId("UniversalForward"), order);
+draw.SetShaderPassName(1, new ShaderTagId("SRPDefaultUnlit"));
+```
+
+Pass `draw` and `filter` into `RendererListParams` with that camera's culling results. Start with two overlapping transparent objects at different heights. Reverse the axis and check their overlap. If the order stays the same, check that they share a sorting layer, order in layer and material queue. Those keys take precedence over distance. See Unity’s [sorting criteria](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.SortingCriteria.html) and [filter settings](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.FilteringSettings.html).
+
+- Use `FilteringSettings.defaultValue` for an inclusive filter. A zero-initialized filter has no enabled layers. Queue bounds are inclusive from 0 to 5000. An inverted interval is empty.
+- Sorting uses the camera, renderer bounds or a custom axis. Opaque depth buckets are approximate. Verify overlapping surfaces when priorities tie. The Lens controls GPU batching.
+- `excludeMotionVectorObjects` compares the current and previous world transforms. This covers rigid movement across frames. It misses deformation that leaves the transform unchanged. The filter can select renderers for an override material. It does not generate a native motion-vector texture. BatchRendererGroup submissions are outside this path.
 
 ### Select a pass and draw a second view
 
@@ -152,7 +201,7 @@ The spatial viewer, stacked cameras and transparent objects can differ from URP.
 
 ## Limits and diagnostics
 
-- Use one single-sample 2D color attachment, mip zero and a full-image copy. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
+- Use one single-sample 2D color attachment. Use an equal-size full-image copy for `AddCopyPass` and [a blit](#crop-or-mirror-a-camera-view) for resampling. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
 - Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and Render Graph compute passes need adaptation. For standalone dispatch outside those passes see [compute shaders](GPU.md).
 - [PS191](https://polyspecs.dev/diagnostics/#PS191) indicates a renderer or callback mismatch. [PS192](https://polyspecs.dev/diagnostics/#PS192) identifies a feature script that cannot be translated. [PS193](https://polyspecs.dev/diagnostics/#PS193) describes the captured material. [PS194](https://polyspecs.dev/diagnostics/#PS194) blocks an incompatible color transform.
 - Large or adaptive blurs, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).

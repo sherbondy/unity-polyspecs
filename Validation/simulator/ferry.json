@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.ferry",
-  "packageSha256": "d7129fb70cd7faf1c3119c93e7b5f6aaf17617eca26b35ba46052f2445dc41fe",
-  "scriptSha256": "139ff14bc24895280ae1d9b67a812b4e5ba2047a6a68c8b43f6b8423b2324043",
-  "packageBytes": 1397049,
+  "packageSha256": "e5fbb9877d3d9bbc4cf10f583d3c732a4476ad7b4fbbfba2372a372e5fd6066e",
+  "scriptSha256": "034bc758ee3ff5fdc43388b7c2aa088ba36f5c834dc9aaa05a6bd058fa282ad2",
+  "packageBytes": 1402347,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Ferry | 3 checks, 56 measurements PASS"
   ],
   "usage": {
-    "id": "943fd40191496aa9870b84734ee30ccd0ef6edbfb13a337e42cdda326185ab13",
+    "id": "1c10d5a661e261e3371696e4909b4f2861c5dd60412e66041aa4c5dd2a4906cd",
     "slots": 217,
     "methods": 395,
     "bits": "/+8PC/D/////cq7z/2H2e9n5frwPwD///4cZ/8/3xfH/X2Ey6/+jdwE2bR9v+3o+uMPg0zpAJAewA/ACYgQBBMDvH78CAQDQBwT45g4=",

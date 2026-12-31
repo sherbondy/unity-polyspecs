@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sundial",
-  "packageSha256": "bfe2d9cbf8098808bc18669e99fa3186987d4d392a01366a598aa2c864f783a5",
-  "scriptSha256": "767a1dd63bec3963b9a984a188c1a3daba40fdc2863e252506dbf1bbbb6536ca",
-  "packageBytes": 2962999,
+  "packageSha256": "6f612debb0e77c272a0ce8b6afa815734199545067d6100424be78241d15384e",
+  "scriptSha256": "50c0c946ddba5e555f126db5c6a2502f9d0a9d9ba7f0927af939952cbbe5eb5d",
+  "packageBytes": 2969716,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Sundial | 1 checks, 37 measurements PASS"
   ],
   "usage": {
-    "id": "0042ee475cf05598e996d09d740ed382c2bc4b002e349bda424729cfb895a43d",
+    "id": "367f3afb466022083d46a8f3e9731ff06f9f3d98a7cee838043aa2176d6285bd",
     "slots": 514,
     "methods": 929,
     "bits": "/+cPA8D///f/5cT///9/MvD////5fzx8v/87HNDNHq//2gN0BCAAH4w9eRcAlwIAAADAH8cA8L//cAIAAAAAAPwf6Av4///3V5gM////4wMzDznwNdY/AMj/0L8LriMfxA7QzjEAAAB0wD+4EQBASPvQADAAAIADoAHgAeAf+BUIAIA+IMDmHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",

@@ -1,0 +1,105 @@
+{
+  "label": "palmtop",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.palmtop",
+  "packageSha256": "69f00b91161037aed3ee17a42ffc762e6852b3a61fae4f6a43ce1bf0278b807f",
+  "scriptSha256": "44af16c1165773a6a4d379e1522bb656773daf0d1dba17941fff2af72a26d60a",
+  "packageBytes": 3431649,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 4,
+  "nativeBytes": 1209400,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1292,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS324",
+    "PS153",
+    "PS327",
+    "PS337",
+    "PS334",
+    "PS336",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PalmtopClient ready | 2 objects | 0 meshes | 1292 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Palmtop | 16 checks, 36 measurements PASS"
+  ],
+  "usage": {
+    "id": "fdc69ded50b63afc2af2da4f81f1d9fd952990dffa7879243cbc7127894e562c",
+    "slots": 1380,
+    "methods": 1292,
+    "bits": "//////+/8Psh/v/3/v//P8D/f9/zb787wLtI9uT/gQD/IQDA9f//a9////j//68DAQ6D+v+w9///5//h/+/5XwuQP4oQ04fv/3zM/v93//bA7/8BYv7//////////38GAQAAsAEAwQTwB4TRAcffABAAAOD57/8BP/+PLwAAAAAA5AEPAA8OHwMAAGDAAwkA4AAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAHQN///wHwH4H//+fD/+/7sd+/79ejrQjuPf9/BAcA+P+/fdZ//wMAiAgA8v/O+cDh+P/59QD4CjD1f0NwHsCL/f8F/G8AAAAEAAAAASMAf6BQMAkDAvAdBAAAAAAAYPQ59/OnAYABAAAAYIAJKH4AAAAAAADnQ/gBBgBwGBIIAAAHAAAAACwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 1380,
+    "reached": 677,
+    "emittedMethods": 1292,
+    "entered": 443,
+    "enteredPublicDeclarations": 213
+  },
+  "palmtop": {
+    "source": [
+      "50ac1904a3e4d88d44dcf1dfa9cc95da3b856e8be8fd9547347e7c0399c250c6",
+      "41a1860daa980b863e7e5fd29dd7ae177fdb0876a0777784aad20352cc2ad99e",
+      "dffd8344f9218c84fcbea4e9c0b7336394e9ff662efa1296e1772c563a56b9cd",
+      "536c632d130de99504ff7253ac777b9ac4527e538a107064f7d3523d53c15d4e",
+      "a7fd07209a88fde0820005bd2addcd96af7121a3a8ecf93cb719613a15fa0f5d"
+    ],
+    "targets": {
+      "reference": "StandaloneOSX",
+      "scriptTarget": "Android"
+    },
+    "desktop": "BQAAABAAAAAEAAAABgAAABMAAAAhAAAAJAAAAAAAAEIAAIA/AACAPwAAgD8AAIA/AAAAAAAAoEAAAMBAAADgQAAAAEEAAABBAACAPwAAAAAAAIA/AAAAAAAAAAAAAIBAAACAPwAAgD8AABBBAAAgQQAAMEEAAEBBAAAAQQAAAEEAAIA/AAAAAAAAgD8AAIA/AAAAAAAAEEEAAABAAACAPwAAEEEAAABAAACAPw==",
+    "desktopSha256": "5df119448d4be945adba3d0cb5c23c9b060b8901181302e3e21a6d19862be04c",
+    "lens": "BQAAABAAAAAEAAAABgAAABMAAAAhAAAAJAAAAAAAAEIAAIA/AACAPwAAgD8AAIA/AAAAAAAAoEAAAMBAAADgQAAAAEEAAABBAACAPwAAAAAAAIA/AAAAAAAAAAAAAIBAAACAPwAAgD8AABBBAAAgQQAAMEEAAEBBAAAAQQAAAEEAAIA/AAAAAAAAgD8AAIA/AAAAAAAAEEEAAABAAACAPwAAEEEAAABAAACAPw==",
+    "lensSha256": "5df119448d4be945adba3d0cb5c23c9b060b8901181302e3e21a6d19862be04c",
+    "summary": [
+      {
+        "stage": "Keyboard state 1",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keyboard state 2",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keyboard state 3",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keyboard state 4",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Keyboard state 5",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

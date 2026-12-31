@@ -130,7 +130,11 @@ public class ScoreStrip : MonoBehaviour
 }
 ```
 
-Button, Toggle, Label, Box, Toolbar, text entry, horizontal and vertical sliders, selected style values, areas and row groups use portable drawing and hit testing. Keep calls in a stable order. PS231 flags a single pass per frame. Avoid relying on separate layout and repaint events, exact font metrics, custom skins or Editor GUI APIs. The [control replay](../Validation/simulator/immediate.json) checks button release, dragging and text edits. Use the world-space Canvas path below for XRI interactor filters.
+PolySpecs calls `OnGUI` several times per frame. With `useGUILayout` enabled, a layout pass precedes each input or repaint pass. Keep control calls in the same order across passes so a press, drag and release reach the same control. Advance timers in `Update`. Run button actions only when `GUI.Button` returns true.
+
+Use labels, boxes, buttons, toggles, toolbars, sliders and text fields inside fixed rectangles or layout groups. Check [layout and scrolling](../Validation/simulator/sheetgui.json) at your target aspect ratio. **PS231** flags possible differences in font measurements, skin appearance, overlapping windows and event timing. Editor GUI APIs are unavailable in a Lens.
+
+The [control replay](../Validation/simulator/immediate.json) checks button release, dragging and text edits. Use a world-space Canvas for XRI interactor filters.
 
 ## Choose the target
 

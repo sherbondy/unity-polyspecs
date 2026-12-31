@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.roadster",
-  "packageSha256": "13cc7c4833687bdcd2c3ceb34c28aa3c9bc3a9dbc24cc6c6b6ca3df5b0f6b19d",
-  "scriptSha256": "4567a0fca485081736e80dca22e02bd7de5bd48387e19019a13174d4f971c699",
-  "packageBytes": 4114266,
+  "packageSha256": "3b9be889108dc118ca3b834332c88fa5d81d3accb30081540e61c3ef323c5f15",
+  "scriptSha256": "9d59ed1917d0e9f0750e1676acc72fe68af1e8b2d1d8b882313f5005a6fdd3f8",
+  "packageBytes": 4130556,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1178,
@@ -30,7 +30,7 @@
     "Roadster | 61 checks, 7320 measurements PASS"
   ],
   "usage": {
-    "id": "dd06470a22b3b4c41b4f2ddc871e3b8dd39522ffa457045e13c2170db137bb35",
+    "id": "4aa00da83443b846c3f141312194f4a37bd28d5afbbce09531afa34fe1004568",
     "slots": 1277,
     "methods": 1051,
     "bits": "v//9/5Pe////y/9/+A/8////8/9//p//////j/b8//v//zrw/Pnz/v898Af3P1QADP+/BLDdF/8AgP//Hf9I2K9z8MA0H/9/wWEHAAAAAAAAAAAAAAAAAIABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYLt/Z3dO3u+q73j+/j6+93/n/vEFz34Pg/gv7J/6T/a4///95zjz/4D/b0f4fwx5/B/4fwAAAADwAAAAAAAAAAAAIA8AAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",

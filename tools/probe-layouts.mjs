@@ -32,8 +32,9 @@ export function channels(stages,rules=[]){
         return new Float64Array(stage[1]);
     });
     for(const rule of rules){
-        fields(rule,['stride','ranges','below'],['phases']);
-        const {stride,ranges,below,phases}=rule;
+        fields(rule,['stride','ranges','below'],['phases','skip']);
+        const {stride,ranges,below,phases,skip=0}=rule;
+        assert(Number.isSafeInteger(skip)&&skip>=0,'Invalid record header');
         natural(stride);
         assert(Number.isFinite(below)&&below>0);
         const ids=phases===undefined?plans.map((_,i)=>i):phases;
@@ -41,12 +42,14 @@ export function channels(stages,rules=[]){
         for(const i of ids){
             assert(Number.isSafeInteger(i)&&i>=0&&i<plans.length,'Unknown phase');
             const plan=plans[i];
-            assert.equal(plan.length%stride,0,'Incomplete record in '+stages[i][0]);
+            // Some records follow counts, flags, or an exact index buffer.
+            assert(skip<plan.length,'Missing records after header');
+            assert.equal((plan.length-skip)%stride,0,'Incomplete record in '+stages[i][0]);
             for(const interval of ranges){
                 assert(Array.isArray(interval)&&interval.length===2);
                 const [a,b]=interval;
                 assert(Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>=0&&a<b&&b<=stride,'Field range');
-                for(let start=0;start<plan.length;start+=stride){
+                for(let start=skip;start<plan.length;start+=stride){
                     for(let j=start+a;j<start+b;j++){
                         assert.equal(plan[j],0,'Overlapping tolerance rules');
                         plan[j]=below;
@@ -77,8 +80,8 @@ export function indexComparisons(data,profiles){
             name(title);
             const id=title.toLowerCase(),row=topic.labs[title];
             assert(!readers.has(id),'Duplicate project '+id);
-            fields(row,['summary','stages','checks','methods','calls'],['extra','tolerances','difference']);
-            const {summary,stages,checks,methods,calls,extra=[],tolerances}=row;
+            fields(row,['summary','stages','checks','methods','calls'],['extra','tolerances','difference','completeExcept']);
+            const {summary,stages,checks,methods,calls,extra=[],tolerances,completeExcept}=row;
             assert.equal(typeof summary,'string');
             assert.match(summary,/^[^|\[\]\n\r]+$/);
             for(const n of [checks,methods,calls])natural(n);
@@ -94,7 +97,7 @@ export function indexComparisons(data,profiles){
                 assert(!sources.includes(source),'Repeated input');
                 sources.push(source);
             }
-            const reader=pairedValues({title,stages,checks,methods,calls,sources,accept});
+            const reader=pairedValues({title,stages,checks,methods,calls,sources,accept,completeExcept});
             readers.set(id,Object.freeze({title,...reader}));
             const entry=[id,summary,reader.verify];
             // An open comparison belongs in the difference report alone.

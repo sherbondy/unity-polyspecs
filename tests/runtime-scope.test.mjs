@@ -41,6 +41,12 @@ test('runtime names resolve to an SDK declaration, JavaScript built-in or Lens g
     assert(files.includes('bindings.js')&&files.includes('lens.js'));
     function* sources(){
         for(const name of files)yield [name,readFileSync(root+name,'utf8')];
+        // Experimental point confidence is emitted by the exporter only when
+        // requested. Parse its actual declaration just like a runtime module.
+        const exporter=readFileSync(root+'../Editor/LensBuild.cs','utf8');
+        const confidence=exporter.match(/js\.AppendLine\("(function polyPointConfidence\([^"\n]+)"\);/);
+        assert.ok(confidence,'point confidence provider must be emitted by LensBuild');
+        yield ['LensBuild.cs',confidence[1]];
         // Optional transport is included only by encrypted Play to Lens.
         yield ['lan.js',readFileSync(root+'../Tools~/lan.js','utf8')];
     }

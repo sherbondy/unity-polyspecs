@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.spool",
-  "packageSha256": "eda61d8352f504644b216dfad4d8cb1b50edbbe3cb80467a60027f358a9cc2d8",
-  "scriptSha256": "87d9de60aeca0a2c49a847224cc5a8200ac4cbc6a5e73f81ae13565cb9c3dfd3",
-  "packageBytes": 1098871,
+  "packageSha256": "5f484549ab27da4a661ac95189cde776e389816010c88a8a1d57cfe55e270c7b",
+  "scriptSha256": "38417f04c63dac88b84e6c5550aa87896bdeae4478e6ba49d56af50ea3246a99",
+  "packageBytes": 1137523,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,26 +14,26 @@
   "nativeBytes": 25064,
   "objects": 4,
   "scripts": 1,
-  "methods": 63,
+  "methods": 14,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "SpoolClient ready | 4 objects | 0 meshes | 63 methods | NDK",
+    "SpoolClient ready | 4 objects | 0 meshes | 14 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 4 objects",
     "Spool | 2 checks, 238 measurements PASS"
   ],
   "usage": {
-    "id": "bf1b1044c866d636a3862532d29c697f1991a84b69df4d8a1355c6cf6e6200a6",
-    "slots": 168,
-    "methods": 63,
-    "bits": "/////////////////////3/+/////////////38=",
-    "siteDeclarations": 168,
-    "reached": 166,
-    "emittedMethods": 63,
-    "entered": 63,
-    "enteredPublicDeclarations": 55
+    "id": "04d79e84a96073bdc0179f217fb414f4591d26bc650519526c599d2971c1028c",
+    "slots": 136,
+    "methods": 14,
+    "bits": "//////////////////9//v//Pw==",
+    "siteDeclarations": 136,
+    "reached": 134,
+    "emittedMethods": 14,
+    "entered": 14,
+    "enteredPublicDeclarations": 6
   },
   "spool": {
     "source": [
@@ -43,6 +43,16 @@
       "6918c367762a828b029b37692acdb88cbb7ca74fcf8aba490338ccb7ef7e613a",
       "24178d9cd17704661a73a0c972467499d735c9ee7ae29fc6cc7e9e0b704d4509",
       "1b20c2db5b891f96595d5846a49cabea8c7c0eb78f3d066da7fd9a2f0f3c888b"
+    ],
+    "unreached": [
+      [
+        119,
+        "SpoolTrial::@failure"
+      ],
+      [
+        120,
+        "System.String::IsNullOrEmpty(System.String)->System.Boolean"
+      ]
     ],
     "desktop": "BwAAAAIAAABEAAAAUgAAAHYAAACYAAAApQAAAMwAAADuAAAAAACAPwAAAAAAAKBAAACAPwAAgD8AACBBAAAAAAAAoEAAAKBAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAB6RAAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAACgQAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACgQAAAID8AAIA/AAAgQAAAwD4AAKA/AACAQAAAQD8AAIA+AAAAAAAAAAAAAIA+AAAAvwAAwEEAAAAAAACAPwAAgD4AAAA/AABgPwAAQD8AAMA+AACAQAAAoD8AAEA/AACAPgAAAAAAAAAAAACAPgAAgD4AAAA/AABgPwAAQD8AAEA/AADAPgAAwD4AAMA+iYiIPYWEBD7Z2Fg+yMdHPwAAAD8AAAA+rKsrP5uamj7KyUk/vbw8PwAAgD8AAABAAABAQAAAgD8AAEBAAACAPwAAAEAAAAAAAABAQAAAgD8AAABAAAAAAAAAQEAAAIA/AAAAQAAAgD8AAEBAAACAPwAAAEAAAIA/AABAQAAAgD8AAABAAACAPwAAAAAAAAAAAABAQAAAAEAAAEBAAABAQAAAgD8AAIA/AAAAPwAAAEAAAAA/AABAQAAAAAAAAAAAAACgQAAAID8AAIA/AAAAPwAAwD4AAKA/AACAQAAAQD8AAAA/AACAPgAAQD8AAAA/AAAAvwAAwEEAAAAAAACAPwAAgD/s62s/gYCAPAAAgD8AAMA+AACAQAAAoD8AAEA/AAAAPwAAgD4AAEA/AAAAPwAAgD/s62s/gYCAPAAAgD8AAEBAAABAQAAAAD8AAAA+AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIBAAACAPwAAQEAAAIA+AACAPgAAAEAAAAAAAAAAAAAAoEAAACA/AACAPwAAAD8AAMA+AACgPwAAAEAAAAA/AAAAPwAAgD4AAEA/AAAAPwAAAL8AAMBBAAAAAAAAgD8AAIA/7OtrP4GAgDwAAIA/AADAPgAAAEAAAKA/AAAAPwAAAD8AAIA+AABAPwAAAD8AAIA/7OtrP4GAgDwAAIA/AAAAAAAAAAAAAKBAAAAgPwAAAAAAAAA/AADAPgAAoD8AAABAAAAAPwAAAD8AAIA+AABAPwAAAD8AAAC/AAAAQgAAAEAAAAAAAACAPwAAAAAAAAAAAACAPwAAwD4AAABAAACgPwAAAD8AAAA/AACAPgAAQD8AAAA/AACAPwAAAAAAAAAAAACAPw==",
     "desktopSha256": "689109487ef763b6d45963e6c00c15ab210c08a79317f8c109c1ed3f2fce85d5",

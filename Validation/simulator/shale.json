@@ -1,0 +1,145 @@
+{
+  "label": "shale",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shale",
+  "packageSha256": "c9c040a00ce60e2dbe04bdae58db0ab55b1779916956328a96ebb465cddcf19f",
+  "scriptSha256": "cf1e5a4edb174e8ba3b8c7eaaddcbf6504f2e665fcf848670193447e74b603de",
+  "packageBytes": 1302474,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ShaleClient ready | 4 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Shale | 37 checks, 164 measurements PASS"
+  ],
+  "usage": {
+    "id": "20d48cdf06d0615c7b5343c40dfb4d4e4f5c803d3b7fc0c4380b9b17956db1e6",
+    "slots": 77,
+    "methods": 9,
+    "bits": "///////////v/j8=",
+    "siteDeclarations": 77,
+    "reached": 75,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "shale": {
+    "source": [
+      "e237ea1132b48e0f65d636cdc9725401e154d55f68d7ebd9652d4a361c5bb98c",
+      "0d8ab2a0db5e488c04ad86a8ac9808560e23a9b8e59e313bda743df17bd2eb09",
+      "0e14e1457459538d59f6f57ee8036aef0f115c2dd952dc9a5fc618fd0c60b235",
+      "a2da053048572bdaf0ad44e38eb8089857f247373c9b8569f2861763079756e1",
+      "ba9b1faf673c4c51f5a0700cabf841d22ce6da6c607b748d3dfbb2000a8e1f61",
+      "b44aa51c443ae2e372755c7d635d600e863eb47af22bf4ad588fa59ffde4747c"
+    ],
+    "desktop": "DQAAACUAAAAVAAAAJwAAADkAAABLAAAAXQAAAF4AAABnAAAAcQAAAHsAAACFAAAAjwAAAJkAAACkAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAACBBAACAQJqZmT4AAMBAAACgQgAAlkPNzEw8AAAAQJqZmT6amRk/AAAgP6abRDwAAEBAAACAQgAAAEEAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAQAAAgMAAAAAAAACAQAAAAAAAAIBAAAAAAAAAgMAAAAAAAACAQwAAgD8AAIDAAAAAAAAAeEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAgEMAAIA/AAB4wAAAAAAAAHBAAAAAAAAAgEAAAAAAAACAwAAAAAAAAIBDAACAPwAAcMAAAAAAAABwQAAAAAAAAIBAAAAAAAAAgMAAAAAAAACAQwAAgD8AAGjAAAAAAAAAaEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAgEMAAIA/AABgwAAAAAAAAGBAAAAAAAAAgEAAAAAAAACAwAAAAAAAAAAAAACAPwAAgD8AAFjAAAAAAAAAWEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAAAA=",
+    "desktopSha256": "0ac20da13edd44f807e87c52dd625eec2fac8800faeb837b4899a51dd8ab562f",
+    "lens": "DQAAACUAAAAVAAAAJwAAADkAAABLAAAAXQAAAF4AAABnAAAAcQAAAHsAAACFAAAAjwAAAJkAAACkAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAACBBAACAQJqZmT4AAMBAAACgQgAAlkPNzEw8AAAAQJqZmT6amRk/AAAgP6abRDwAAEBAAACAQgAAAEEAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAQAAAgMAAAAAAAACAQAAAAAAAAIBAAAAAAAAAgMAAAAAAAACAQwAAgD8AAIDAAAAAAAAAeEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAgEMAAIA/AAB4wAAAAAAAAHBAAAAAAAAAgEAAAAAAAACAwAAAAAAAAIBDAACAPwAAcMAAAAAAAABwQAAAAAAAAIBAAAAAAAAAgMAAAAAAAACAQwAAgD8AAGjAAAAAAAAAaEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAgEMAAIA/AABgwAAAAAAAAGBAAAAAAAAAgEAAAAAAAACAwAAAAAAAAAAAAACAPwAAgD8AAFjAAAAAAAAAWEAAAAAAAACAQAAAAAAAAIDAAAAAAAAAAAA=",
+    "lensSha256": "0ac20da13edd44f807e87c52dd625eec2fac8800faeb837b4899a51dd8ab562f",
+    "summary": [
+      {
+        "stage": "Layer check 1",
+        "count": 21,
+        "equal": 21,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 2",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 3",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 4",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 5",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 6",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 7",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 8",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 9",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 10",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 11",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 12",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layer check 13",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

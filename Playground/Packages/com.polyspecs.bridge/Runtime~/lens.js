@@ -149,12 +149,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function vertices(doc,id,uv,plain=false,derive=false,compact=false){
         const mesh=doc.meshes[id];
         const src=mesh.runtime;
-        const unpacked=src?{vertices:src.vertices.slice(),indices:src.indices.slice(),
+        const unpacked=src?{vertices:src.vertices.slice(),indices:src.indices.slice(),mode:src.mode,
             uv1:src.uv1,color32:src.color32,tangent:src.tangent,skin:plain?null:src.skin}:
-            polyDecode(plain?{v:mesh.v,i:mesh.i,uv1:mesh.uv1}:mesh,decodeBytes,native,compact);
+            polyDecode(plain?{v:mesh.v,i:mesh.i,mode:mesh.mode,uv1:mesh.uv1}:mesh,decodeBytes,native,compact);
         if(src&&unpacked.skin?.collapsed)for(const i of unpacked.skin.collapsed)
             unpacked.vertices[i*8]=unpacked.vertices[i*8+1]=unpacked.vertices[i*8+2]=0;
-        if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
+        if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.mode?[]:unpacked.indices);
         if(uv)for(let p=6;p<unpacked.vertices.length;p+=8){
             unpacked.vertices[p]=unpacked.vertices[p]*uv[0]+uv[2];
             unpacked.vertices[p+1]=unpacked.vertices[p+1]*uv[1]+uv[3];
@@ -227,6 +227,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     // setBones can split the index buffer and map global joints to
     // draw-local palettes. Never write the original influence numbers
     // into that converted buffer. Supply complete source data first.
+    function primitiveTopology(mode){
+        switch(mode){
+        case 3:return MeshTopology.Lines;
+        case 4:return MeshTopology.LineStrip;
+        case 5:return MeshTopology.Points;
+        default:return MeshTopology.Triangles;
+        }
+    }
     function meshBuilder(id,unpacked,positions=unpacked.vertices){
         const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
         if(unpacked.uv1)layout.push({name:'texture1',components:2});
@@ -234,7 +242,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(unpacked.color32)layout.push({name:'color',components:4});
         if(unpacked.skin)layout.push({name:'boneData',components:4});
         const builder=new MeshBuilder(layout);
-        builder.topology=MeshTopology.Triangles;
+        builder.topology=primitiveTopology(unpacked.mode);
         builder.indexType=MeshIndexType.UInt16;
         appendGeometry(builder,unpacked,positions);
         if(unpacked.skin){
@@ -256,14 +264,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         // Skin conversion rewrites the index buffer and assigns local
         // joint palettes. Build from the original draw after a mesh swap,
         // morph or quality change. Static poses reuse the same GPU mesh.
-        if(!builder||skin||item.palette||item.colors!==colors||item.tangent!==tangent||item.extended!==extended){
+        if(!builder||skin||item.palette||item.mode!==data.mode||item.colors!==colors||item.tangent!==tangent||item.extended!==extended){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
             if(colors)layout.push({name:'color',components:4});
             if(extended)layout.push({name:'texture1',components:2});
             if(tangent)layout.push({name:'tangent',components:4});
             if(skin)layout.push({name:'boneData',components:4});
             builder=item.editable=new MeshBuilder(layout);
-            builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
+            item.mode=data.mode;
+            builder.topology=primitiveTopology(item.mode);builder.indexType=MeshIndexType.UInt16;
             item.colors=colors;item.tangent=tangent;item.extended=extended;item.secondary=secondary;item.batch=null;
         }
         const topology=item.batch!==data;
@@ -1255,7 +1264,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(n.tilemap)item.data=data;
             const b=item.builder;
             // A trail can split while keeping the same triangle count.
-            const topology=!!n.tilemap||!!data.trail||b.getIndicesCount()!==data.indices.length;
+            const topology=!!n.tilemap||!!data.trail||n.fx?.cfg?.mode==='Mesh'||b.getIndicesCount()!==data.indices.length;
             if(topology&&b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
             if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
             b.appendVerticesInterleaved(data.vertices);
@@ -1649,7 +1658,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                         axisY=unit(un(toLocal.multiplyDirection(new vec3(0,1,0))));
                     }
                 }
-                batches(e,state.doc,n,n.visible&&!n.forceRenderingOff&&n.fx.items.length?state.particles.geometry(n,axisX,axisY):null);
+                if(n.visible&&!n.forceRenderingOff&&n.fx.items.length)
+                    state.particles.submit(n,axisX,axisY,pages=>batches(e,state.doc,n,pages));
+                else batches(e,state.doc,n,null);
             }
         }
         tracks.$stream?.driver?.quiet(state.time.unscaledDeltaTime);

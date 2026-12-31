@@ -566,9 +566,56 @@ namespace PolySpecs.Editor
 
         // Keep callback and export builds aligned. Leave Editor assemblies
         // and the project's PlayerSettings untouched.
-        internal static string[] PlayerDefines(bool profileFrames)=>profileFrames
-            ?new[]{"POLYSPECS","POLYSPECS_STANDALONE","ENABLE_PROFILER"}
-            :new[]{"POLYSPECS","POLYSPECS_STANDALONE"};
+        static readonly System.Text.RegularExpressions.Regex ScriptSymbol=new System.Text.RegularExpressions.Regex(
+            @"\A[_\p{L}\p{Nl}][_\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}]*\z",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        // Project and package feature switches are independent of Unity's
+        // platform selection. In particular, never inject Editor-only code
+        // or simulate a mobile build by adding a platform symbol.
+        static readonly System.Text.RegularExpressions.Regex TargetSymbol=new System.Text.RegularExpressions.Regex(
+            @"\A(?:UNITY_(?:(?:EDITOR|DEDICATED_SERVER|STANDALONE|WSA|WEBGL|VISIONOS|SERVER|IOS|IPHONE|ANDROID|TVOS|PS4|PS5|SWITCH|XBOXONE|GAMECORE|EMBEDDED_LINUX)(?:_.*)?|[0-9]+(?:_.*)?)|ENABLE_(?:IL2CPP|MONO|PROFILER|DEEP_PROFILING_SUPPORT)|DEVELOPMENT_BUILD)\z",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        internal static string[] ParseDefines(string text)=>(text??"").Split(';')
+            .Select(s=>s.Trim()).Where(s=>s.Length>0).ToArray();
+
+        internal static string DefineError(string[] extras)
+        {
+            if(extras==null)return null;
+            for(int i=0;i<extras.Length;i++){
+                string name=extras[i]?.Trim();
+                if(string.IsNullOrEmpty(name)||!ScriptSymbol.IsMatch(name)||name=="true"||name=="false")
+                    return "Extra define "+(i+1)+" must be one C# scripting symbol.";
+                if(TargetSymbol.IsMatch(name))
+                    return "Extra define "+(i+1)+" selects a Unity build configuration. Choose the script target, backend or profiling setting instead.";
+            }
+            return null;
+        }
+
+        internal static string[] PlayerDefines(bool profileFrames,string[] extras=null)
+        {
+            var error=DefineError(extras);
+            if(error!=null)throw new ArgumentException(error,nameof(extras));
+            var symbols=new List<string>{"POLYSPECS","POLYSPECS_STANDALONE"};
+            if(profileFrames)symbols.Add("ENABLE_PROFILER");
+            if(extras!=null&&extras.Length>0){
+                var seen=new HashSet<string>(symbols,StringComparer.Ordinal);
+                foreach(var name in extras.Select(v=>v.Trim()).OrderBy(v=>v,StringComparer.Ordinal))
+                    if(seen.Add(name))symbols.Add(name);
+            }
+            return symbols.ToArray();
+        }
+
+        // Target-specific symbols can change while the Editor itself still
+        // uses the same desktop symbols. Compare both for a prepared build.
+        internal static string[] SelectedDefines(ScriptTarget choice,string[] extras)
+        {
+            var target=ManagedTarget(choice,EditorUserBuildSettings.activeBuildTarget);
+            var named=UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target));
+            return PlayerDefines(false,extras).Concat(ParseDefines(PlayerSettings.GetScriptingDefineSymbols(named))
+                .OrderBy(x=>x,StringComparer.Ordinal)).ToArray();
+        }
 
         // A player compile can fail even in a clean Editor project. Unity
         // reports some C# errors only to the console. Collect bounded source
@@ -648,7 +695,7 @@ namespace PolySpecs.Editor
         // Unity unloads this static cache on script reload. Switching build
         // targets, changing defines or replacing script assemblies invalidates
         // the key. Unity owns the incremental compiler cache under Library.
-        internal void PreparePlayerCode(ScriptTarget choice,bool profileFrames)
+        internal void PreparePlayerCode(ScriptTarget choice,bool profileFrames,string[] extraScriptingDefines)
         {
             var sources = scripts.Where(a=>sourceNames.Contains(a.GetName().Name)).OrderBy(a=>a.FullName,StringComparer.Ordinal).ToArray();
             var target=ManagedTarget(choice,EditorUserBuildSettings.activeBuildTarget);
@@ -658,7 +705,7 @@ namespace PolySpecs.Editor
             if(target==BuildTarget.Android&&!BuildPipeline.IsBuildTargetSupported(group,target))
                 throw new InvalidOperationException("Install Android Build Support for this Unity Editor or select an installed script target. The Mobile player profile alone changes Application.platform at runtime.");
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
-            var defines=PlayerDefines(profileFrames);
+            var defines=PlayerDefines(profileFrames,extraScriptingDefines);
             var backend=PlayerSettings.GetScriptingBackend(named);
             SelectEngineDirectory(target,backend);
             var profile=PlayerSettings.GetApiCompatibilityLevel(named);

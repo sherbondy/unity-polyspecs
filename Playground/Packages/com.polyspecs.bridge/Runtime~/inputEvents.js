@@ -432,6 +432,7 @@ function polyInputEvents(M,S,h){
                 d.state.fill(0,8,d.device==='pen'?16:24);h.dirty(d);
             }
             notify('onBeforeUpdate');
+            h.initial();
             if(auto)sampleHardware();
             // Fixed updates consume a strict prefix by timestamp, with FIFO
             // order for all eligible input. Future events stay queued even

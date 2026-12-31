@@ -298,7 +298,11 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/toolkit/#compare-panel-filters" aria-label="Compare UI Toolkit filters in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/build/#trace-a-keyboard-edit" aria-label="Compare submit and cancel in a TextMesh Pro input field"'));
+    const keyboard=get('/build/index.html');
+    assert(routes.get('/build/').has('trace-a-keyboard-edit')&&keyboard.includes('class="keyboard-trace"'));
+    assert.equal((keyboard.match(/name="key-edit"/g)||[]).length,2);
+    assert(keyboard.includes('href="/reports/palmtop.json"'));
     assert(routes.get('/input/').has('follow-two-touches')&&get('/input/index.html').includes('data-touch-trace'));
     assert(routes.get('/hands/').has('trace-a-poke')&&get('/hands/index.html').includes('data-poke'));
     assert(routes.get('/animation/').has('compare-a-jump')&&get('/animation/index.html').includes('data-movement'));
@@ -1197,11 +1201,11 @@ for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
-        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),
+        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Field Notes'?['PS153']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),
             ...(litSamples.has(row.scene)?['PS500']:[]),
             ...(quality==='PC'?['PS329']:[])];
         if(litSamples.has(row.scene))expected.push('PS452');
-        assert.deepEqual(row.warnings,expected);
+        assert.deepEqual(row.warnings,expected,row.scene+' / '+quality);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);
         assert(row.methods>0&&row.objects>0);
     }

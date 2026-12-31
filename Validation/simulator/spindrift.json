@@ -1,0 +1,75 @@
+{
+  "label": "spindrift",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.spindrift",
+  "packageSha256": "b549ae731974c1737583f355163ed57a2469f5940a01d9a3814695a37e340009",
+  "scriptSha256": "1d1d06bf01f899774c305d2184627f562cb8219a730bd7e67ffd5b1517fa535d",
+  "packageBytes": 1189738,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SpindriftClient ready | 2 objects | 0 meshes | 11 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Spindrift | 11 checks, 155 measurements PASS"
+  ],
+  "usage": {
+    "id": "390794e0dfaf6fc49c60267a248bd7816a5767d64fb68587ba341edcd9814b4a",
+    "slots": 78,
+    "methods": 11,
+    "bits": "////////b/////8B",
+    "siteDeclarations": 78,
+    "reached": 76,
+    "emittedMethods": 11,
+    "entered": 11,
+    "enteredPublicDeclarations": 4
+  },
+  "spindrift": {
+    "source": [
+      "da0fe2303cdb3fa22c15cc6efd47adcbe966baf4392779b9f128c0e9cadf8f24",
+      "a2e052bf971de91d06d54e27c6afaabf3df9c443b75aaa30c521068861b935ad",
+      "ba98ff3e144c1f5cf196f5fe15f81e7344fab412fa684a57cf19d1485c508b84",
+      "1bb44308a73e22ed013583819b118ea2a5110ab266bc29808cebba03a8a43d07",
+      "c6559a3d4a04765331c3b1b12b31de1f3aac7027ca9cbbc7e08c90e06f27094e",
+      "8d81d31a854a7cc3e8e2642c4bd6e367d6207748fc446da42512071689b2327a"
+    ],
+    "desktop": "AwAAAAsAAAABAAAAYwAAAJsAAAAAAOBAAACAPwAAgL8AAAAAAAAAPwAAgD4AAAA+AAAAAOEu5UDhLmVBAACAPwAAAEAAAMhCAAB/QwAAyEIAAEBAAAAAAAAAQEAAAIA/AAAAPwAAgD7hLuVA4S7lQOEuZUEAAABAAAAAQAAAykIAAH9DAADKQgAAoEAAAIA/AADAQAAAwD8AAEA/AADAPuEuZUHhLuVA4S5lQQAAQEAAAABAAADMQgAAf0MAAMxCAADgQAAAAEAAABBBAAAAQAAAgD8AAAA/KeOrQeEu5UDhLmVBAACAQAAAAEAAAM5CAAB/QwAAzkIAABBBAABAQAAAQEEAACBAAACgPwAAID/hLuVB4S7lQOEuZUEAAKBAAAAAQAAA0EIAAH9DAADQQgAAMEEAAIBAAABwQQAAQEAAAMA/AABAP009D0LhLuVA4S5lQQAAwEAAAABAAADSQgAAf0MAANJCAABQQQAAoEAAAJBBAABgQAAA4D8AAGA/KeMrQuEu5UDhLmVBAADgQAAAAEAAANRCAAB/QwAA1EIAAAAAAAAAAAAAyEIAAAA+AACAPwAAAEAAAMpCAACAPgAAAEAAAIBAAADMQgAAwD4AAEBAAADAQAAAzkIAAAA/AACAQAAAAEEAANBCAAAgPwAAoEAAACBBAADSQgAAQD8AAMBAAABAQQAA1EIAAGA/AAAAPgAAgL8AAIA+AACAPwAAgD4AAAAAAACAPgAAAEAAAMA+AACAPwAAgD4AAEBAAAAAPwAAAEAAAIA+AACAQAAAID8AAEBAAACAPgAAoEAAAEA/AACAQAAAgD4AAMBAAABgPwAAoEAAAIA+AADgQA==",
+    "desktopSha256": "70c32dad7cb7c2207bb8d9aea64aa3398add20371fde5780f95c6db500a0865e",
+    "lens": "AwAAAAsAAAABAAAAYwAAAJsAAAAAAOBAAACAPwAAgL8AAAAAAAAAPwAAgD4AAAA+AAAAAOEu5UDhLmVBAACAPwAAAEAAAMhCAAB/QwAAyEIAAEBAAAAAAAAAQEAAAIA/AAAAPwAAgD7hLuVA4S7lQOEuZUEAAABAAAAAQAAAykIAAH9DAADKQgAAoEAAAIA/AADAQAAAwD8AAEA/AADAPuEuZUHhLuVA4S5lQQAAQEAAAABAAADMQgAAf0MAAMxCAADgQAAAAEAAABBBAAAAQAAAgD8AAAA/KeOrQeEu5UDhLmVBAACAQAAAAEAAAM5CAAB/QwAAzkIAABBBAABAQAAAQEEAACBAAACgPwAAID/hLuVB4S7lQOEuZUEAAKBAAAAAQAAA0EIAAH9DAADQQgAAMEEAAIBAAABwQQAAQEAAAMA/AABAP009D0LhLuVA4S5lQQAAwEAAAABAAADSQgAAf0MAANJCAABQQQAAoEAAAJBBAABgQAAA4D8AAGA/KeMrQuEu5UDhLmVBAADgQAAAAEAAANRCAAB/QwAA1EIAAAAAAAAAAAAAyEIAAAA+AACAPwAAAEAAAMpCAACAPgAAAEAAAIBAAADMQgAAwD4AAEBAAADAQAAAzkIAAAA/AACAQAAAAEEAANBCAAAgPwAAoEAAACBBAADSQgAAQD8AAMBAAABAQQAA1EIAAGA/AAAAPgAAgL8AAIA+AACAPwAAgD4AAAAAAACAPgAAAEAAAMA+AACAPwAAgD4AAEBAAAAAPwAAAEAAAIA+AACAQAAAID8AAEBAAACAPgAAoEAAAEA/AACAQAAAgD4AAMBAAABgPwAAoEAAAIA+AADgQA==",
+    "lensSha256": "70c32dad7cb7c2207bb8d9aea64aa3398add20371fde5780f95c6db500a0865e",
+    "summary": [
+      {
+        "stage": "Uneven particle batch",
+        "count": 1,
+        "equal": 1,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Scheduled results",
+        "count": 98,
+        "equal": 98,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Output rotations",
+        "count": 56,
+        "equal": 56,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

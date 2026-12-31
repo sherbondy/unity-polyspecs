@@ -68,6 +68,7 @@ import {brook} from './brook.mjs';
 import {ferryDesk} from './desk.mjs';
 import {skyDial} from './sky.mjs';
 import {filterSamples} from './panel-filters.mjs';
+import {keyboardTrace} from './keyboard-trace.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,handSceneChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
@@ -208,6 +209,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
+    if(path==='/build/')body=body.replace(/(<h3>Trace a keyboard edit<\/h3>\s*<p>.*?<\/p>)/s,match=>match+keyboardTrace());
     if(path==='/toolkit/')body=body.replace(/(<h2>Compare panel filters<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterSamples(write));
     if(path==='/rebinding/')body=body.replace(/(<h2>Try the picker<\/h2>\s*<p>.*?<\/p>)/s,match=>match+picker());
     if(path==='/input/')body=body
@@ -413,6 +415,7 @@ const browserHelpers=new Map(Object.entries({
     particleTriggers:'particleTriggers',particleLinks:'particleLinks',particleFields:'particleFields',
     articulationValues:'articulationValues',articulations:'articulations',animationJobs:'animationJobs',
     textGenerator:'textGenerator',immediateGL:'gl',primitives:'primitives',transfers:'transfers',
+    pixels:'pixels',pixelBlocks:'deflate',targets:'attachments',
     commands:'drawCommands',motionTargets:'motionTargets',animationHistory:'animationHistory',
     sensors:'sensors',trees:'treeViews',columns:'panelColumns'
 }));
@@ -439,7 +442,8 @@ function browserRuntime(modules,...scenes){
         if(doc.types?.$members!=null||Object.values(doc.types?.$reflection||{}).some(row=>row?.methods?.length))
             selected.add('memberInfo');
         if(doc.navMesh?.queries!=null)selected.add('navQueries');
-        if(doc.pointers||doc.meshBuffers||doc.inputEvents?.payloads)selected.add('storageViews');
+        if(doc.pixels||doc.pointers||doc.meshBuffers||doc.inputEvents?.payloads||doc.hashes||doc.plugins||doc.compute)
+            selected.add('storageViews');
         if(doc.storage||doc.inputEvents||doc.textConversion||doc.webOrigins||doc.plugins||doc.ar?.images||doc.fileBytes)
             selected.add('byteText');
         if(doc.ar?.images){
@@ -466,7 +470,8 @@ function browserRuntime(modules,...scenes){
         if(doc.voices?.playables)selected.add('audioPlayables');
         if(doc.forward?.baked)selected.add('lightmaps');
         if(doc.characters||doc.sweeps)selected.add('sweeps');
-        if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
+        if(doc.graphicsFormats||doc.pixels||doc.compute||doc.meshBuffers)selected.add('pixelFormat');
+        if(doc.compute?.volumes)selected.add('deflate');
         if(doc.types?.$reflection)selected.add('typeInfo');
     }
     if(selected.has('interaction')){

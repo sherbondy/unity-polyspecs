@@ -1,0 +1,119 @@
+{
+  "label": "amber",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.amber",
+  "packageSha256": "4eef28b3b2424a3ed32e0dcda93559c72dd825bb0cf4e7259ada4e9ac115695b",
+  "scriptSha256": "e95b56d788ad3093e3149e0a328e29969627f95818af82085706a3912ce5c656",
+  "packageBytes": 3477863,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 3,
+  "nativeBytes": 1247808,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1555,
+  "diagnostics": [
+    "PS167",
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS153",
+    "PS327",
+    "PS333",
+    "PS326"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AmberClient ready | 2 objects | 0 meshes | 1555 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 13 objects",
+    "Amber | 9 checks, 49 measurements PASS"
+  ],
+  "usage": {
+    "id": "3c0777beb835fd26243ec0471fdd040177fc0413e40354d790c6fb1ca6e049d8",
+    "slots": 1591,
+    "methods": 1555,
+    "bits": "/+8Pi/D///////9y/////3ru//v/////v/P//1/6993//wN/1Q//4f/XfwQC4Pn/////////31ZXwQ948M7/pt/zc+7///H///////////f/Y/8/9F8FyD8Kod/3jz/m/v9///sgeP/j+///////bQg2fDQ/YPB/DT/GAYAAAAQT0I9JOkAHASAAAID5/f/3/4CfHfpnDwAA5ACAgAEQCRl4QADgAwAAAACAvwACwA8AAAAAAEAAAAAAAAAAAAAAEAAAAPz+t//zffH/D4D393//vzCZ/w8d8f//7wP4v28/X/X+//zP/4/gAID///+fgZs37uuGmf8735t/5AMzfH99HQCvAKH9XwgOAOw3ghd8sOUAAcLBAAcAAAAAAAABIwB/gFCYFAiAAAAAAAAAAIDg3xfpBIBmAAAAGIABABQAAAAA/kmGCAAADgwBAAAAPwAAAAAAAAC/gAAAAAAAAAYAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAQP8fvwgBANATBPi5Aw==",
+    "siteDeclarations": 1591,
+    "reached": 904,
+    "emittedMethods": 1555,
+    "entered": 530,
+    "enteredPublicDeclarations": 236
+  },
+  "amber": {
+    "source": [
+      "b92eb8c2b36bb473cf0bcc40f16e3e5581149bb2ac67d42092ef6af4817db734",
+      "8c76864c4aa411b0caec08468064bd5e941b225d394d1e39c9613a14e4af96f4",
+      "c7f007019bd4fed4cb7305cef8eb304db9a8330e6ecd60aa128598ba55d58f8d",
+      "a5eda1c3f6395e2d062c1ca92badb4e280b9f5561f56292ee1bd8ecb71b94763",
+      "eeb188dedc422dd1f0118daa72e39b0f1eafef834b0819f42312431928c249d8"
+    ],
+    "desktop": "CAAAAAkAAAAFAAAACAAAAAsAAAAVAAAAHwAAACEAAAAtAAAAMQAAAAAAgD8AAIA/AACAPwAAAEQAAABEAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AACAPwAAAEEAAEBBAAAAQQAAAEEAAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAEBBAACQQQAAQEEAAEBBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEAAAMBAAACAQAAAgEAAAIA/AACAPwAAAAAAAABAAAAAAAAAgD8=",
+    "desktopSha256": "006149eb4f57ed639960750c6157a6e5d48a8644fbbc6becf2e55d884f427baf",
+    "lens": "CAAAAAkAAAAFAAAACAAAAAsAAAAVAAAAHwAAACEAAAAtAAAAMQAAAAAAgD8AAIA/AACAPwAAAEQAAABEAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AACAPwAAAEEAAEBBAAAAQQAAAEEAAIA/AACAPwAAgD8AAEBAAACAPwAAgD8AAEBBAACQQQAAQEEAAEBBAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEAAAMBAAACAQAAAgEAAAIA/AACAPwAAAAAAAABAAAAAAAAAgD8=",
+    "lensSha256": "006149eb4f57ed639960750c6157a6e5d48a8644fbbc6becf2e55d884f427baf",
+    "summary": [
+      {
+        "stage": "Runtime font",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Label prefab",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Independent label",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reward amount",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Changed amount",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Return to pool",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reuse label",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Retire label",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

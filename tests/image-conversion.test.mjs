@@ -203,7 +203,15 @@ test('PNG preserves orientation and alpha. Failed loads replace the texture. JPE
     assert.equal(borrowed.block.live,false);
     assert.equal(copy.format,3);
     const colors=px(copy,'GetPixels32');
-    assert.ok(colors.every((p,i)=>p.a===255&&Math.abs(p.r-values[i].r)<26));
+    // Halftone stage 0, Unity 6000.7.1f1 player. Compare every channel
+    // including the unpaired right column and bottom row after JPEG 4:2:0.
+    assert.deepEqual(Array.from(colors, c=>[c.r,c.g,c.b,c.a]).flat(), [
+        22,245,43,255,25,243,43,255,32,240,43,255,38,238,43,255,45,234,44,255,51,232,43,255,59,229,45,255,
+        57,230,44,255,60,228,44,255,67,225,44,255,74,223,43,255,81,219,45,255,89,217,44,255,95,214,46,255,
+        100,211,44,255,103,210,42,255,111,207,45,255,117,205,43,255,125,202,46,255,132,199,44,255,137,196,46,255,
+        149,191,45,255,154,189,43,255,161,185,45,255,167,184,44,255,174,180,46,255,180,177,44,255,186,175,47,255,
+        175,181,45,255,178,180,45,255,187,177,46,255,193,174,46,255,200,170,46,255,207,168,47,255,212,165,47,255
+    ]);
     assert.equal(api('LoadImage',copy,encoded,true),1);
     assert.equal(px(copy,'get_isReadable'),0);
     assert.equal(api('LoadImage',copy,jpg),1);

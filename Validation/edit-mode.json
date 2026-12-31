@@ -419,6 +419,18 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CollisionQuadsAndGuidesMatchUnityTriangleView(LineStrip)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CollisionQuadsAndGuidesMatchUnityTriangleView(Lines)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CollisionQuadsAndGuidesMatchUnityTriangleView(Points)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"\",null)",
       "result": "Passed"
     },
@@ -1239,6 +1251,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.OpenContractChecks.StringLiteralsPreserveCodeUnitsBeforeCrossingTheUtf8Boundary",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.OpenContractChecks.TypeCodesCoverScalarAndNonScalarMetadata",
       "result": "Passed"
     },
@@ -1683,6 +1699,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.BuildSymbolsDoNotMutateTheProjectOrTheCaller",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.ManagedTargetUsesPlayerCompiler(Active,Android,Android)",
       "result": "Passed"
     },
@@ -1704,6 +1724,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.NoSyntheticPlatformDefines",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ScriptTargetChecks.RejectConfigurationOverridesAndMalformedSymbolsBeforeCompiling",
       "result": "Passed"
     },
     {

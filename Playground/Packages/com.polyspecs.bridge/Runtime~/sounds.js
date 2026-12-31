@@ -311,8 +311,10 @@ function polySounds(M,S,mixers){
             case 'get_isPlaying':return +z.playing;
             case 'get_timeSamples':return z.sample;
             case 'set_timeSamples':return seek(z,a);
-            case 'get_time':return z.clip?Math.fround(z.sample/z.clip.frequency):0;
-            case 'set_time':return seek(z,a*(z.clip?.frequency||0));
+            // A stopped source can store a seek position, but Unity only
+            // exposes seconds while that voice is live (including scheduled play).
+            case 'get_time':return z.main&&z.clip?Math.fround(z.sample/z.clip.frequency):0;
+            case 'set_time':return seek(z,Math.fround(Math.fround(a)*(z.clip?.frequency||0)));
             case 'get_generatorInstance':return S.generators.handle(z.main?.clip?.generator);
             case 'get_generator':return z.generator??null;
             case 'set_generator':

@@ -245,8 +245,7 @@ namespace PolySpecs.Editor
             return NumericData(t);
         }
 
-        // The layout-sensitive Mesh overloads accept any unmanaged T. There is
-        // no raw-memory reinterpretation in this runner. Admit known layouts.
+        // Pass a live view when the callee needs storage ownership or byte layout.
         string BufferParameter(MethodBase method,ParameterInfo p,string value)
         {
             var owner=method.DeclaringType;
@@ -356,6 +355,13 @@ namespace PolySpecs.Editor
                 if(ok){
                     UsesBuffers=true;
                     return "R.buffers.toArray(R.get("+value+"))";
+                }
+                // The generic channel overloads use sizeof(T), not the names
+                // of the type or its fields. Validate width at the call site so
+                // callers can catch the same exceptions as in a player.
+                if(owner==typeof(Mesh)&&name is ("SetVertices" or "SetNormals" or "SetTangents" or "SetColors" or "SetUVs" or "SetIndices")){
+                    UsesBuffers=UsesMeshBuffers=UsesMeshes=true;
+                    return "({$meshSource:R.get("+value+"),layout:"+RawLayout(element)+"})";
                 }
             }
             throw new NotSupportedException("Unsupported "+key+" buffer for "+TypeKey(owner)+"."+name+". Use a managed array with the expected layout.");

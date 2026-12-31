@@ -22,6 +22,7 @@ namespace PolySpecs.Editor
         readonly string manifest;
         readonly string manifestHash;
         readonly string[] defines;
+        readonly string[] selectedDefines;
         static string[] ActiveDefines()=>EditorUserBuildSettings.activeScriptCompilationDefines.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         static string Fingerprint(string path)
         {
@@ -43,6 +44,7 @@ namespace PolySpecs.Editor
             manifest=options.assetBundleManifestPath??"";
             manifestHash=Fingerprint(manifest);
             defines=ActiveDefines();
+            selectedDefines=ScriptCompiler.SelectedDefines(scripts,options.extraScriptingDefines);
             this.report=report;
             scenes=new HashSet<string>(paths,StringComparer.Ordinal);
             sources=paths.ToDictionary(p=>p,p=>AssetDatabase.GetAssetDependencyHash(p),StringComparer.Ordinal);
@@ -68,7 +70,10 @@ namespace PolySpecs.Editor
             if(target!=EditorUserBuildSettings.activeBuildTarget||scripts!=options.scriptTarget||
                 manifest!=(options.assetBundleManifestPath??""))
                 return Reject("The desktop target, script target or build manifest changed. Prepare a new player.");
-            if(profileFrames!=options.profileFrames||!defines.SequenceEqual(ActiveDefines()))return Reject("Scripting symbols changed. Prepare the player again.");
+            if(profileFrames!=options.profileFrames||!defines.SequenceEqual(ActiveDefines())||
+                ScriptCompiler.DefineError(options.extraScriptingDefines)!=null||
+                !selectedDefines.SequenceEqual(ScriptCompiler.SelectedDefines(scripts,options.extraScriptingDefines)))
+                return Reject("Scripting symbols changed. Prepare the player again.");
             try{
                 if(manifestHash!=Fingerprint(manifest))return Reject("The bundle manifest contents changed. Prepare the player again.");
             }catch(Exception error)when(error is IOException||error is UnauthorizedAccessException){

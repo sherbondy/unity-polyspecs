@@ -17,6 +17,31 @@ namespace PolySpecs.Checks.Editor
     // opening sockets, reading a saved pairing key or producing a Lens.
     public sealed class ExportChecks
     {
+        [TestCase(MeshTopology.Lines)]
+        [TestCase(MeshTopology.Points)]
+        [TestCase(MeshTopology.LineStrip)]
+        public void CollisionQuadsAndGuidesMatchUnityTriangleView(MeshTopology guide)
+        {
+            var mesh=new Mesh();
+            try
+            {
+                mesh.vertices=new[]{new Vector3(7,7,0), Vector3.up,
+                    Vector3.up+Vector3.right,Vector3.right,Vector3.zero,new Vector3(2,0,0)};
+                mesh.subMeshCount=3;
+                mesh.SetIndices(new[]{0,1,2,3},guide,0);
+                mesh.SetIndices(new[]{0,1,2,3},MeshTopology.Quads,1,true,1);
+                mesh.SetIndices(new[]{2,5,3},MeshTopology.Triangles,2);
+                var actual=MeshCooker.Compile(mesh,false);
+                // Mesh.triangles rejects the whole mixed topology. Ask Unity
+                // for just the surface submeshes, including their base vertices.
+                var flat=mesh.GetTriangles(1).Concat(mesh.GetTriangles(2)).ToArray();
+                CollectionAssert.AreEqual(new[]{1,2,3,1,3,4,2,5,3},flat);
+                mesh.triangles=flat;
+                Assert.That(actual,Is.EqualTo(MeshCooker.Compile(mesh,false)));
+            }
+            finally{UnityEngine.Object.DestroyImmediate(mesh);}
+        }
+
         [TestCase(512,1024)]
         [TestCase(1024,1024)]
         [TestCase(256,128)]
@@ -379,12 +404,13 @@ namespace PolySpecs.Checks.Editor
         [Test]
         public void GeneratedPassMustResolveToOneNamedAssetBeforeSigning()
         {
-            const string script="// @input Asset.Material fingers\n// @input Asset.Texture sceneColor\n";
-            const string stage="      fingers: !<reference.Material> 111-222\n      sceneColor: !<reference.Texture> 333-444\n";
-            var roots=new[]{"- !<Material/111-222>","- !<ScreenTexture/333-444>"};
+            const string script="// @input Asset.Material fingers\n// @input Asset.Texture sceneColor\n// @input Asset.RenderMesh environment\n";
+            const string stage="      fingers: !<reference.Material> 111-222\n      sceneColor: !<reference.Texture> 333-444\n      environment: !<reference.RenderMesh> 555-666\n";
+            var roots=new[]{"- !<Material/111-222>","- !<ScreenTexture/333-444>","- !<WorldMesh/555-666>"};
             LensBuild.ValidateSurfaceInputs(script,stage,roots);
             foreach(string wrong in new[]{stage.Replace("fingers:","fingersLayer:"),stage.Replace("111-222","999-999"),
-                stage.Replace("reference.Texture","reference.Material"),stage+stage}){
+                stage.Replace("reference.Texture","reference.Material"),stage.Replace("reference.RenderMesh","reference.Texture"),
+                stage.Replace("555-666","111-222"),stage+stage}){
                 Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script,wrong,roots));
             }
             Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script,stage,roots.Concat(roots)));

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.deckle",
-  "packageSha256": "578457afbd09070854aff2b7e921d06614767ffd2c560275494b4adf0d8190e9",
-  "scriptSha256": "a0d5b38a08f993e655766252a4e94230418ce632395181b32a0f72ab60e7d3a2",
-  "packageBytes": 2605069,
+  "packageSha256": "d359a9f4ae2903212d29aa3101935e898cf66194e5b7cd10f95fbb1016417600",
+  "scriptSha256": "d59d4b459d5d8f1690b31765cabac97749c8e5719995d4be6a2a41c4d242ad01",
+  "packageBytes": 2615294,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Deckle | 14 checks, 1828 measurements PASS"
   ],
   "usage": {
-    "id": "a22bafa2753e4f9c8c4536f98b352e2b595e07d037dcdadd906541ddc3cc8c36",
+    "id": "20e92b0f21ced4fd446d067cb720365ec46e70b475fcf187ea28bdaadcd3fe18",
     "slots": 60,
     "methods": 10,
     "bits": "//////9//v8/",

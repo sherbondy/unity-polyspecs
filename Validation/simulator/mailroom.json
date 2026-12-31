@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.mailroom",
-  "packageSha256": "b8178c9224decb83799d0fe184d0b14e84a389a733b61ad5169eda0a96a897c2",
-  "scriptSha256": "5a4124c3c200ca65bc0fae7dc06d7ac24759ad31decd261f0283272783c3d1f5",
-  "packageBytes": 1873344,
+  "packageSha256": "f404f036ed02e69c70eb76e116af1a9a3c8a0a922c8372d0fa68bf64a46f0a47",
+  "scriptSha256": "a8df195c2840beedfbb6bce58f076866fa90d19774a08137136ed3af6ddb5c3f",
+  "packageBytes": 1878868,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Mailroom | 4 checks, 50 measurements PASS"
   ],
   "usage": {
-    "id": "03a9dc02c3743aabe9cb6e17aef0bc84f35eb4eaaf91431a42be997e234eea00",
+    "id": "d1e722f828cd74ea2220cba31dabe4cfff9fed9266dada03c246eadd77421a5e",
     "slots": 166,
     "methods": 154,
     "bits": "///////b3//t//X/AA54UgAGAADA7/////+rAQd/OIcECAAAAAAAAA==",

@@ -164,6 +164,7 @@ namespace PolySpecs.Editor
         internal bool UsesFoliage {get;private set;}
         internal bool UsesTerrainTargets {get;private set;}
         internal bool UsesAnimatorVisibility {get;private set;}
+        internal bool UsesParticleVisibility {get;private set;}
         internal bool UsesCanvasClipping {get;private set;}
         internal bool UsesGraphicMeshes {get;private set;}
         internal bool UsesRaycasters {get;private set;}
@@ -1777,9 +1778,8 @@ namespace PolySpecs.Editor
                         int count=callee.GetParameters().Length;
                         InputCall(callee,index>0&&!targets.Contains(i.offset)?il[index-1]:null);
                         FactoryCall(il,index,callee,method,body,targets);
-                        if(index>0&&callee.DeclaringType==typeof(Shader)&&callee.Name=="Find"&&
-                            il[index-1].code=="ldstr"&&il[index-1].operand is string literalShader)
-                            ShaderNames.Add(literalShader);
+                        if(index>0&&callee.DeclaringType==typeof(Shader)&&callee.Name=="Find")
+                            ShaderLookup(il[index-1]);
                         if(index>0&&callee.DeclaringType==typeof(Camera)&&
                             (callee.Name=="RenderWithShader"||callee.Name=="SetReplacementShader")&&
                             il[index-1].code=="ldstr"&&il[index-1].operand is string replacementTag&&replacementTag.Length!=0)
@@ -1860,7 +1860,14 @@ namespace PolySpecs.Editor
                         var destination=callee;
                         // Constrained value-type calls retain the declaring enum even when
                         // the selected method lives on System.Object.
-                        if(callee.Name=="ToString"&&count==0&&index>0&&il[index-1].code=="constrained."&&
+                        if(callee.Name=="MarshalNotNull"&&count==1&&callee.IsStatic&&
+                           callee.DeclaringType==typeof(UnityEngine.Object).GetNestedType("MarshalledUnityObject",BindingFlags.NonPublic|BindingFlags.Public)&&
+                           method.DeclaringType.FullName=="UnityEngine.TextCore.Text.FontAsset"&&FontProgram(method.DeclaringType)&&
+                           method.Name is "EnsureNativeFontAssetIsCreated" or "DestroyNativeFontAsset")
+                            // The next native call takes the owner as an opaque
+                            // identity. Never expose a raw object pointer to IL.
+                            call=args[0];
+                        else if(callee.Name=="ToString"&&count==0&&index>0&&il[index-1].code=="constrained."&&
                            il[index-1].operand is Type enumType&&enumType.IsEnum){
                             string enumKey=EnumTable(enumType);
                             call="R.enumName("+Quote(enumKey)+","+self+")";
@@ -1941,7 +1948,7 @@ namespace PolySpecs.Editor
                             report.Error("PS210",method+" IL_"+i.offset.ToString("x4"),TypeKey(method.DeclaringType)+": "+ex.Message);
                             call="void 0";
                         }
-                        NoteCall(destination,!LogSink(destination)&&!NativeGuid(destination)&&!IntegerTimeCall(destination)&&!Core2DBuffer(destination)&&(Compiles(destination.DeclaringType)||FileMethod(destination)||EngineBody(destination)||WebBody(destination)||ArchiveBody(destination)||FileInfoBody(destination))&&!VolumeHost(destination)&&!HostStreamMethod(destination)&&
+                        NoteCall(destination,!LogSink(destination)&&!NativeGuid(destination)&&!NativeFaceCall(destination)&&!IntegerTimeCall(destination)&&!Core2DBuffer(destination)&&(Compiles(destination.DeclaringType)||FileMethod(destination)||EngineBody(destination)||WebBody(destination)||ArchiveBody(destination)||FileInfoBody(destination))&&!VolumeHost(destination)&&!HostStreamMethod(destination)&&
                             !(destination is MethodInfo import&&NativeImport(import))?"managed":"binding");
                         translating=null;
                         if(spatialRead&&!StableSpatialCall(callee,call))spatialRead=false;
@@ -2094,6 +2101,11 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            LinkXRManagement(t,m);
+            if(type=="TextCore.Text.FontAsset"&&FaceEntry(m) is string faceEntry){
+                RequireTextCore();
+                return "R.call("+Quote(type)+","+Quote(faceEntry)+",null,"+arguments+")";
+            }
             if(type=="UIElements.FilterFunctionDefinitionUtils"&&name=="GetBuiltinDefinition"&&
                ModuleName(t.Assembly)=="UnityEngine.UIElementsModule"&&m.IsStatic&&args.Length==1&&
                TypeKey(m.GetParameters()[0].ParameterType)=="UIElements.FilterFunctionType"){
@@ -2373,6 +2385,8 @@ namespace PolySpecs.Editor
                 if(name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal))UsesBuffers=true;
             }
             if(type=="Animator"&&(name=="get_cullingMode"||name=="set_cullingMode"))UsesAnimatorVisibility=true;
+            if(type=="ParticleSystem+MainModule"&&(name=="set_cullingMode"||name=="set_loop")||
+               type=="ParticleSystem"&&name=="set_loop")UsesParticleVisibility=true;
             if(type is "BoundingSphere" or "CullingGroup" or "CullingGroupEvent")UsesCullingGroups=true;
             if(type=="Camera"&&(name is "get_velocity" or "get_previousViewProjectionMatrix")||
                type=="ParticleSystemRenderer"&&name=="set_cameraVelocityScale")
@@ -2438,9 +2452,11 @@ namespace PolySpecs.Editor
                 }
             }
             if(type=="Rendering.RenderPipelineManager")PipelineHooks=RenderHooks=true;
-            if((type=="Graphics"||type=="Rendering.CommandBuffer")&&name=="Blit"&&m.GetParameters().Any(p=>p.ParameterType==typeof(Material))||
+            if(type=="Rendering.Blitter"&&name.StartsWith("Blit",StringComparison.Ordinal)||
+                type=="Rendering.RenderGraphModule.Util.RenderGraphUtils"&&name=="AddBlitPass"||
+                (type=="Graphics"||type=="Rendering.CommandBuffer")&&name=="Blit"&&m.GetParameters().Any(p=>p.ParameterType==typeof(Material))||
                 (type=="Rendering.CommandBuffer"||FeatureBinding(type))&&(name=="DrawProcedural"||name=="DrawFullScreen")){
-                UsesFullScreen=true;
+                UsesFullScreen=UsesTransfers=UsesPixels=UsesTargets=true;
                 EnableFeatures();
             }
             if(type=="Rendering.CommandBufferPool"||type=="Rendering.RenderPipelineManager"||type=="Rendering.ScriptableRenderContext"||
@@ -2483,7 +2499,10 @@ namespace PolySpecs.Editor
                 if(name=="ConvertTexture")UsesTextureReadback=true;
                 if(name=="ConvertToEquirect")RequireCubes();
             }
-            if(type=="Texture2D"&&name=="ReadPixels")TargetReadback=true;
+            if(type=="Texture2D"&&name=="ReadPixels")TargetReadback=UsesTransfers=UsesPixels=true;
+            if(type=="Graphics"&&name=="Blit"||type=="GL"&&name=="Clear"||
+                type=="Rendering.CommandBuffer"&&(name=="Blit"||name=="ClearRenderTarget"))
+                UsesTransfers=UsesTargets=UsesPixels=true;
             if(type=="ScreenCapture"){
                 UsesPixels=UsesTargets=UsesScreenCapture=true;
                 if(name=="CaptureScreenshot"){
@@ -2843,6 +2862,7 @@ namespace PolySpecs.Editor
             if(type=="TrailRenderer")UsesTrails=UsesLines=true;
             if((type=="TrailRenderer"||type=="LineRenderer")&&name=="BakeMesh")BakesRibbons=UsesMeshes=true;
             if(type=="ParticleSystemRenderer"&&(name=="BakeTrailsMesh"||name=="BakeMesh"))UsesMeshes=true;
+            if(type=="ParticleSystemRenderer"&&(name=="BakeTexture"||name=="BakeTrailsTexture"))UsesPixels=true;
             if(type=="LineRenderer"||(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="LineRenderer"))
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
@@ -3039,7 +3059,7 @@ namespace PolySpecs.Editor
                 t==typeof(UnityEngine.SubsystemsImplementation.SubsystemWithProvider)&&name is "Start" or "Stop" or "Destroy" or "get_running"||
                 t==typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider)&&name=="get_id"))
                 return "R.call("+Quote(type)+","+Quote(name)+","+self+","+arguments+")";
-            if(Compiles(t)&&!(t==typeof(Attribute)&&m.IsStatic&&m.IsPublic)||typeof(MulticastDelegate).IsAssignableFrom(t))
+            if(Compiles(t)&&!NativeFaceCall(m)&&!(t==typeof(Attribute)&&m.IsStatic&&m.IsPublic)||typeof(MulticastDelegate).IsAssignableFrom(t))
             {
                 if(typeof(MulticastDelegate).IsAssignableFrom(t)){
                     if(ctor&&args.Length==2){
@@ -3254,9 +3274,8 @@ namespace PolySpecs.Editor
             }
             if(type=="Rendering.RenderGraphModule.RenderGraph"&&
                (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
-                   !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal))||
-               type=="Rendering.Blitter"&&pars.Any(p=>p.Name=="destViewport"))
-                throw new NotSupportedException("Use whole color targets and RendererListParams.");
+                   !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal)))
+                throw new NotSupportedException("Use color texture imports and RendererListParams.");
             if((type=="Rendering.LocalKeyword"||name.EndsWith("Keyword",StringComparison.Ordinal))&&
                 pars.Any(p=>p.ParameterType.Name=="RayTracingShader"))
                 throw new NotSupportedException("Ray tracing shader variants are unavailable on this target.");
@@ -3308,9 +3327,6 @@ namespace PolySpecs.Editor
             if(type=="ParticlePhysicsExtensions"&&name=="GetCollisionEvents"&&
                (pars.Length!=3||pars[2].ParameterType!=typeof(List<ParticleCollisionEvent>)))
                 throw new NotSupportedException("Use a List<ParticleCollisionEvent> for collision events.");
-            if(type=="ParticleSystem"&&name=="Emit"&&!(pars.Length==1&&pars[0].ParameterType==typeof(int)||
-                pars.Length==2&&pars[0].ParameterType==typeof(ParticleSystem.EmitParams)))
-                throw new NotSupportedException("Use Emit(int count) or Emit(EmitParams, count).");
             if(type=="ParticleSystem"&&(name=="GetParticles"||name=="SetParticles"||name=="SetParticlesAndTrails")&&
                pars[0].ParameterType!=typeof(ParticleSystem.Particle[])&&!IsBuffer(pars[0].ParameterType))
                 throw new NotSupportedException("Use a managed ParticleSystem.Particle array for particle access.");
@@ -3342,9 +3358,11 @@ namespace PolySpecs.Editor
                     UsesHands=UsesBuffers=true;
                     types["$handProvider"]=true;
                 }
+                if(requestedType?.IsGenericType==true&&requestedType.Name is ("IntegratedSubsystem`1" or "IntegratedSubsystemDescriptor`1"))
+                    ARType(requestedType.GetGenericArguments()[0]);
                 if(descriptor&&key.EndsWith("Descriptor",StringComparison.Ordinal))
                     key=key.Substring(0,key.Length-"Descriptor".Length);
-                if(key is "XR.ARSubsystems.XRAnchorSubsystem" or "XR.ARSubsystems.XRPlaneSubsystem" or
+                if(key is "XR.XRMeshSubsystem" or "XR.ARSubsystems.XRPointCloudSubsystem" or "XR.ARSubsystems.XRAnchorSubsystem" or "XR.ARSubsystems.XRPlaneSubsystem" or
                     "XR.ARSubsystems.XRRaycastSubsystem" or "XR.ARSubsystems.XRImageTrackingSubsystem" or "XR.ARSubsystems.XRSessionSubsystem"){
                     ARType(requestedType);
                     UsesCollections=true;

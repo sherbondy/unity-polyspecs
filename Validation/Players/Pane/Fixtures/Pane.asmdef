@@ -1,0 +1,6 @@
+{
+  "name": "Pane",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

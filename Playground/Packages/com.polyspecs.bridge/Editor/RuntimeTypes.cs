@@ -24,13 +24,14 @@ namespace PolySpecs.Editor
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
             "XR.Interaction.Toolkit.Inputs.Haptics.HapticImpulsePlayer",
             "XR.Interaction.Toolkit.Interactables.XRInteractableSnapVolume",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SpriteRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.BaseInput","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SpriteRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
             "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","ParticleSystemForceField","VFX.VisualEffect","LineRenderer","TrailRenderer",
             "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
             "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARSession",
+            "XR.ARFoundation.ARPointCloud","XR.ARFoundation.ARPointCloudManager",
             "XR.ARFoundation.ARTrackedImage","XR.ARFoundation.ARTrackedImageManager",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
             "XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController"
@@ -224,13 +225,15 @@ namespace PolySpecs.Editor
         // Retain engine-owned scriptable assets through all three Unity
         // construction paths (generic, reflected type and string name).
         bool NativeAssetFactory(Type t)=>t==typeof(GUISkin)||SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))||
+            SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionReference))||
             t==typeof(UnityEngine.Tilemaps.Tile)||TypeKey(t) is "UIElements.VectorImage" or "TextCore.Text.TextSettings" or "TextCore.Text.TextStyleSheet";
 
         internal void FactoryType(Type t,bool asset=false)
         {
             if(asset&&PipelineAsset(t)){RequireVolumeStack();RequireVolumeProgram(t);return;}
             if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
-            if(asset&&SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))){
+            if(asset&&(SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))||
+                       SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionReference)))){
                 UsesInput=UsesActionSetup=UsesBindingDetails=true;
                 return;
             }

@@ -4,20 +4,21 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.deckdrop",
-  "packageSha256": "177d07cfd4c40b209ec031a4b453b34c78d21327deff7cb2de10968bfecae5e4",
-  "scriptSha256": "3c8b4cefedd3bf9b3a6dfecf75b06c9e340e7316a0e4f617d5d7988480d0ac7c",
-  "packageBytes": 2273832,
+  "packageSha256": "079754ac46051b2196ddc0dfbb619f76440dac74e9c4ba1c55af0babfba19865",
+  "scriptSha256": "0f92a977b0d13d7ceeef915c91f5ef9c67315732521b22ebd09da745bb338875",
+  "packageBytes": 2447832,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 92,
   "textures": 2,
-  "nativeBytes": 2300960,
+  "nativeBytes": 2406064,
   "objects": 17,
   "scripts": 8,
   "methods": 19,
   "diagnostics": [
     "PS170",
     "PS340",
+    "PS107",
     "PS452"
   ],
   "warningCount": 0,
@@ -28,7 +29,7 @@
     "Routes | deckdrop 240 frames"
   ],
   "usage": {
-    "id": "6f0d4bd814171f4778189caf096ff215344def907ac1bc69086f1e5ae6da5ea6",
+    "id": "a8ce9b9169331ff5a37cc62e58471113f37c7b8f3ee470e35f9df378c3da427c",
     "slots": 92,
     "methods": 19,
     "bits": "RwD+/4f7b/73////b38=",
@@ -48,15 +49,15 @@
     "status": 31,
     "comparable": 31,
     "queries": 31,
-    "counts": 28,
+    "counts": 29,
     "visits": 30,
-    "worst": 0.28678103259348675,
+    "worst": 0.14276924533726718,
     "worstFrame": 64,
     "worstAgent": 0,
     "beforeGoalChange": {
       "count": 31,
       "near": 28,
-      "worst": 0.28678103259348675,
+      "worst": 0.14276924533726718,
       "first": []
     },
     "player": {
@@ -79,9 +80,9 @@
       "partial": 15,
       "moving": 23
     },
-    "fps": 58.69038279824007,
-    "p95": 17.913,
+    "fps": 56.0157273490487,
+    "p95": 18.031,
     "late": 1,
-    "captureSha256": "65185de7dc9e5ac067057bc8ee71a3f9811b37aca1d5c1e91ce434b317c5fc41"
+    "captureSha256": "27f505074d8492316aeb15d2abcba0f2382fbce2ed5203f0e1bb133ed457c43b"
   }
 }

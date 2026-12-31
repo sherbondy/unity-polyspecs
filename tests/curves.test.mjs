@@ -33,8 +33,7 @@ test('AnimationCurve and Gradient use the same 324 independent sample times as U
         for(const [i,rgba] of ramps.entries()){
             const result=ar(s.curves.gradient(g.ramps[i],t));
             for(let k=0;k<4;k++){
-                const tolerance=i===3&&k<3?1/255+1e-6:2e-6;
-                assert(Math.abs(rgba[k]-result[k])<tolerance,'gradient '+i+' at '+t+', channel '+k);
+                assert.equal(result[k],Math.fround(rgba[k]),'gradient '+i+' at '+t+', channel '+k);
             }
         }
     }
@@ -51,4 +50,24 @@ test('A loop wraps at the final key, a stepped curve holds the left value until 
     assert.equal(s.curves.evaluate(g.curves[0],1),s.curves.evaluate(g.curves[0],0));
     assert.equal(s.curves.evaluate(g.curves[1],.39),Math.fround(.3));
     assert.equal(s.curves.evaluate(g.curves[1],.4),1);
+});
+
+test('the byte interpolator follows the sRGB transfer curve independently of authored colors',()=>{
+    const source=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/curves.js','utf8');
+    const words=source.match(/const srgbCoefficients=\[([\d,\s]+)\]/)[1].trim().split(',').map(Number);
+    const expected=[];
+    const encode=x=>255*(x<=.0031308?12.92*x:1.055*(x**(1/2.4))-.055);
+    // Eight bands per exponent. Use the center of each group of 4096
+    // adjacent Singles in a band for an independent least-squares fit.
+    for(let exp=-13;exp<0;exp++)for(let band=8;band<16;band++){
+        let sum=0,slope=0;
+        for(let i=0;i<256;i++){
+            const mid=i+(4096-1)/(2*4096);
+            const value=encode((band+mid/256)*2**(exp-3));
+            sum+=value;slope+=(i-127.5)*value;
+        }
+        slope*=12/(256*(256**2-1));
+        expected.push(Math.round(128*(sum/256-127.5*slope+.5)),Math.round(65536*slope));
+    }
+    assert.deepEqual(words,expected);
 });

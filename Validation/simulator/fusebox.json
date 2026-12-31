@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.fusebox",
-  "packageSha256": "b74dd41d78589c424186af2debffb8b3a710b99b49e2470b5a4e99e4c1d1827d",
-  "scriptSha256": "890d0064d78ba38855d5db748c8b7cbbf10493d18a395515284082197b206078",
-  "packageBytes": 1082866,
+  "packageSha256": "5ca7793a5dc1e6e84651488a07f873a18c4ec4548af3875f8b1f2eca1e79674a",
+  "scriptSha256": "2e5a35e2594f7a85fe40b116ce81d5f54a03c51695b138ca62b8f957060d675f",
+  "packageBytes": 1122170,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Fusebox | 84 checks, 756 measurements PASS"
   ],
   "usage": {
-    "id": "08af421b8f97ccd5a2aef75732db68eae662de652c2f90e0610ae3c8c1179a32",
+    "id": "9f75e5ff5cc7b75629e62aedf62095a7020ec92c4323db1d2469142cd9a1c040",
     "slots": 47,
     "methods": 9,
     "bits": "//////+v/w==",

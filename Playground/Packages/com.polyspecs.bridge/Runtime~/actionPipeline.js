@@ -150,6 +150,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     // This filter belongs to one action. A second action may opt in to an
     // initial state check on the same device.
     function arm(a,reset=false){
+        a.initialPending=!reset&&a.wantsInitialStateCheck;
         a.initial=null;
         if(!reset&&a.wantsInitialStateCheck)return;
         if(!a.plan)a.plan=compile(a);

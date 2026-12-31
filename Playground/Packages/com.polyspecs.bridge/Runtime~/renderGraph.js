@@ -230,10 +230,16 @@ function polyRenderGraph(M,S,f,F,pool){
             if(name==='CanAddCopyPassMSAA')return +(args.length===0||S.get(a).msaaSamples<=1);
             if(a!==graph)fail('Expired graph');
             const props=S.get(b);
-            const options=props?.source?props:Object.fromEntries(extra.split(' ').map((key,i)=>[key,args[i]]));
-            if(options.sourceMip>0||options.destinationMip>0||options.numMips>1||options.numSlices>1||
-                options.sourceSlice>0||options.destinationSlice>0||options.offset&&(options.offset.x||options.offset.y)||
-                options.scale&&(options.scale.x!==1||options.scale.y!==1))fail('Use a full 2D texture at mip zero');
+            const options=props?.source?{...props}:Object.fromEntries(extra.split(' ').map((key,i)=>[key,S.get(args[i])]));
+            if(options.destinationMip>0||options.numMips>1||options.numSlices>1||
+                options.sourceSlice>0||options.destinationSlice>0||name==='AddCopyPass'&&options.sourceMip>0)
+                fail('Use a single 2D surface and write its base mip');
+            if(name==='AddBlitPass'){
+                const scale=options.scale,offset=options.offset;
+                if(scale||offset)options.scaleBias=M.q(scale?.x??1,scale?.y??1,offset?.x??0,offset?.y??0);
+                if(options.sourceMip>0)options.mipLevel=options.sourceMip;
+                if(!options.material)options.bilinear=options.filterMode!==0;
+            }
             const source=resolve(options.source),dest=resolve(options.destination);
             if(source.depth===true||dest.depth===true)fail('Depth copies are not supported');
             record(()=>F.blit(source,dest,options.material,options.shaderPass,name==='AddCopyPass',options));return;

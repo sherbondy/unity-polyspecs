@@ -1,0 +1,19 @@
+    // A batch player has no drawable window. Give its real render
+    // pipeline a color target before the first measurement.
+    Camera output;
+    RenderTexture color;
+    void Start()
+    {
+        output = Camera.main;
+        if (!output || output.targetTexture)
+            throw new System.InvalidOperationException("Expected a single screen camera.");
+        color = new RenderTexture(@Width@, @Height@, 24);
+        output.targetTexture = color;
+        output.Render();
+    }
+
+    void OnDestroy()
+    {
+        if (output && output.targetTexture == color) output.targetTexture = null;
+        if (color) { color.Release(); Destroy(color); }
+    }

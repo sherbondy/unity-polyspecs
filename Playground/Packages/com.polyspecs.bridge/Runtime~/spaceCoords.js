@@ -22,5 +22,9 @@ function polySpaceCoordinates(M,volume){
     function units(){
         return M.len(volume().getInvertedWorldTransform().multiplyDirection(up));
     }
-    return {pose,transform,from,to,units};
+    function points(items){
+        const inverse=volume().getInvertedWorldTransform();
+        return items.map(p=>unity(inverse.multiplyPoint(p)));
+    }
+    return {pose,transform,from,to,units,points};
 }

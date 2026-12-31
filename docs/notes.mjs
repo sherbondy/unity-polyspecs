@@ -88,6 +88,8 @@ describe('ScriptTarget',{
 });
 describe('BuildOptions',{
     scriptTarget:'Select player defines for managed scripts. Unity build callbacks keep using the active project target.',
+    pointCloudConfidence:'Request experimental confidence values for AR point clouds in a private preview. Check that the confidence array is available before reading it. Leave this off for distribution. The batch option is -polyPointCloudConfidence true.',
+    extraScriptingDefines:'Add project features to the player compile and Unity build callbacks. Pass one C# symbol per entry. This leaves the Editor project unchanged.',
     MaximumBytes:'Hard ceiling of 25,000,000 bytes for the final signed package. The default working budget is smaller.'});
 describe('BuildReport',{
     emittedDeclarations:'Maps public CLR declarations to the indices of their emitted method bodies. Use the runtime trace to see which bodies actually ran.',

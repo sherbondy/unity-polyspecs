@@ -40,6 +40,7 @@ UPSTREAM.update(dict.fromkeys(('Orders', 'Letterpress', 'Linotype', 'Slab', 'Typ
 UPSTREAM.update(dict.fromkeys(('Revive', 'Ribbon', 'Podium', 'Keynote', 'Zenith', 'Sundial', 'Ballast', 'Fanfare',
                                'Watermark', 'Magazine', 'Scenery', 'Lexicon', 'Typecase', 'Footbridge', 'Orchard',
                                'Gyrostat'), 'package-control'))
+UPSTREAM.update(dict.fromkeys(('Amber', 'Beryl', 'Citrine', 'Cobalt', 'Flint', 'Graphite', 'Heliodor', 'Jade', 'Lazuli', 'Obsidian', 'Palmtop', 'Peridot', 'Spinel', 'Topaz',), 'package-control'))
 LEGACY = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Alloy')
 
 
@@ -68,7 +69,15 @@ def probe_source(name, filename):
         group = profile.get('project')
         match = '&&!dest.Contains("/' + group + '/Builds/' + name + '-")' if group else ''
         pace = '\n        System.Threading.Thread.Sleep(2);' if profile.get('realtime') else ''
-        base = base.replace('@OtherProject@', match).replace('@Pacing@', pace)
+        surface = ''
+        if profile.get('offscreen'):
+            if profile.get('foreground') or not profile.get('packages', {}).get('render-pipelines.universal'):
+                raise ValueError('Offscreen rendering requires a batch URP player')
+            w, h = profile['window']
+            if not all(type(v) is int and 0 < v <= 4096 for v in (w, h)):
+                raise ValueError('Invalid URP reference extent')
+            surface = (PLAYERS / 'Offscreen.cs.in').read_text().replace('@Width@', str(w)).replace('@Height@', str(h)) + '\n'
+        base = base.replace('@Surface@', surface).replace('@OtherProject@', match).replace('@Pacing@', pace)
     elif filename == name + 'Trace.js':
         keys, before = 'const keys=null;', ''
         if 'replay' in profile:
@@ -165,7 +174,10 @@ def settings(name, flags=None):
         raise ValueError('Unknown active input backend')
     text += '  activeInputHandler: ' + str(modes.index(backend)) + '\n'
     if flags.get('tweens'):
-        text += '  scriptingDefineSymbols:\n    Standalone: DOTWEEN;DOTWEEN_UITOOLKIT;UNITASK_DOTWEEN_SUPPORT\n'
+        defines = 'DOTWEEN;DOTWEEN_UITOOLKIT;UNITASK_DOTWEEN_SUPPORT'
+        text += f'  scriptingDefineSymbols:\n    Standalone: {defines}\n'
+        if flags.get('scriptTarget') == 'Android':
+            text += f'    Android: {defines}\n'
     return text if any(flags.get(k) for k in ('framework', 'linear', 'tweens', 'inputBackend')) else None
 
 
@@ -253,6 +265,10 @@ def stage_cohort(name, parent, source=None, sdk=None):
             backend = PROBES[lab]['inputBackend']
             if flags.setdefault('inputBackend', backend) != backend:
                 raise ValueError('Incompatible input backends')
+        # A player build compiles every source assembly in the project.
+        # Keep package symbols consistent for all targets used by the group.
+        if PROBES[lab].get('scriptTarget') == 'Android':
+            flags['scriptTarget'] = 'Android'
         flags['tweens'] = flags.get('tweens', False) or PROBES[lab].get('tweens', False)
         for key, value in manifest(lab, sdk)['dependencies'].items():
             if dependencies.setdefault(key, value) != value:

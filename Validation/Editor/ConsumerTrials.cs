@@ -61,12 +61,19 @@ void TrackCourse(string path,string id,string name){
     File.WriteAllText(stamp,Stamp(keepCourse)??"");
 }
 
+// Keep the diagnostic visible to batch clients with bounded console output.
+// The full asset table can be hundreds of kilobytes for an arcade scene.
+string Summary(PolySpecs.Editor.BuildReport report) =>
+    $"accepted={report.accepted}, signed={report.signatureVerified}, bytes={report.packageBytes}, issues={report.issues.Count}. " +
+    string.Join("\n",report.issues.Take(12).Select(i=>$"{i.severity} {i.code} {i.path} {i.message}"));
+
 void Export(string label,string extension=null){
     // Keep every unexpected diagnostic fatal. Also verify that strict
     // export refuses the documented host limitations before signing.
     var expected=new List<string>();
     if(label=="kit-desk")expected.Add("warning PS146");
     if(label=="kit-beacon")expected.Add("warning PS334");
+    if(label=="kit-photo")expected.Add("warning PS153");
     if(label=="kit-echo")expected.Add("warning PS369");
     var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true,recordFrameIntervals=label=="kit-well"};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
@@ -82,15 +89,15 @@ void Export(string label,string extension=null){
     bool reject=expected.Count!=0;
     var diagnostics=reject?expected.Concat(new[]{"error PS304"}):expected.AsEnumerable();
     if(strict.Failed!=reject||!strict.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(diagnostics))
-        throw new InvalidDataException("Unexpected strict analysis for "+label+". "+strict.ToJson());
+        throw new InvalidDataException("Unexpected strict analysis for "+label+". "+Summary(strict));
     options.warningsAsErrors=!reject;
     var result=LensBuild.Build(Path.Combine(root,label),options);
     if(!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected)||
        result.assets.ContainsKey(environment)!=strict.assets.ContainsKey(environment)||
        result.assets.TryGetValue(environment,out var bytes)&&bytes!=atlas)
-        throw new InvalidDataException("Build differs from analysis for "+label+". "+result.ToJson());
+        throw new InvalidDataException("Build differs from analysis for "+label+". "+Summary(result));
     if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
-        throw new InvalidDataException(result.ToJson());
+        throw new InvalidDataException("Unusable package for "+label+". "+Summary(result));
     if(label is "kit-hands" or "kit-beacon" or "kit-rail" or "kit-brook" or "kit-photo"){
         var doc=JObject.Parse(File.ReadAllText(Path.Combine(root,label,"scene.json")));
         var keys=doc["resources"] as JObject;

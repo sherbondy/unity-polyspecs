@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pinhole",
-  "packageSha256": "4ac30c62f0fe656e82b6de77eacdd78c04d34c0b85a101a72ae6076d1199f270",
-  "scriptSha256": "dd2f32853338f19fc62f9cea6bf2cc23605d71d7f596b1dc4a81dda2f46948c5",
-  "packageBytes": 1698148,
+  "packageSha256": "7acbde30f36bd033a8e3e55fb2ee38187bd0ddf076a8ea5be138c1ef08c96f57",
+  "scriptSha256": "5a88f3a81485cbab9a5a118f3d6555c081e68fb271c9987ff4d7dadb4c902e69",
+  "packageBytes": 1709366,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -25,7 +25,7 @@
     "Pinhole | 43 checks, 410 measurements PASS"
   ],
   "usage": {
-    "id": "6bbc210d2144239147544e0660d5002988a32e191e84bc5c05972d5ca420b450",
+    "id": "76e2fdbbdc3b6484ec105acb31c0277f96803437a11fb3aae496b4e85e0e0fb2",
     "slots": 66,
     "methods": 23,
     "bits": "////////z///7/8B",

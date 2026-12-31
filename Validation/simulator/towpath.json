@@ -1,0 +1,166 @@
+{
+  "label": "towpath",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.towpath",
+  "packageSha256": "dfeca1336c0d03b644ff43c2d511734d5541b3279e9c482fb31f171f197f5f44",
+  "scriptSha256": "26ac89c993cc4786e72f4ff3ae4819ba78ad6fbdc8625a1e167df10e217d0a48",
+  "packageBytes": 1389753,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 112304,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TowpathClient ready | 3 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Towpath | 46 checks, 227 measurements PASS"
+  ],
+  "usage": {
+    "id": "c048efebc21e991dae08bb28c785d3d1092f06a0c7ad6c95b789b24714d77254",
+    "slots": 95,
+    "methods": 9,
+    "bits": "/////////////+f//w==",
+    "siteDeclarations": 95,
+    "reached": 93,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "towpath": {
+    "source": [
+      "dbc4accd887ab0337c68c6fbf425e4309a8b535d1b7f549ee0646b8510cb6549",
+      "3e2ea9e802ff52600ae059cbea93ef383251c87dcd80cec10ac585c779ff22d8",
+      "f49bb16856d703012e1016f5de358fc72b475ec6d441e09251cbfe614bff2984",
+      "d286c5a35e2f1ce722ad5c27e408b003a559bd38e53eed03da87dfa6f2caa69c",
+      "a8835ad9e20377308e9a1d5d2b3606b2092ee27242f8f5a53d9b38f55a025ed2",
+      "64fe489c2a1ed6560248cdf4c59fa8ee5a5835d2487eeee38db7656396a0a7ae"
+    ],
+    "desktop": "EAAAAC4AAAANAAAAGAAAACkAAAA6AAAASwAAAFYAAABhAAAAcgAAAH0AAACOAAAAnwAAALEAAAC8AAAAzQAAANgAAADjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAQQAAAAAAAABBAAAAQAAAgD8AAAAAAACAPwAAgD8AAABAAAAQwQAAgD0AAAAAAAAowAAAgD0AAAAAAACAPwAAAAAAAIA/AAAAAAAAgEAAABDBAACAPQAAAAAAAIDAAACAPQAAAAAAAIBAAACAPQAAAAAAABBBAACAPQAAAAAAAIA/AACAPwAAgD8AAAAAAACAQAAAEMEAAIA9AAAAAAAAgMAAAIA9AAAAAAAAgEAAAIA9AAAAAAAAEEEAAIA9AAAAAAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQwQAAgD0AAAAAAACAwAAAgD0AAAAAAACAQAAAgD0AAAAAAAAQQQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABDBAACAPQAAAAAAACjAAACAPQAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAQAAAEMEAAIA9AAAAAAAAKMAAAIA9AAAAAAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQwQAAgD0AAAAAAACAwAAAgD0AAAAAAACAQAAAgD0AAAAAAAAQQQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABBBAACAPQAAAAAAAChAAACAPQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAQAAAEEEAAIA9AAAAAAAAgEAAAIA9AAAAAAAAgMAAAIA9AAAAAAAAEMEAAIA9AAAAAAAAgD8AAIA/AACAPwAAAAAAAIBAAAAQQQAAgD0AAAAAAACAQAAAgD0AAAAAAACAwAAAgD0AAAAAAAAQwQAAgD0AAAAAAABQQAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQQQAAgD0AAAAAAACAQAAAgD0AAAAAAACAwAAAgD0AAAAAAAAQwQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABBBAACAPQAAAAAAAChAAACAPQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAQAAAEMEAAIA9AAAAAAAAgMAAAIA9AAAAAAAAgEAAAIA9AAAAAAAAEEEAAIA9AAAAAAAAgD8AAIA/AACAPwAAAAAAAABAAAAQwQAAgD0AAAAAAAAQwQAAgD0AAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAABDBAACAPQAAAAAAACjAAACAPQAAAAA=",
+    "desktopSha256": "2997c51d2ebebaee53bfad637839473b0a4bccd256934874281c09bc4874d744",
+    "lens": "EAAAAC4AAAANAAAAGAAAACkAAAA6AAAASwAAAFYAAABhAAAAcgAAAH0AAACOAAAAnwAAALEAAAC8AAAAzQAAANgAAADjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAQQAAAAAAAABBAAAAQAAAgD8AAAAAAACAPwAAgD8AAABAAAAQwQAAgD0AAAAAAAAowAAAgD0AAAAAAACAPwAAAAAAAIA/AAAAAAAAgEAAABDBAACAPQAAAAAAAIDAAACAPQAAAAAAAIBAAACAPQAAAAAAABBBAACAPQAAAAAAAIA/AACAPwAAgD8AAAAAAACAQAAAEMEAAIA9AAAAAAAAgMAAAIA9AAAAAAAAgEAAAIA9AAAAAAAAEEEAAIA9AAAAAAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQwQAAgD0AAAAAAACAwAAAgD0AAAAAAACAQAAAgD0AAAAAAAAQQQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABDBAACAPQAAAAAAACjAAACAPQAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAQAAAEMEAAIA9AAAAAAAAKMAAAIA9AAAAAAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQwQAAgD0AAAAAAACAwAAAgD0AAAAAAACAQAAAgD0AAAAAAAAQQQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABBBAACAPQAAAAAAAChAAACAPQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAQAAAEEEAAIA9AAAAAAAAgEAAAIA9AAAAAAAAgMAAAIA9AAAAAAAAEMEAAIA9AAAAAAAAgD8AAIA/AACAPwAAAAAAAIBAAAAQQQAAgD0AAAAAAACAQAAAgD0AAAAAAACAwAAAgD0AAAAAAAAQwQAAgD0AAAAAAABQQAAAgD8AAAAAAACAPwAAAAAAAIBAAAAQQQAAgD0AAAAAAACAQAAAgD0AAAAAAACAwAAAgD0AAAAAAAAQwQAAgD0AAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAABBBAACAPQAAAAAAAChAAACAPQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAQAAAEMEAAIA9AAAAAAAAgMAAAIA9AAAAAAAAgEAAAIA9AAAAAAAAEEEAAIA9AAAAAAAAgD8AAIA/AACAPwAAAAAAAABAAAAQwQAAgD0AAAAAAAAQwQAAgD0AAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAABDBAACAPQAAAAAAACjAAACAPQAAAAA=",
+    "lensSha256": "2997c51d2ebebaee53bfad637839473b0a4bccd256934874281c09bc4874d744",
+    "summary": [
+      {
+        "stage": "Build the banks",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "No crossing",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "One way",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stop",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resume",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Closed crossing",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Walk only",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allow jumps",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blocked return",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Return ferry",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Immediate stop",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Change cost",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Remove ferry",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Replace ferry",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Local delivery",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Final removal",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

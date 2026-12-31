@@ -1,13 +1,13 @@
 {
   "runner": "Installed SDK · exported Bridge.js on the desktop host",
   "unity": "6000.7.1f1",
-  "packageSha256": "bdfb9cdb401a149a4ef21c0c871ba39535f0cfa76b198de7d30779cc35a57742",
-  "scriptSha256": "8f2aa382345581ca459a06811306fd7072e25bdad7d46bbc785d69e8cf3aa4e8",
-  "sceneSha256": "e9804c8d453fcfcdbeeac0d62aaac25dd5e115cc61befb731f305aee0b1f05c7",
+  "packageSha256": "252e04e3da766608c65383baa51bde134438ec37fa678781b6f8c08776b059b5",
+  "scriptSha256": "0269a4e4166d3b2f8127b9e4407d7a84de95f019cebdf1e85438b21f353dfb83",
+  "sceneSha256": "bf0dddb2f99768dda25931fb19a02db457aad55471bd2ffabb9ee2ee79062017",
   "methodsSha256": "bc629bb47a9ae405464650502a82a8bb92e2bb8599dfbe82ca5e6bdbb0f5122f",
   "loaded": {
     "unity": "6000.7.1f1",
-    "sha256": "7e4227882e85a0d732a0808cd07c21a7793554fa9163f46fb7496fbb4d2d658e",
+    "sha256": "019005363adf93d124771167401a00a088cbe46f016cafc812a91ae821368f58",
     "poseCount": 242,
     "within1mm": 242,
     "contactChecks": 484,
@@ -16,9 +16,9 @@
     "matchingStation": 91,
     "matchingArrival": 91,
     "passes": 32,
-    "maxChassisMm": 0.0029,
-    "maxTireMm": 0.00283,
-    "maxAngleDegrees": 0.00011,
+    "maxChassisMm": 0.00557,
+    "maxTireMm": 0.00567,
+    "maxAngleDegrees": 0.00026,
     "maxSpeedDifference": 0
   },
   "instantiated": {

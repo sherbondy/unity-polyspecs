@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.stairpath",
-  "packageSha256": "39cc276069d4b746ed82f0b48f8ea72998ce7475dc6a7aa4223eb00c02878bb6",
-  "scriptSha256": "31921e090eb25108811b99ee6633c02d527095d674854eccfca094bb3390dd3f",
-  "packageBytes": 2099269,
+  "packageSha256": "5dfcd723315b3530d458e09807554c6559ba934514392e0ad8fab4fb75cb5747",
+  "scriptSha256": "f314a132d603f5c996be9e6418e557d3a397444b60ffd74d17ef2c21f6f96761",
+  "packageBytes": 2265193,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 984,
   "textures": 1,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 15,
   "scripts": 3,
   "methods": 7,
@@ -28,7 +28,7 @@
     "Routes | stairpath 240 frames"
   ],
   "usage": {
-    "id": "c88933f65797f6abbbdd33d9b10cbf6e765a011fa9f025885707cdc6c27c7155",
+    "id": "353592d466f5c08a52f8023c8f27d7ed96f3ce6f35895bac4fd608385c4a4b70",
     "slots": 52,
     "methods": 7,
     "bits": "/y8Ghf///wc=",
@@ -43,21 +43,26 @@
     "frames": 240,
     "agents": 2,
     "count": 62,
-    "near": 34,
-    "sameGoal": 62,
+    "near": 35,
+    "sameGoal": 61,
     "status": 62,
     "comparable": 62,
     "queries": 62,
-    "counts": 52,
+    "counts": 49,
     "visits": 48,
-    "worst": 0.34965947764164895,
+    "worst": 0.5594930521065465,
     "worstFrame": 112,
     "worstAgent": 0,
     "beforeGoalChange": {
-      "count": 62,
-      "near": 34,
-      "worst": 0.34965947764164895,
-      "first": []
+      "count": 46,
+      "near": 35,
+      "worst": 0.5594930521065465,
+      "first": [
+        {
+          "agent": 0,
+          "frame": 120
+        }
+      ]
     },
     "player": {
       "onMesh": 62,
@@ -79,9 +84,9 @@
       "partial": 31,
       "moving": 60
     },
-    "fps": 57.161774968382396,
-    "p95": 19.266,
+    "fps": 57.162836915378996,
+    "p95": 19.735,
     "late": 2,
-    "captureSha256": "3749ed4a5c9d5346dab5d1bc91c699908026041433e8196a0f413990c8a35662"
+    "captureSha256": "62b4b3b4e703e317fa97c7894c1fb266d77c90418983550282f4378d6522f097"
   }
 }

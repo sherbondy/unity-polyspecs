@@ -870,6 +870,11 @@
           "signature": "string extension"
         },
         {
+          "name": "extraScriptingDefines",
+          "kind": "Field",
+          "signature": "string[] extraScriptingDefines"
+        },
+        {
           "name": "fallbackFontPaths",
           "kind": "Field",
           "signature": "string[] fallbackFontPaths"
@@ -973,6 +978,11 @@
           "name": "playerProfile",
           "kind": "Field",
           "signature": "PlayerProfile playerProfile"
+        },
+        {
+          "name": "pointCloudConfidence",
+          "kind": "Field",
+          "signature": "bool pointCloudConfidence"
         },
         {
           "name": "preparedPlayer",

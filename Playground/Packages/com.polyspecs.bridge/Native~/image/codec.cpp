@@ -7,11 +7,16 @@ namespace {
 // JPEGs may need several coefficient buffers even when the output fits.
 struct alignas(std::max_align_t) Scratch { size_t bytes; };
 constexpr size_t MaxScratch = 64 * 1024 * 1024;
+#ifdef POLYSPECS_IMAGE_TESTS
+thread_local size_t scratchCeiling = MaxScratch;
+#else
+constexpr size_t scratchCeiling = MaxScratch;
+#endif
 thread_local size_t outstanding = 0;
 void* imageResize(void* data, size_t n) {
     auto old = data ? static_cast<Scratch*>(data) - 1 : nullptr;
     const size_t prior = old ? old->bytes : 0;
-    const size_t available = MaxScratch - (outstanding - prior);
+    const size_t available = scratchCeiling - (outstanding - prior);
     if (n > available || sizeof(Scratch) > available - n) return nullptr;
     const size_t total = sizeof(Scratch) + n;
     auto next = static_cast<Scratch*>(std::realloc(old, total));
@@ -39,25 +44,11 @@ void* lodepng_realloc(void* p, size_t n) {
 }
 void lodepng_free(void* p) { imageFree(p); }
 
-#define STBI_ONLY_JPEG
-#define STBI_NO_STDIO
-#define STBI_NO_HDR
-#define STBI_NO_LINEAR
-#define STBI_NO_FAILURE_STRINGS
-#define STBI_MAX_DIMENSIONS 8192
-#define STBI_MALLOC imageAlloc
-#define STBI_REALLOC imageResize
-#define STBI_FREE imageFree
-#define STB_IMAGE_STATIC
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#define STBI_WRITE_NO_STDIO
-#define STBIW_MALLOC imageAlloc
-#define STBIW_REALLOC imageResize
-#define STBIW_FREE imageFree
-#define STB_IMAGE_WRITE_STATIC
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
+// Called from the device and host JPEG memory backend.
+extern "C" void* psImageAllocate(size_t n) { return imageAlloc(n); }
+extern "C" void psImageRelease(void* p) { imageFree(p); }
+extern "C" size_t psImageAvailable() { return scratchCeiling - outstanding; }
+
 #define STB_DXT_IMPLEMENTATION
 #define STB_DXT_STATIC
 #include "stb_dxt.h"
@@ -169,32 +160,6 @@ bool decodePng(Request& p, Source input, Buffer& output) {
     return true;
 }
 
-bool decodeJpeg(Request& p, Source input, Buffer& output) {
-    int x = 0, y = 0, n = 0;
-    if (!stbi_info_from_memory(input.data(), int(input.size()), &x, &y, &n)) return false;
-    p.width = x;
-    p.height = y;
-    p.stride = 1;
-    p.channels = 3;
-    p.detected = JPEG;
-    if (!p.valid()) return false;
-    std::unique_ptr<uint8_t, decltype(&imageFree)> pixels(
-        stbi_load_from_memory(input.data(), int(input.size()), &x, &y, &n, 3), imageFree);
-    if (!pixels || x != p.width || y != p.height || !output.resize(p.size())) return false;
-    flip(p, pixels.get(), output.data);
-    return true;
-}
-
-bool encodeJpeg(const Request& p, Source input, Buffer& output) {
-    if (p.stride != 1) return false;
-    Buffer top;
-    if (!top.resize(p.size())) return false;
-    flip(p, input.data(), top.data);
-    return stbi_write_jpg_to_func([](void* b, void* data, int n) {
-        static_cast<Buffer*>(b)->append(data, size_t(n));
-    }, &output, p.width, p.height, p.channels, top.data, std::clamp(p.option, 1, 100)) != 0;
-}
-
 bool compressBlocks(const Request& p, Source input, Buffer& output) {
     const int format = p.option & 255;
     const bool alpha = format == 12;
@@ -243,6 +208,7 @@ bool encodeTga(const Request& p, Source input, Buffer& output) {
 
 #ifdef POLYSPECS_IMAGE_TESTS
 size_t usedScratch() { return outstanding; }
+void setScratchCeiling(size_t bytes) { scratchCeiling = std::clamp(bytes, outstanding, MaxScratch); }
 #endif
 
 bool convert(Request& plan, Source input, Buffer& output) {
