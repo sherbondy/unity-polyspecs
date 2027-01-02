@@ -196,8 +196,8 @@ function polyPanelColumns(M,S,{element,template,insert,remove,send,invalidate,di
             case 'get_columns':return m.columns;
             case 'get_sortColumnDescriptions':return m.descriptions;
             case 'get_sortedColumns':return m.sorted.slice();
-            case 'get_sortingEnabled':return +!!m.mode;
-            case 'set_sortingEnabled':return view(e,'set_sortingMode',[args[0]?1:0]);
+            // The older sortingEnabled property runs the verified player
+            // wrapper. It selects Custom and tests that exact mode.
             case 'get_sortingMode':return m.mode;
             case 'set_sortingMode':
                 if(m.mode!==args[0]){

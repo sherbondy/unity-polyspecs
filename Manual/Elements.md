@@ -107,7 +107,17 @@ caption.SetBinding("text", title);
 
 Change [SelectedLocale](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Unity.Localization.LocalizationSettings.html) and verify that the label changes. Call `caption.ClearBinding("text")` before reusing it for unrelated content. The [test client](../Validation/Runtime/AccessorTrial.cs) exercises adjacent 64-bit keys, fallback, delayed initialization and a Smart String that displays **7 keys**, **1 key** and **8 clés**.
 
-The Lens starts in the project locale. Offer a language selector when the device locale matters. Check PS581 for unsupported providers, custom formatters, table variants and serialized variable types. The comparison covers local strings. Downloaded tables, localized asset loading and full keyboard composition need separate validation.
+The Lens starts in the project locale. Offer a language selector when the device locale matters. Check PS581 for unsupported providers, custom formatters, pseudo-locales and serialized variable types.
+
+## Localize artwork and item lists
+
+For a map that changes with the language, put the texture and its translated title in local tables. Include the intended languages and check the size of the signed Lens with all variants present.
+
+1. Reference the picture through `LocalizedAsset<Texture2D>`. Bind it to the Image element’s `image` property. For an icon, bind a localized Sprite to `sprite`. Keep the label’s `text` binding separate.
+2. Select another locale with the panel open. Confirm each asset changes and the label still fits. Switch back, hide the panel, then reopen it. Remove any `AssetChanged` subscriptions when you stop using the asset.
+3. Try a missing translation with fallback enabled and disabled. Provide a placeholder when the local provider returns no asset.
+
+[Bookplate](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Bookplate/Runtime/BookplateTrial.cs) binds pictures, localized text and lists. [Swatchbook](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Swatchbook/Runtime/SwatchbookTrial.cs) checks synchronous and asynchronous loads, locale overrides and notifications. [Glossary](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Glossary/Runtime/GlossaryTrial.cs) changes shared keys and table entries at runtime. These comparisons use packaged data. Downloaded tables and custom remote providers need a separate delivery path.
 
 ## Read the comparison
 

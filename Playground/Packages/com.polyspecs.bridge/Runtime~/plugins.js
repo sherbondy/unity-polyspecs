@@ -175,7 +175,7 @@ function polyPlugins(S){
             const permission=S.pointers.check(p,length);
             const bytes=size(length);
             return {owner:permission.key,offset:p.offset,size:bytes,
-                write:(v,i)=>S.pointers.transfer(p,new Uint8Array(v.buffer,i,bytes)),
+                write:(v,i)=>S.pointers.copyToPlugin(p,new Uint8Array(v.buffer,i,bytes)),
                 after:!permission.readOnly?(v,i)=>S.pointers.transfer(p,new Uint8Array(v.buffer,i,bytes),true):null};
         }
         for(let i=0;i<args.length;i++){
@@ -253,6 +253,7 @@ function polyPlugins(S){
     function pointer(method,self,args,returns,unsigned=false){
         const [a,b]=args;
         const convert=v=>{
+            if(v?.$ref)v=S.pointers.local(v);
             if(v?.$ptr){
                 if(v.region.native)return convert(v.region.key+v.offset);
                 if(['Int64','UInt64','Int32','UInt32'].includes(returns))

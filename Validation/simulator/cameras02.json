@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras02",
-  "packageSha256": "80cf38dbeef2ba99ed40de4f4d4028db379f71046f4c19e7f495a6661b6a9e8d",
-  "scriptSha256": "d63ba5f21bedb7f6888a1af5ba633cb336a9ca1c8adf1b954fb4cd44f7b2726f",
-  "packageBytes": 4020421,
+  "packageSha256": "8a8fb04bd4b8d845d5a19e1c0f605ab34229e96632d2a4b5d5db3fe316d9d310",
+  "scriptSha256": "d2f7593fb701692edb150223cf145af4747c2cf71e08106b45299f91b32e9698",
+  "packageBytes": 4084280,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1808,
@@ -33,7 +33,7 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "330e510ed10b68c7e3a3dae4443376e136f36dd3b5cb421b3276c1eb56ca14e5",
+    "id": "6c0d6da11ff133909e81e5f4364451fd2be3a96fab226962ba67ddb9be32a3ca",
     "slots": 837,
     "methods": 761,
     "bits": "v//9/7P+/3/4////+/1//P//f+D/+f/P//vn//////H/z/8ffPz8sXu+3u/+P3Kw/yEBgF7/D9BF8A8A+PeA+/8kkM/C/4D//QMG/X/gP4jz/f8Zsk4HAIABAAAAABAAAAAAAAAAAABg2/L+3z+7n+x3Vf7/d55/3/n/uzr9/X7hJ99hEPfxQv9/sseebgH/Dw74wf8fzvrzGy782P/v9P//s8e/NH83/38Azt/8fkZ/flFvnAGXAAQA/wEAAA8AAIA8AAAQAAA=",

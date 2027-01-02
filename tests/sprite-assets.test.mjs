@@ -355,3 +355,31 @@ test('Sprite blend buffers expose Unity frame ordering and per-vertex offsets on
     assert.throws(()=>s.compute.storage.requireBuffer(b0),/released/);
     assert.throws(()=>s.compute.storage.requireBuffer(layout),/released/);
 });
+
+test('rectangle-based sprite creation keeps vector space independent from its optional atlas',()=>{
+    const {call,tex,s,set,n}=setup();
+    const rect={x:0,y:0,width:72,height:96};
+    const create=(...rest)=>s.call('Sprite','Create',null,[rect,center,12,...rest],'','Rect');
+    for(const t of [null,tex(32,3)]){
+        const sp=t?create(t):create();
+        assert.equal(call(sp,'get_texture'),t);
+        assert.deepEqual({...call(sp,'get_rect')},rect);
+        assert.deepEqual(xy([call(sp,'get_pivot')]),[[36,48]]);
+        const p=[{x:0,y:0},{x:72,y:0},{x:0,y:96}];
+        call(sp,'OverrideGeometry',p,[0,1,2]);
+        assert.deepEqual(xy(call(sp,'get_vertices')),[[-3,-4],[3,-4],[-3,4]]);
+        assert.equal(call(sp,'get_bounds').size.x,6);
+        assert.equal(call(sp,'get_bounds').size.y,8);
+        set(sp);
+        assert.equal(n.parts[0].mesh,sp.mesh);
+        assert.equal(n.parts[0].texture??null,t?.id??null);
+        if(t)assert.throws(()=>call(null,'Create',t,rect,center,12),/rectangle/);
+    }
+});
+test('rectangle-based sprites reject invalid units and non-finite dimensions without publishing geometry',()=>{
+    const {s}=setup();
+    const create=(p,r)=>s.call('Sprite','Create',null,[r,center,p],'','Rect');
+    assert.throws(()=>create(0,area),/positive/);
+    assert.throws(()=>create(1,{...area,width:NaN}),/rectangle/);
+    assert.throws(()=>create(1,{...area,height:-12}),/rectangle/);
+});

@@ -213,10 +213,11 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
     function fromJson(q){
         const baseLayouts=strings(q.extend,q.extendMultiple);
         const type=q.type?.split(',')[0].replace(/^UnityEngine\./,'')||(!baseLayouts.length?'InputSystem.InputDevice':null);
+        const deviceType=type==='InputSystem.InputDevice'||type&&has(classData,type);
         return {$type:layout,name:q.name||'',displayName:q.displayName||null,variants:q.variant||'',type,
-            valueType:type==='InputSystem.InputDevice'?'System.Byte[]':null,
+            valueType:deviceType?'System.Byte[]':null,
             stateSizeInBytes:0,stateFormat:code(q.format),
-            flags:(type==='InputSystem.InputDevice'?1:0)|(q.isGenericTypeOfDevice?2:0)|(q.hideInUI?4:0)|
+            flags:(deviceType?1:0)|(q.isGenericTypeOfDevice?2:0)|(q.hideInUI?4:0)|
                 (lower(q.beforeRender)==='update'?16:0),before:q.beforeRender,
             canRunInBackground:q.runInBackground?+(lower(q.runInBackground)==='enabled'):null,
             commonUsages:strings(null,q.commonUsages),baseLayouts,appliedOverrides:[],
@@ -473,8 +474,176 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
     const formats={axis:['FLT ',32,'Axis','System.Single'],button:['BIT ',1,'Button','System.Single'],
         integer:['INT ',32,'Integer','System.Int32'],vector2:['VEC2',64,'Vector2','Vector2'],
         vector3:['VEC3',96,'Vector3','Vector3'],quaternion:['QUAT',128,'Quaternion','Quaternion'],
-        stick:['VEC2',64,'Stick','Vector2'],dpad:['BIT ',4,'Dpad','Vector2'],double:['DBL ',64,'Double','System.Double']};
-    const sizes={'BIT ':1,SBIT:1,'FLT ':32,'INT ':32,UINT:32,'DBL ':64,SHRT:16,USHT:16,SBYT:8,BYTE:8,VEC2:64,VEC3:96,QUAT:128};
+        stick:['VEC2',64,'Stick','Vector2'],dpad:['BIT ',4,'Dpad','Vector2'],
+        dpadaxis:['FLT ',32,'DpadControl+DpadAxis','System.Single'],double:['DBL ',64,'Double','System.Double']};
+    const sizes={'BIT ':1,SBIT:1,'FLT ':32,'INT ':32,UINT:32,'DBL ':64,SHRT:16,USHT:16,SBYT:8,BYTE:8,VEC2:64,VEC3:96,QUAT:128,
+        VC2B:16,VC3B:24,VC2S:32,VC3S:48};
+    // A ControlItem containing "/" overrides a child of another layout.
+    // Compose those definitions before allocating any state. Report sizes
+    // flow up from children, while byte offsets flow down from parents.
+    function compose(model,names,rows,remember,rootSize){
+        const byParent=new Map(),links=new Map(),profiles=[];
+        const seen=new Set(),definitions=new Map();
+        let count=0;
+        function group(prefix){
+            let found=byParent.get(prefix);
+            if(!found)byParent.set(prefix,found=new Map());
+            return found;
+        }
+        function add(items,prefix){
+            for(const item of items){
+                const length=item.arraySize;
+                if(!Number.isInteger(length)||length<0||length>4096)
+                    fail('Layout array exceeds the control budget','NotSupportedException');
+                for(let n=0;n<Math.max(1,length);n++){
+                    const path=prefix+item.name+(length?n:''),key=lower(path);
+                    const at=key.lastIndexOf('/')+1,source=item.useStateFrom;
+                    const members=group(key.slice(0,at)),prev=members.get(key);
+                    const qualified={...item,name:path,useStateFrom:source?prefix+source:null};
+                    const c=prev?mergeItem(prev.c,qualified):qualified;
+                    if(!prev&&++count>=8192)fail('Layout exceeds the control budget','NotSupportedException');
+                    members.set(key,{path,key,c,n,field:path.slice(at)});
+                }
+            }
+        }
+        function resolve(label){
+            const name=lower(label);
+            if(definitions.has(name))return definitions.get(name);
+            const layout=label?load(label):null;
+            const kind=[name,...(layout?.baseLayouts||[]).map(lower),
+                lower(layout?.type?.split('.').pop()?.replace(/Control$/,'')||'')].find(k=>has(formats,k));
+            const type=kind&&{layout,meta:formats[kind],kind};
+            definitions.set(name,type);
+            return type;
+        }
+        const automatic=n=>n===invalid||n===invalid-1;
+        function plan(prefix,base=0){
+            const members=byParent.get(prefix);
+            if(!members)return {list:[],bytes:base};
+            if(seen.size>64)fail('Layout nesting limit','NotSupportedException');
+            const list=[...members.values()];
+            byParent.delete(prefix);
+            let bytes=base;
+            for(const item of list){
+                const {key,c,path,n}=item;
+                const current=names.get(key);
+                if(current!=null){
+                    item.existing=current;
+                    const row=rows[current];
+                    if(c.displayName)row[3]=c.displayName;
+                    if(c.shortDisplayName)row[4]=c.shortDisplayName;
+                    if(c.aliases.length)row[5]=c.aliases;
+                    if(c.usages.length)row[6]=c.usages;
+                    const a=options(c);
+                    if(a)row[13]=a;
+                    item.sub=plan(key+'/',Math.ceil(row[12][2]/8));
+                    continue;
+                }
+                const spec=resolve(c.layout);
+                if(!spec)fail('Cannot allocate '+c.layout+' control '+path,'NotSupportedException');
+                const {layout,meta,kind}=spec,[fallback,bits]=meta;
+                const fmt=format(c.format)||format(layout?.stateFormat)||fallback;
+                const tag=lower(c.layout);
+                if(seen.has(tag))fail('Recursive control layout '+c.layout,'InvalidOperationException');
+                seen.add(tag);
+                let children=layout?.controls;
+                // Minimal event-only exports may omit the built-in layout
+                // catalog. Preserve the float vector shape in that case.
+                if(!children?.length&&['VEC2','VEC3','QUAT'].includes(fmt))
+                    children=Array.from('xyzw'.slice(0,sizes[fmt]/32),(name,i)=>
+                        jsonItem({name,layout:'Axis',offset:i*4,displayName:name.toUpperCase()}));
+                if(children?.length)add(children,key+'/');
+                const sub=plan(key+'/');
+                seen.delete(tag);
+                const size=sub.bytes?sub.bytes*8:c.sizeInBits||sizes[fmt]||bits;
+                let bit=automatic(c.bit)?0:c.bit,byte=c.offset;
+                if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(bit)||bit<0||
+                    !Number.isSafeInteger(byte)||byte<0)fail('Invalid state block for '+path,'NotSupportedException');
+                if(!c.useStateFrom&&!automatic(byte)){
+                    byte+=n*Math.ceil(size/8);
+                    bytes=Math.max(bytes,byte+Math.ceil((bit+size)/8));
+                }
+                Object.assign(item,{size,bit,byte,fmt,sub,kind,meta,layout});
+            }
+            // Fixed fields reserve their full range. Remaining contiguous
+            // bitfields share a byte origin. Scalars align naturally, up to 8.
+            let used=0;
+            for(const item of list){
+                const {size,c}=item;
+                if(item.existing!=null||c.useStateFrom||!automatic(item.byte))continue;
+                if(size%8){
+                    item.byte=bytes;
+                    if(automatic(c.bit))item.bit=used;
+                    used=Math.max(used,item.bit+size);
+                }else{
+                    bytes+=Math.ceil(used/8);used=0;
+                    const align=Math.min(8,size/8);
+                    item.byte=bytes=Math.ceil(bytes/align)*align;
+                    bytes+=size/8;
+                }
+            }
+            bytes+=Math.ceil(used/8);
+            if(!Number.isSafeInteger(bytes)||bytes>65488)fail('Layout exceeds one input packet','NotSupportedException');
+            return {list,bytes};
+        }
+        function append(parent,plan,origin){
+            for(const entry of plan.list){
+                const {existing,c,byte,bit,size,fmt,sub,meta,field,kind}=entry;
+                if(existing!=null){
+                    append(existing,sub,rows[existing][12][0]);
+                    continue;
+                }
+                const [,bits,cls,vt]=meta,shared=c.useStateFrom;
+                const flags=((c.flags>>1)&3)|(shared?4:0)|(cls==='Button'?8:0);
+                if(rows.length>=8192)fail('Layout exceeds the control budget','NotSupportedException');
+                const index=rows.length;
+                const profile=options(c),row=[parent,field,c.layout,c.displayName||field,c.shortDisplayName,c.aliases,c.usages,
+                    entry.layout?.type||'InputSystem.Controls.'+cls+'Control',bits===1?4:bits/8,flags,c.variants,vt,
+                    shared?null:[origin+byte,bit,size,fmt],profile];
+                rows.push(row);
+                remember(index);
+                if(shared)links.set(index,lower(shared));
+                if(sub.list.length)profiles.push({row,kind,sub});
+                append(index,sub,shared?origin:origin+byte);
+            }
+        }
+        add(model.controls,'');
+        const result=plan('',Math.ceil(rootSize/8));
+        if(byParent.size)fail('Unknown parent in control path '+byParent.keys().next().value);
+        append(0,result,0);
+        // Resolve aliases after all siblings exist, independent of declaration
+        // order. Reject cycles and keep the raw block shared by every alias.
+        for(const start of links.keys()){
+            const chain=new Set();
+            let index=start;
+            while(rows[index][12]==null){
+                const from=links.get(index);
+                if(chain.has(index))fail('Circular state reference '+from,'InvalidOperationException');
+                chain.add(index);
+                index=names.get(from);
+                if(index==null)fail('Unknown source '+from);
+            }
+            for(const i of chain)rows[i][12]=rows[index][12];
+        }
+        for(const {row,kind,sub} of profiles){
+            const labels=kind==='dpad'?['up','down','left','right']:
+                kind==='vector2'||kind==='stick'?['x','y']:kind==='vector3'?['x','y','z']:
+                kind==='quaternion'?['x','y','z','w']:null;
+            if(!labels)continue;
+            const children=new Map(sub.list.map(child=>[lower(child.field),names.get(child.key)]));
+            if(!labels.every(key=>children.has(key)))fail('Missing child in '+row[1],'NotSupportedException');
+            const profile=row[13]||{p:{},chain:''};
+            row[13]={...profile,lanes:labels,dpad:kind==='dpad'};
+            if(kind==='dpad')for(const axis of ['x','y']){
+                const child=rows[children.get(axis)];
+                if(child&&lower(child[2])==='dpadaxis'){
+                    child[12]=row[12];
+                    child[13]={...child[13],p:{},axis};
+                }
+            }
+        }
+        return result.bytes*8;
+    }
     function install(model){
         // Preserve all Unity-reported offsets for inherited controls. The
         // appended block has its own end cursor for implicitly placed state.
@@ -537,53 +706,7 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
                 }
             }
         }
-        const controls=model.controls.slice().sort((a,b)=>+(!!a.useStateFrom)-+(!!b.useStateFrom)||
-            (a.offset===invalid)-(b.offset===invalid));
-        for(const c of controls){
-            if(c.arraySize<0||c.arraySize>4096)fail('Layout array exceeds the control budget','NotSupportedException');
-            for(let n=0;n<Math.max(1,c.arraySize);n++){
-                const path=c.name+(c.arraySize?n:''),k=lower(path);
-                const existing=names.get(k);
-                if(existing!=null){
-                    const row=rows[existing];
-                    if(c.displayName)row[3]=c.displayName;
-                    if(c.shortDisplayName)row[4]=c.shortDisplayName;
-                    if(c.aliases.length)row[5]=c.aliases;
-                    if(c.usages.length)row[6]=c.usages;
-                    const a=options(c);
-                    if(a)row[13]=a;
-                    continue;
-                }
-                if(rows.length>=8192)fail('Layout exceeds the control budget','NotSupportedException');
-                const slash=path.lastIndexOf('/'),parent=slash<0?0:names.get(k.slice(0,slash));
-                if(parent==null)fail('Unknown parent in control path '+path);
-                const field=path.slice(slash+1);
-                const meta=has(formats,lower(c.layout))?formats[lower(c.layout)]:null;
-                if(!meta)fail('Cannot allocate '+c.layout+' control '+path,'NotSupportedException');
-                const [fallback,bits,cls,vt]=meta;
-                const fmt=format(c.format)||fallback;
-                const size=c.sizeInBits||sizes[fmt]||bits;
-                const align=size>=32?32:size>=16?16:size>=8?8:1;
-                const start=c.offset===invalid?Math.ceil(end/align)*align:c.offset*8+(c.bit===invalid?0:c.bit)+n*size;
-                const shared=c.useStateFrom?rows[names.get(lower(c.useStateFrom))]:null;
-                if(c.useStateFrom&&!shared)fail('Unknown source '+c.useStateFrom);
-                const block=shared?shared[12]:[Math.floor(start/8),start%8,size,fmt];
-                if(!shared)end=Math.max(end,start+size);
-                const flags=((c.flags>>1)&3)|(shared?4:0)|(cls==='Button'?8:0);
-                const index=rows.length;
-                rows.push([parent,field,c.layout,c.displayName||field,c.shortDisplayName,c.aliases,c.usages,
-                    'InputSystem.Controls.'+cls+'Control',bits===1?4:bits/8,flags,c.variants,vt,block,options(c)]);
-                remember(index);
-                if(['VEC2','VEC3','QUAT'].includes(fmt)){
-                    for(let j=0;j<size/32&&j<4;j++){
-                        const leaf='xyzw'[j];
-                        rows.push([index,leaf,'Axis',leaf.toUpperCase(),null,[],[],'InputSystem.Controls.AxisControl',
-                            4,flags&1,'','System.Single',[block[0]+4*j,0,32,'FLT ']]);
-                        remember(rows.length-1);
-                    }
-                }
-            }
-        }
+        end=compose(model,names,rows,remember,end);
         const bytes=Math.max(model.stateSizeInBytes,Math.ceil(end/8));
         if(bytes>65488||!Number.isSafeInteger(bytes))fail('Layout exceeds one input packet','NotSupportedException');
         root[8]=bytes;root[12]=[0,0,bytes*8,format(model.stateFormat)||root[12]?.[3]||'    '];
@@ -617,15 +740,17 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
         if(label)model.name=label;
         return model;
     }
-    function hook(d,method){
-        if(!has(classData,d.$type))return;
-        const id=classData[d.$type][method];
-        if(id!=null)S.run(id,[d]);
+    function handles(d,method){
+        return !!d&&has(classData,d.$type)&&classData[d.$type][method]!=null;
+    }
+    function hook(d,method,...args){
+        if(handles(d,method))return S.run(classData[d.$type][method],[d,...args]);
     }
     function classLayout(type){
         if(!has(classData,type))return null;
         if(types.has(type)&&layouts.resolve(types.get(type)))return types.get(type);
         const model=managed(type);
+        if(!model)return null;
         register(model.name,model);
         types.set(type,model.name);
         return model.name;
@@ -793,5 +918,5 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
         const entries=Array.from(factories.values(),f=>({Key:token(f.name),Value:f.build}));
         return S.collections.create('Dictionary',entries);
     }
-    return {call,pass,zero,match,device,source,init,sample,encode,hook,generated,background:d=>!!load(d.layout)?.canRunInBackground};
+    return {call,pass,zero,match,device,source,init,sample,encode,hook,handles,generated,background:d=>!!load(d.layout)?.canRunInBackground};
 }

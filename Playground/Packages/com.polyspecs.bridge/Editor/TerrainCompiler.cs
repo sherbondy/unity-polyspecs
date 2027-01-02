@@ -81,6 +81,9 @@ namespace PolySpecs.Editor
         {
             return new JObject{
                 {"heightmapFormat",(int)Terrain.heightmapFormat},
+                {"normalmapFormat",(int)Terrain.normalmapFormat},
+                {"normalmapTextureFormat",(int)Terrain.normalmapTextureFormat},
+                {"normalmapRenderTextureFormat",(int)Terrain.normalmapRenderTextureFormat},
                 {"heightmapRenderTextureFormat",(int)Terrain.heightmapRenderTextureFormat},
                 {"heightmapTextureFormat",(int)Terrain.heightmapTextureFormat},
                 {"holesFormat",(int)Terrain.holesFormat},
@@ -167,8 +170,29 @@ namespace PolySpecs.Editor
                 {"density",density},{"trees",tile.treeInstanceCount},{"details",tile.detailResolution},
                 {"patch",tile.detailResolutionPerPatch},{"baseMap",tile.baseMapResolution}};
             heights.Add(record);
-            if(n>density+1)report.Warn("PS187",path,
-                $"Terrain queries and collision use all {n}×{n} height samples. The display mesh and navigation bake use {density}×{density} cells. Split tiles if visible slopes or holes must follow finer features.");
+            // Avoid an O(samples × levels) scan on the first frame of a
+            // large authored heightfield. Include all parents in Unity's
+            // row-major order. Height edits invalidate only touched branches.
+            if(n>density+1){
+                var extents=tile.GetPatchMinMaxHeights();
+                var errors=tile.GetMaximumHeightError();
+                int count=0;
+                for(int patches=side>>4;patches>0;patches>>=1)count+=patches*patches;
+                if(extents.Length==count&&errors.Length==count){
+                    using var memory=new System.IO.MemoryStream(count*8);
+                    using var writer=new System.IO.BinaryWriter(memory);
+                    for(int i=0;i<count;i++){
+                        writer.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(extents[i].min*32766),0,32766));
+                        writer.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(extents[i].max*32766),0,32766));
+                        writer.Write(errors[i]);
+                    }
+                    writer.Flush();
+                    record["patchTable"]=Convert.ToBase64String(memory.ToArray());
+                    report.assets["terrainPatches/"+tile.name+"/"+id]=count*8;
+                }
+                report.Warn("PS187",path,
+                    $"Terrain queries and collision use all {n}×{n} heights. Display detail uses up to 64 patches per tile and navigation samples {density}×{density} cells. Split large tiles for finer slopes or holes.");
+            }
             CaptureFoliage(tile,record,path);
             record["compressHoles"]=tile.enableHolesTextureCompression;
             var size=tile.size;
@@ -256,7 +280,14 @@ namespace PolySpecs.Editor
             var id=TerrainId(tile,path);
             var item=new JObject{{"id",id},{"enabled",surface.enabled},{"drawHeightmap",surface.drawHeightmap},
                 {"drawTreesAndFoliage",surface.drawTreesAndFoliage},{"drawInstanced",surface.drawInstanced},
+                {"ignoreQualitySettings",surface.ignoreQualitySettings},{"preserveTreePrototypeLayers",surface.preserveTreePrototypeLayers},
+                {"treeLODBiasMultiplier",surface.treeLODBiasMultiplier},
                 {"heightmapPixelError",surface.heightmapPixelError},{"heightmapMaximumLOD",surface.heightmapMaximumLOD},
+                {"heightmapMinimumLODSimplification",surface.heightmapMinimumLODSimplification},
+#if UNITY_6000_7_OR_NEWER
+                {"enableHeightmapLODFrustumCulling",surface.enableHeightmapLODFrustumCulling},
+#endif
+                {"patchBoundsMultiplier",V(surface.patchBoundsMultiplier)},
                 {"basemapDistance",surface.basemapDistance},{"treeDistance",surface.treeDistance},
                 {"treeBillboardDistance",surface.treeBillboardDistance},{"treeCrossFadeLength",surface.treeCrossFadeLength},
                 {"treeMaximumFullLODCount",surface.treeMaximumFullLODCount},{"detailObjectDistance",surface.detailObjectDistance},
@@ -264,6 +295,26 @@ namespace PolySpecs.Editor
                 {"groupingID",surface.groupingID},{"neighbors",new JArray(new[]{surface.leftNeighbor,surface.topNeighbor,
                     surface.rightNeighbor,surface.bottomNeighbor}.Select(t=>t?Id(t.transform):0))}};
             node["terrain"]=item;
+            node["renderFlags"]=new JArray((int)surface.shadowCastingMode,true,true,1,(int)surface.reflectionProbeUsage);
+            if(surface.renderingLayerMask!=1)node["renderingLayerMask"]=surface.renderingLayerMask;
+            if(surface.lightmapIndex!=-1)node["lightmapIndex"]=surface.lightmapIndex;
+            var atlas=surface.lightmapScaleOffset;
+            if(atlas!=new Vector4(1,1,0,0))node["lightmapST"]=new JArray(atlas.x,atlas.y,atlas.z,atlas.w);
+#pragma warning disable CS0618
+            int realtimeIndex=surface.realtimeLightmapIndex;
+            var realtime=surface.realtimeLightmapScaleOffset;
+#pragma warning restore CS0618
+            if(realtimeIndex!=-1)node["realtimeLightmapIndex"]=realtimeIndex;
+            if(realtime!=new Vector4(1,1,0,0))node["realLightmapST"]=new JArray(realtime.x,realtime.y,realtime.z,realtime.w);
+            var template=surface.materialTemplate;
+            if(template)item["material"]=assets.Surface(template,path);
+            else item["material"]=JValue.CreateNull();
+            var block=new MaterialPropertyBlock();
+            surface.GetSplatMaterialPropertyBlock(block);
+            if(!block.isEmpty){
+                var values=assets.ReadBlock(block,template?new[]{template}:null);
+                if(values!=null)node["block"]=values;
+            }
             if(tile){
                 var part=AssetCompiler.TerrainSurface();
                 if(heights[id]["texture"]!=null)part["texture"]=heights[id]["texture"].ToString();
@@ -278,7 +329,7 @@ namespace PolySpecs.Editor
             if(surface.materialTemplate&&surface.materialTemplate.shader&&
                 !surface.materialTemplate.shader.name.Contains("Terrain/Lit")&&
                 !surface.materialTemplate.shader.name.Contains("Terrain/Standard"))
-                report.Warn("PS190",path,"Terrain material reduced to its diffuse layers. Verify custom shader effects in Preview.");
+                report.Warn("PS190",path,"Terrain combines its diffuse layers with the exported surface and splat block. Verify custom shader effects in Preview.");
         }
     }
 }

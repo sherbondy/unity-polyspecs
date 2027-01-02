@@ -1,0 +1,119 @@
+{
+  "label": "dovetail",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.dovetail",
+  "packageSha256": "52ce5bbae079b714940484e510269df18b5380b6e7067618267e9fa336796962",
+  "scriptSha256": "afc0aa406a1950283e1f93da3df6c1ce0ef72f6e53d76b0155a699c54e465800",
+  "packageBytes": 3626261,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 31,
+  "nativeBytes": 2357232,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 270,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "DovetailClient ready | 3 objects | 1 meshes | 270 methods | NDK | PhysX 4.1.2 | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Dovetail | 2 checks, 85 measurements PASS"
+  ],
+  "usage": {
+    "id": "e581b34941dfd566a113c64c81c57fcc47a76d9ed65b33d0c89a4e288cf46906",
+    "slots": 305,
+    "methods": 270,
+    "bits": "//////////////f//////7//gP+/3Y/VH////IP4b/MO/3t/HmL+//////L/+3/7/wX/f9hfwr/6//hfvtPr/PUxd9cH+Lkv",
+    "siteDeclarations": 305,
+    "reached": 252,
+    "emittedMethods": 270,
+    "entered": 205,
+    "enteredPublicDeclarations": 54
+  },
+  "dovetail": {
+    "source": [
+      "b49d1cbc90ea8b4cbf2714259924287fe59b595d66d993066b204741dac49a50",
+      "6202759cddaf6991b81e6ab3e6b4eed023c9c64de6755f7a3149ef55a17f044c",
+      "6dc631ca6e996df4863b8dedc64caf2f184bdd391a1c33ce5c33988cea701456",
+      "2ad03319c2e9fd7b10d97aacd18cd8ff6492c8e5216211c693c77fa0befc6a70",
+      "f9c9341be87263dc289e1f9c47b9274eebbe9ed2ca69c7768c5dab70d470685a",
+      "7b493d0fc9212283e6f649e1d2d349913646d56feaea898ca12b2b92871d0ebd"
+    ],
+    "desktop": "CQAAAAIAAAAMAAAAEgAAACEAAAAnAAAANgAAADwAAABAAAAATwAAAFUAAAAAAABAAAAAQQAA4EAAAABAQKk8SAAAwEAAAPBCAABAQAAAAAAAAAAAAACAQAAAgD8AAIBBAABgQQAAKEMAAChCAOCORAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAoEEAAAAAAACAQAAAAAAAAABAAACAPwAAoEEAAIA/AACAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAABAAAAAQAAAoEEAAAAAAACAQAAAAAAAAJlDAACFQwAAKEMAAChCAABAQAAAAEAAAKBBAACAPwAAgEAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AABAQAAAQEAAACBCAAAAAAAAgEAAAAAA",
+    "desktopSha256": "03a84528a9247db47be0fdf118071b5c767c53aa773161676dea40c8dbac79cd",
+    "lens": "CQAAAAIAAAAMAAAAEgAAACEAAAAnAAAANgAAADwAAABAAAAATwAAAFUAAAAAAABAAAAAQQAA4EAAAABAQKk8SAAAwEAAAPBCAABAQAAAAAAAAAAAAACAQAAAgD8AAIBBAABgQQAAKEMAAChCAOCORAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAoEEAAAAAAACAQAAAAAAAAABAAACAPwAAoEEAAIA/AACAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAABAAAAAQAAAoEEAAAAAAACAQAAAAAAAAJlDAACFQwAAKEMAAChCAABAQAAAAEAAAKBBAACAPwAAgEAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AABAQAAAQEAAACBCAAAAAAAAgEAAAAAA",
+    "lensSha256": "03a84528a9247db47be0fdf118071b5c767c53aa773161676dea40c8dbac79cd",
+    "summary": [
+      {
+        "stage": "Menu event 1",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 2",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 3",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 4",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 5",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 6",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 7",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 8",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Menu event 9",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

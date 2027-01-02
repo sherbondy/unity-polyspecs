@@ -155,6 +155,37 @@ function polyManagedFrames(S){
         }
         throw S.exception('Unknown StackFrame member '+name,'System.NotSupportedException');
     }
+    function unityTrace(prefix,strip='',logger=false){
+        let result=prefix?prefix+'\n':'';
+        for(let i=cursor;i>=0;i--){
+            const id=ids[i],row=table[id];
+            if(!row)continue;
+            const label=row.label||row.owner+':'+row.name+' ()';
+            // Unity trims its default forwarding handlers from a log
+            // callback. Keep custom handlers and the user's call site.
+            if(logger&&(/^UnityEngine\.(DebugLogHandler|Logger):/.test(label)))continue;
+            logger=false;
+            const {file,line}=location(id,offsets[i],true);
+            result+=label;
+            if(file){
+                const path=strip&&file.startsWith(strip)?file.slice(strip.length):file;
+                result+=' (at '+path+':'+line+')';
+            }
+            result+='\n';
+        }
+        return result;
+    }
+    function writeTrace(target,capacity,strip){
+        if(!target||capacity<=0)return 0;
+        const text=unityTrace('UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)',strip);
+        const data=polyUtf8(text),count=Math.min(data.length,capacity-1);
+        // Keep the terminating zero inside the supplied byte span. The
+        // returned count excludes that terminator, even for short copies.
+        const out=new Uint8Array(count+1);
+        out.set(data.slice(0,count));
+        S.pointers.transfer(target,out,true);
+        return count;
+    }
     function stackText(error){
         const item=last.get(error);
         if(!item)return error.managedTrace??null;
@@ -173,7 +204,7 @@ function polyManagedFrames(S){
         return error;
     }
     const target=e=>method(last.get(e)?.list[0]?.id);
-    return {enter,exit,at,record,raised,current,resolve,trace,frame,stackText,format,target,dispatch,
+    return {enter,exit,at,record,raised,current,resolve,trace,frame,stackText,format,target,dispatch,unityTrace,writeTrace,
         isConstructor:x=>constructors.has(x),
         environment:()=>text(frames(0,true)),stringify:x=>x.$type===stack?text(x.items):frame('ToString',x,[],'')};
 }

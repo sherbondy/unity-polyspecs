@@ -143,7 +143,7 @@ function polyCanvasSpace(M,S){
                 }
             }else if(k.uiScaleMode===2){
                 const units=[2.54,25.4,1,72,6][k.physicalUnit]||1;
-                scale=(S.adapter.dpi||k.fallbackScreenDPI)/units;
+                scale=(S.displayDpi()||k.fallbackScreenDPI)/units;
                 ppu*=units/k.defaultSpriteDPI;
             }else scale=k.scaleFactor;
         }

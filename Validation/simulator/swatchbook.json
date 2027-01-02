@@ -1,0 +1,130 @@
+{
+  "label": "swatchbook",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.swatchbook",
+  "packageSha256": "871daa5e2b81b933f323b6736a1a4b893e51583fba4966b99052ff6dc88941e6",
+  "scriptSha256": "319530dd2bfe5c963287b52c30eebcc2a11bac68ae5451d66a886d968dbf3b14",
+  "packageBytes": 2323185,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 4,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1011,
+  "diagnostics": [
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SwatchbookClient ready | 2 objects | 0 meshes | 1011 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Swatchbook | 30 checks, 94 measurements PASS"
+  ],
+  "usage": {
+    "id": "d9a4ec8a6c34af2939c0e05a12d6430a91c37a7ebe3d1c6fcc459cf8f86b4eff",
+    "slots": 683,
+    "methods": 1011,
+    "bits": "/////////v79/9j//9/7BwCAE+j8RAAIOABQ9fgGAEAAACA/ACAAAAAuAAAAgAAAAAAgAMC/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABjj9///g+OH/2998B6k/885Ig8AAIwAgM/xrDHYAQAA3gLA6D+5AAAAAEABAAAAgPzgAQAAAAEAAAAAAADAPAAAAAAAAAAAAFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 683,
+    "reached": 174,
+    "emittedMethods": 1011,
+    "entered": 171,
+    "enteredPublicDeclarations": 69
+  },
+  "swatchbook": {
+    "source": [
+      "5ae01ddcdee3ec82d3e8be4c596d8f378517d58d60520325b7e12c20500c661c",
+      "2c8c85213e6b4eb59be0f8350a0671f495fcfcfccc44b2a5deda4ab29805b43b",
+      "0a9710868c5b399393053d3cd6b38e6f56cee0d934a092f191c6b60c65284c9b",
+      "d9f60e59706fafd0d3aa2d391922e8cc51e74af19bfa004947a41d19b32084d3",
+      "79151618aedac08e4c31516f014f31cc61655498908c81aeb5e893f8ecff21ae",
+      "5cfcc1cd3a91c263fd8550b93bf493f87576f2d298a9e3744a24e16f2d33185a"
+    ],
+    "desktop": "CgAAAB4AAAAOAAAAGAAAACIAAAAvAAAAPAAAAEYAAABLAAAAUwAAAFoAAABeAAAAAACAPwAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAABAAACAPwAAAEEAAIBAAACAPwAAAEEAAIBAAACAPwAAAEEAAIBAAACAQAAAgD8AAIBBAACAQAAAgD8AAMBBAACAQAAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAwEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AADAQQAAgEAAAMBAAACAPwAAgEEAAIBAAACAPwAAgEEAAIBAAACAPwAAgEEAAIBAAADAQAAAgD8AAIA/AADAQQAAgEAAAMBAAACAPwAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAEEEAAIA/AAAAQQAAgEAAAIA/AADAQQAAgEAAABBBAACAPwAAAEEAAIBAAAAQQQ==",
+    "desktopSha256": "fc7e93b55bfd708e4953c013669181174deb66e8a6076f90aaaf9f697b8a5bd4",
+    "lens": "CgAAAB4AAAAOAAAAGAAAACIAAAAvAAAAPAAAAEYAAABLAAAAUwAAAFoAAABeAAAAAACAPwAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAgD8AAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAABAAACAPwAAAEEAAIBAAACAPwAAAEEAAIBAAACAPwAAAEEAAIBAAACAQAAAgD8AAIBBAACAQAAAgD8AAMBBAACAQAAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAwEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AACAQQAAgEAAAIA/AADAQQAAgEAAAMBAAACAPwAAgEEAAIBAAACAPwAAgEEAAIBAAACAPwAAgEEAAIBAAADAQAAAgD8AAIA/AADAQQAAgEAAAMBAAACAPwAAgD8AAABBAACAQAAAgD8AAABBAACAQAAAEEEAAIA/AAAAQQAAgEAAAIA/AADAQQAAgEAAABBBAACAPwAAAEEAAIBAAAAQQQ==",
+    "lensSha256": "fc7e93b55bfd708e4953c013669181174deb66e8a6076f90aaaf9f697b8a5bd4",
+    "summary": [
+      {
+        "stage": "Asset request 1",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 2",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 3",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 4",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 5",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 6",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 7",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 8",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 9",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Asset request 10",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

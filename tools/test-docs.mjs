@@ -228,10 +228,45 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/build/#trace-a-keyboard-edit');
+        assert.equal(await feature.getAttribute('href'),'/renderer-features/#split-a-camera-image');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#split-a-camera-image').waitFor();
+        assert.equal(page.url(),origin+'/renderer-features/#split-a-camera-image');
+        const split=one('[data-attachments]'),bars=split.locator('.pass-state:visible');
+        assert.equal(await bars.count(),1);
+        assert.equal(await bars.getAttribute('data-step'),'3');
+        assert.equal(await bars.locator('.pass-bands i').count(),144);
+        assert.equal(await bars.locator('.pass-caption b').textContent(),'72 of 72 pixels match');
+        await snap('mrt-white',split);
+        await split.getByRole('radio',{name:'Cyan'}).check();
+        assert.equal(await bars.getAttribute('data-step'),'0');
+        const rowColors=await bars.locator('.pass-bands').evaluateAll(rows=>rows.map(row=>
+            Array.from(row.children,i=>i.style.backgroundColor)));
+        assert.deepEqual(rowColors[0],Array(24).fill('rgb(0, 0, 0)'));
+        for(let i=0;i<6;i+=2)assert.deepEqual(rowColors[i],rowColors[i+1]);
+        assert.equal(rowColors[2].filter(v=>v==='rgb(0, 255, 0)').length,21);
+        await snap('mrt-cyan',split);
+        await go('/gpu/#inspect-a-compute-heatmap');
+        const heat=one('[data-heatmap]'),picture=heat.locator('.pass-state:visible');
+        await picture.waitFor();
+        assert.equal(await picture.getAttribute('data-step'),'0');
+        assert.equal(await picture.locator('svg').count(),2);
+        let outliers=0;
+        for(let k=0;k<4;k++){
+            const size=heat.getByRole('radio').nth(k);
+            if(k)await heat.getByRole('radio').nth(k-1).press('ArrowRight');
+            assert(await size.isChecked());
+            assert.equal(await picture.getAttribute('data-step'),String(k));
+            const different=await picture.locator('.pass-values span').count();
+            outliers+=different;
+            assert.equal(await picture.locator('rect[stroke="#ffea43"]').count(),2*different);
+            assert.equal(await picture.locator('.pass-caption b').textContent(),different+' of 96 pixels '+(different===1?'differs':'differ'));
+            if(k===2)await snap('heatmap',heat);
+        }
+        assert.equal(outliers*4,JSON.parse(readFileSync('Validation/observations/furnace.json','utf8')).furnace.summary.reduce((n,r)=>n+r.missed,0));
+        await go('/build/#trace-a-keyboard-edit');
         await one('#trace-a-keyboard-edit').waitFor();
         assert.equal(page.url(),origin+'/build/#trace-a-keyboard-edit');
         const keyboard=one('.keyboard-trace');
@@ -390,6 +425,43 @@ async function render(browser,width,height){
         assert.equal(page.url(),origin+'/renderer-features/#compare-camera-passes');
         assert(await one('[data-pass-reader]').isVisible());
         await go('/projects/#compare-a-game-input');
+        {
+            const clock=one('[data-frame-clock]');
+            await clock.waitFor();
+            const c=selector=>clock.locator(selector);
+            assert.equal(await c('option').count(),19);
+            assert.equal(await c('[data-limit="60"]').getAttribute('aria-pressed'),'true');
+            await c('select').selectOption('station04');
+            const series=await clock.evaluate(root=>JSON.parse(root.querySelector('template').content.textContent));
+            for(const [sample,limit]of [['station04',60],['matchtouch',30],['patterns',60],['warriors',30]]){
+                await c('select').selectOption(sample);
+                await c('[data-limit="'+limit+'"]').click();
+                const {times}=series[sample][limit];
+                const fps=times.length*1e6/times.reduce((a,b)=>a+b,0);
+                const sorted=times.slice().sort((a,b)=>a-b);
+                assert.equal(await c('[data-avg]').textContent(),fps.toFixed(2)+' fps');
+                assert.equal(await c('[data-p95]').textContent(),(sorted[Math.ceil(.95*times.length)-1]/1000).toFixed(2)+' ms');
+                assert.equal(await c('[data-late]').textContent(),times.filter(x=>x*30>1e6).length+' / '+times.length);
+                const withinBudget=times.filter(v=>v*30>1e6).length*20<=times.length;
+                assert.equal(await clock.evaluate(el=>el.classList.contains('met')),fps>=30&&withinBudget);
+                const verify=async i=>assert.equal(await c('output').textContent(),'Frame '+(i+1)+' / '+times.length+' · '+(times[i]/1000).toFixed(2)+' ms');
+                await c('input').focus();
+                await c('input').press('Home');
+                await verify(0);
+                await c('input').press('ArrowRight');
+                await verify(1);
+                await c('input').press('End');
+                await verify(times.length-1);
+                await c('[data-slowest]').click();
+                await verify(times.indexOf(sorted.at(-1)));
+            }
+            await c('[data-limit="60"]').click();
+            await c('select').selectOption('station09');
+            await c('.fc-plot').click({position:{x:12,y:14}});
+            assert(Number(await c('input').inputValue())>1);
+            assert(await clock.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.querySelector('svg').getBoundingClientRect().width>160));
+            await snap('frame-times',clock);
+        }
         {
             const root=one('[data-run-lab]'),part=name=>root.locator('[data-run-'+name+']');
             await part('plot').locator('circle.run-unity').waitFor();
@@ -1351,6 +1423,31 @@ async function render(browser,width,height){
     await pick('replay').selectOption('bound');
     assert.match(await row.locator('.usage-proof').innerText(),/Binding 1 \/ 1/);
     await pick('replay').selectOption('idle');
+    assert.equal(await usage.locator('.usage-item').count(),0);
+    await pick('member').fill('');
+    const surveyed=Object.values(measured67.survey);
+    for(const [state,predicate,proof] of [
+        ['idle',r=>!r[2]&&!r[4]&&(r[1]||r[3]),/Binding 0|C# body 0/],
+        ['absent',r=>r[0]&&!r[1]&&!r[3],/No build in the recorded set/],
+        ['unmatched',r=>!r[0],/No matching public declaration/]
+    ]){
+        const n=surveyed.filter(predicate).length;
+        await pick('replay').selectOption(state);
+        assert.equal(await pick('range').innerText(),n===1?'1 matching member':n?
+            'Showing 1–'+Math.min(12,n)+' of '+count(n)+' matches':'No matching names. Try a shorter search or clear the filters.');
+        if(n)assert.match(await row.locator('.usage-proof').innerText(),proof);
+    }
+    await pick('replay').selectOption('outside');
+    assert.equal(await usage.locator('.usage-item').count(),0);
+    const localName='MyProject.CustomRenderer.OnReady';
+    await pick('file').setInputFiles({name:'usage.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({format:1,samples:[{project:'local',files:1,errors:0}],
+            members:[[localName,1,1,[0]],['GameObject.SetActive',1,1,[0]]]}))});
+    await page.waitForFunction(()=>document.querySelector('[data-file-message]')?.textContent.includes('Local report open'));
+    assert.equal(await usage.locator('.usage-item').count(),1);
+    assert.equal(await row.locator('code').innerText(),localName);
+    assert.equal(await row.locator('.usage-proof').innerText(),'Outside the public survey');
+    await pick('default').evaluate(b=>b.click());
     assert.equal(await usage.locator('.usage-item').count(),0);
     await pick('replay').selectOption('any');
     await pick('presence').selectOption('missing');

@@ -111,16 +111,28 @@ Keep tree prototypes, detail prototypes and instance positions in TerrainData. V
 
 PolySpecs exports up to 16,384 authored detail transforms per tile. Edits and other densities use deterministic placement, so individual blades can move. Inspect both the density and the silhouettes at the player's eye height.
 
+## Connect terrain tiles
+
+Give adjacent tiles equal footprints, matching edge heights and the same `groupingID`. Enable `allowAutoConnect` and call `TerrainUtility.AutoConnect()` after moving tiles. Use `TerrainMap.CreateFromPlacement` to check positions and `CreateFromConnectedNeighbors` to walk the live links. A tile from a different group can be physically adjacent without being connected.
+
+For manual layouts, call `SetNeighbors` on both sides. A one-sided change leaves the opposite link in place. [Watershed](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Watershed/Runtime/WatershedTrial.cs) checks a four-tile layout with one isolated group.
+
+## Check the surface at a distance
+
+Move a game camera toward a slope and look across the seam between tiles. Set `heightmapPixelError` on the Terrain and check whether the active quality level overrides it. The renderer spends up to 64 patches per visible tile, prioritizing visible detail and hole boundaries. Each patch covers 16 × 16 cells at the chosen detail level. Connected tiles with matching resolutions share edge information.
+
+Use `GetPatchMinMaxHeights` and `GetMaximumHeightError` to inspect the patch data. The [Contour example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Contour/Runtime/ContourTrial.cs) edits a height and exercises both override arrays. Overrides influence the display. They leave the source heightmap and collider intact. Check a narrow ridge with a ray as well as a visual pass.
+
 ## Choose a tile size
 
 | Input | What the standalone Lens uses |
 | --- | --- |
-| Height data | Up to 513 × 513 samples per tile. The rendered and collision surfaces use up to 128 × 128 cells. Choose **129 × 129 or smaller** for a matching grid. Larger grids can give a detailed height reading above a coarser triangle or miss a small opening. See PS187. |
+| Height data | Use 33, 65, 129 or a larger power of two plus one, up to 4,097 samples per side. Queries and collision use all heights. Navigation samples at most 128 × 128 cells. Start with **129 × 129 or smaller** to fit the finest display grid in the patch budget. Check PS187 and the signed size before using a larger map. |
 | Position and scale | Translate the tile. Keep identity rotation and unit scale. Set `TerrainData.size` in positive units. Place any additional Renderer on another object. See PS189. |
-| Surface | The first eight diffuse layers combine into a lit albedo. Use a weight grid up to 256 × 256. You can paint weights during play. Normal and mask maps and custom passes need adaptation. See PS190. |
+| Surface | The standalone build combines diffuse layers into a lit albedo at the texture budget, up to 1,024 pixels per edge. Weight queries use the authored grid. You can paint weights during play. Normal and mask maps and custom passes need adaptation. See PS190. |
 | Details | Static trees, meshes and grass cards use exported prototypes. SpeedTree wind and billboard transitions need adaptation. See PS188. |
 | Edits | Heights and holes update the shared surface. Synchronize delayed texture changes before reading them. Changing tile size or resolution rebuilds the grid. |
-| Multiple tiles | Set neighbors explicitly and write matching heights on both sides of a seam. Neighbor references do not stream tiles or stitch separate resolutions. |
+| Multiple tiles | Use group-based or manual links. Match the resolutions and write matching heights on both sides of a seam. Load tiles separately. |
 
 The standalone runtime updates the affected height rows, nearby normals and collision bounds. An active native physics shape can require more work. Avoid changing the entire grid each frame. Rebuild a [navigation surface](Navigation.md) after a lasting edit if agents need to use the new path. The route in the last completed navigation build stays in use until you replace it.
 

@@ -357,7 +357,7 @@ function polyInputState(M,S,P,h){
     }
     function resetInEvent(c,e){
         const p=payload(e),block=h.block(c);
-        if(!block||!accepts(c,p))return 0;
+        if(!block||!accepts(c,p,e))return 0;
         const bytes=defaults(h.owner(c));
         const start=block[0]*8+block[1],end=start+block[2];
         if(start<p.offset*8||end>(p.offset+p.bytes.length)*8)return 0;
@@ -397,6 +397,23 @@ function polyInputState(M,S,P,h){
         if(format==='BYTE'||format==='SBYT'){bytes[pos]=value;return}
         fault('Cannot write '+format+' to a control','NotSupportedException');
     }
+    function pressed(c,v){
+        return v>=(c.pressPoint>0?c.pressPoint:h.settings.defaultButtonPressPoint);
+    }
+    function vector(control,profile,bytes,offset,processed){
+        const parts=h.paths.lanes(control,profile);
+        if(profile.axis)return sample(parts[0],bytes,offset,processed)?.value[profile.axis];
+        if(profile.dpad){
+            const [up,down,left,right]=parts.map(c=>+pressed(c,sample(c,bytes,offset,processed)?.value));
+            const x=right-left,y=up-down,k=x&&y?diagonal:1;
+            return v2(x*k,y*k);
+        }
+        // Vector controls read the axes before processors. Their individual
+        // normalizers still apply, but axis deadzones do not stack with the
+        // parent's radial deadzone.
+        const [x,y,z,w]=parts.map(c=>sample(c,bytes,offset,processed)?.raw);
+        return parts.length===2?v2(x,y):parts.length===3?M.v(x,y,z):M.q(x,y,z,w);
+    }
     function sample(control,bytes,offset=0,processed=0){
         const block=h.block(control);
         if(!block)return null;
@@ -408,7 +425,8 @@ function polyInputState(M,S,P,h){
         // A state block's bit offset can span the entire keyboard and
         // is not necessarily normalized to the first byte of the control.
         const profile=h.library&&h.profile(control);
-        if(control.device==='gamepad'&&(format==='BYTE'||format==='VC2B'||name.startsWith('dpad')))
+        if(profile?.lanes||profile?.axis)raw=vector(control,profile,bytes,offset,processed);
+        else if(control.device==='gamepad'&&(format==='BYTE'||format==='VC2B'||name.startsWith('dpad')))
             raw=padValue(control,bytes,pos,format,shift);
         if(raw===undefined&&profile&&(format==='BIT '||format==='SBIT')&&size<=32){
             raw=bitValue(bytes,pos,shift,size);
@@ -467,7 +485,8 @@ function polyInputState(M,S,P,h){
         if(format==='TOUC')return zero(ns+'TouchState');
         if(format==='VEC3')return M.v();
         if(format==='QUAT')return M.q(0,0,0,0);
-        if(format==='VEC2'||/^(position|scroll|delta|leftstick|rightstick|dpad|radius)$/.test(c.name))return v2();
+        if(format==='VEC2'||format==='VC2B'||format==='VC2S'||/^(position|scroll|delta|leftstick|rightstick|dpad|radius)$/.test(c.name))return v2();
+        if(format==='VC3B'||format==='VC3S')return M.v();
         return 0;
     }
     function same(a,b){
@@ -480,22 +499,27 @@ function polyInputState(M,S,P,h){
                 a.startTime===b.startTime&&a.updateStepCount===b.updateStepCount&&same(a.startPosition,b.startPosition);
         return a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w;
     }
-    function accepts(c,p){
+    function accepts(c,p,e){
         if(!p)return false;
-        if(describe(h.owner(c)).stateFormat===p.format)return true;
+        const owner=h.owner(c);
+        if(describe(owner).stateFormat===p.format)return true;
+        // The byte offset belongs to this control and this event only.
+        // Leave the original packet unmodified for other readers.
+        const at=h.eventOffset?.(owner,e,p.offset,c);
+        if(at!=null){p.offset=at;return true}
         // Unity exposes a single contact through primaryTouch and its
         // children only. It cannot stand in for all ten slot controls.
         return p.format===P.code('TOUC')&&c.device==='touchscreen'&&/^primarytouch(\/|$)/i.test(c.name);
     }
     function fromEvent(c,e,raw){
         const p=payload(e);
-        if(!accepts(c,p))return;
+        if(!accepts(c,p,e))return;
         const result=sample(c,p.bytes,p.offset,e.processedSticks);
         if(result)return raw?result.raw:result.value;
     }
     function toEvent(c,e,value){
         const p=payload(e),block=h.block(c);
-        if(!block||!accepts(c,p))fault('Wrong state event format');
+        if(!block||!accepts(c,p,e))fault('Wrong state event format');
         writeControl(c,value,p.bytes,p.offset);
     }
     function writeControl(c,value,bytes,offset){
@@ -515,8 +539,17 @@ function polyInputState(M,S,P,h){
             if(block[3]==='BYTE'&&(name==='lefttrigger'||name==='righttrigger'))
                 return store(block,Math.round(M.clamp(value)*255),bytes,offset);
         }
-        if(h.library&&h.profile(c)){
-            value=h.library.encode(value,h.profile(c).p);
+        const profile=h.library&&h.profile(c);
+        if(profile?.lanes){
+            const parts=h.paths.lanes(c,profile);
+            for(let i=0;i<parts.length;i++){
+                const v=profile.dpad?[value.y,-value.y,-value.x,value.x][i]:value[profile.lanes[i]];
+                writeControl(parts[i],profile.dpad&&!pressed(parts[i],v)?0:v,bytes,offset);
+            }
+            return;
+        }
+        if(profile){
+            value=h.library.encode(value,profile.p);
             if(packed(c)&&block[3]!=='FLT '&&block[3]!=='DBL ')value=discrete(value,block[2],block[3]);
         }
         store(block,value,bytes,offset);

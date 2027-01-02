@@ -123,11 +123,13 @@ function polyClipEdits(M,S,tools){
             if(existing>=0)raw.tracks[existing]=track;
             else raw.tracks.push(track);
         }
+        S.propertyBindings?.curve(raw,path,type,property,!!value);
         measure(clip);
     }
     function clear(clip){
         const raw=clip.$clipData;
         raw.tracks=[];
+        raw.genericBindings=[];
         delete raw.parameters;
         delete raw.human;
         delete raw.motionRoot;
@@ -213,6 +215,7 @@ function polyClipEdits(M,S,tools){
         const asset={...source,name,$asset:true,$created:true,$clone:true};
         delete asset.$clip;
         const data=asset.$clipData={...raw,name,events:[],tracks:raw.tracks.slice(),revision:0};
+        if(raw.genericBindings)data.genericBindings=raw.genericBindings.slice();
         delete data.eventSource;
         const rows=cues.change(source,'get_events');
         cues.timeline(data).values=rows;

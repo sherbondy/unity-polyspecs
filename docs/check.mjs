@@ -298,7 +298,14 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/build/#trace-a-keyboard-edit" aria-label="Compare submit and cancel in a TextMesh Pro input field"'));
+    assert(get('/index.html').includes('href="/renderer-features/#split-a-camera-image" aria-label="Render Graph · Compare three color outputs in Unity and Lens Studio"'));
+    const output=get('/renderer-features/index.html'),heat=get('/gpu/index.html');
+    assert(routes.get('/renderer-features/').has('split-a-camera-image')&&output.includes('data-attachments'));
+    assert.equal((output.match(/name="pass-color"/g)||[]).length,4);
+    assert(output.includes('href="/reports/trichrome.json"'));
+    assert(routes.get('/gpu/').has('inspect-a-compute-heatmap')&&heat.includes('data-heatmap'));
+    assert.equal((heat.match(/name="pass-size"/g)||[]).length,4);
+    assert(heat.includes('href="/reports/observations/furnace.json"'));
     const keyboard=get('/build/index.html');
     assert(routes.get('/build/').has('trace-a-keyboard-edit')&&keyboard.includes('class="keyboard-trace"'));
     assert.equal((keyboard.match(/name="key-edit"/g)||[]).length,2);

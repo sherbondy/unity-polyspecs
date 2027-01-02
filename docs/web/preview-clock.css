@@ -1,0 +1,57 @@
+/* Display both caps on the same axis. Values above the top are marked and
+   stay inspectable at their original precision in the frame readout. */
+.frame-clock {
+    --trace:#68e0c2;--slow:#ffc17e;--quiet:#bbcadb;--grid:#354056;
+    border-radius:15px;margin:20px 0;padding:20px 22px;
+    background:#101a29;color:#f1f5fa;border:1px solid var(--grid);
+    font:500 14px/1.45 var(--font);font-variant-numeric:tabular-nums;
+    container-type:inline-size;color-scheme:dark;
+}
+.frame-clock[hidden]{display:none}
+.frame-clock :is(figcaption,.fc-select,.fc-read){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.frame-clock figcaption{font-size:17px;font-weight:650;margin:0;color:inherit}
+.frame-clock figcaption span,.frame-clock dt{font-size:13px;font-weight:480;color:var(--quiet)}
+.frame-clock :is(select,button){border:1px solid var(--grid);border-radius:8px;color:inherit;background:#18253a;cursor:pointer;font:550 14px/1.2 var(--font);padding:10px 12px;max-width:100%}
+.frame-clock :is(select,button):focus-visible,.fc-plot:focus-within{outline:2px solid #fff;outline-offset:3px}
+.frame-clock :is(button,select):hover{border-color:var(--quiet)}
+.fc-select{margin:18px 0}
+.fc-select select{flex:auto;min-width:0}
+.fc-select div{display:flex;gap:4px;padding:3px;border-radius:10px;background:#070f1c}
+.fc-select button{border-color:transparent;background:none;font-size:13px;white-space:nowrap;color:var(--quiet);padding:8px 13px}
+.fc-select button[aria-pressed=true]{background:var(--trace);color:#08231e}
+.frame-clock dl{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 24px;gap:8px}
+.frame-clock dd{margin:4px 0 0;font:600 clamp(15px,3.8cqi,23px)/1.2 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.frame-clock dt{margin:0}
+.fc-window{display:grid;grid-template-columns:54px auto}
+.fc-axis{position:relative;font-size:12px;color:var(--quiet)}
+.fc-axis span{position:absolute;left:0;transform:translateY(-50%)}
+.fc-axis span:nth-child(2){top:66.667%;color:var(--slow)}
+.fc-axis span:last-child{top:100%}
+.fc-plot{height:154px;border-block:1px solid var(--grid);position:relative;cursor:crosshair;touch-action:pan-y}
+.fc-plot :is(input,svg){position:absolute;inset:0;height:100%;width:100%;margin:0;padding:0}
+.fc-plot input{pointer-events:none;opacity:0}
+.fc-plot path{fill:none;stroke-width:1.55;vector-effect:non-scaling-stroke}
+.fc-plot .fc-line{stroke:var(--trace)}
+.fc-plot .fc-area{fill:var(--trace);opacity:.11}
+.fc-plot .fc-target{stroke:var(--slow);stroke-width:1;stroke-dasharray:5 5}
+.fc-plot .fc-over{stroke:var(--slow);stroke-width:3}
+.fc-guide{position:absolute;inset-block:0;width:1px;background:#ffffffa8;pointer-events:none}
+.fc-guide:after{content:"";position:absolute;top:var(--reading);width:10px;height:10px;border-radius:50%;border:2px solid #101a29;transform:translate(-50%,-50%);background:var(--trace);box-shadow:0 0 0 1px white}
+.fc-guide.late:after{background:var(--slow)}
+.fc-read{margin:20px 0 10px}
+.fc-read button{font-size:13px;padding:9px 12px}
+.frame-clock p{border-top:1px solid var(--grid);padding-top:12px;margin:0;color:var(--quiet);font-size:13px;line-height:1.55}
+.frame-clock p strong{color:var(--slow)}
+.frame-clock.met p strong{color:var(--trace)}
+@container(max-width:465px){
+    .frame-clock figcaption{display:block}
+    .frame-clock figcaption span{display:block}
+    .fc-select div{width:100%}
+    .fc-select button{flex:1}
+    .fc-read button{width:100%}
+}
+@container(max-width:325px){
+    .frame-clock dl{display:block;margin-bottom:20px}
+    .frame-clock dl div{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0}
+}
+@media(max-width:550px){.frame-clock{padding:14px}}

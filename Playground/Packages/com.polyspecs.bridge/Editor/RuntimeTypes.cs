@@ -15,6 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
+            "UIElements.UIDocument","UIElements.PanelRenderer",
             "Grid","Rendering.Volume","Skybox","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","ArticulationBody","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
@@ -30,7 +31,7 @@ namespace PolySpecs.Editor
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","ParticleSystemForceField","VFX.VisualEffect","LineRenderer","TrailRenderer",
             "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
-            "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARSession",
+            "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARCameraManager","XR.ARFoundation.ARSession",
             "XR.ARFoundation.ARPointCloud","XR.ARFoundation.ARPointCloudManager",
             "XR.ARFoundation.ARTrackedImage","XR.ARFoundation.ARTrackedImageManager",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
@@ -258,6 +259,7 @@ namespace PolySpecs.Editor
             if(!asset&&CreatableComponents.Contains(key)&&
                !(key=="XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster"&&ScriptBody(t))){
                 if(key=="Grid")UsesGrid=true;
+                if(key is "UIElements.UIDocument" or "UIElements.PanelRenderer")UsesToolkit=UsesPanelViews=true;
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
                 if(key=="SpriteRenderer")UsesSpriteApi=true;
                 if(key=="SkinnedMeshRenderer")skinValues=UsesMeshes=true;

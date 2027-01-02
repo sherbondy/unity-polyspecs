@@ -36,8 +36,12 @@ namespace PolySpecs.Editor
             CheckNativeElement(entry);
             if(collection){
                 var multimap=name=="CreateNativeParallelMultiHashMap";
-                if(types.Length>(multimap?2:1)&&TypeKey(types.Last())!="Unity.Collections.AllocatorManager+AllocatorHandle")
-                    throw new NotSupportedException("Use a built-in allocator handle for Lens-owned storage.");
+                if(types.Length>(multimap?2:1)&&TypeKey(types.Last())!="Unity.Collections.AllocatorManager+AllocatorHandle"){
+                    if(TypeKey(types.Last())!="Unity.Collections.RewindableAllocator"||!CollectionsModule(types.Last()))
+                        throw new NotSupportedException("This allocator requires native callbacks.");
+                    EnableArenas();
+                    args="R.arenas.arguments("+args+")";
+                }
                 if(multimap){
                     var table=method is MethodInfo info?info.ReturnType:null;
                     var ctor=table?.GetConstructors().Single(c=>c.GetParameters().Length==2);

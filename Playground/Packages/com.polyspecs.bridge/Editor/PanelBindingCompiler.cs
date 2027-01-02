@@ -400,10 +400,11 @@ namespace PolySpecs.Editor
                 Source(node,element.dataSource,element.dataSourcePath.ToString());
             foreach(var info in element.GetBindingInfos()){
 #if UNITY_6000_7_OR_NEWER
-                if(info.binding is Unity.Localization.LocalizedString text){
+                if(info.binding is Unity.Localization.LocalizedReference reference&&
+                   (reference is Unity.Localization.LocalizedString||ScriptCompiler.AssetReference(reference.GetType()))){
                     if(node["bindings"]==null)node["bindings"]=new JArray();
                     ((JArray)node["bindings"]).Add(new JObject{{"id",info.bindingId.ToString()},
-                        {"localized",scripts.LocalizedValue(text,v=>Value(v,path,1))}});
+                        {"localized",Value(reference,path,1)}});
                     continue;
                 }
 #endif

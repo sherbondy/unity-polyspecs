@@ -1,0 +1,10 @@
+{
+  "name": "Glissade",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.XR.Hands",
+    "Unity.XR.Interaction.Toolkit",
+    "Unity.XR.CoreUtils",
+    "UnityEngine.UI"
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "label": "indigo",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.indigo",
+  "packageSha256": "2293c73c1188df204bf85b330e01cd277d01d264679ce6aad0efb1881b48eb99",
+  "scriptSha256": "d487e2fdea75f3d6d31faf97ea25eb35ed630b1f3b0cfdbf6ff9a62c63b91400",
+  "packageBytes": 1247801,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [
+    "PS153",
+    "PS193",
+    "PS193",
+    "PS182",
+    "PS179"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "IndigoClient ready | 2 objects | 0 meshes | 6 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Indigo | 30 checks, 96 measurements PASS"
+  ],
+  "usage": {
+    "id": "1466c3058a6124f8fbb30033951aaceda6c3f29f21fe3c1a2b5c8137323a8ef8",
+    "slots": 46,
+    "methods": 6,
+    "bits": "///////zDw==",
+    "siteDeclarations": 46,
+    "reached": 44,
+    "emittedMethods": 6,
+    "entered": 6,
+    "enteredPublicDeclarations": 1
+  },
+  "indigo": {
+    "source": [
+      "fb0115f1717fef14bc7df514cbb65a50675530e3586cd4ecc5ac99dc384454a0",
+      "02f3717ae8519f95d0cd287eaf1134883f1159c48fa31a7e8384dcce23ca2fee",
+      "ec77396f0141525a5776de6d2ed31ab1afea38b62ccc7f4ccea1eca8c9c6de22",
+      "04f551909ad52ebfa44b3b39aab9d711ee69026edb49a7d589e4ae6bdd9ddc1a",
+      "73dc46e709f8e641308a4ac4d1bb7cabc5bc8c41d6884da01db9be25e3f3ee34",
+      "a3e8fda9f1e3f3539938e9329c1a7b21d3206fcf6a2c346c0c7493001a12cdd7",
+      "3b14175639133b33ee633664c67cedccede2329415f4c3ef030f9ddbad02c4a0"
+    ],
+    "desktop": "BgAAAB4AAAAQAAAAIAAAADAAAABAAAAAUAAAAGAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAACBgIA+gYCAPgAAgD8AAAAAwL8/P8C/Pz8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/gYAAPwAAgD8AAIA/AACAP4GAAD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/gYAAPoGAgD6BgIA+AACAP8HAwD7Avz8/wL8/PwAAgD+BgAA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/8fBwP4eGhj4AAIA/AACAP/HwcD+HhoY+AACAPwAAAAAAAAAAAAAAAAAAgD+BgIA+8fBwPomIiD0AAIA/wL8/P7W0ND/JyEg+AACAPwAAgD/x8HA/h4aGPgAAgD8=",
+    "desktopSha256": "62ffb7a133d814cda55667c9203b098a11c5ef14a0e58989ae877c0506b6ad23",
+    "lens": "BgAAAB4AAAAQAAAAIAAAADAAAABAAAAAUAAAAGAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAACBgIA+gYCAPgAAgD8AAAAAwL8/P8C/Pz8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/gYAAPwAAgD8AAIA/AACAP4GAAD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/gYAAPoGAgD6BgIA+AACAP8HAwD7Avz8/wL8/PwAAgD+BgAA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/8fBwP4eGhj4AAIA/AACAP/HwcD+HhoY+AACAPwAAAAAAAAAAAAAAAAAAgD+BgIA+8fBwPomIiD0AAIA/wL8/P7W0ND/JyEg+AACAPwAAgD/x8HA/h4aGPgAAgD8=",
+    "lensSha256": "62ffb7a133d814cda55667c9203b098a11c5ef14a0e58989ae877c0506b6ad23",
+    "summary": [
+      {
+        "stage": "Blit 1",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blit 2",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blit 3",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blit 4",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blit 5",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Blit 6",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

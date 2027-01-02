@@ -1,0 +1,16 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/MRT/MrtRendererFeature.cs",
+      "Assets/Trichrome/MrtRendererFeature.cs",
+      "ed98fac790f5ded39c91435ca5ca249e574cac9b1d9dcdea8a9fc4ebf69febb4"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/MRT/MrtColor.shader",
+      "Assets/Trichrome/MrtColor.shader",
+      "c63d44f0b2b86253d33a8934bbb8e30e2d7ff1f37606f46ec431fdb6622e2a43"
+    ]
+  ]
+}

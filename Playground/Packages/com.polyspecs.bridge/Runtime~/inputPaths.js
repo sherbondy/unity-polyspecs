@@ -159,6 +159,10 @@ function polyInputPaths(M,S,h){
         if(node)owners.set(c,node);
         return node;
     }
+    function attach(c){
+        const node=description(c);
+        if(node?.parent&&node.row[7])c.$type=node.row[7];
+    }
     function instance(node){
         if(!node)return null;
         if(!node.parent)return node.device;
@@ -506,11 +510,22 @@ function polyInputPaths(M,S,h){
         return typeof path==='string'&&(path.startsWith('/')||path.includes('*')||path.includes('#(')||
             path.includes('/<')||path.includes('/{')||/^<[^>]+>\{(?!LeftHand\}|RightHand\})/i.test(path));
     }
+    // An authored device owns its bindings even while no instance is
+    // present. Resolve from the live list on both sides of hotplug, including
+    // when the game registers a class under another layout name.
+    const deviceTypes=S.doc.types?.$deviceClasses||{};
+    const managedLayouts=new Set(Object.values(deviceTypes).filter(x=>x.name).map(x=>lower(x.name)));
+    function managedBinding(path){
+        if(!managedLayouts.size||typeof path!=='string')return false;
+        const key=lower(/^<([^>]+)>/.exec(path)?.[1]);
+        if(!key)return false;
+        return managedLayouts.has(key)||Object.hasOwn(deviceTypes,entries.get(key)?.[0]?.[7]);
+    }
     function expand(path,allowed){
         // Ordinary hand, panel and unpaired keyboard paths retain their
         // existing projections. Wildcard expressions resolve when an
         // action is enabled and when its device or usage set changes.
-        if(!variable(path)&&!h.multiple?.(path))return null;
+        if(!variable(path)&&!h.multiple?.(path)&&!managedBinding(path))return null;
         const keys=[];
         // A layout can match several devices. Apply the collection's device
         // list before turning control paths into independent bindings.
@@ -529,6 +544,13 @@ function polyInputPaths(M,S,h){
         const root=parse(path)[0];
         if(!root)return false;
         return !root.layout||layoutTest(root.layout,device.layout,glob);
+    }
+    // Cache per-control instances, never on a layout shared by two devices.
+    function lanes(c,profile){
+        const node=description(c);
+        if(!node.parts)node.parts=profile.axis?[instance(node.parent)]:
+            profile.lanes.map(k=>instance(node.children.find(n=>lower(n.row[1])===k)));
+        return node.parts;
     }
     const block=c=>description(c)?.row[12];
     const owner=c=>description(c)?.device;
@@ -560,5 +582,5 @@ function polyInputPaths(M,S,h){
         if(!rows){parents.delete(key);entries.delete(key);definitions.delete(key);return}
         parents.set(key,base);entries.set(key,rows);definitions.set(key,items);
     }
-    return {call,pass,install,rebindInfo,bindingFor,bindingPath,expand,depends,block,profile:c=>description(c)?.row[13],owner,children,leaves,retained,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
+    return {call,pass,install,rebindInfo,bindingFor,bindingPath,expand,depends,block,profile:c=>description(c)?.row[13],owner,children,leaves,retained,lanes,attach,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
 }

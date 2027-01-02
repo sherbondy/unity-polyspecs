@@ -9,16 +9,16 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,691);
+    assert.equal(Object.keys(latest.programs).length,748);
     assert.deepEqual(latest.scriptTargets.palmtop,{reference:'StandaloneOSX',scriptTarget:'Android'});
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
     const labels=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(labels.length,339);
+    assert.equal(labels.length,401);
     assert.equal(new Set(labels).size,labels.length,'Every player label must be unique');
     const open=new Set(comparisons.open.map(e=>e.id));
     const clients=labels.filter(k=>!open.has(k));
-    assert.equal(clients.length,326);
-    assert.equal(open.size,13);
+    assert.equal(clients.length,383);
+    assert.equal(open.size,18);
     for(const id of open){
         assert(labels.includes(id));
         assert(!Object.hasOwn(latest.programs,id),'A divergent run contributed to the call inventory');
@@ -67,7 +67,7 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
         ['Tiles',255,31],['Patterns',259,35],['Room',241,17],['Match',253,29],['Hall',272,48],['Carousel',254,29],
         ['Events',242,18],['Films',241,17],
-        ['AtomTrials',311,87],['MineralTrials',239,15],
+        ['AtomTrials',311,87],['MineralTrials',239,15],['HandsetTrials',252,28],['Surveyor',271,47],
         ['Collider',231,8],['Cutouts',232,27],['Impulse',252,28],['SandPit',232,27]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
@@ -123,7 +123,7 @@ test('the module inventory covers every engine overload, including unvisited API
     const rows=Object.values(modules);
     assert.equal(rows.length,66);
     assert.equal(rows.reduce((sum,r)=>sum+r.methods,0),44396);
-    assert(rows.reduce((sum,r)=>sum+r.observed,0)>=21440);
+    assert(rows.reduce((sum,r)=>sum+r.observed,0)>=23357);
     assert(rows.some(r=>r.methods>0&&r.observed===0));
     const math=modules['UnityEngine.MathematicsModule'];
     assert.equal(math.methods,9311);

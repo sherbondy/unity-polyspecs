@@ -13,7 +13,7 @@ namespace PolySpecs.Editor
     {
         internal bool UsesAddresses {get;private set;}
         bool pinArrays;
-        static bool AddressMethod(MethodBase method)=>method is MethodInfo m&&m.ReturnType.IsPointer||
+        static bool AddressMethod(MethodBase method)=>RuntimeUnsafe(method)||method is MethodInfo m&&m.ReturnType.IsPointer||
             method.GetParameters().Any(p=>p.ParameterType.IsPointer);
         void EnableAddresses()
         {
@@ -23,12 +23,13 @@ namespace PolySpecs.Editor
         {
             if(type==typeof(bool))return Quote("Byte");
             if(type==typeof(char))return Quote("UInt16");
+            if(type?.IsPointer==true)return Quote("ManagedAddress");
             if(type==null||type.IsByRef||type.IsPointer||type.IsByRefLike||!type.IsValueType||
                 type==typeof(IntPtr)||type==typeof(UIntPtr)||type.ContainsGenericParameters){
                 if(required)throw new NotSupportedException("A memory operation requires an unmanaged element. Found "+type);
                 return null;
             }
-            if(type.Namespace=="Unity.Collections.LowLevel.Unsafe"&&type.Name=="UnsafeList`1")return ListHeader(type);
+            if(type.Namespace=="Unity.Collections.LowLevel.Unsafe"&&type.Name is ("UnsafeList`1" or "UnsafePtrList`1"))return ListHeader(type);
             try{return StorageLayout(type,true);}
             catch(NotSupportedException)when(!required){return null;}
         }
@@ -62,8 +63,11 @@ namespace PolySpecs.Editor
             var layout=RawLayout(type,false);
             return layout==null?expression:"R.pointers.mark("+expression+","+layout+(array?",true":"")+")";
         }
-        string AccessLayout(string opcode,object operand)
+        string AccessLayout(string opcode,object operand,NumberKind input=NumberKind.Other)
         {
+            // A typed managed reference supplies its own codec. In particular
+            // a numeric native handle is not an address into the managed heap.
+            if(opcode is "ldind.i" or "stind.i")return input==NumberKind.NativeCell?"null":Quote("ManagedAddress");
             if(operand is Type type)return RawLayout(type,false)??"null";
             string key=opcode.Substring(opcode.IndexOf('.')+1) switch{
                 "i1"=>"SByte","u1"=>"Byte","i2"=>"Int16","u2"=>"UInt16",
@@ -119,8 +123,60 @@ namespace PolySpecs.Editor
                 (m.IsStatic||ctor?"null":self)+","+args+","+layout+","+extra+","+zero+")";
         }
 
+        // The CLR helpers share the checked address model used by IL,
+        // MemoryMarshal, typed arrays and native imports. Never expose a
+        // host object address, even for an unchecked managed cast.
+        static bool RuntimeUnsafe(MethodBase method)=>method.IsStatic&&
+            method.DeclaringType?.FullName=="System.Runtime.CompilerServices.Unsafe"&&
+            ModuleName(method.DeclaringType.Assembly)=="System.Runtime.CompilerServices.Unsafe";
+        string RuntimeUnsafeCall(MethodInfo method,string name,string[] args)
+        {
+            var parameters=method.GetParameters();
+            var generics=method.GetGenericArguments();
+            var item=generics.FirstOrDefault();
+            switch(name){
+                case "SkipInit" when item!=null&&args.Length==1:
+                    // The slot already exists. In particular this must not
+                    // overwrite an initialized value passed with out.
+                    return "void 0";
+                case "SizeOf" when item!=null&&args.Length==0:
+                    if(!item.IsValueType)return IntPtr.Size.ToString();
+                    if(!UnsafeUtility.IsUnmanaged(item))
+                        throw new NotSupportedException("No raw size for a struct with managed references: "+item);
+                    return ManagedSize(item).ToString();
+                case "As" when generics.Length==1&&parameters.Length==1&&parameters[0].ParameterType==typeof(object):
+                    return args[0];
+                case "As" when generics.Length==2&&args.Length==1&&
+                    (item==generics[1]||!item.IsValueType&&!generics[1].IsValueType):
+                    return args[0];
+                case "AsRef" when args.Length==1&&parameters[0].ParameterType.IsByRef:
+                    return args[0];
+                case "Unbox" when item!=null&&args.Length==1:
+                    return ValueContract("unbox",item,args[0]);
+            }
+            EnableAddresses();
+            string invoke="R.pointers.managed("+Quote(name)+",["+string.Join(",",args)+"]";
+            if(name is "CopyBlock" or "CopyBlockUnaligned" or "InitBlock" or "InitBlockUnaligned"){
+                if(args.Length==3&&generics.Length==0)return invoke+")";
+            }
+            else if(item!=null&&generics.Length<=2&&args.Length<=2){
+                if(name=="IsNullRef"||name=="NullRef")return invoke+")";
+                if(name is "Read" or "ReadUnaligned" or "Write" or "WriteUnaligned" or "Copy" or
+                    "AsPointer" or "AsRef" or "As" or "Add" or "AddByteOffset" or "Subtract" or
+                    "SubtractByteOffset" or "AreSame" or "ByteOffset" or "IsAddressGreaterThan" or "IsAddressLessThan"){
+                    bool location=name is "Add" or "AddByteOffset" or "Subtract" or "SubtractByteOffset" or
+                        "AreSame" or "ByteOffset" or "IsAddressGreaterThan" or "IsAddressLessThan";
+                    if(location&&!item.IsValueType)return invoke+",null,null,false,"+IntPtr.Size+")";
+                    var layout=RawLayout(item);
+                    var other=generics.Length==2?RawLayout(generics[1]):"null";
+                    return invoke+","+layout+","+other+","+(method.ReturnType.IsPointer?"true":"false")+")";
+                }
+            }
+            throw new NotSupportedException("Unknown runtime storage operation "+method);
+        }
         string AddressOperation(MethodBase m,Type t,string name,string self,string[] values)
         {
+            if(RuntimeUnsafe(m))return RuntimeUnsafeCall((MethodInfo)m,name,values);
             if(t==typeof(RuntimeHelpers)&&name=="get_OffsetToStringData")
                 return RuntimeHelpers.OffsetToStringData.ToString();
             // Checked engine wrappers can retain a safety handle in the

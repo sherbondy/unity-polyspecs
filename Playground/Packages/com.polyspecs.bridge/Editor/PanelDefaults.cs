@@ -71,23 +71,125 @@ namespace PolySpecs.Editor
             }
         }
 
+#if UNITY_6000_7_OR_NEWER
+        // Some panel snapshots are collected before the script graph is
+        // complete. Exclude these theme rows at link time if no popup uses
+        // them. Menu instances have no UXML box and are built after load.
+        readonly List<JObject> pendingMenuStyles = new();
+        static JObject MenuDefaults(UIE.VisualElement host,Action measure)
+        {
+            // Keep the theme's hierarchy for descendant selectors without
+            // opening a menu, registering handlers or changing panel focus.
+            const string root="unity-base-dropdown",prefix=root+"__";
+            var nodes=new Dictionary<string,UIE.VisualElement>();
+            T Part<T>(UIE.VisualElement parent,string key) where T:UIE.VisualElement,new()
+            {
+                var e=new T();e.AddToClassList(key);
+                nodes.Add(key,e);parent.Add(e);
+                return e;
+            }
+            var overlay=Part<UIE.VisualElement>(host,root);
+            try{
+                var outer=Part<UIE.VisualElement>(overlay,prefix+"container-outer");
+                var scroll=Part<UIE.ScrollView>(outer,prefix+"container-inner");
+                var item=Part<UIE.VisualElement>(scroll,prefix+"item");
+                var content=Part<UIE.VisualElement>(item,prefix+"item-content");
+                var check=Part<UIE.VisualElement>(content,prefix+"checkmark");
+                var label=Part<UIE.Label>(content,prefix+"label");
+                var separator=Part<UIE.VisualElement>(scroll,prefix+"separator");
+                label.text="M";
+                overlay.style.width=360;overlay.style.height=200;
+                // Give the layout engine a definite cross axis. Do not
+                // archive this test width as part of the skin.
+                outer.style.width=180;
+                measure();
+                if(outer.resolvedStyle.position!=UIE.Position.Absolute&&overlay.resolvedStyle.position!=UIE.Position.Absolute)
+                    return null;
+                var rows=new JObject();
+                var plain=VisualValues(host.resolvedStyle);
+                JObject Collect(UIE.VisualElement e,JObject previous=null)
+                {
+                    var current=VisualValues(e.resolvedStyle);
+                    foreach(var prop in current.Properties().ToArray()){
+                        string k=prop.Name;
+                        if(k is "translate" or "rotate" or "scale" or "zIndex" or "display" or "visibility"||
+                            JToken.DeepEquals(prop.Value,(previous??plain)[k]))prop.Remove();
+                    }
+                    return current;
+                }
+                foreach(var (name,element) in nodes){
+                    var style=Collect(element);
+                    var s=element.resolvedStyle;
+                    if(element==check||element==separator){
+                        if(s.height>0&&float.IsFinite(s.height))style["height"]=s.height;
+                        if(element==check&&s.width>0&&float.IsFinite(s.width))style["width"]=s.width;
+                    }
+                    if(element==item&&s.height>0&&float.IsFinite(s.height))style["minHeight"]=s.height;
+                    if(element==label)style["color"]=V(s.color);
+                    if(style.HasValues)rows[name]=style;
+                }
+                var states=typeof(UIE.VisualElement).GetProperty("pseudoStates",
+                    System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public);
+                var targets=new UIE.VisualElement[]{item,label,check};
+                var normal=targets.ToDictionary(e=>e,e=>VisualValues(e.resolvedStyle));
+                void Sample(string selector)
+                {
+                    measure();
+                    foreach(var e in targets){
+                        var diff=Collect(e,normal[e]);
+                        if(!diff.HasValues)continue;
+                        var key=nodes.First(pair=>pair.Value==e).Key;
+                        if(rows[key]==null)rows[key]=new JObject();
+                        rows[key][selector]=diff;
+                    }
+                }
+                if(states?.CanWrite==true&&states.CanRead&&states.PropertyType.IsEnum){
+                    var saved=states.GetValue(item);
+                    foreach(var key in new[]{"Hover","Active","Checked"}){
+                        if(!Enum.TryParse(states.PropertyType,key,out var flag))continue;
+                        states.SetValue(item,Enum.ToObject(states.PropertyType,Convert.ToInt32(saved)|Convert.ToInt32(flag)));
+                        Sample(":"+key.ToLowerInvariant());
+                    }
+                    states.SetValue(item,saved);
+                }
+                item.SetEnabled(false);Sample(":disabled");
+                return rows;
+            }finally{overlay.RemoveFromHierarchy();}
+        }
+#endif
         // A C#-created control has no UXML rectangle. Measure the installed
         // theme on the temporary panel, without the document's own USS
         // (the script can add/remove those sheets after construction).
-        static JObject ControlDefaults(UIE.IPanel panel,Action measure)
+        JObject ControlDefaults(UIE.IPanel panel,Action measure)
         {
             var host=new UIE.VisualElement();
             host.style.position=UIE.Position.Absolute;
             host.style.width=400;host.style.height=1200;
+            // A split view needs both panes before the layout pass.
+            static UIE.TwoPaneSplitView Split(UIE.TwoPaneSplitViewOrientation orientation)
+            {
+                var view=new UIE.TwoPaneSplitView(0,100,orientation);
+                view.Add(new UIE.VisualElement());
+                view.Add(new UIE.VisualElement());
+                return view;
+            }
+            var split=Split(UIE.TwoPaneSplitViewOrientation.Horizontal);
+            var vertical=Split(UIE.TwoPaneSplitViewOrientation.Vertical);
             var elements=new UIE.VisualElement[]{
                 new UIE.TextElement(),new UIE.Label(),new UIE.Button(),
                 new UIE.Toggle(),new UIE.Slider(),new UIE.SliderInt(),new UIE.MinMaxSlider(),
                 new UIE.TextField(),new UIE.IntegerField(),new UIE.FloatField(),
-                new UIE.EnumField(),new UIE.DropdownField(),new UIE.RadioButton(),new UIE.ProgressBar()
+                new UIE.EnumField(),new UIE.DropdownField(),new UIE.RadioButton(),new UIE.ProgressBar(),
+                new UIE.HelpBox(),new UIE.GroupBox(),new UIE.RadioButtonGroup(),new UIE.Foldout(),
+                new UIE.TabView(),new UIE.Tab(),new UIE.ToggleButtonGroup(),
+                split
             };
             var defaults=new JObject();
             try{
                 foreach(var e in elements)host.Add(e);
+                vertical.style.position=UIE.Position.Absolute;
+                vertical.style.width=300;vertical.style.height=260;
+                host.Add(vertical);
                 // The input, its scroll container and the actual text are
                 // distinct style targets. Read the installed theme using
                 // temporary controls, including narrow and scrolling views.
@@ -100,6 +202,17 @@ namespace PolySpecs.Editor
                 }
                 panel.visualTree.Add(host);
                 measure();
+#if UNITY_6000_7_OR_NEWER
+                var menu=MenuDefaults(host,measure);
+                if(menu!=null){defaults["$menu"]=menu;pendingMenuStyles.Add(defaults);}
+                measure();
+#endif
+                // The first geometry pass reserves the measured drag-line
+                // anchor width or height on the split content container.
+                var right=split.contentContainer.resolvedStyle.paddingRight;
+                var bottom=vertical.contentContainer.resolvedStyle.paddingBottom;
+                if(float.IsFinite(right)&&float.IsFinite(bottom)&&(right>0||bottom>0))
+                    defaults["$divider"]=new JArray(right,bottom);
                 var basis=VisualValues(host.resolvedStyle);
                 JObject Read(UIE.VisualElement e,JObject prior){
                     var row=VisualValues(e.resolvedStyle);

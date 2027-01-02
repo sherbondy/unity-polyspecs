@@ -9,17 +9,37 @@ function polyEnvironment(M,S){
         isConsolePlatform:false,genuineCheckAvailable:false,consoleLogPath:'',installMode:0,sandboxType:2,installerName:'',
         identifier:p.identifier||'',cloudProjectId:'',buildGUID:''};
     let notifying=false,quitting=false,asking=false;
+    // Unity groups by callback order first, then combines delegates in
+    // registration order inside each group. A removal during a callback
+    // changes subsequent groups but not the multicast invocation in flight.
+    const beforeRender=[];
+    function registerRender(fn,remove){
+        if(!fn)return;
+        const method=fn.chain?fn.chain[fn.chain.length-1]:fn;
+        const order=S.doc.types?.$beforeRender?.[method.id]??0;
+        let i=0;
+        while(i<beforeRender.length&&beforeRender[i].order<order)i++;
+        const block=beforeRender[i];
+        if(block?.order===order){
+            block.fn=S.combine(block.fn,fn,remove);
+            if(!block.fn)beforeRender.splice(i,1);
+        }else if(!remove)beforeRender.splice(i,0,{order,fn});
+    }
     const event=(source,fn)=>{
         const k=source.slice(source.indexOf('_')+1);
+        if(k==='onBeforeRender')return registerRender(fn,source.startsWith('remove_'));
         events[k]=S.combine(events[k],fn,source.startsWith('remove_'));
     };
-    function log(message,type){
+    function log(message,type,options=0,label,error){
         if(S.adapter.log)S.adapter.log(message);
         // A log handler can itself log. Deliver the original message once.
         if(notifying||!events.logMessageReceived&&!events.logMessageReceivedThreaded)return;
         notifying=true;
         try{
-            const args=[message,'',type];
+            // Both stack modes report managed frames. A Lens cannot
+            // expose the native Unity Player or the host's internal frames.
+            const trace=(options&1)||stack[type]===0?'':(error&&S.frames?.stackText(error))||S.frames?.unityTrace(label,'',true)||'';
+            const args=[message,trace,type];
             S.broadcast(events.logMessageReceived,args);
             S.broadcast(events.logMessageReceivedThreaded,args);
         }finally{notifying=false}
@@ -61,6 +81,8 @@ function polyEnvironment(M,S){
         if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
         if(name==='get_systemLanguage')return p.language?(S.adapter.language?.()??43):43;
         if(name==='get_internetReachability')return S.adapter.online?.()?2:0;
+        if(name==='get_stackTraceLogType')return stack[3];
+        if(name==='set_stackTraceLogType'){if(a>=0&&a<=2)stack[3]=a;return}
         if(name==='GetStackTraceLogType')return stack[a]??1;
         if(name==='SetStackTraceLogType'){if(a>=0&&a<5&&b>=0&&b<=2)stack[a]=b;return}
         const key=name.slice(4);
@@ -595,7 +617,7 @@ function polyEnvironment(M,S){
         get rendererSorting(){return q?active()?.rendererSorting||null:undefined},
         get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
         focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
-        before(){if(events.onBeforeRender)S.broadcast(events.onBeforeRender,[])}};
+        before(){for(let i=0;i<beforeRender.length;i++)S.broadcast(beforeRender[i].fn,[])}};
 }
 
 function polyFrameMeter(child,log,remember){

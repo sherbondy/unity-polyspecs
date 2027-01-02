@@ -98,6 +98,16 @@ A processor changes the value you read. Button thresholds, press interactions an
 
 Standalone runs on sampled frames. Several changes between frames may collapse into one. Test custom layouts, conflicting controls, device extensions and rapid event sequences on your target. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
 
+## Test a custom device
+
+Start with a short input recording. Log the device ID, input event time, control value and action phase at each change. Compare the first event after a reconnect with the last one before the disconnect. A neutral control and a removed device take different paths through the action map.
+
+- [Feeder](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Feeder/Runtime/FeederTrial.cs) registers a device layout, reads previous state and checks a composite action. [Rotor](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Rotor/Runtime/RotorTrial.cs) exercises device callbacks and remapped state. Check signed values and offsets with [Vernier](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Vernier/Runtime/VernierTrial.cs) when a packed field reads incorrectly.
+- [Transducer](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Transducer/Runtime/TransducerTrial.cs) checks discovery, synchronization, reset and resumption. Use [Troupe](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Troupe/Runtime/TroupeTrial.cs) to follow device pairing and action ownership when two players share a session.
+- For an XRI reader, compare [Arpeggio](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Arpeggio/Runtime/ArpeggioTrial.cs) with [Glissade](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Glissade/Runtime/GlissadeTrial.cs). Check which component enables the action, the pressure at press and release, and the state after tracking loss.
+
+These tests supply software devices and commands. Confirm [physical controller output](#test-haptics-and-a-bluetooth-gamepad), text composition and sensor availability on the intended hardware.
+
 ## Use a generated action class
 
 Select your [Input Actions asset](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/action-assets.html), turn on **Generate C# Class** and choose **Apply**. Keep the generated file in the player assembly. A generated class normally loads its action maps from embedded JSON. PolySpecs compiles the class that Unity generated, including the callback interfaces.

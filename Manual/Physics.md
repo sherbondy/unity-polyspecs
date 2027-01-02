@@ -299,7 +299,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -463,7 +463,7 @@ For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` 
 
 For a runtime mesh, call `Physics.BakeMesh(mesh.GetEntityId(), convex, options)` after setting the vertices and indices. Use the same convex flag and cooking options on the MeshCollider. A mesh edit invalidates cached variants. Reassign `sharedMesh` to update an existing collider. The [mesh comparison](../Validation/simulator/paver.json) checks cooking settings, triangle hits, interpolated values and reassignment.
 
-Use a [TerrainCollider](Terrain.md) for an editable heightmap. Share the TerrainData with the visible tile and test the holes independently. If the grid is larger than 129 samples per side, collision uses fewer triangles than the height data can describe.
+Use a [TerrainCollider](Terrain.md) for an editable heightmap. Share the TerrainData with the visible tile and test the holes independently. Collision uses the source grid. A distant or large tile can show a coarser surface. Compare a ray hit with the [visible detail](Terrain.md#check-the-surface-at-a-distance) and check the navigation surface separately.
 
 Choose a MeshCollider for a cave, a bridge with space below or a surface where the texture coordinate matters. [Assign sharedMesh](Terrain.md#rebuild-a-mesh-collider) to rebuild after edits or clear the reference to remove collision. The exporter reads the collision mesh separately from the renderer. Triangle surfaces keep an acceleration tree, winding, triangle indices and available UV sets. **Convex** uses a generated hull. A hull can fill a hollow surface and change triangle data. Use a compound of small primitives for a moving object where the gap matters.
 

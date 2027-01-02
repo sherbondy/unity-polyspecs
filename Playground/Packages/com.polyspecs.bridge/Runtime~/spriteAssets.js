@@ -328,13 +328,15 @@ function polySpriteAssets(M,S){
         if(xy.length<6||xy.length>131070||xy.length%2||!indices.length||indices.length%3||
             indices.some(j=>!Number.isInteger(j)||j<0||2*j>=xy.length))fail('Bad sprite geometry');
         const [rx,ry,w,h]=s.rect,tex=valid(texture(s.texture)),ppu=s.ppu;
-        if(!tex)fail('Missing sprite texture','UnityException');
-        const tw=tex.sourceWidth??tex.width,th=tex.sourceHeight??tex.height;
+        if(!tex&&(!s.geometrySprite||s.texture))fail('Missing sprite texture','UnityException');
+        const tw=tex?.sourceWidth??tex?.width??(w||1),th=tex?.sourceHeight??tex?.height??(h||1);
         const vertices=[],quad=[];
         let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
         for(let i=0;i<xy.length;i+=2){
             const x=xy[i],y=xy[i+1];
-            const u=uvs?uvs[i]:f((rx+x)/tw),v=uvs?uvs[i+1]:f((ry+y)/th);
+            // Geometry-only sprites have no texel space. Unity exposes
+            // zero UVs until the caller supplies an explicit stream.
+            const u=uvs?uvs[i]:tex?f((rx+x)/tw):0,v=uvs?uvs[i+1]:tex?f((ry+y)/th):0;
             const xx=f((x-s.pivot[0])/ppu),yy=f((y-s.pivot[1])/ppu);
             vertices.push(xx,yy,0,0,0,1,u,v);
             quad.push(w?f(x/w-.5):0,h?f(y/h-.5):0,0,0,0,1,u,v);
@@ -343,6 +345,18 @@ function polySpriteAssets(M,S){
         S.spriteStreams?.release(s);
         install(s,{vertices,indices},quad);
         s.center=[f((l+r)*.5),f((b+t)*.5),0];s.size=[f(r-l),f(t-b),f(.2)];
+    }
+    // The internal Rect overload takes a canvas in pixels. An optional
+    // texture supplies paint data and can be much smaller than the canvas.
+    // Unity supplies the geometry and explicit atlas UVs after construction.
+    function createGeometry([area,pivot,ppu,texture]){
+        const {x,y,width:w,height:h}=area;
+        if(![x,y,w,h,pivot.x,pivot.y,ppu].every(Number.isFinite)||w<0||h<0)fail('Invalid sprite rectangle');
+        if(ppu<=0)fail('pixelsPerUnit must be positive');
+        const s={$type:'Sprite',name:'',texture:valid(texture)?.id??null,runtimeSprite:true,geometrySprite:true,
+            rect:[x,y,w,h],pivot:[f(pivot.x*w),f(pivot.y*h)],ppu,uv:[1,1,0,0],outer:[0,0,1,1]};
+        place(s,[0,h,w,h,0,0,w,0],[0,1,2,2,1,3]);
+        return S.visual.addSprite(s);
     }
     function create(args){
         const [tex,area,pivot,ppu=100,extrude=0,mode=1,border,fallback,extra]=args;
@@ -603,5 +617,5 @@ function polySpriteAssets(M,S){
         }
         throw Error('Unknown SpriteAtlas call '+name);
     }
-    return {call,clone,atlas,atlasCall,dispose,observe,change,secondary,geometry,install,users,colliderPaths,addRenderer};
+    return {call,createGeometry,clone,atlas,atlasCall,dispose,observe,change,secondary,geometry,install,users,colliderPaths,addRenderer};
 }

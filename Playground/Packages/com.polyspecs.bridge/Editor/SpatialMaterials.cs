@@ -21,18 +21,38 @@ namespace PolySpecs.Editor
 
         PanelShader SpatialProgram(Shader asset,string path)
         {
-            if(!asset)return null;
+            if(!asset||AssetCompiler.PointerOverlay(asset))return null;
             if(spatialPrograms.TryGetValue(asset,out var shader))return shader;
             spatialPrograms[asset]=null;
             string file=AssetDatabase.GetAssetPath(asset);
-            if(!file.EndsWith(".shadergraph",StringComparison.OrdinalIgnoreCase))return null;
+            bool raster=file.EndsWith(".shader",StringComparison.OrdinalIgnoreCase);
+            if(!raster&&!file.EndsWith(".shadergraph",StringComparison.OrdinalIgnoreCase))return null;
             try{
                 // A fullscreen graph is evaluated by its renderer feature.
                 // A field on a behaviour can retain that same material.
                 string source=UnityEditor.FileUtil.GetPhysicalPath(file);
-                if(System.IO.File.Exists(source)&&new System.IO.FileInfo(source).Length<=2*1024*1024&&
-                    System.IO.File.ReadAllText(source).Contains("UniversalFullscreenSubTarget"))return null;
-                shader=new PanelShader("sg"+shaders.Count,file,false,null,true);
+                if(raster){
+                    if(!System.IO.File.Exists(source)||new System.IO.FileInfo(source).Length>262144||
+                        asset.passCount!=1||asset.name.StartsWith("Hidden/",StringComparison.Ordinal))return null;
+                    string body=System.IO.File.ReadAllText(source);
+                    if(!body.Contains("UnityObjectToClipPos")&&!body.Contains("TransformObjectToHClip")&&
+                        !body.Contains("UNITY_MATRIX_MVP"))return null;
+                    var kinds=new Dictionary<string,string>(StringComparer.Ordinal);
+                    for(int i=0;i<asset.GetPropertyCount();i++){
+                        var kind=asset.GetPropertyType(i);
+                        kinds[asset.GetPropertyName(i)]=kind switch {
+                            ShaderPropertyType.Texture=>asset.GetPropertyTextureDimension(i)==TextureDimension.Tex2D?"texture":"unsupported",
+                            ShaderPropertyType.Color=>"color",
+                            ShaderPropertyType.Float or ShaderPropertyType.Range or ShaderPropertyType.Vector=>"value",
+                            _=>"unsupported"
+                        };
+                    }
+                    shader=PanelShader.ReadSurface("sg"+shaders.Count,body,QualitySettings.activeColorSpace,kinds);
+                }else{
+                    if(System.IO.File.Exists(source)&&new System.IO.FileInfo(source).Length<=2*1024*1024&&
+                        System.IO.File.ReadAllText(source).Contains("UniversalFullscreenSubTarget"))return null;
+                    shader=new PanelShader("sg"+shaders.Count,file,false,null,true);
+                }
             }catch(Exception error){
                 report.Warn("PS171",path,asset.name+" uses the fallback material. "+error.Message);
                 return null;

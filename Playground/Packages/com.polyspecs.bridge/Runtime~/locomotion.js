@@ -336,6 +336,37 @@ function polyLocomotion(M,S){
         if(!x.filterSelectionByHitNormal)return true;
         return !!hit.normal&&dot(up(x.$node),unit(hit.normal))>=Math.cos(x.upNormalToleranceDegrees*M.rad)-1e-6;
     }
+    // A directional reticle and the teleport request share the last
+    // projected attach direction. Retain the heading per interactor so a
+    // release can use it even if hover ended first.
+    function heading(x,p,mode){
+        if(!p||!x.matchDirectionalInput||mode!==0&&mode!==1)return null;
+        const axis=mode===1?up(x.$node):U;
+        if(x.hovers.includes(p)||x.selectors.includes(p)){
+            const attach=S.map[p.attach];
+            const dir=attach?forward(attach):p.pose?.rotation?rotate(p.pose.rotation,F):S.spatial.slots[p.config.source]?.Ray?.direction;
+            if(dir){
+                const table=x.teleportForwards??=new WeakMap();
+                table.set(p,unit(horizontal(dir,axis)));
+            }
+        }
+        return x.teleportForwards?.get(p)||null;
+    }
+    function reticleDirection(x,p,normal,upRef,forwardRef){
+        const mode=x.matchOrientation,target=x.$node;
+        const originAvailable=!!provider(x)&&!!main()&&!!head();
+        let axis=normal,facing=null;
+        if(mode===0||mode===1){
+            axis=mode===0?U:up(target);
+            facing=heading(x,p,mode)||(originAvailable?forward(head()):null);
+        }else if(mode===2){
+            axis=up(target);facing=forward(target);
+        }else if(mode===3&&originAvailable){
+            axis=up(main());facing=forward(head());
+        }
+        S.write(upRef,copy(axis));
+        S.write(forwardRef,facing?copy(facing):null);
+    }
     function request(x,p){
         if(!live(x)||!selectable(x,p))return;
         const c=provider(x);
@@ -347,8 +378,7 @@ function polyLocomotion(M,S){
         let mode=x.matchOrientation,rotation=target.q;
         if(x.matchDirectionalInput&&p&&(mode===0||mode===1)){
             const axis=mode===1?up(x.$node):U;
-            const dir=p.pose?.rotation?rotate(p.pose.rotation,F):S.spatial.slots[p.config.source]?.Ray.direction;
-            const yaw=dir&&horizontal(dir,axis);
+            const yaw=heading(x,p,mode);
             if(yaw&&len(yaw)>1e-6){mode=2;rotation=look(yaw,axis)}
         }
         const req={$struct:true,$type:'XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest',
@@ -370,6 +400,7 @@ function polyLocomotion(M,S){
             S.interaction?.climbAssist(c,S.run(c.$provider.anchor,[c]),canceled);
             return;
         }
+        if(name==='hoverEntered'||name==='selectEntered')heading(x,p,x.matchOrientation);
         if(x.anchorTransforms&&name.startsWith('hover'))evaluate(x);
         if(!canceled&&name===triggers[x.teleportTrigger])request(x,p);
     }
@@ -437,6 +468,7 @@ function polyLocomotion(M,S){
         if(name==='.ctor'||name==='Awake'||name==='OnEnable'||name==='OnDisable')return;
         if(S.movement&&S.movement.handles(name))return S.movement.call(c,name,a,b);
         switch(name){
+            case 'GetReticleDirection':return reticleDirection(c,...args);
             case 'RequestTeleport':return request(c,null);
             case 'QueueTeleportRequest':return queue(c,a);
             case 'GetAttachTransform':return c.teleportAnchorTransform||c.destinationAnchor||component(c.$node);

@@ -596,7 +596,12 @@ function polyPanelData(M,S){
         if(o.children&&o.style?.$owner===o){
             if(k.startsWith('${component:')&&k.endsWith('}'))return partProperty(o,k.slice(12,-1));
             if(k==='style')return {type:api+'IStyle',get:()=>o.style};
-            const type=k==='value'?({Toggle:bool,SliderInt:int,Slider:float,MinMaxSlider:'Vector2',DropdownField:str,TextField:str,
+            if(o.kind==='Image'&&(k==='image'||k==='sprite'||k==='vectorImage')){
+                const type=k==='image'?'Texture':k==='sprite'?'Sprite':api+'VectorImage';
+                return {type,get:()=>S.toolkit.call(api+'Image','get_'+k,o,[]),
+                    set:v=>S.toolkit.call(api+'Image','set_'+k,o,[v])};
+            }
+            const type=k==='value'?({Toggle:bool,RadioButton:bool,RadioButtonGroup:int,Foldout:bool,SliderInt:int,Slider:float,MinMaxSlider:'Vector2',DropdownField:str,TextField:str,
                 IntegerField:int,FloatField:float,LongField:'System.Int64',DoubleField:'System.Double',UnsignedIntegerField:'System.UInt32',UnsignedLongField:'System.UInt64',ProgressBar:float})[o.kind]:own(fieldTypes,k)?fieldTypes[k]:null;
             if(!type)return null;
             return {type,get:()=>S.toolkit.call(api+o.kind,'get_'+k,o,[]),set:v=>S.toolkit.call(api+o.kind,'set_'+k,o,[v])};
@@ -679,6 +684,8 @@ function polyPanelData(M,S){
         }
         if(registry===propertyConverters&&S.numbers&&primitive(source)&&primitive(dest))return primitiveValue(value,source,dest);
         if(dest===source||dest==='System.Object'||dest==='System.Collections.IList'&&Array.isArray(value))return M.copy(value);
+        if(dest==='Texture'&&(source==='Texture2D'||source==='RenderTexture'||source==='Cubemap'||source==='Texture2DArray'||source==='Texture3D'))
+            return value;
         if(value==null)return refType(dest)?null:missing;
         if(registry===globalConverters&&dest.startsWith(api+'Style'))return styleValue(value,source,dest);
         if(dest===str)return source===bool?value?'True':'False':
@@ -1014,10 +1021,10 @@ function polyPanelData(M,S){
     function assign(e,id,b){
         clear(e,id);
         if(!b)return;
-        const localized=b.$type==='Unity.Localization.LocalizedString'&&S.localization;
+        const localized=S.localization?.bindingType(b);
         if(!id||b.$type!==api+'DataBinding'&&!localized)fail('expected a target and supported binding');
         const rec={target:e,binding:b,id,field:path(id),owner:unset,epoch:-1,hash:unset};
-        if(localized)rec.localizedValue=unset;
+        if(localized){rec.localizedValue=unset;rec.localizedType=localized}
         if(!e.bindings)e.bindings=new Map();
         e.bindings.set(id,rec);
         if(e.panel)bindings.add(rec);
@@ -1060,7 +1067,7 @@ function polyPanelData(M,S){
                 });
                 if(r.notified&&r.localizedValue!==unset){
                     r.notified=false;
-                    r.toUI=transfer(r,{type:str,get:()=>r.localizedValue},resolve(e,r.field));
+                    r.toUI=transfer(r,{type:r.localizedType,get:()=>r.localizedValue},resolve(e,r.field));
                 }
                 continue;
             }

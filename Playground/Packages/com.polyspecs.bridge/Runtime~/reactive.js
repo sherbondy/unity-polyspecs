@@ -1,7 +1,7 @@
 // Bindable variables are independent of the input layer. A subscription
 // owns its callback and can be suspended, rebound, or cleared as a group.
 function polyReactive(M,S){
-    const {v,v2,q,copy,color,ar,vec,mix,clamp,slerp}=M;
+    const {v,v2,q,copy,color,ar,vec,clamp,slerp}=M;
     const prefix='Unity.XR.CoreUtils.Bindings.';
     const same=(a,b)=>a===b||a&&b&&a.id!==undefined&&a.id===b.id&&a.receiver===b.receiver;
     function equal(a,b){
@@ -59,11 +59,19 @@ function polyReactive(M,S){
             animationCurve:S.curves.call('AnimationCurve','EaseInOut',null,[0,0,1,1])});
         return x;
     }
+    // XRI's scalar, vector and colour jobs use the squared length of
+    // the whole delta. The snap belongs to the job result, so it remains
+    // pending until the next evaluation, like a normal interpolation.
+    const f32=Math.fround,snap2=f32(f32(.0005)*f32(.0005));
     function lerp(x,a,b,t){
-        if(x.$tween==='Float')return mix(a,b,t);
-        if(x.$tween==='Quaternion')return slerp(a,b,t);
-        const target=ar(b),values=ar(a).map((n,i)=>mix(n,target[i],t));
-        return x.$tween==='Color'?color(...values):vec(values);
+        if(x.$tween==='Quaternion')return slerp(a,b,clamp(t));
+        const scalar=x.$tween==='Float',start=scalar?[a]:ar(a),target=scalar?[b]:ar(b);
+        const delta=start.map((n,i)=>f32(f32(target[i])-f32(n)));
+        let square=0;
+        for(const d of delta)square=f32(square+f32(d*d));
+        if(square<snap2)return copy(b);
+        const values=start.map((n,i)=>f32(f32(n)+f32(delta[i]*f32(t))));
+        return scalar?values[0]:x.$tween==='Color'?color(...values):vec(values);
     }
     // Async XRI tweens publish the previous result on the next evaluation.
     // Reproduce the visible ordering without scheduling Unity jobs on SPECS.
@@ -74,14 +82,14 @@ function polyReactive(M,S){
         }
     }
     function update(x,a,b,t,sequence=false){
-        if(t>.99999){set(x,b);return}
+        if(f32(t)>f32(.99999)){set(x,b);return}
         const sync=x.$tween==='Quaternion';
         if(sync&&2*Math.acos(clamp(Math.abs(M.dot(a,b)+a.w*b.w)))*M.deg<x.angleEqualityThreshold){set(x,b);return}
         if(sequence){
             const time=sync?t:Math.ceil(t*255)/255;
             t=S.curves.evaluate(x.animationCurve,time);
         }
-        const value=lerp(x,a,b,clamp(t));
+        const value=lerp(x,a,b,t);
         if(sync)set(x,value);else x.pending=value;
     }
     function handle(x,t){

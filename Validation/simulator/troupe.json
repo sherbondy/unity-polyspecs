@@ -1,0 +1,102 @@
+{
+  "label": "troupe",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.troupe",
+  "packageSha256": "b6681354455d17b0f33b48d17b68a5c0f988b8ee738c0d5bf5f19055265e2856",
+  "scriptSha256": "9f6de9a0e50d23ba66e088693d8b00f54f56d0531e3a03f5556a8381d65810de",
+  "packageBytes": 1423302,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 54,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TroupeClient ready | 2 objects | 0 meshes | 54 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Troupe | 7 checks, 70 measurements PASS"
+  ],
+  "usage": {
+    "id": "b3f119ee78edd78703de6790f8a8b8f529b4a8fa852373c74ac11a6ff88e2b4a",
+    "slots": 92,
+    "methods": 54,
+    "bits": "////AwD4OQDwBwB4AMAHAD8IAA==",
+    "siteDeclarations": 92,
+    "reached": 43,
+    "emittedMethods": 54,
+    "entered": 15,
+    "enteredPublicDeclarations": 2
+  },
+  "troupe": {
+    "source": [
+      "5706c13fb51dce111e051de44937480a8f5680939f28b5c07522c568c13fcf46",
+      "795a80aac574c68667ef1d3454d3781931e516c8015fba112b214736ad9971e8",
+      "f1775b03cf58b4b94d157c3ba4f0d32427a009290e1a4a2c9c28cb910e72c238",
+      "ba47f8937eede246b9c7326c193790edf8af67e2a0f29d5d9edae4bbb7a83a44",
+      "0dcc93974a18aed882dd3c6b6a2cceb45ace4ee8d7b8abb9bc0a86b31d0f7bbc"
+    ],
+    "desktop": "BwAAAAcAAAAKAAAAFAAAAB4AAAAoAAAAMgAAADwAAABGAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "desktopSha256": "f35592b9e82333602d994889f90d92d19ff00da637346ddd0eb093b477ee5b89",
+    "lens": "BwAAAAcAAAAKAAAAFAAAAB4AAAAoAAAAMgAAADwAAABGAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "lensSha256": "f35592b9e82333602d994889f90d92d19ff00da637346ddd0eb093b477ee5b89",
+    "summary": [
+      {
+        "stage": "Pair devices",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "First player",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Second player",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Second player leaves",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pair again",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Both active",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release both",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -168,9 +168,28 @@ For a second view in a raster pass, save the camera matrices, call `SetViewProje
 
 ### Check attachments
 
-Choose one color attachment per raster draw. You can use a transient texture for an intermediate pass and copy into a persistent target. The [attachment trial](../Validation/simulator/renderstamp.json) compares four outputs at two points in time. It also records a difference that does not show in the colors. Unity supplied two shadow textures. The Lens supplied neither. Check `TextureHandle.IsValid()` before sampling optional inputs and choose a fallback for missing ones.
+For a geometry draw, bind one color attachment. For a full-screen effect, a **Render Graph raster pass** can split one input image across several color outputs. This works well for operations like separating a mask from a tinted image.
 
-Check [PS446](https://polyspecs.dev/diagnostics/#PS446) for unavailable shader inputs and [PS449](https://polyspecs.dev/diagnostics/#PS449) for render state limits. Use the first translated pass and symmetric stencil operations. Test custom depth comparisons, separate front and back states, custom blend factors and multiple simultaneous color targets separately. Device instancing cost can differ from a desktop draw.
+1. Give each output a distinct texture. Bind slot zero and any additional slots through seven with `SetRenderAttachment`. Use the same dimensions, first mip and first slice across attachments.
+2. Read a separate source through `_BlitTexture` or `_MainTex`. For framebuffer fetch, bind the input slot with `SetInputAttachment` and `AccessFlags.Read`. Read it at the current pixel with `LOAD_FRAMEBUFFER_INPUT` and keep the viewport full size.
+3. Draw a full-screen triangle. Route channels and apply constant or uniform scales and offsets. Keep each output independent. PolySpecs translates the supported math into separate draws that see the same source image. Account for the extra reads and writes in the frame budget.
+4. Sample each output in a later pass. A texture cannot be both an attachment and a sampled texture in one pass. Copy a transient result into a persistent target before the pass ends if you need it later.
+
+Compare [Trichrome](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Trichrome/Runtime/TrichromeTrial.cs) for multiple outputs and [Groundglass](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Groundglass/Runtime/GroundglassTrial.cs) for framebuffer reads. For buffered work, see [compute passes](GPU.md#record-a-compute-pass).
+
+### Split a camera image
+
+Choose a background color. Unity’s URP multiple render targets example writes red, green and blue into separate textures. On each pass the camera sees a dark stripe in a different position. Both players record every fourth pixel along the center row of each output. A black row means that channel is absent.
+
+Start with white. Look for the same dark stripe in all three outputs. Then choose cyan. Red should disappear, and the stripe should move left in green and blue. The [signed recording](../Validation/simulator/trichrome.json) compares four backgrounds, three target indices and 72 RGBA samples per background. These are measured scan lines. They cover one row of each image.
+
+For a case where channels differ, [inspect the compute heatmap](GPU.md#inspect-a-compute-heatmap).
+
+### Inspect culling and shadow inputs
+
+Check `CullingResults` in the camera pass that produced it. Compare the culling planes, visible lights and reflection probes, and their index maps. [Eclipse](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Eclipse/Runtime/EclipseTrial.cs) exercises directional, spot and point shadow transforms. Shadow matrices and caster bounds can be available even when a shadow texture is missing. In the [attachment trial](../Validation/simulator/renderstamp.json), Unity supplied two shadow textures and the Lens supplied neither. Call `TextureHandle.IsValid()` before sampling optional inputs and choose a fallback for missing ones.
+
+Check [PS446](https://polyspecs.dev/diagnostics/#PS446) for unavailable shader inputs and [PS449](https://polyspecs.dev/diagnostics/#PS449) for render state limits. Use the first translated pass and symmetric stencil operations. Test custom depth comparisons, separate front and back states and custom blend factors separately. Device instancing cost can differ from a desktop draw.
 
 ### Map a texture filter
 
@@ -201,8 +220,8 @@ The spatial viewer, stacked cameras and transparent objects can differ from URP.
 
 ## Limits and diagnostics
 
-- Use one single-sample 2D color attachment. Use an equal-size full-image copy for `AddCopyPass` and [a blit](#crop-or-mirror-a-camera-view) for resampling. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
-- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and Render Graph compute passes need adaptation. For standalone dispatch outside those passes see [compute shaders](GPU.md).
+- Use single-sample 2D textures. Keep a dedicated depth attachment for each color target. Use an equal-size full-image copy for `AddCopyPass` and [a blit](#crop-or-mirror-a-camera-view) for resampling. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
+- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and parallel compute queues need adaptation.
 - [PS191](https://polyspecs.dev/diagnostics/#PS191) indicates a renderer or callback mismatch. [PS192](https://polyspecs.dev/diagnostics/#PS192) identifies a feature script that cannot be translated. [PS193](https://polyspecs.dev/diagnostics/#PS193) describes the captured material. [PS194](https://polyspecs.dev/diagnostics/#PS194) blocks an incompatible color transform.
 - Large or adaptive blurs, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).
 

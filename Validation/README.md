@@ -216,7 +216,7 @@ Roadster uses Cinemachine’s original help panel. Unity may report that `Sample
 3. Run the macOS player before the Lens. Supply `-batchmode -noaudio` and an absolute `-logFile` path to `capture.log` in the output directory. Use `-nographics` for Cutscene, Sentry, Scribe, WindTunnel and Hoist. Use windowed graphics at 880 × 540 for Strands and Routes, 800 × 450 for Gauge, Menus and both Cadence players. Keep all output files together.
 4. Open the generated project in the SPECS Simulator with one active preview. For Strands, Cutscene, Sentry and Routes select 60 fps. Record the entire window, including startup. Compare the completion marker, the independent player recording, the signed package and its call trace. Check numerical differences even when the marker appears.
 
-For the tests in [the recording profiles](Players/probes.json) and Alloy, close the batch Editor after step 2. Use [the player recorder](../tools/record-player.mjs) for step 3. It reads the selected build directory and launches the macOS player with audio disabled and the correct graphics settings. It refuses to replace an existing recording. Run the Simulator separately and compare its output against that player.
+For the tests in [the recording profiles](Players/probes.json) and Alloy, close the batch Editor after step 2. For [profiles that record the clock](#stage-a-renderer-device-or-xr-comparison), verify the existing reference. For other profiles, use [the player recorder](../tools/record-player.mjs) for step 3. It reads the selected build directory and launches the macOS player with audio disabled and the correct graphics settings. It refuses to replace an existing recording. Run the Simulator separately and compare its output against that player.
 
 ```sh
 node tools/record-player.mjs --run Ridgeline
@@ -267,6 +267,33 @@ node tools/record-player.mjs --verify Orders --shared
 
 Each comparison has its own scene, application, package, signature and recording. The shared project only saves repeated imports. Keep the staged player settings intact. Pinhole requires the Input System backend for touch picking. LibraryTrials enables both input backends. Wisp runs separately with the original URP profile and Gamma color space. The recorder checks the desktop marker and measurement layout. Compare every measurement with the corresponding Simulator run before accepting a result.
 
+#### Stage a renderer, device or XR comparison
+
+Use the local sources below for the corresponding group. The [staging helper](../tools/stage-engine-samples.py) checks each selected file against its fixture digest. Keep the upstream inputs and built players private.
+
+| Shared project | Local source for `--source` | What it exercises |
+| --- | --- | --- |
+| GlazeTrials | URP 17.7.0 package root | Unity’s Render Graph compute, MRT, framebuffer fetch, culling and renderer list samples. The text test also uses the package font. |
+| HandsetTrials | [XR Interaction Toolkit Examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f) checkout | Hand input, rays, line visuals and the example scripts for poke, focus and locomotion. |
+| Surveyor | XR Interaction Toolkit 3.7.0 package root | AR Starter Assets, camera setup and touch gestures. Install Unity 6.7 Android Build Support to compile the mobile scripts. Physical camera capture stays off. |
+| ControlTrials, WorkshopTrials, GestureTrials | Omit `--source` | Device commands, custom input layouts, player pairing and gestures. |
+
+For a single URP test, set `URP` to the directory containing `package.json` and `Samples~`. Run the following in a fresh checkout after preparing the SDK.
+
+```sh
+python3 -B tools/stage-player.py Tessera --source "$URP" --sdk Builds/Unity
+```
+
+Open the new project in a batch Editor, run `AgentScripts/TesseraExport.cs` as in step 2 and close the Editor. Record the Unity result with `node tools/record-player.mjs --run Tessera`. Use the separate signed Lens in the Simulator. Check every buffer value. Repeat with `Furnace` to compare a texture instead of a buffer. Use `--shared` on the recorder only when staging the whole group.
+
+**Timing inputs.** Check [the profile](Players/probes.json) for `recordClock` before using `--run`. Raylight, Sunbow, Spinet and Lodestar launch the reference player during export, before signing. Use `--verify` for these four. To repeat a recording, export a fresh pair. Lodestar also records the actual logical width, height and DPI.
+
+```sh
+node tools/record-player.mjs --verify Sunbow --shared
+```
+
+The [clock check](../tools/reference-clock.mjs) compares the input times with `frames.bin` and the generated playback source with its template. For Lodestar it checks the exported display against `display.bin`. The timing inputs let XRI see the same intervals. Expected joint, gesture and interaction measurements stay in the separate player recording. Use the Simulator frame intervals to judge performance.
+
 ### Repeat the platformer run
 
 For [Pines](../Manual/Projects.md#run-the-2d-platformer), set `PLATFORMER` to an untouched checkout of the linked repository. The [staging script](../tools/stage-pines.py) checks 408 files, including 36 C# scripts, the input map, the scene and eight game sounds. It omits network tutorials and music. Leave `com.unity.learn.iet-framework` 5.0.4 installed for the source scene's tutorial references. The build uses a 1024 × 768 view, Cinemachine, URP and accelerated 2D physics.
@@ -300,7 +327,7 @@ After closing the staged Unity 6.7 clients, run `python3 -B tools/clean-validati
 
 To reclaim the macOS player build cache too, run `python3 -B tools/clean-validation.py --compact-player-cache --verbose` separately. Review the project paths and sizes before adding `--apply`. It only removes Unity’s generated `Library/PlayerDataCache/OSXUniversal2` intermediates in closed validation projects with retired import caches. Keep a project warm with `--keep <project>`. The original player, its measurements and the signed Lens stay available. Unity regenerates this cache on the next player build.
 
-To free Lens Studio preview caches without deleting the projects, close the validation windows and run `python3 -B tools/clean-validation.py --compact-preview-cache --verbose`. Review the list before adding `--apply`. This mode checks the signed package and script against a matching Simulator receipt. It only clears `Project/Cache` in staged Unity 6.7 clients. It requires `lsof` to check for open files and skips projects protected with `--keep` or a `.keep` marker. Lens Studio rebuilds the cache on the next open.
+To free Lens Studio preview caches without deleting the projects, close the validation windows and run `python3 -B tools/clean-validation.py --compact-preview-cache --verbose`. Review the list before adding `--apply`. This mode checks the signed package and script against a matching Simulator receipt. It only clears `Project/Cache` in staged Unity 6.7 clients. When a comparison differs, the cleaner verifies both saved recordings and their stage boundaries before clearing the cache. It keeps the export and recordings available for debugging. It requires `lsof` to check for open files and skips projects protected with `--keep` or a `.keep` marker. Lens Studio rebuilds the cache on the next open.
 
 ### Check input fields, request handlers and render targets
 
@@ -1278,7 +1305,7 @@ node tools/shared-storage.mjs
 
 - `ControlFlowChecks` compares 24 compiled methods over 176 inputs. Cases include nested loops, branches into a shared body, exception filters, enumeration, mutation and value identity.
 - `GridArithmeticChecks` compares results over 1,024 inputs. The comparison retains the bit pattern of finite floats, including signed zero, and treats NaN payloads alike.
-- `SharedStorageChecks` compares initialization and 128 updates using generic, dynamic and explicit hash keys. It reads the same bytes through references and pointers. The test uses the Burst module included in Unity 6.7.
+- `SharedStorageChecks` compares initialization and 128 updates using generic, dynamic and explicit hash keys. It reads the same bytes through references and pointers. The test uses the Burst module included in Unity 6.7. It checks signed and unsigned native integers independently from pointer slots. Run `node --test tests/shared-storage.test.mjs` to replay the [saved capture](Fixtures/shared-storage/) and the pointer safety checks without opening Unity. To refresh the capture, run the Edit Mode suite, check `node tools/shared-storage.mjs` for 513 matches, then copy `methods.js`, `scene.json` and `expected.json` from `Playground/Builds/Captures/shared-storage/` into the fixture directory.
 
 Use [Lightwell](../Manual/Lightwell.md) for a game-level test. The [input replay](Interop/LightwellTrace.js) cancels a hover, checks hint, undo and reset, solves three boards with 15 ray and 15 poke selections in total, and returns to the first puzzle. It reconstructs connections from the live meshes and their rotations. The timing receipt separates controls and each solution. A successful run that misses the frame budget still counts as a timing miss.
 

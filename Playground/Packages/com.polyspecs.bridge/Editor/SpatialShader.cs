@@ -87,19 +87,16 @@ namespace PolySpecs.Editor
                 }
             }
 
+            void Uniform(string key,int width)=>graph.inputs.Add(new PanelShader.Input{
+                slot=key,key=key,kind="forward",width=width,pixel=true});
+
             internal void FinishMesh(int lights,bool fog,bool probes,bool baked,int cookies,bool fixedExposure)
             {
-                void Uniform(string key,int width)=>graph.inputs.Add(new PanelShader.Input{
-                    slot=key,key=key,kind="forward",width=width,pixel=true});
                 if(graph.indirect||baked&&graph.forward){
                     Uniform("bakeST",4);Uniform("bakeInfo",4);Uniform("bakeTex",0);Uniform("bakeDir",0);
                 }
                 if(!graph.forward){
                     if(graph.indirect)for(int i=0;i<7;i++)Uniform("sky"+i,4);
-                    if(graph.axes){
-                        Uniform("axisX",4);Uniform("axisY",4);Uniform("axisZ",4);
-                        if(graph.viewDirection)Uniform("viewAxis",4);
-                    }
                     Finish(null);
                     return;
                 }
@@ -111,7 +108,7 @@ namespace PolySpecs.Editor
             // scale cancels after normalization. Unity and Lens use opposite Z.
             Expr RotateBasis(string expr,bool normalize)
             {
-                if(!graph.mesh||vert)throw Gap("scene axes outside a mesh fragment");
+                if(vert)throw Gap("scene axes outside a fragment");
                 graph.axes=true;
                 return new Expr(normalize?"normalize("+expr+")":"(("+expr+")/max(length(axisXInput.xyz),0.0000001))",3);
             }

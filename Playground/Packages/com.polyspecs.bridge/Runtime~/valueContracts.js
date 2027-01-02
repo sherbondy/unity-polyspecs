@@ -109,6 +109,11 @@ function polyValueContracts(M,S){
         const key=name(obj);
         if(type==='System.Object'||key===type||targets[key]?.includes(type))return true;
         if((key==='System.RuntimeType'||key==='System.Type'||key.startsWith('System.Reflection.'))&&reflectionMatch(key,type))return true;
+        if(obj.$readOnly&&key.startsWith('System.Collections.ObjectModel.ReadOnlyCollection`1<')){
+            if(/^System\.Collections\.(IList|IEnumerable|ICollection)$/.test(type))return true;
+            if(/^System\.Collections\.Generic\.(IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection)\x601</.test(type))
+                return type.slice(type.indexOf('<'))===key.slice(key.indexOf('<'));
+        }
         if(type==='System.Collections.IDictionary'&&obj.isSet===false&&obj.map instanceof Map)return true;
         if(type==='System.IConvertible'&&(/^System\.(Boolean|Char|String|S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime)$/.test(key)||isEnum(key)))return true;
         if(type==='System.IFormattable'&&(/^System\.(S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime|DateTimeOffset|TimeSpan|Guid)$/.test(key)||isEnum(key)))return true;

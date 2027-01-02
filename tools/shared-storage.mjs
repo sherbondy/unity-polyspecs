@@ -9,9 +9,12 @@ export function checkShared(directory){
     const {inputs,callbacks,results}=JSON.parse(readFileSync(resolve(path,'expected.json'),'utf8'));
     assert.equal(inputs.length,128);
     assert.equal(results.length,inputs.length);
-    assert.deepEqual(callbacks.map(c=>c.name),['Initialize','ScoreStep','PairStep','HashStep']);
+    assert.deepEqual(callbacks.map(c=>c.name),['Initialize','ScoreStep','PairStep','HashStep','HandleStep']);
     const {state:s,program,logs,tick}=play(path);
     assert.match(String(program[callbacks[1].id]),/\.shared\.pointer\(/);
+    assert.match(String(program[callbacks[1].id]),/\.shared\.hash\(R\.boxes\.typeKey\(/);
+    assert.match(String(program[callbacks[4].id]),/\.pointers\.load\(r\d+,null\)/);
+    assert.match(String(program[callbacks[4].id]),/\.pointers\.store\(r\d+,null,/);
     let compared=0;
     for(const [i,value] of inputs.entries()){
         tick();

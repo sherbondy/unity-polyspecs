@@ -1,0 +1,21 @@
+{
+  "repository": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+  "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+  "files": [
+    [
+      "Assets/XRI_Examples/Global/Scripts/LocomotionManager.cs",
+      "Assets/Treadle/LocomotionManager.cs",
+      "bcda7c45d675f0af691d8d154770f95cbc3e8e00efe1a1f9b167bbba9292d295"
+    ],
+    [
+      "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/DynamicMoveProvider.cs",
+      "Assets/Treadle/DynamicMoveProvider.cs",
+      "e9f98890bd8dd00389dccae9c0e57f04537b4e166d48d24f834112f7ecfdd9d6"
+    ],
+    [
+      "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/ControllerInputActionManager.cs",
+      "Assets/Treadle/ControllerInputActionManager.cs",
+      "90aa69c90822c0db4a612a1a3393206bc34534e945df2d941bcc2bc5a2af5583"
+    ]
+  ]
+}

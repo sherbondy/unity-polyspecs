@@ -95,7 +95,7 @@ namespace PolySpecs.Editor
         {
             if(name=="CopyTexture"||name=="ConvertTexture"||name=="ConvertToEquirect"||name=="BlendCubemap"||name=="CopyPixels"||type=="Rendering.AsyncGPUReadback")
                 NeedsCubeData=true;
-            if(type=="ReflectionProbe"||type=="Renderer"&&name=="GetClosestReflectionProbes"||
+            if(type=="ReflectionProbe"||(type=="Renderer"||type=="Terrain")&&name=="GetClosestReflectionProbes"||
                type=="RenderSettings"&&(name.Contains("customReflection")||name=="get_defaultReflectionMode"||
                name=="set_defaultReflectionMode"||name.EndsWith("_defaultReflectionResolution",StringComparison.Ordinal))){
                 RequireCubes(true);

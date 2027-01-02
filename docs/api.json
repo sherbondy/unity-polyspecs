@@ -830,6 +830,11 @@
           "signature": "long budgetBytes"
         },
         {
+          "name": "cameraFrames",
+          "kind": "Field",
+          "signature": "bool cameraFrames"
+        },
+        {
           "name": "contentBaseUrl",
           "kind": "Field",
           "signature": "string contentBaseUrl"
@@ -938,6 +943,11 @@
           "name": "managedPackages",
           "kind": "Field",
           "signature": "string[] managedPackages"
+        },
+        {
+          "name": "microphoneInput",
+          "kind": "Field",
+          "signature": "bool microphoneInput"
         },
         {
           "name": "mode",
@@ -1053,6 +1063,11 @@
           "name": "version",
           "kind": "Field",
           "signature": "string version"
+        },
+        {
+          "name": "viewportDpi",
+          "kind": "Field",
+          "signature": "float viewportDpi"
         },
         {
           "name": "viewportWidth",

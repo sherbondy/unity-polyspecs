@@ -53,7 +53,13 @@ function polyXRReaders(M,S){
             const action=mode===1?x['inputAction'+suffix]:S.actions?.referenced(x['inputActionReference'+suffix]);
             if(action){
                 if(scalar){
-                    value=x.button&&action.value?.x!==undefined?M.len(action.value):act(action,'ReadValue',x.valueType);
+                    // XRI converts a Vector2 action using its processed
+                    // length. For other non-float values the active control,
+                    // not the processed value, supplies the magnitude.
+                    const kind=x.button&&act(action,'get_activeValueType');
+                    value=kind==='Vector2'?M.len(act(action,'ReadValue','Vector2')):
+                        kind&&kind!=='System.Single'?Math.max(0,act(action,'GetControlMagnitude')):
+                        act(action,'ReadValue',x.valueType);
                     valid=act(action,'IsInProgress');
                 }else if(name==='ReadIsPerformed'){
                     value=+(action.phase===3||!!action.enabled&&!!act(action,'WasPerformedThisFrame'));
@@ -68,10 +74,19 @@ function polyXRReaders(M,S){
         if(name==='.ctor'){
             const button=type.endsWith('XRInputButtonReader');
             const reader={$type:type,button,inputSourceMode:(button?d:b)??2,manualValue:def(generic),manualPerformed:0,
-                manualFramePerformed:-1,manualFrameCompleted:-1,valueType:generic||'System.Single'};
-            const action=(label,kind)=>S.actions.call('InputSystem.InputAction','.ctor',null,[label,kind]);
-            if(button){reader.inputActionPerformed=action(a,1);reader.inputActionValue=action(b,0)}
-            else reader.inputAction=action(a,0);
+                manualFramePerformed:0,manualFrameCompleted:0,valueType:generic||'System.Single'};
+            // The empty serialization constructor does not allocate actions.
+            if(!args.length)return reader;
+            const t=reader.valueType;
+            const expected=t==='System.Single'?'Axis':t==='System.Int32'||t==='XR.InputTrackingState'?'Integer':
+                t==='Quaternion'||t==='Vector2'||t==='Vector3'?t:null;
+            const action=(label,kind)=>S.actions.call('InputSystem.InputAction','.ctor',null,
+                [label??null,kind,null,null,null,kind===0?expected:null]);
+            if(button){
+                reader.inputActionPerformed=action(a,1);
+                S.actions.call('InputSystem.InputAction','set_wantsInitialStateCheck',reader.inputActionPerformed,[+!!c]);
+                reader.inputActionValue=action(b??(a!=null?a+' Value':null),0);
+            }else reader.inputAction=action(a,0);
             return reader;
         }
         if(name.startsWith('Read')||name==='TryReadValue')return command(x,name,args);

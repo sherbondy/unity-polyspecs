@@ -1,13 +1,13 @@
 {
   "runner": "Installed SDK · exported Bridge.js on the desktop host",
   "unity": "6000.7.1f1",
-  "packageSha256": "bc22779d4cffc964b1682f48811643204adcc8ab3ec3c19ffd6ae9c7236d3873",
-  "scriptSha256": "06e715bd93237a98e0fb6697371a8d8f425038de3207eaa33f24d90d7bdd4074",
-  "sceneSha256": "b3847f31d911296d6c8d3ee1c74fe250fbeb95ab4a939c0eba0280d1cadf9f2a",
+  "packageSha256": "3f269429d5b6674ebbd7a5fc71892e5c18e28646836597de5c8e4efddeb97618",
+  "scriptSha256": "861c94753c8cfc68338e4638623cf49b1968553f973163d47af139500e3bed9d",
+  "sceneSha256": "da867adda669f4bc4df9b6c78d992ed811c982a0c687c1496cbd3d121da05951",
   "methodsSha256": "456ed62186158518791cfbd295c7d58f0de8a1e934b3d3fefe062d37b331480c",
   "loaded": {
     "unity": "6000.7.1f1",
-    "sha256": "0aac5d51a3b7614231bcbc82995ad31bf6538115f8351ded777346b2a02d11ad",
+    "sha256": "97cda7c026a5c8ae5131f1d6872515b4088bba64a8b7a67fe1ce1fe171d13585",
     "matchingScore": 240,
     "matchingGuide": 240,
     "matchingContactStep": 240,

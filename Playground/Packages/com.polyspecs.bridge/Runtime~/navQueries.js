@@ -224,11 +224,28 @@ function polyNavQueries(M,S,state){
                 const old=best.get(next);
                 if(old?.closed)continue;
                 if(!old&&best.size>=x.state.max){s.detail|=exhausted;continue}
-                const p=next.link&&old?.p||N.between(arc.left,arc.right,.5),gap=N.sq(p,d);
+                // Wide links can land on several disjoint polygons. Keep
+                // the lateral position of the approach where the entry or
+                // exit span allows it. A fixed midpoint creates a spurious
+                // detour before the search has even chosen a side.
+                let p=next.link&&old?.p;
+                if(!p){
+                    let t=.5;
+                    if(next.link||group.link){
+                        const edge=sub(arc.right,arc.left),sq=M.dot(edge,edge);
+                        if(sq)t=clamp(M.dot(sub(item.p,arc.left),edge)/sq);
+                    }
+                    p=N.between(arc.left,arc.right,t);
+                }
+                const gap=N.sq(p,d);
                 let g=item.g+len(sub(item.p,p))*cost;
                 if(next===goal)g+=Math.sqrt(gap)*f.costs[next.area];
                 if(old&&old.g<=g+1e-7)continue;
-                const record={group:next,p,g,prev:item,rank:g+(next===goal?0:.999*Math.sqrt(gap))};
+                // Bound the remaining distance by the landing polygon,
+                // without charging the approach to the waypoint twice.
+                // Keep the actual portal distance for partial-path results.
+                const remaining=next===goal?0:group.link&&!next.link?pointAt(next,d).distance:Math.sqrt(gap);
+                const record={group:next,p,g,prev:item,rank:g+.999*remaining};
                 best.set(next,record);
                 N.push(heap,record);
                 if(gap<s.remaining||next===goal){

@@ -40,6 +40,16 @@ A project can supply a hand-written URP forward pass for an opaque metallic mate
 
 In [Rebinding UI](InputMenus.md), the exporter found four materials across 54 mesh parts. This checks which material inputs reach the renderer. Compare colors under your own lights and on glasses before signing off on the artwork.
 
+## Translate an unlit mesh pass
+
+For a hand-written unlit material, keep one explicit CG or HLSL pass with vertex and fragment entry points. Run **Analyze** and look for **PS170**. Inspect the first unsupported operation in **PS171** if the renderer falls back to a plain material.
+
+- Transform the object position with `UnityObjectToClipPos`, `TransformObjectToHClip` or a homogeneous `UNITY_MATRIX_MVP` multiply. The vertex function can return `SV_POSITION` directly or write it into a struct.
+- Supply vertex attributes through a struct or named semantic parameters. Use position, normal, color and the first two XY UV sets. Match interpolated fields by semantic. A uniform tint needs no fragment inputs.
+- Keep the fragment result to one color. Try a texture sample, a tint and an alpha clip in isolation. Then test property changes from C# under both Gamma and Linear settings. Custom includes, unsupported variants, extra passes and arbitrary clip-space math can prevent translation.
+
+The [mesh shader checks](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.bridge/Tests/Editor/SurfaceProgramChecks.cs) include a two-stage textured example. Compare winding, depth writes and transparency against a bright background in Preview.
+
 ## Translate a mesh Shader Graph
 
 1. Assign a URP **Lit** or **Unlit** [Shader Graph](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.7/manual/index.html) to a MeshRenderer or SkinnedMeshRenderer. For sprites, use the [2D graph guide](Panels.md#bring-over-a-shader-graph).

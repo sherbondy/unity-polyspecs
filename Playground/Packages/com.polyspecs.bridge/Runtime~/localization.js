@@ -12,7 +12,7 @@ function polyLocalization(S){
     const locales=(cfg.locales||[]).map(([m_Code,m_LocaleName,m_FallbackCode,enabled])=>
         obj('Locale',{m_Code,m_LocaleName,m_FallbackCode,m_Enabled:+enabled}));
     const locale=code=>code?locales.find(o=>o.m_Code.toLowerCase()===code.toLowerCase())||null:null;
-    const database=obj('ResourceDatabase',{$version:0});
+    const database=obj('ResourceDatabase',{m_ContentVersion:0});
     const settings=cfg.locales?asset('LocalizationSettings','LocalizationSettings',{
         m_AvailableLocales:locales,m_ProjectLocaleCode:cfg.project,m_ResourceDatabase:database,
         m_PreferredLoading:cfg.loading,m_SelectedLocaleCode:cfg.project
@@ -20,29 +20,70 @@ function polyLocalization(S){
     const selected=()=>locale(settings?.m_SelectedLocaleCode)||locale(settings?.m_ProjectLocaleCode);
     let changed,initialized=!cfg.defer,initialization;
     const waiting=new Map();
-    const groups=(cfg.shared||[]).map(g=>{
-        const names=new Map(),ids=new Map(),entries=[];
-        for(const [bits,key,flags,smart] of g.keys){
-            const n=id(bits);
-            const entry=obj('SharedTableData+SharedTableEntry',{m_Id:n,m_Key:key,m_Flags:flags,smart:+smart});
-            names.set(key,entry);ids.set(number(n),entry);entries.push(entry);
+    // Each ResourceTable and SharedTableData is a serialization host.
+    // Allocate all rows before resolving references to selectors or assets.
+    const pendingMetadata=[],pendingAssets=[];
+    function register(host,data){
+        const owners=[host,...host.m_Entries];
+        for(const row of owners)row.m_Metadata=obj('MetadataCollection',{m_Items:[]});
+        if(data){
+            if(!Array.isArray(data.slots)||data.slots.length!==owners.length||
+                data.slots.some(row=>!Array.isArray(row)))throw Error('Localization metadata row count mismatch');
+            pendingMetadata.push({owners,data});
         }
-        return asset('SharedTableData',g.name,{m_Entries:entries,m_TableCollectionName:g.title,
-            m_TableCollectionNameGuid:S.guids.unity(g.guid),names,ids});
+        return host;
+    }
+    function hydrate(assign,after,decode){
+        // Resolve through the scene's asset registry so a direct reference
+        // and any number of localized entries share the same Unity object.
+        for(const entry of pendingAssets){
+            entry.m_Default=decode(entry.m_Default);
+            for(const variant of entry.m_Variants||[])variant.m_Value=decode(variant.m_Value);
+        }
+        pendingAssets.length=0;
+        const holders=[];
+        for(const {owners,data} of pendingMetadata){
+            const holder={};
+            assign(holder,data);
+            for(let i=0;i<owners.length;i++)owners[i].m_Metadata.m_Items=holder.slots[i];
+            holders.push(holder);
+        }
+        pendingMetadata.length=0;
+        for(const host of holders)after(host);
+    }
+    const groups=(cfg.shared||[]).map(g=>{
+        const ids=new Map(),entries=[];
+        for(const [bits,key,flags] of g.keys){
+            const n=id(bits);
+            const entry=obj('SharedTableData+SharedTableEntry',{m_Id:n,m_Key:key,m_Flags:flags});
+            ids.set(number(n),entry);entries.push(entry);
+        }
+        return register(asset('SharedTableData',g.name,{m_Entries:entries,m_TableCollectionName:g.title,
+            m_TableCollectionNameGuid:S.guids.unity(g.guid),ids}),g.metadata);
     });
     const addresses=new Map();
     for(const g of cfg.tables||[]){
-        const shared=groups[g.shared],entries=[],ids=new Map();
-        const table=asset('ResourceTable',g.name,{m_Entries:entries,m_LocaleCode:g.locale,m_SharedData:shared,ids});
-        for(const [bits,value,variants] of g.entries){
-            const n=id(bits),key=number(n),entry=obj(variants?'VariantStringEntry':'StringEntry',{
-                m_KeyId:n,m_Value:value,m_Table:table,m_SharedEntry:shared.ids.get(key)??null
+        const shared=groups[g.shared],entries=[];
+        const table=asset('ResourceTable',g.name,{m_Entries:entries,m_LocaleCode:g.locale,m_SharedData:shared});
+        for(const [bits,value,variants,kind] of g.entries){
+            const type=kind||(variants?'VariantStringEntry':'StringEntry');
+            const n=id(bits),key=number(n),entry=obj(type,{
+                m_KeyId:n,m_Table:table,m_SharedEntry:shared.ids.get(key)??null
             });
-            if(variants)entry.m_Variants=variants.map(([m_Key,m_Value])=>structure('Variant`1',{m_Key,m_Value}));
-            entries.push(entry);ids.set(key,entry);
+            if(!kind)entry.m_Value=value;
+            else{
+                entry.m_Default=value;
+                if(kind!=='ResourceAssetEntry')pendingAssets.push(entry);
+            }
+            if(variants)entry.m_Variants=variants.map(([m_Key,m_Value])=>structure(
+                kind?'Variant`1<UnityEngine.Object>':'Variant`1<System.String>',{m_Key,m_Value}));
+            entries.push(entry);
         }
+        register(table,g.metadata);
         for(const key of g.addresses)addresses.set(key,table);
     }
+    // The managed tables build their own live indices on first access.
+    for(const group of groups)delete group.ids;
     function localized(rows,decode){
         const instances=rows.map(data=>data.type?S.make(data.type,data.ctor,[]):reference(data));
         rows.forEach((data,i)=>{
@@ -54,7 +95,9 @@ function polyLocalization(S){
         return instances[0];
     }
     function reference(data){
-        const text=S.make(ns+'LocalizedString',cfg.string,[]);
+        const text=data.list!=null?S.make(ns+'LocalizedStringList',data.list,[]):
+            S.make(data.type??ns+'LocalizedString',data.ctor??cfg.string,[]);
+        if(data.list!=null)text.m_Separator=data.separator;
         text.m_TableReference=structure('TableReference',{m_TableCollectionName:data.table,
             m_TableCollectionNameGuid:S.guids.unity(data.guid)});
         text.m_TableEntryReference=structure('TableEntryReference',{m_KeyId:id(data.id),m_Key:data.key});
@@ -113,7 +156,7 @@ function polyLocalization(S){
                 const previous=settings.m_SelectedLocaleCode,next=a?.m_Code??null;
                 if(previous?.toLowerCase()===next?.toLowerCase())return;
                 settings.m_SelectedLocaleCode=next;
-                if(previous)database.$version++;
+                if(previous&&cfg.localeChanged!=null)S.run(cfg.localeChanged,[database,identifier(previous)]);
                 if(changed)S.broadcast(changed,[a]);
                 return;
             }
@@ -140,59 +183,23 @@ function polyLocalization(S){
         switch(type.slice(ns.length)){
             case 'LocalizationSettings':return configuration(name,x,args);
             case 'ResourceDatabase':switch(name){
-                case 'get_ContentVersion':return x.$version;
                 case 'GetTable':request();return table(a,b);
                 case 'GetTableAsync':return resolved(()=>{request();return table(a,b)},c);
                 case 'GetEntryAsync':return resolved(()=>{request();return S.run(cfg.entry,[x,a,b,c,e])},d);
                 case 'GetLocalizedStringAsync':return resolved(()=>S.run(cfg.format,[x,a,b,c,d,f,g]),e);
-                case 'ReleaseAssets':if(a)x.$version++;return;
-                case 'ReleaseAllAssets':x.$version++;return;
-            }break;
-            case 'ResourceTable':switch(name){
-                case 'get_Entries':return x.m_Entries;
-                case 'get_SharedData':return x.m_SharedData;
-                case 'get_TableCollectionName':return x.m_SharedData.m_TableCollectionName;
-                case 'get_LocaleIdentifier':return identifier(x.m_LocaleCode);
-                case 'get_CultureInfo':{
-                    if(!x.m_CultureInfo){
-                        const kind='System.Globalization.CultureInfo';
-                        try{x.m_CultureInfo=S.civil.call(kind,'GetCultureInfo',null,[x.m_LocaleCode])}
-                        catch(e){
-                            if(e.$type!=='System.Globalization.CultureNotFoundException')throw e;
-                            x.m_CultureInfo=S.civil.call(kind,'get_InvariantCulture',null,[]);
-                        }
-                    }
-                    return x.m_CultureInfo;
-                }
-                case 'GetEntry':{
-                    const key=typeof a==='string'?x.m_SharedData.names.get(a)?.m_Id:a;
-                    const value=key?x.ids.get(number(key))??null:null;
-                    return generic&&value?S.boxes.test(value,generic):value;
-                }
-            }break;
-            case 'SharedTableData':switch(name){
-                case 'get_Entries':return x.m_Entries;
-                case 'get_TableCollectionName':return x.m_TableCollectionName;
-                case 'get_TableCollectionNameGuid':return x.m_TableCollectionNameGuid;
-                case 'GetVariantKey':return null;
-                case 'GetId':return x.names.get(a)?.m_Id||0;
-                case 'GetKey':return x.ids.get(number(a))?.m_Key??null;
-                case 'GetEntry':return (typeof a==='string'?x.names.get(a):x.ids.get(number(a)))??null;
-                case 'IsSmart':return x.ids.get(number(a))?.smart||0;
-            }break;
-            case 'SharedTableData+SharedTableEntry':switch(name){
-                case 'get_Id':return x.m_Id;
-                case 'get_Key':return x.m_Key;
-                case 'get_Flags':return x.m_Flags;
-                case 'get_IsSmart':return x.smart;
             }break;
         }
         throw Error('Unhandled '+type+'.'+name);
     }
-    function subscribe(text,callback){
-        const handler={$type:ns+'LocalizedString+ChangeHandler',$nativeDelegate:callback};
-        S.run(cfg.start,[text,handler]);
-        return ()=>S.run(cfg.stop,[text,handler]);
+    function bindingType(source){
+        if(source.$type===ns+'LocalizedString'||source.$type===ns+'LocalizedStringList')return 'System.String';
+        return cfg.assetBindings?.[source.$type]?.type;
     }
-    return {call,localized,subscribe};
+    function subscribe(source,callback){
+        const binding=cfg.assetBindings?.[source.$type]??cfg;
+        const handler={$type:binding.handler??ns+'LocalizedString+ChangeHandler',$nativeDelegate:callback};
+        S.run(binding.start,[source,handler]);
+        return ()=>S.run(binding.stop,[source,handler]);
+    }
+    return {call,localized,reference,bindingType,subscribe,hydrate};
 }

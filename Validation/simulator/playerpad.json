@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.playerpad",
-  "packageSha256": "f35ff2977d5359516c0f13beb23ccad83993200f9e2e0b8dc366e24ab4d92fc5",
-  "scriptSha256": "7144edaca57d3f4af9fc04e9a658c00ab568f47e8e11f5093ffe5c6a46f4a135",
-  "packageBytes": 3313112,
+  "packageSha256": "f2893d0f1a5209c1de2a2f455e5236db2f7e904cc9b5e41a074183038b4b9dad",
+  "scriptSha256": "f07d55247234eda929a26ba37c75f6b3f27727014c4b0f7369ba344f56d14d72",
+  "packageBytes": 3365606,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 214,
@@ -14,7 +14,7 @@
   "nativeBytes": 2357232,
   "objects": 10,
   "scripts": 2,
-  "methods": 136,
+  "methods": 138,
   "diagnostics": [
     "PS108",
     "PS333",
@@ -28,21 +28,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "playerpad ready | 10 objects | 2 meshes | 136 methods | NDK | PhysX 4.1.2",
+    "playerpad ready | 10 objects | 2 meshes | 138 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 13 objects",
     "PlayerPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "a6665aeb35ae27e09038add5c41c5bde7364ca5578ca4cd86b3b06ff5a0b5cc3",
-    "slots": 188,
-    "methods": 136,
-    "bits": "hO5h/P///////z88AP7/hT3HF+G//3w88AP/4QG8D9Yw+v+3//WBzw0=",
-    "siteDeclarations": 188,
-    "reached": 133,
-    "emittedMethods": 136,
-    "entered": 82,
-    "enteredPublicDeclarations": 15
+    "id": "6002170d6ba112a68d39d98f258c28d6c25d9f1a28926cf242b5963cbb20871f",
+    "slots": 190,
+    "methods": 138,
+    "bits": "hO5h/P///////z88AP7/hfccX4T//vPxwA/8hwfwfnANo/9/+18f+Nw=",
+    "siteDeclarations": 190,
+    "reached": 135,
+    "emittedMethods": 138,
+    "entered": 84,
+    "enteredPublicDeclarations": 16
   },
   "comparison": {
     "sources": {

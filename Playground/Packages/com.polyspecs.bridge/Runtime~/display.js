@@ -1500,6 +1500,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         // Capture the full camera set before choosing the render subset.
         // Cull unselected levels only once the complete set of Lens view
         // slots is known. Backdrop capture adds another view below.
+        // Select the terrain mesh before visibility reads renderer bounds.
+        // Overlays and offscreen cameras participate in the same split budget.
+        state.terrain?.patches?.prepare(!board&&state.adapter.viewer?.(),views,next);
         const selected=!!(state.levels&&doc.captureLayer==null&&!doc.captureOpaque);
         const driven=aspect&&screens.length&&next?views[0]:null;
         if(selected){

@@ -28,7 +28,11 @@ function polyScenes(M,S){
         }
         throw Error('Unsupported scene identifier operation '+name);
     }
-    let handle=0,active=null,creating=null,entryOrder=0;
+    let handle=0,active=null,creating=null,entryOrder=0,replacing=false;
+    const pendingRemoval=new Set();
+    // Registration and activation are separate. A scene and its roots
+    // are discoverable while Awake runs and during sceneUnloaded.
+    const ready=scene=>!!scene?.loaded&&!scene.opening&&!scene.unloading;
     function enter(n){
         const previous=n.destination;
         if(n.entered&&previous?.rootRank)previous.rootRank.delete(n.id);
@@ -58,6 +62,8 @@ function polyScenes(M,S){
         if(ids?.length)scene.rootRank=new Map(ids.map((id,k)=>[remap?.[id]||id,k]));
     }
     active=make(first);
+    active.opening=true;
+    const initial=active;
     arrange(active);
     S.harmonics?.use(active);
     function resolve(target){
@@ -120,8 +126,8 @@ function polyScenes(M,S){
             (ranks?.get(a.id)??Infinity)-(ranks?.get(b.id)??Infinity)||a.entered-b.entered);
         return objects;
     }
-    function use(scene){
-        if(!scene||!loaded.includes(scene))return 0;
+    function use(scene,announce=true){
+        if(!scene||scene.unloading||pendingRemoval.has(scene)||!loaded.includes(scene))return 0;
         if(active===scene)return 1;
         const previous=active;active=scene;
         S.harmonics?.use(scene);
@@ -132,20 +138,37 @@ function polyScenes(M,S){
         if(!S.time.fixedStepAssigned&&doc.dt>0)S.time.fixedDeltaTime=doc.dt;
         S.adapter.placement?.(doc);
         if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
-        S.broadcast(events.activeSceneChanged,[previous,scene]);
+        if(announce)S.broadcast(events.activeSceneChanged,[previous,scene]);
         return 1;
     }
     function unload(scene){
         if(!scene||!scene.loaded||scene===persistent)return;
+        scene.unloading=true;
         for(const n of roots(scene))if(!n.dead&&of(n)===scene)S.dispose(n);
-        loaded.splice(loaded.indexOf(scene),1);
-        scene.loaded=false;
         S.lightmaps?.remove(scene);
         S.lightProbes?.unload(scene);
         S.scenePhysics?.release(scene);
         S.physics?.prune();
-        S.addresses?.sceneUnloaded(scene);
-        S.broadcast(events.sceneUnloaded,[scene]);
+        try{
+            S.broadcast(events.sceneUnloaded,[scene]);
+        }finally{
+            loaded.splice(loaded.indexOf(scene),1);
+            scene.loaded=false;
+            S.addresses?.sceneUnloaded(scene);
+        }
+    }
+    function beginRemoval(scene){
+        if(!ready(scene)||pendingRemoval.has(scene)||scene===persistent)return false;
+        const next=loaded.find(item=>item!==scene&&ready(item)&&!pendingRemoval.has(item));
+        if(!next)return false;
+        // Switching away from a scene is observable before UnloadSceneAsync
+        // returns. Do not let a reentrant listener schedule it twice.
+        pendingRemoval.add(scene);
+        try{
+            if(scene===active)use(next);
+            scene.unloading=true;
+        }finally{pendingRemoval.delete(scene)}
+        return true;
     }
     function request(target,mode,async,remove=false,entryByAddress=null){
         const destination=remove?lookup(target):null;
@@ -156,12 +179,10 @@ function polyScenes(M,S){
             return null;
         }
         const additive=(mode?.loadSceneMode??mode)===1;
-        if(remove&&(destination.unloading||!destination.loaded||destination===persistent||
-            !loaded.some(s=>s!==destination&&!s.unloading)))return null;
         if(queue.length>=64)throw Error('Too many pending scene operations');
+        if(remove&&!beginRemoval(destination))return null;
         const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove,destination,physics:mode?.localPhysicsMode||0};
-        if(remove)destination.unloading=true;
-        else{
+        if(!remove){
             op.sharedWorld=S.scenePhysics?.capture(op.physics);
             op.scene=prepare(entry);
             preparing.push(op.scene);
@@ -192,12 +213,18 @@ function polyScenes(M,S){
     }
     function tick(){
         const op=queue[0];if(!op)return;
-        if(op.async&&op.progress===0){op.progress=.9;return}
+        if(op.async&&!op.remove&&op.progress===0){op.progress=.9;return}
         if(!op.allowSceneActivation)return;
         queue.shift();
-        const work=transition(op);
+        const work=activate(op);
         if(S.adapter.sceneSliceMs>0&&!op.remove)return work;
         while(!work.next().done){}
+    }
+    function* activate(op){
+        // A single replacement holds the loading flag through completion.
+        // Additive and unload callbacks see only later queued requests.
+        replacing=!op.remove&&!op.additive;
+        try{yield* transition(op)}finally{replacing=false}
     }
     function* transition(op){
         if(op.remove){
@@ -233,14 +260,16 @@ function polyScenes(M,S){
             }
             const scene=make(op.entry,op.physics,op.scene,op.sharedWorld);
             op.sharedWorld=null;
+            scene.opening=true;
             creating=scene;
             try{
                 yield* S.loadNodes(incoming,remap=>{
                     if(remap)scene.camera=remap[scene.camera]||scene.camera;
                     arrange(scene,remap);
-                    if(!op.additive)use(scene);
+                    if(!op.additive)use(scene,false);
                 });
-            }finally{creating=null}
+            }finally{creating=null;scene.opening=false}
+            if(!op.additive)S.broadcast(events.activeSceneChanged,[invalid(),scene]);
             S.broadcast(events.sceneLoaded,[scene,+op.additive]);
         }
         op.isDone=1;op.progress=1;
@@ -281,7 +310,7 @@ function polyScenes(M,S){
                 return +(same===(name!=='op_Inequality'));
             }
             if(name==='IsValid')return +(!!z?.loaded||preparing.includes(z));
-            if(name==='get_isLoaded')return +(!!z?.loaded&&!z.unloading);
+            if(name==='get_isLoaded')return +ready(z);
             if(name==='get_loadableSceneId')return sceneId(z?.entry);
             if(name==='get_isDirty')return 0;
             if(name==='get_isSubScene')return +!!z?.isSubScene;
@@ -308,10 +337,7 @@ function polyScenes(M,S){
             }
             case 'UnloadScene':{
                 const scene=lookup(a);
-                if(!scene.loaded||scene.unloading||scene===persistent)return 0;
-                const replacement=loaded.find(s=>s!==scene&&!s.unloading);
-                if(!replacement)return 0;
-                if(active===scene)use(replacement);
+                if(!beginRemoval(scene))return 0;
                 unload(scene);return 1;
             }
             case 'LoadSceneAsync':return request(a,b,true);
@@ -341,12 +367,13 @@ function polyScenes(M,S){
                 return a?.key&&loaded.find(s=>s.entry.loadableId===a.key&&!s.entry.runtime)||invalid();
             case 'GetSceneByBuildIndex':return lookup(a);
             case 'GetAllScenes':return visible().slice();
+            case 'get_isLoadingLevel':return +(replacing||queue.length>0);
             case 'CanStreamedLevelBeLoaded':return +!!resolve(a);
             case 'GetSceneAt':return S.at(visible(),a);
             case 'SetActiveScene':return use(a);
             case 'MoveGameObjectToScene':return assign(a.$node,b);
             case 'get_sceneCount':return loaded.length+preparing.length;
-            case 'get_loadedSceneCount':return loaded.reduce((n,s)=>n+!s.unloading,0);
+            case 'get_loadedSceneCount':return loaded.reduce((n,s)=>n+ready(s),0);
             case 'get_sceneCountInBuildSettings':return build.length;
             case 'GetBuildIndexByScenePath':return resolve(a)?.index??-1;
             case 'GetScenePathByBuildIndex':return resolve(a)?.path??'';
@@ -354,5 +381,9 @@ function polyScenes(M,S){
         throw Error('Unsupported scene operation '+name);
     }
     return {call,tick,of,invalid,enter,loaded,queue,keep,assign,loadAddress,abandon,unloadAddress:scene=>request(scene,0,true,true),initial:groups.get(first.index).concat(templates),
-        start:()=>S.broadcast(events.sceneLoaded,[active,0]),destination:()=>creating||active};
+        start:()=>{
+            initial.opening=false;
+            S.broadcast(events.activeSceneChanged,[invalid(),initial]);
+            S.broadcast(events.sceneLoaded,[initial,0]);
+        },destination:()=>creating||active};
 }

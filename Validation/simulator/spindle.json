@@ -1,0 +1,117 @@
+{
+  "label": "spindle",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.spindle",
+  "packageSha256": "0a515c655fd5d018e66b4ac295ccd15fa94a2f56fdffd027710ee9c6a3419bca",
+  "scriptSha256": "91279338244240bbc5f06a5725d833a12444dfd2bc7a38c7ff10ccebf79acc24",
+  "packageBytes": 1297996,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 22,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SpindleClient ready | 2 objects | 0 meshes | 22 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Spindle | 9 checks, 114 measurements PASS"
+  ],
+  "usage": {
+    "id": "75ff77c299c11be432153f55e4a259ab1bd2ef24dcd5f63d70811ca8e91f9e20",
+    "slots": 118,
+    "methods": 22,
+    "bits": "///////////////////P//8P",
+    "siteDeclarations": 118,
+    "reached": 116,
+    "emittedMethods": 22,
+    "entered": 22,
+    "enteredPublicDeclarations": 9
+  },
+  "spindle": {
+    "source": [
+      "5a0a496de121f7d7e3ca3d5db72cb96be0fd2fd5270041d2b4c3ae598974c998",
+      "5166f8171c71a658cea98a8f80af4dac55d95b8989f227a5a1ed974e67f42d48",
+      "274a7bc3c687b4dc59ff8ee7a9a851929d4c99ccf72931865eab2eb3343df5af",
+      "1e0f6a2e79993b0444865f71c6eb7add7431529f5c6007f3ffd85cac2082d084",
+      "20a451ce24df9b1c28ad3ee0cfa620a9774fd665b325ae1a0a397224ac1576a1",
+      "7b493d0fc9212283e6f649e1d2d349913646d56feaea898ca12b2b92871d0ebd"
+    ],
+    "desktop": "CQAAAAkAAAAOAAAAHAAAACgAAAA6AAAARAAAAFYAAABkAAAAbAAAAHIAAAAAAIA/AAAAAAAAAEAAAAAAAAAAQAAAAAAAAIA/AAAAAAAA+EEAAAAAAAAAAAAAAEAAADhDAAAAAAAAgD8AAAAAAACAPwAAAAAAAABAAAAAAAAAgD8AAAAAAADqQgAAAAAAAPpDAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAEAAAAAAAACOQgAAAAAAAD5DAAAAAAAAgD8AAAAAAADwQgAAAAAAAPBCAAAAAAAAnkIAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQQAAAAAAAABDAAAAAAAAwEAAAAAAAACeQgAAAAAAAKBCAAAAAAAAAEMAAAAAAACMQgAAAAAAAIA/AAAAAAAAAAAAAAAAAABQQQAAAAAAANBBAAAAAAAAAEAAAAAAAABAQAAAAAAAADBBAAAAAAAAiEIAAAAAAADiQgAAAAAAAGhEAAAAQAAAgEAAAAAAAACARgAAAAAAAIA/AAAAAAAA+EEAAAAAAADAQQAAAAAAAABBAAAAAAAAQEAAAAAAAAAAQAAAAAAAAEBAAAAAAAAAvkIAAAAAAACuQgAAAAAAAEBAAAAAAACAi0MAAAAAAACAPwAAAAA=",
+    "desktopSha256": "d7def9dfdc73ecfdf540966c8841fb0c2735e2d8ec539e24aecddccbc8a6f8ed",
+    "lens": "CQAAAAkAAAAOAAAAHAAAACgAAAA6AAAARAAAAFYAAABkAAAAbAAAAHIAAAAAAIA/AAAAAAAAAEAAAAAAAAAAQAAAAAAAAIA/AAAAAAAA+EEAAAAAAAAAAAAAAEAAADhDAAAAAAAAgD8AAAAAAACAPwAAAAAAAABAAAAAAAAAgD8AAAAAAADqQgAAAAAAAPpDAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAEAAAAAAAACOQgAAAAAAAD5DAAAAAAAAgD8AAAAAAADwQgAAAAAAAPBCAAAAAAAAnkIAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQQAAAAAAAABDAAAAAAAAwEAAAAAAAACeQgAAAAAAAKBCAAAAAAAAAEMAAAAAAACMQgAAAAAAAIA/AAAAAAAAAAAAAAAAAABQQQAAAAAAANBBAAAAAAAAAEAAAAAAAABAQAAAAAAAADBBAAAAAAAAiEIAAAAAAADiQgAAAAAAAGhEAAAAQAAAgEAAAAAAAACARgAAAAAAAIA/AAAAAAAA+EEAAAAAAADAQQAAAAAAAABBAAAAAAAAQEAAAAAAAAAAQAAAAAAAAEBAAAAAAAAAvkIAAAAAAACuQgAAAAAAAEBAAAAAAACAi0MAAAAAAACAPwAAAAA=",
+    "lensSha256": "d7def9dfdc73ecfdf540966c8841fb0c2735e2d8ec539e24aecddccbc8a6f8ed",
+    "summary": [
+      {
+        "stage": "Allocation 1",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 2",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 3",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 4",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 5",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 6",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 7",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 8",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Allocation 9",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

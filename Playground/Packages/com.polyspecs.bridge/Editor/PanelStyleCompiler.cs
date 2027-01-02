@@ -495,6 +495,8 @@ namespace PolySpecs.Editor
                 }
                 foreach(var p in Items(rule.FindPropertyRelative("m_Properties"))){
                     var name=PropertyName(p);
+                    if(SheetKey(name) is "textShadow" or "unityTextOutline" or "unityTextOutlineWidth")
+                        panelTextEffects=true;
                     var sequence=Items(p.FindPropertyRelative("m_Values")).ToArray();
                     bool variable=name.StartsWith("--",StringComparison.Ordinal);
                     bool keyword=sequence.Length==1&&sequence[0].FindPropertyRelative("m_ValueType").intValue==1;

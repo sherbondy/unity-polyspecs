@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {polyScene} from '../tools/runtime.mjs';
+import {checkShared} from '../tools/shared-storage.mjs';
+
+test('Unity Burst shared storage agrees across dynamic contexts, aliases and signed and unsigned handles',()=>{
+    assert.deepEqual(checkShared('Validation/Fixtures/shared-storage'),{frames:128,compared:513});
+});
 
 const make=()=>polyScene({v:1,nodes:[],pointers:{},i64:true,types:{$shared:{
     A:[12345,2147483647,123],B:[12346,2147483647,456],C:[12345,-2147483648,-502]
@@ -54,6 +59,33 @@ test('shared fields, copied handles and raw memory access agree and stay within 
     assert.throws(()=>m.hash('toString'),throws('TypeLoad'));
     assert.equal(m.pointer({}),0);
     assert.equal(s.get(ref).x,21);
+});
+
+test('native integer references preserve handle values without granting managed pointer access',()=>{
+    const s=make(),p=s.pointers,m=s.shared;
+    const record=m.acquire('Handle',0,23,1),address=m.pointer(record);
+    const first=m.data(record,'Handle'),alias=m.data(s.val(record),'Handle');
+    for(const value of [0,1,-1,-2147483648,2147483647,2147483648,4294967295]){
+        p.store(first,null,value);
+        assert.equal(p.load(alias,null),value);
+        assert.equal(p.load(address,'Handle'),value);
+        if(value){
+            assert.throws(()=>p.load(address,'ManagedAddress'),throws('InvalidOperation'));
+            assert.throws(()=>p.store(address,'ManagedAddress',value),throws('NotSupported'));
+        }else assert.equal(p.load(address,'ManagedAddress'),0);
+        assert.equal(p.load(first,null),value);
+    }
+    assert.throws(()=>p.load(address,null),throws('InvalidOperation'));
+    assert.throws(()=>p.store(address,null,7),throws('InvalidOperation'));
+    assert.throws(()=>m.acquire('Int32',0,23,1),throws('InvalidOperation'));
+    const slot=p.utility('Malloc',[4,4,2]);
+    p.store(address,'ManagedAddress',slot);
+    assert.ok(p.compare('===',p.load(address,'ManagedAddress'),slot));
+    p.endFrame();
+    assert.throws(()=>p.load(address,'ManagedAddress'),throws('ObjectDisposed'));
+    p.store(alias,null,1);
+    assert.equal(p.load(first,null),1);
+    assert.throws(()=>p.load(address,'ManagedAddress'),throws('InvalidOperation'));
 });
 
 test('shared allocations consume the same bounded heap as temporary memory',()=>{

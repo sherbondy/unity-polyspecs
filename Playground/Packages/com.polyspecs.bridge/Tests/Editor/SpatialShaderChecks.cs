@@ -66,7 +66,7 @@ namespace PolySpecs.Checks.Editor
         // unrelated object IDs. No URP package is required by this test.
         static PanelShader Compile(string body="shade = basePigment;",int workflow=1,bool lit=true,
             bool clear=false,bool external=false,string port="basePigment",bool vertex=false,string input=null,bool frame=false,
-            int? direction=0,int firstId=2)
+            int? direction=0,int firstId=2,bool panel=false)
         {
             static object Link(string id)=>new{m_Id=id};
             static object Edge(string from,int a,string to,int b)=>new{
@@ -99,7 +99,7 @@ namespace PolySpecs.Checks.Editor
             };
             var text=new StringWriter();
             foreach(var item in data)text.WriteLine(JsonConvert.SerializeObject(item));
-            var program=new PanelShader("sg0","memory",false,new StringReader(text.ToString()),true);
+            var program=new PanelShader("sg0","memory",false,new StringReader(text.ToString()),!panel);
             program.Finish(null,2,true,true);
             return program;
         }
@@ -175,6 +175,30 @@ namespace PolySpecs.Checks.Editor
             StringAssert.Contains("getSurfaceBitangentWorldSpace()",p.Pixel);
             StringAssert.Contains("length(axisXInput.xyz)",p.Pixel);
             StringAssert.DoesNotContain("haze",p.Pixel);
+        }
+
+        [Test]
+        public void PanelAndMeshVariantsUseTheSameUnlitCameraAndTangentSpace()
+        {
+            foreach(var input in new[]{"ViewDirectionNode","MainLightDirectionNode","NormalVectorNode"}){
+                var surface=Compile(lit:false,input:input);
+                var graphic=Compile(lit:false,input:input,panel:true);
+                Assert.IsNull(graphic.Describe()["mesh"]);
+                Assert.IsNull(graphic.Describe()["forward"]);
+                foreach(var name in new[]{"axes","viewDirection","tangent","mainLight"})
+                    Assert.AreEqual(surface.Describe()[name]?.ToString(),graphic.Describe()[name]?.ToString(),input+" "+name);
+                CollectionAssert.AreEqual(surface.inputs.Where(i=>i.kind=="forward").Select(i=>i.slot),
+                    graphic.inputs.Where(i=>i.kind=="forward").Select(i=>i.slot));
+                if(input=="ViewDirectionNode"){
+                    StringAssert.Contains("viewAxisInput.w",graphic.Pixel);
+                    StringAssert.Contains("system.getViewVector()",graphic.Pixel);
+                    Assert.AreEqual(4,graphic.inputs.Count(i=>i.kind=="forward"));
+                }
+            }
+            var tangent=Compile(lit:false,frame:true,panel:true);
+            Assert.IsTrue((bool)tangent.Describe()["tangent"]);
+            StringAssert.Contains("getSurfaceTangentWorldSpace()",tangent.Pixel);
+            Assert.AreEqual(3,tangent.inputs.Count(i=>i.kind=="forward"));
         }
 
         [Test]

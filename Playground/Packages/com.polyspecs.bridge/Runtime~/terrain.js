@@ -24,7 +24,9 @@ function polyTerrain(M,S){
     // Keep these flags independent of GPU readback. HeightOnly exposes
     // heights immediately but still defers the patch notification.
     const deferred=new WeakMap();
+    const patches=polyTerrainPatches(M,S,{height,slope,hole,vertices,flags:t=>deferred.get(t),fail,surface});
     function markLod(t,x,y,w,h,delay){
+        patches.edit(t,x,y,w,h);
         let flags=deferred.get(t);
         if((!delay&&!flags)||!w||!h)return;
         const n=(t.n-1)>>4;
@@ -37,7 +39,7 @@ function polyTerrain(M,S){
         transfers?.call('SyncHeightmap',t,[]);
         const flags=deferred.get(t);
         if(!flags)return;
-        deferred.delete(t);
+        deferred.delete(t);patches.synced(t);
         if(!events.heightmapChanged)return;
         const n=(t.n-1)>>4;
         let left=n,bottom=n,right=-1,top=-1;
@@ -49,7 +51,7 @@ function polyTerrain(M,S){
         if(right>=0)changed(t,null,left*16,bottom*16,(right-left+1)*16+1,(top-bottom+1)*16+1,true);
     }
     function dimensions(t,n){
-        deferred.delete(t);
+        deferred.delete(t);patches.reset(t);
         if(!Number.isInteger(n)||n<33||n>4097||((n-1)&(n-2)))fail('expected 2^n+1 samples per side from 33 through 4097');
         t.n=n;t.steps=Math.min(n-1,128);
         t.heights=new Uint16Array(n*n);
@@ -120,6 +122,7 @@ function polyTerrain(M,S){
             t.weights=S.adapter.bytes(r.weights);
             if(t.weights.length!==r.alpha*r.alpha*t.layers.length)fail('invalid layer weights');
         }
+        patches.restore(t,r.patchTable);
         t.compressHoles=r.compressHoles!==false;
         if(foliage)t.cover=r;
         if(paint)paint.bind(t);
@@ -128,6 +131,7 @@ function polyTerrain(M,S){
     function clone(t){
         const result={...t,$clone:true,users:new Set(),name:t.name+'(Clone)',mesh:null,model:undefined,
             size:copy(t.size),heights:t.heights.slice(),holes:t.holes.slice(),layers:t.layers.slice()};
+        patches.clone(result,t);
         if(paint)paint.clone(result,t);
         foliage?.clone(result);
         return result;
@@ -303,6 +307,26 @@ function polyTerrain(M,S){
         return t.mesh=m;
     }
 
+    let baseMaterial;
+    function standard(){
+        return baseMaterial||(baseMaterial=S.visual.asset({name:'Terrain layers',lit:true,roughness:.8,metallic:0,color:color()}));
+    }
+    function repaint(c){
+        // A terrain template is shared by reference. Keep the composed layer
+        // image and splat overrides on its draw slot, independent of the
+        // material's own default texture and any other tile using it.
+        const n=c.$node,m=c.template||standard();
+        if(!c.slot){
+            if(n.parts)S.visual.release(n);
+            c.slot={name:'Terrain layers'};
+            n.parts=[c.slot];
+        }
+        const p=c.slot;
+        p.layerImage=c.data?.texture;
+        p.overrides=n.block;
+        p.lit=m.lit;p.transparent=m.transparent;p.pbr=m.pbr;
+        S.visual.setMaterial(p,m,false);
+    }
     function show(c){c.$node.visible=!!(c.data&&c.$enabled&&c.settings.drawHeightmap)}
     function refresh(c){
         const t=c.data;
@@ -312,9 +336,9 @@ function polyTerrain(M,S){
         }else{
             const n=c.$node;
             if(t&&paint)paint.visible(t);
-            n.parts=[{name:'Terrain layers',lit:true,roughness:.8,metallic:0,color:color(),texture:t?.texture}];
+            repaint(c);
             S.meshes.assign(n,t?surface(t):null,false);
-            show(c);
+            patches.attach(c);show(c);
         }
     }
     function invalidate(t){
@@ -322,6 +346,7 @@ function polyTerrain(M,S){
         for(const c of t.users)refresh(c);
     }
     function release(c){
+        if(c.$type==='Terrain')patches.release(c);
         c.data?.users.delete(c);
         foliage?.release(c);
     }
@@ -342,18 +367,24 @@ function polyTerrain(M,S){
     function attach(n,r){
         if(n.terrain)return n.terrain;
         const c=n.terrain=S.attach(n,'Terrain');
-        const {enabled,id,dataRef,neighbors,...fields}=r;
+        const {enabled,id,dataRef,neighbors,material,materialRef,...fields}=r;
+        c.template=materialRef!==undefined?materialRef:material===undefined?standard():S.visual.asset(material);
+        n.renderFlags=n.raw.renderFlags?.slice()||[2,true,true,1,1];
         c.settings={drawHeightmap:true,drawTreesAndFoliage:true,drawInstanced:false,
-            heightmapPixelError:5,heightmapMaximumLOD:0,basemapDistance:1000,
+            heightmapPixelError:5,heightmapMaximumLOD:0,heightmapMinimumLODSimplification:0,
+            enableHeightmapLODFrustumCulling:true,patchBoundsMultiplier:v(1,1,1),basemapDistance:1000,
+            ignoreQualitySettings:false,preserveTreePrototypeLayers:false,treeLODBiasMultiplier:1,
             detailObjectDensity:1,detailObjectDistance:80,treeDistance:5000,treeBillboardDistance:50,
             treeCrossFadeLength:5,treeMaximumFullLODCount:50,allowAutoConnect:true,groupingID:0,...fields};
+        if(r.patchBoundsMultiplier)c.settings.patchBoundsMultiplier=Array.isArray(r.patchBoundsMultiplier)?
+            vec(r.patchBoundsMultiplier):copy(r.patchBoundsMultiplier);
         c.$enabled=enabled!==false;
         c.neighbors=neighbors?.slice()||[0,0,0,0];
         assign(c,dataRef===undefined?data(id):dataRef);
         return c;
     }
     function snapshot(c){
-        return {...c.settings,enabled:c.$enabled,neighbors:c.neighbors.slice(),dataRef:c.data};
+        return {...c.settings,enabled:c.$enabled,neighbors:c.neighbors.slice(),dataRef:c.data,materialRef:c.template};
     }
     function active(list){
         list.length=0;
@@ -450,6 +481,10 @@ function polyTerrain(M,S){
                 t.size=copy(a);invalidate(t);paint?.resize(t);foliage?.refresh(t,true);return;
             case 'get_bounds':return bounds(t);
             case 'get_heightmapScale':return v(t.size.x/(t.n-1),t.size.y,t.size.z/(t.n-1));
+            case 'GetPatchMinMaxHeights':return patches.read(t,true);
+            case 'GetMaximumHeightError':return patches.read(t,false);
+            case 'OverrideMinMaxPatchHeights':return patches.override(t,a,true);
+            case 'OverrideMaximumHeightError':return patches.override(t,a,false);
             case 'get_heightmapWidth':case 'get_heightmapHeight':case 'get_heightmapResolution':return t.n;
             case 'set_heightmapResolution':{
                 // Unity 6000.2 rounds the requested number of 17-sample
@@ -527,6 +562,33 @@ function polyTerrain(M,S){
             case 'set_terrainData':assign(x,a);return;
             case 'SetNeighbors':x.neighbors=args.map(c=>c?.$node.id||0);return;
             case 'set_drawHeightmap':x.settings.drawHeightmap=!!a;show(x);return;
+            case 'get_materialTemplate':return x.template;
+            case 'set_materialTemplate':x.template=a||null;repaint(x);return;
+            case 'SetSplatMaterialPropertyBlock':
+                return S.visual.call('Renderer','SetPropertyBlock',x,args);
+            case 'GetSplatMaterialPropertyBlock':
+                if(a==null)throw S.exception('Value cannot be null.','System.ArgumentNullException');
+                return S.visual.call('Renderer','GetPropertyBlock',x,args);
+            case 'get_renderingLayerMask':case 'set_renderingLayerMask':
+            case 'get_shadowCastingMode':case 'set_shadowCastingMode':
+            case 'get_reflectionProbeUsage':case 'set_reflectionProbeUsage':
+            case 'get_lightmapIndex':case 'set_lightmapIndex':
+            case 'get_lightmapScaleOffset':case 'set_lightmapScaleOffset':
+            case 'get_realtimeLightmapIndex':case 'set_realtimeLightmapIndex':
+            case 'get_realtimeLightmapScaleOffset':case 'set_realtimeLightmapScaleOffset':
+            case 'GetClosestReflectionProbes':
+                return S.call('Renderer',name,x,args);
+            case 'set_detailObjectDensity':x.settings.detailObjectDensity=clamp(a,0,1);return;
+            case 'set_treeLODBiasMultiplier':x.settings.treeLODBiasMultiplier=Math.max(.001,a);return;
+            case 'get_patchBoundsMultiplier':return copy(x.settings.patchBoundsMultiplier);
+            case 'set_patchBoundsMultiplier':x.settings.patchBoundsMultiplier=copy(a);return;
+            case 'set_heightmapMinimumLODSimplification':
+            case 'set_heightmapMaximumLOD':{
+                const limit=Math.max(0,Math.floor(Math.log2((x.data?.n||2)-1))-4);
+                const k=name.slice(4),other=k==='heightmapMaximumLOD'?'heightmapMinimumLODSimplification':'heightmapMaximumLOD';
+                x.settings[k]=clamp(a,0,Math.max(0,limit-x.settings[other]));
+                return;
+            }
         }
         const k=name.slice(4);
         if(k.endsWith('Neighbor'))return S.map[x.neighbors[directions.indexOf(k.slice(0,-8))]]?.terrain||null;
@@ -538,5 +600,5 @@ function polyTerrain(M,S){
         }
         fail('unsupported operation '+name);
     }
-    return {call,attach,snapshot,data,layer,show,collider,clone,dispose,release,surface,bounds,height,hole,paint,foliage};
+    return {call,attach,snapshot,data,layer,show,repaint,collider,clone,dispose,release,surface,bounds,height,hole,paint,foliage,patches};
 }

@@ -26,7 +26,7 @@ namespace PolySpecs.Editor
             data["layouts"]=definitions;
         }
 
-        string NativeMemoryCall(MethodBase method,Type t,string name,string self,string arguments,bool ctor)
+        string NativeMemoryCall(MethodBase method,Type t,string name,string self,string[] args,bool ctor)
         {
             if(t!=typeof(Marshal)&&t!=typeof(IntPtr)&&t!=typeof(UIntPtr))return null;
             if(!bindings.TryGetValue(TypeKey(t),out var available)||!available.Split(' ').Contains(name))
@@ -35,7 +35,12 @@ namespace PolySpecs.Editor
             UsesInt64=true;
             string literal=Quote(name);
             var parameters=method.GetParameters();
+            string arguments="["+string.Join(",",args)+"]";
             if(t!=typeof(Marshal)){
+                // The IL stack shares an i4 slot for signed and unsigned
+                // operands. Widen a uint from its bits, even after not or xor.
+                if(t==typeof(UIntPtr)&&parameters.Length==1&&parameters[0].ParameterType==typeof(uint))
+                    arguments="[("+args[0]+")>>>0]";
                 var type=method is MethodInfo m?m.ReturnType:t;
                 var operation="R.plugins.pointer("+literal+","+(method.IsStatic||ctor?"0":"R.get("+self+")")+","+
                     arguments+","+Quote(type.Name)+","+(t==typeof(UIntPtr)?"true":"false")+")";

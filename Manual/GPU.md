@@ -79,6 +79,26 @@ Test a shader with both local and global flags. Disable the global flag, switch 
 
 [Swatch](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SwatchTrial.cs) builds a small compute kernel and [compares nine dispatches](../Validation/simulator/swatch.json) across keyword and buffer changes. This recording tests the desktop Simulator. Compare the kernel on physical SPECS before relying on its timing or precision.
 
+## Record a compute pass
+
+In a URP renderer feature, call `AddComputePass` from `RecordRenderGraph`. Pass handles through the pass data and resolve them inside the render function. Use the command buffer on `ComputeGraphContext` to bind parameters and dispatch the kernel.
+
+| Where the data lives | How to bind it |
+| --- | --- |
+| A persistent `GraphicsBuffer` | Call `ImportBuffer` for the camera graph. Keep the underlying buffer alive through its final readback and dispose it yourself. |
+| Several passes in one camera | Use `CreateBuffer` with a positive count and stride. Declare each consumer with `UseBuffer`. Mark a producer with `AccessFlags.Write` and a later reader with `AccessFlags.Read`. |
+| One pass | Use `CreateTransientBuffer` on its builder. It is already available in this pass. Keep it private and let the graph release it. |
+
+Check [Tessera](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Tessera/Runtime/TesseraTrial.cs) for the readback check and [Furnace](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Furnace/Runtime/FurnaceTrial.cs) for a texture result. Preview a small buffer first. Check the first and last values before relying on the whole result in a game.
+
+Allow up to 128 buffer handles per camera graph. Handles expire with the graph. The Lens submits work in recorded order even if the builder requests async compute. Budget for dispatch and readback on the same timeline as your [camera passes](RendererFeatures.md#check-attachments).
+
+### Inspect a compute heatmap
+
+Change the texture size to compare the Unity and Lens readbacks from the URP compute sample. Each square shows one grayscale sample. The yellow outlines mark differences. The numbers below give the pixel coordinates followed by the Unity and Lens values. All four channels carry the same byte, so a change in one square counts as four channel differences.
+
+The [signed comparison](../Validation/observations/furnace.json) checks 384 pixels across four sizes, plus the time and dimensions. Each differing channel is off by one level out of 255. This case remains outside the exact-match set. For game logic that compares a value with a hard threshold, test values on both sides of the boundary.
+
 ## Keep a readback valid
 
 [AsyncGPUReadback](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadback.html) accepts buffers, texture regions and layers. Use callbacks, an await or command buffer requests. Check `done` and `hasError` before [GetData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadbackRequest.GetData.html). Readback offsets and lengths for buffers are **bytes**, while texture regions are in pixels and layers.

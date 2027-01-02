@@ -18,14 +18,14 @@ function scene(){
         nodes:[1,2].map(id=>({id,kind:'MeshRenderer',p:[id,0,0],parts:[{materialId:7,color:[1,1,1,1],mesh:'m'}]}))},[]);
 }
 const renderer=(s,n,method,...args)=>s.call('Renderer',method,s.component(n,'Renderer'),args);
-function host(){
+function host(forward=null){
     const binding={
         vec4:class {constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}},
         TextureFormat:{RGBA8Unorm:0},FilteringMode:{Bilinear:1,Nearest:2},WrapMode:{Repeat:0,MirroredRepeat:2,ClampToEdge:1},
         ProceduralTextureProvider:{createWithFormat:()=>({control:{setPixels(x,y,w,h,values){this.bytes=Array.from(values)}}})}
     };
     const fn=vm.runInNewContext(readFileSync(resolve(pkg,'Runtime~/panelPass.js'),'utf8')+';polyPanelPass',binding);
-    return fn(M,'white',(_doc,id,item,slot)=>{item.pass[slot]=id});
+    return fn(M,'white',(_doc,id,item,slot)=>{item.pass[slot]=id},forward);
 }
 
 test('A 3D graph follows shared materials, renderer copies and property blocks without remapping geometry UVs',()=>{
@@ -57,6 +57,44 @@ test('A 3D graph follows shared materials, renderer copies and property blocks w
     assert.equal(pass.ps0.x,.1);
     s.dispose(a);assert.equal(copy.users.size,0);
 });
+test('Mesh shader programs isolate material, global and per-draw parameters and transform each UV stream once',()=>{
+    const material={materialId:5,shader:'Fabric',meshShader:'sg1',color:[1,1,1,1],
+        values:{'@_MainTex':'sheet','@_MainTex_ST':[2,3,.125,.25],'@_Ink':[.2,.3,.4,.5]},
+        vectors:['@_MainTex_ST'],transparent:true,uv:[2,3,.125,.25]};
+    const parameters=[['tex','_MainTex','texture',0],['st','_MainTex_ST','tiling',4],
+        ['ink','_Ink','color',4],['pressure','_Pressure','value',1,null,null,null,1]];
+    const s=polyScene({v:1,materialOps:true,paints:{5:material},spatialShaders:{Fabric:'sg1'},
+        panelShaders:{sg1:{parameters,mesh:true,forward:false,mainTexture:'_MainTex',mainColor:'_Color'}},
+        nodes:[1,2].map(id=>({id,kind:'MeshRenderer',parts:[{materialId:5,mesh:'m',color:[1,1,1,1]}]}))},[]);
+    const a=s.map[1],b=s.map[2],p=a.parts[0],q=b.parts[0];
+    const apply=host(),item={pass:{samplers:{tex:{}}}};
+    function draw(n,part){
+        apply(s,item,n,null,null,null,true,part);
+        assert.equal(part.uv,null);
+        assert.equal(item.pass.tex,'sheet');
+        return item.pass;
+    }
+    const copy=renderer(s,a,'get_material');
+    s.call('Shader','SetGlobalFloat',null,['_Pressure',.75]);
+    assert.equal(draw(a,p).pressure.x,.75);
+    assert.equal(draw(a,p).ink.w,.5);
+    s.call('Material','SetFloat',copy,['_Pressure',.25]);
+    s.call('Material','SetTextureOffset',copy,['_MainTex',M.v2(.625,.875)]);
+    assert.equal(draw(a,p).st.w,.875);
+    assert.equal(draw(b,q).st.w,.25);
+    assert.equal(draw(a,p).pressure.x,.25);
+    assert.equal(draw(b,q).pressure.x,.75);
+    const block=s.call('MaterialPropertyBlock','.ctor',null,[]);
+    s.call('MaterialPropertyBlock','SetFloat',block,['_Pressure',0]);
+    s.call('MaterialPropertyBlock','SetVector',block,['_MainTex_ST',M.q(3,4,.75,-.5)]);
+    renderer(s,a,'SetPropertyBlock',block);
+    assert.equal(draw(a,p).pressure.x,0);
+    assert.equal(draw(a,p).st.w,-.5);
+    renderer(s,a,'SetPropertyBlock',null);
+    assert.equal(draw(a,p).pressure.x,.25);
+    assert.equal(draw(a,p).st.w,.875);
+});
+
 test('Graph keywords, sampler states and missing texture defaults remain independent per renderer',()=>{
     const s=scene(),a=s.map[1],b=s.map[2],p=a.parts[0];
     const copy=renderer(s,a,'get_material');
@@ -124,6 +162,41 @@ test('Unlit graphs see the rotating main light and stage axes without receiving 
     bright.light.enabled=false;tick();
     assert.equal(pass.sunDirection.z,-1);
     assert.equal(pass.sunDirection.x,0);
+});
+
+test('Shared unlit mesh, graphic, sprite and ribbon passes get the active view and current world basis',()=>{
+    const {q}=M,forward=polyForward(M,{limit:0,sky:[]},q);
+    const apply=host(forward),camera={projection:{ortho:true},pose:{q:q(0,0,0,1)}};
+    const program=()=>({axes:true,viewDirection:true,parameters:[]});
+    const state={doc:{panelShaders:{sg0:{...program(),mesh:true},sg1:program(),sg2:{parameters:[]}}},
+        cameras:{main:()=>({$node:camera}),motion:n=>n.pose}};
+    const matrix={column0:q(1,0,0,0),column1:q(0,1,0,0),column2:q(0,0,1,0),column3:q(0,0,0,1)};
+    const surface={meshShader:'sg0'},view={shader:'sg1'};
+    const cases=[[{},surface,null],[{paint:{view}},null,null],[{raw:view},null,null],[{},null,{view}]];
+    const items=cases.map(()=>({pass:{}}));
+    function paint(swap){
+        forward.begin(state,matrix);
+        for(const [i,[node,part,ribbon]] of cases.entries()){
+            const item=items[i];
+            apply(state,item,node,null,null,null,swap,part,null,ribbon);
+            assert.deepEqual(Object.keys(item.pass),['axisX','axisY','axisZ','viewAxis']);
+            assert.equal(item.pass.viewAxis,items[0].pass.viewAxis);
+            assert.equal(item.pass.axisZ,items[0].pass.axisZ);
+        }
+        return items[0].pass;
+    }
+    const first=paint(true),p=first.viewAxis;
+    assert.deepEqual(p,q(0,0,-1,1));
+    assert.equal(paint(false).viewAxis,p);
+    camera.pose.q=q(0,1,0,0);matrix.column3=q(9,8,7,1);
+    const turned=paint(false);
+    assert.deepEqual(turned.viewAxis,q(0,0,1,1));
+    assert.equal(turned.axisZ.w,-7);
+    camera.projection.ortho=false;
+    assert.deepEqual(paint(false).viewAxis,q(0,0,0,0));
+    const flat={pass:{}};
+    apply(state,flat,{raw:{shader:'sg2'}},null,null,null,true);
+    assert.deepEqual(flat.pass,{});
 });
 
 test('A graph preserves overlapping Unity property names, including primary texture transforms and block overrides',()=>{

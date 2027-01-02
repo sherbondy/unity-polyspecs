@@ -48,6 +48,17 @@
     "project": "MineralTrials",
     "unitask": true
   },
+  "Amplifier": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "ControlTrials",
+    "inputBackend": "Both"
+  },
   "Andante": {
     "sections": 24,
     "hz": 30,
@@ -59,6 +70,21 @@
       "timeline": "6.7.0"
     }
   },
+  "Arpeggio": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
   "Aspect": {
     "sections": 9,
     "hz": 30,
@@ -68,6 +94,16 @@
     ],
     "packages": {},
     "project": "PanelTrials"
+  },
+  "Assay": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Atrium": {
     "sections": 18,
@@ -248,6 +284,16 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Bookplate": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Borough": {
     "sections": 7,
     "hz": 30,
@@ -269,6 +315,16 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Brass": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Broadcast": {
     "sections": 3,
     "hz": 30,
@@ -279,6 +335,17 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Broadsheet": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials",
+    "foreground": true
   },
   "Broadside": {
     "sections": 6,
@@ -303,6 +370,16 @@
       "render-pipelines.universal": "17.7.0",
       "visualeffectgraph": "17.7.0"
     }
+  },
+  "Cabinet": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Cairns": {
     "sections": 12,
@@ -336,6 +413,25 @@
     ],
     "packages": {},
     "project": "AtomTrials"
+  },
+  "Calico": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1",
+      "xr.arfoundation": "6.7.1",
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "Surveyor",
+    "inputBackend": "InputSystem",
+    "linear": true,
+    "scriptTarget": "Android"
   },
   "Caliper": {
     "sections": 8,
@@ -384,6 +480,16 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Cartouche": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Cartridge": {
     "sections": 7,
@@ -460,6 +566,21 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Chromatic": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
   "Cinder": {
     "sections": 10,
     "hz": 30,
@@ -516,6 +637,16 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Colophon": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Concert": {
     "sections": 4,
     "hz": 30,
@@ -527,6 +658,27 @@
     "unitask": true,
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Conductor": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "ControlTrials",
+    "inputBackend": "Both"
+  },
+  "Contour": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Convoy": {
     "sections": 18,
@@ -628,6 +780,31 @@
     ],
     "packages": {}
   },
+  "Dialect": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Diptych": {
+    "sections": 32,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
   "Docket": {
     "sections": 6,
     "hz": 30,
@@ -646,6 +823,16 @@
       800,
       600
     ]
+  },
+  "Dovetail": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Downpour": {
     "sections": 48,
@@ -677,6 +864,40 @@
     "unitask": true,
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Dynamo": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "ControlTrials",
+    "inputBackend": "Both"
+  },
+  "Easel": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Eclipse": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
   },
   "Emblem": {
     "sections": 4,
@@ -766,6 +987,28 @@
     "tweens": true,
     "project": "LibraryTrials",
     "inputBackend": "Both"
+  },
+  "Fanlight": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Feeder": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "WorkshopTrials",
+    "inputBackend": "Both",
+    "defaultAssembly": true
   },
   "Feldspar": {
     "sections": 7,
@@ -917,6 +1160,32 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Frustum": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
+  },
+  "Furnace": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
+  },
   "Fusebox": {
     "sections": 6,
     "hz": 30,
@@ -1054,6 +1323,31 @@
     ],
     "packages": {}
   },
+  "Glissade": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
+  "Glossary": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Gneiss": {
     "sections": 10,
     "hz": 30,
@@ -1086,6 +1380,19 @@
     "defaultAssembly": true,
     "inputBackend": "Both",
     "project": "MineralTrials"
+  },
+  "Groundglass": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
   },
   "Gyrostat": {
     "sections": 5,
@@ -1150,6 +1457,16 @@
     ],
     "packages": {}
   },
+  "Heddle": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Heliodor": {
     "sections": 18,
     "hz": 30,
@@ -1198,6 +1515,19 @@
     "inputBackend": "Both",
     "project": "MineralTrials"
   },
+  "Impasto": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
+  },
   "Imprint": {
     "sections": 93,
     "hz": 30,
@@ -1206,6 +1536,16 @@
       600
     ],
     "packages": {}
+  },
+  "Indigo": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Inkwell": {
     "sections": 29,
@@ -1299,6 +1639,16 @@
     ],
     "packages": {},
     "project": "AtomTrials"
+  },
+  "Jointer": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Journal": {
     "sections": 8,
@@ -1484,6 +1834,27 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Lodestar": {
+    "sections": 47,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1",
+      "xr.arfoundation": "6.7.1",
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "Surveyor",
+    "inputBackend": "InputSystem",
+    "linear": true,
+    "scriptTarget": "Android",
+    "recordDisplay": true,
+    "recordClock": true
+  },
   "Logbook": {
     "sections": 9,
     "hz": 30,
@@ -1503,6 +1874,16 @@
       600
     ],
     "packages": {}
+  },
+  "Loom": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Magazine": {
     "sections": 5,
@@ -1588,6 +1969,29 @@
       "xr.management": "6.0.0"
     },
     "replay": "Markers"
+  },
+  "Marquetry": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Matte": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
   },
   "Merino": {
     "sections": 12,
@@ -2015,6 +2419,26 @@
     "project": "PanelTrials",
     "inputBackend": "InputSystem"
   },
+  "Platen": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Plumb": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Podium": {
     "sections": 4,
     "hz": 30,
@@ -2055,6 +2479,16 @@
       600
     ],
     "packages": {}
+  },
+  "Posthouse": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Postmark": {
     "sections": 6,
@@ -2110,6 +2544,21 @@
       "xr.interaction.toolkit": "3.7.0"
     }
   },
+  "Protractor": {
+    "sections": 11,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
   "Quarry": {
     "sections": 8,
     "hz": 30,
@@ -2155,6 +2604,22 @@
   "Ravine": {
     "sections": 5,
     "hz": 60
+  },
+  "Raylight": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both",
+    "recordClock": true
   },
   "Recovery": {
     "sections": 8,
@@ -2274,6 +2739,28 @@
     "packages": {},
     "framework": true,
     "project": "ManagedTrials"
+  },
+  "Rotor": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "WorkshopTrials",
+    "inputBackend": "Both",
+    "defaultAssembly": true
+  },
+  "Rucksack": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Rutile": {
     "sections": 12,
@@ -2479,6 +2966,38 @@
       "xr.hands": "1.10.0"
     }
   },
+  "Silkscreen": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
+  },
+  "Silverplate": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1",
+      "xr.arfoundation": "6.7.1",
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "Surveyor",
+    "inputBackend": "InputSystem",
+    "linear": true,
+    "scriptTarget": "Android"
+  },
   "Slab": {
     "sections": 9,
     "hz": 30,
@@ -2498,6 +3017,20 @@
     ],
     "packages": {},
     "project": "AtomTrials"
+  },
+  "Slideway": {
+    "sections": 36,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "linear": true,
+    "defaultAssembly": true,
+    "inputBackend": "Both",
+    "project": "GestureTrials",
+    "realtime": true
   },
   "Snowline": {
     "sections": 24,
@@ -2550,6 +3083,28 @@
     ],
     "packages": {}
   },
+  "Specimen": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials"
+  },
+  "Spindle": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Spindrift": {
     "sections": 3,
     "hz": 30,
@@ -2572,6 +3127,22 @@
     "defaultAssembly": true,
     "inputBackend": "Both",
     "project": "MineralTrials"
+  },
+  "Spinet": {
+    "sections": 36,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both",
+    "recordClock": true
   },
   "Spinner": {
     "sections": 14,
@@ -2601,6 +3172,16 @@
     ],
     "packages": {},
     "project": "AtomTrials"
+  },
+  "Stained": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Stand": {
     "sections": 6,
@@ -2685,6 +3266,22 @@
     ],
     "packages": {}
   },
+  "Sunbow": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both",
+    "recordClock": true
+  },
   "Sundial": {
     "sections": 4,
     "hz": 30,
@@ -2699,6 +3296,35 @@
     "tweens": true,
     "project": "LibraryTrials",
     "inputBackend": "Both"
+  },
+  "Sunplate": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1",
+      "xr.arfoundation": "6.7.1",
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "Surveyor",
+    "inputBackend": "InputSystem",
+    "linear": true,
+    "scriptTarget": "Android"
+  },
+  "Swatchbook": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Switchback": {
     "sections": 60,
@@ -2770,6 +3396,19 @@
     ],
     "packages": {},
     "project": "AtomTrials"
+  },
+  "Tessera": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
   },
   "Thimble": {
     "sections": 30,
@@ -2885,6 +3524,42 @@
     "packages": {},
     "project": "AtomTrials"
   },
+  "Transducer": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "ControlTrials",
+    "inputBackend": "Both"
+  },
+  "Trawl": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
+  "Treadle": {
+    "sections": 32,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.hands": "1.10.0",
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.management": "4.5.1"
+    },
+    "project": "HandsetTrials",
+    "inputBackend": "Both"
+  },
   "Trellis": {
     "sections": 15,
     "hz": 30,
@@ -2893,6 +3568,19 @@
       600
     ],
     "packages": {}
+  },
+  "Trichrome": {
+    "sections": 4,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
   },
   "Trident": {
     "sections": 16,
@@ -2908,6 +3596,18 @@
       "xr.management": "6.0.0",
       "xr.arfoundation": "6.7.1"
     }
+  },
+  "Troupe": {
+    "sections": 7,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "WorkshopTrials",
+    "inputBackend": "Both",
+    "defaultAssembly": true
   },
   "Tuff": {
     "sections": 8,
@@ -3057,6 +3757,30 @@
     "packages": {},
     "project": "PanelTrials"
   },
+  "Verdigris": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "render-pipelines.universal": "17.7.0"
+    },
+    "project": "GlazeTrials",
+    "renderCamera": true
+  },
+  "Vernier": {
+    "sections": 5,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "ControlTrials",
+    "inputBackend": "Both"
+  },
   "Vestige": {
     "sections": 8,
     "hz": 30,
@@ -3087,6 +3811,16 @@
     "framework": true,
     "project": "ManagedTrials"
   },
+  "Warp": {
+    "sections": 94,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Watch": {
     "sections": 4,
     "hz": 30,
@@ -3115,6 +3849,16 @@
     "project": "LibraryTrials",
     "inputBackend": "Both"
   },
+  "Watershed": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
+  },
   "Waybill": {
     "sections": 12,
     "hz": 30,
@@ -3123,6 +3867,16 @@
       600
     ],
     "packages": {}
+  },
+  "Weft": {
+    "sections": 31,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {},
+    "project": "GlazeTrials"
   },
   "Wicket": {
     "sections": 19,

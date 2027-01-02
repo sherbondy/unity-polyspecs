@@ -87,8 +87,17 @@ export function playerFolder(root,name,shared=false){
     return folder;
 }
 
+import {readReferenceInputs} from './reference-clock.mjs';
+export {checkRecordedClock,checkRecordedDisplay} from './reference-clock.mjs';
+
 export function recordPlayer(root,name,run=false,shared=false){
     const folder=playerFolder(root,name,shared);
+    if(profiles[name]?.recordClock){
+        assert(!run,'The editor captured this reference before signing. Use --verify or export a fresh pair.');
+        const path=resolve(folder,'../../Inputs/'+name+'Trace.js');
+        assert(checked(path).size<=65536,'Clock template is too large');
+        readReferenceInputs(folder,readFileSync(path,'utf8'),profiles[name].recordDisplay);
+    }
     const log=join(folder,'capture.log'),file=join(folder,name.toLowerCase()+'.values');
     if(run){
         assert.equal(process.platform,'darwin','Use macOS to run the paired player');

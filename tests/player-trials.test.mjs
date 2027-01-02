@@ -26,7 +26,7 @@ test('A player trial has a unique code path and a local report folder',()=>{
 
 test('Every signed player has a verified match or a reproducible difference',async()=>{
     const all=indexTrials(catalog);
-    assert.equal(all.size,339);
+    assert.equal(all.size,401);
     const open=new Map(comparisons.open.map(e=>[e.id,e]));
     const dir=new URL('../Validation/observations/',import.meta.url);
     const files=existsSync(dir)?readdirSync(dir).filter(x=>x.endsWith('.json')).sort():[];

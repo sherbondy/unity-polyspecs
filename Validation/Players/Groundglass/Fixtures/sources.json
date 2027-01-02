@@ -1,0 +1,16 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/FramebufferFetch/FrameBufferFetchRenderFeature.cs",
+      "Assets/Groundglass/FrameBufferFetchRenderFeature.cs",
+      "ca3f7aafc459ca899c8d806ca5a5d9b16035b9f775d6049ccd649d24cf2af83f"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/FramebufferFetch/FrameBufferFetch.shader",
+      "Assets/Groundglass/FrameBufferFetch.shader",
+      "a59c117215c7c8c0cb73e99694a16935b20a288a1fd2edbb2f799bd5131cf48b"
+    ]
+  ]
+}

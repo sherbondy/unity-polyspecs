@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
+import {readReferenceInputs,verifyReferenceInputs} from './reference-clock.mjs';
 
 const digest=b=>createHash('sha256').update(b).digest('hex');
 function decode(text,size){
@@ -34,7 +35,7 @@ export function probeSources(root,title,sections){
     const input=profile.controls?'Controls':replay;
     const keys=input?render(title+'/Interop/'+input+'.js').trim():'const keys=null;';
     const before=replay?'        replay'+replay+'(s,t);\n':'';
-    const trace=render('Trace.js.in').replace('@BeforeFrame@',()=>before).replace('@Controls@',()=>keys);
+    let trace=render('Trace.js.in').replace('@BeforeFrame@',()=>before).replace('@Controls@',()=>keys);
     const group=profile.project;
     if(group!==undefined)assert.match(group,/^[A-Z][A-Za-z0-9]+$/);
     let surface='';
@@ -44,10 +45,41 @@ export function probeSources(root,title,sections){
         assert(dims.length===2&&dims.every(v=>Number.isSafeInteger(v)&&v>0&&v<=4096));
         surface=render('Offscreen.cs.in').replace('@Width@',dims[0]).replace('@Height@',dims[1])+'\n';
     }
-    const capture=render('Capture.cs.in')
+    let step=profile.realtime?'\n        System.Threading.Thread.Sleep(2);':'';
+    if(Object.hasOwn(profile,'renderCamera')){
+        assert(profile.renderCamera===true&&!profile.offscreen&&!profile.foreground&&profile.packages?.['render-pipelines.universal'],
+            'Camera rendering requires a batch URP player with its own target');
+        step+='\n'+render('CameraStep.cs.in').trimEnd();
+    }
+    if(profile.recordDisplay)assert(profile.recordClock===true,'Recorded displays require a reference clock');
+    if(profile.recordClock){
+        assert(profile.recordClock===true&&!profile.realtime&&!profile.offscreen&&!profile.foreground&&!profile.renderCamera);
+        surface='    readonly System.Collections.Generic.List<double> frames = new System.Collections.Generic.List<double>();\n';
+        step='\n        frames.Add(Time.unscaledTimeAsDouble);';
+        trace=trace.replace('    let frame=0,','    const timestamps=null;\n    let frame=0,')
+            .replace('        frame++;',`        if(!frame)s.call('Time','set_captureFramerate',null,[${profile.hz}]);
+        if(!timestamps||frame>=timestamps.length&&!t?.complete)
+            throw Error('Reference intervals exhausted for ${title}');
+        const step=frame<timestamps.length?timestamps[frame]-(frame?timestamps[frame-1]:0):1/${profile.hz};
+        frame++;`)
+            .replace('return {frameDelta:1/'+profile.hz+'};','return {frameDelta:step};');
+    }
+    let capture=render('Capture.cs.in')
         .replace('@Surface@',()=>surface)
-        .replace('@Pacing@',profile.realtime?'\n        System.Threading.Thread.Sleep(2);':'')
+        .replace('@Pacing@',()=>step)
         .replace('@OtherProject@',group?'&&!dest.Contains("/'+group+'/Builds/'+title+'-")':'');
+    if(profile.recordClock){
+        const writer='        using(var file=new BinaryWriter(File.Open(Path.Combine(dest,"'+title.toLowerCase()+'.values")';
+        const clock=`        using(var output=new BinaryWriter(File.Open(Path.Combine(dest,"frames.bin"),FileMode.CreateNew)))
+            foreach(var stamp in frames)output.Write(stamp);
+`;
+        const display=profile.recordDisplay?`        using(var displayFile=new BinaryWriter(File.Open(Path.Combine(dest,"display.bin"),FileMode.CreateNew))) {
+            displayFile.Write(Screen.width);displayFile.Write(Screen.height);displayFile.Write(Screen.dpi);
+        }
+`:'';
+        assert.equal(capture.split(writer).length,2,'Reference writer');
+        capture=capture.replace(writer,clock+display+writer);
+    }
     return {trace,capture};
 }
 
@@ -135,6 +167,7 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept,c
     const shared=sources.some(file=>file.startsWith('Players/'+title+'/'));
     const timing=root=>shared?JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title].timing:null;
     const observer=root=>probeSources(root,title,stages.length);
+    const replay=root=>shared&&JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title];
     function targets(root){
         if(!shared)return;
         const {scriptTarget}=JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title];
@@ -146,6 +179,7 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept,c
         const identities=new Set(sources);
         if(shared){
             const profile=JSON.parse(readFileSync(join(root,'Players/probes.json'),'utf8'))[title];
+            if(profile.recordClock)identities.add('Players/RecordedClock.cs.in');
             if(!profile.defaultAssembly)identities.add('Players/'+title+'/Fixtures/'+title+'.asmdef');
             identities.add('Players/'+title+'/Editor/'+title+'Export.cs');
         }
@@ -206,6 +240,9 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept,c
         assert(p.checkpoints.some(l=>l.startsWith('60 frames |')));
         const block=p[label];
         assert.deepEqual(block.source,identity(root));
+        const control=replay(root);
+        if(control.recordClock)verifyReferenceInputs(observer(root).trace,block.inputs,control.recordDisplay);
+        else assert.equal(block.inputs,undefined);
         assert.deepEqual(block.targets,targets(root),'Reference and Lens targets for '+title);
         const a=decode(block.desktop,length),b=decode(block.lens,length);
         assert.equal(block.desktopSha256,digest(a));
@@ -232,12 +269,19 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept,c
         const a=readFileSync(join(parent,label+'.values'));
         const log=readFileSync(join(parent,'capture.log'),'utf8');
         assert(log.includes(title+' measurements '+checks+' '+total+' True')&&!log.includes('Exception:'));
-        if(shared){
+        const control=replay(root);
+        let inputs;
+        if(control.recordClock)inputs=readReferenceInputs(parent,observer(root).trace,control.recordDisplay);
+        else if(shared){
             const bridge=readFileSync(join(parent,'Project/Assets/Bridge.js'),'utf8');
             assert(bridge.includes(observer(root).trace.trim()),title+' signed trace differs from source');
         }
         const prefix=title+' stages ';
-        const rows=lines.filter(l=>l.startsWith(title+' '));
+        // The game can also log under its own name. Reserve the entire
+        // observer vocabulary so malformed or repeated records still fail.
+        const channel=title+' ';
+        const rows=lines.filter(l=>l.startsWith(channel)&&
+            /^(?:(?:intervals|stages|data)(?:\s|$)|\|)/.test(l.slice(channel.length)));
         const intervalRange=timing(root);
         const measured=intervalRange?paceLines(rows,title,intervalRange):undefined;
         const first=rows.shift();
@@ -278,7 +322,7 @@ export function pairedValues({title,stages,checks,methods,calls,sources,accept,c
                 }
             }
         }
-        p[label]={source:identity(root),...(unreached?{unreached}:{}),...(profile?{targets:profile}:{}),desktop:a.toString('base64'),desktopSha256:digest(a),
+        p[label]={source:identity(root),...(inputs?{inputs}:{}),...(unreached?{unreached}:{}),...(profile?{targets:profile}:{}),desktop:a.toString('base64'),desktopSha256:digest(a),
             lens:b.toString('base64'),lensSha256:digest(b),summary:compare(a,b),...(intervalRange?{timing:measured}:{})};
         verify(p,root);
     }

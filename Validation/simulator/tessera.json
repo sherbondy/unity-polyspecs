@@ -1,0 +1,88 @@
+{
+  "label": "tessera",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tessera",
+  "packageSha256": "0e77b9235be2d98bb387a95076042da8ae482a4b5ac549c69220b15a4eb5dad2",
+  "scriptSha256": "09ef10d15d0476c946ad196c74d7dcc988774293f6e8eef578a125c9e37c7dc6",
+  "packageBytes": 1905169,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 109928,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 92,
+  "diagnostics": [
+    "PS153",
+    "PS333",
+    "PS499",
+    "PS347"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TesseraClient ready | 2 objects | 0 meshes | 92 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Tessera | 4 checks, 80 measurements PASS"
+  ],
+  "usage": {
+    "id": "da39a7641c245645b7bd436b401fb7d5889373dccea0439ae77ab40ac257a972",
+    "slots": 98,
+    "methods": 92,
+    "bits": "+/v////f/wX++88bf//fMfr/Z/fXBz43",
+    "siteDeclarations": 98,
+    "reached": 81,
+    "emittedMethods": 92,
+    "entered": 68,
+    "enteredPublicDeclarations": 7
+  },
+  "tessera": {
+    "source": [
+      "6e61432890514e53accacbb83041cde9015570cc173833c65a3a17bdf39ba295",
+      "bb4b5c829d0038789d21461a274399ec539b916370a38bffb7d95941e76bf566",
+      "032e9cdaba964c56ca28ff568ff263cdce9c7d26dac607152a9bc8efe00e1f77",
+      "d6e612f8e9f180dd218a0d87b588eb8db95992c65ddf9b7c77cc83c1e47b7239",
+      "f41c4d2694881475e493ba1a67b0b8a8a567f00c1c2588acc367090bd089c99a",
+      "9e6138a7e93713bd8f8c2e88593ae38aa73f765a6d613f92d8a4fef054951d15",
+      "97dbfd139383ccc5635cf7c15433f92ebbf82db86a9046f1b2f521b41add391b"
+    ],
+    "desktop": "BAAAAAQAAAAUAAAAKAAAADwAAABQAAAAAAAAAAAAAEAAAIBAAADAQAAAAEEAACBBAABAQQAAYEEAAIBBAACQQQAAoEEAALBBAADAQQAA0EEAAOBBAADwQQAAAEIAAAhCAAAQQgAAGEIAAAAAAAAAQAAAgEAAAMBAAAAAQQAAIEEAAEBBAABgQQAAgEEAAJBBAACgQQAAsEEAAMBBAADQQQAA4EEAAPBBAAAAQgAACEIAABBCAAAYQgAAAAAAAABAAACAQAAAwEAAAABBAAAgQQAAQEEAAGBBAACAQQAAkEEAAKBBAACwQQAAwEEAANBBAADgQQAA8EEAAABCAAAIQgAAEEIAABhCAAAAAAAAAEAAAIBAAADAQAAAAEEAACBBAABAQQAAYEEAAIBBAACQQQAAoEEAALBBAADAQQAA0EEAAOBBAADwQQAAAEIAAAhCAAAQQgAAGEI=",
+    "desktopSha256": "82064c46d39f673985a34ec3be5d18d03af3d4cc3c65f990ddd104c0132db8b3",
+    "lens": "BAAAAAQAAAAUAAAAKAAAADwAAABQAAAAAAAAAAAAAEAAAIBAAADAQAAAAEEAACBBAABAQQAAYEEAAIBBAACQQQAAoEEAALBBAADAQQAA0EEAAOBBAADwQQAAAEIAAAhCAAAQQgAAGEIAAAAAAAAAQAAAgEAAAMBAAAAAQQAAIEEAAEBBAABgQQAAgEEAAJBBAACgQQAAsEEAAMBBAADQQQAA4EEAAPBBAAAAQgAACEIAABBCAAAYQgAAAAAAAABAAACAQAAAwEAAAABBAAAgQQAAQEEAAGBBAACAQQAAkEEAAKBBAACwQQAAwEEAANBBAADgQQAA8EEAAABCAAAIQgAAEEIAABhCAAAAAAAAAEAAAIBAAADAQAAAAEEAACBBAABAQQAAYEEAAIBBAACQQQAAoEEAALBBAADAQQAA0EEAAOBBAADwQQAAAEIAAAhCAAAQQgAAGEI=",
+    "lensSha256": "82064c46d39f673985a34ec3be5d18d03af3d4cc3c65f990ddd104c0132db8b3",
+    "summary": [
+      {
+        "stage": "Dispatch 1",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispatch 2",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispatch 3",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Dispatch 4",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

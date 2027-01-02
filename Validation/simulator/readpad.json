@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.readpad",
-  "packageSha256": "ec280d7e736e27ec4aeac7a0163267672cfc4b50e56d726d80cd335b099f837d",
-  "scriptSha256": "3b357b9fb246d70b75c2f0e3520ce7d05ca8986c073b74004a6282111e10c4c2",
-  "packageBytes": 3182523,
+  "packageSha256": "fb409267d0ff9b7d774d2f3228ac7d87cee125b9de5bc6306f67c248b06bee62",
+  "scriptSha256": "b70c8cec7dabdae87415f6fa3d5abc037ce79b2303878b3531b3f6fcda82e621",
+  "packageBytes": 3225902,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 212,
@@ -14,7 +14,7 @@
   "nativeBytes": 2357232,
   "objects": 10,
   "scripts": 2,
-  "methods": 92,
+  "methods": 94,
   "diagnostics": [
     "PS108",
     "PS333",
@@ -27,21 +27,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "readpad ready | 10 objects | 2 meshes | 92 methods | NDK | PhysX 4.1.2",
+    "readpad ready | 10 objects | 2 meshes | 94 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 13 objects",
     "ReadPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "5f90353726016f42407531f736e3a9bfd38e736b99e625378903be6f4f954eea",
-    "slots": 147,
-    "methods": 92,
-    "bits": "/////////////wt7/pXw338+/r+/htH/v/2vD3xu",
-    "siteDeclarations": 147,
-    "reached": 125,
-    "emittedMethods": 92,
-    "entered": 68,
-    "enteredPublicDeclarations": 5
+    "id": "f0b0b8dfb5e5822d54546600f8582da26f43e7682bb9120af1c21f4faa022f06",
+    "slots": 149,
+    "methods": 94,
+    "bits": "/////////////wvv+VfCf//5+P/+axj9/9v/+sDnBg==",
+    "siteDeclarations": 149,
+    "reached": 127,
+    "emittedMethods": 94,
+    "entered": 70,
+    "enteredPublicDeclarations": 6
   },
   "comparison": {
     "sources": {

@@ -1,5 +1,33 @@
 import test from 'node:test';
 import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+test('Arcade exports retain XR overlays on beams, reticles and skeletons without shader fallback',()=>{
+    const fields=new Map([
+        ['PolySpecs.XR.SpecsPointerVisual',['idle','hover','pressed','rayIdle','rayHover','rayPressed']],
+        ['PolySpecs.XR.SpecsHandVisual',['measured','inferred']]
+    ]);
+    const read=p=>JSON.parse(readFileSync(p,'utf8'));
+    let scenes=0;
+    for(const {slug,issues} of read('Validation/arcade.json')){
+        assert(!issues.some(issue=>issue.code==='PS171'),slug+' has a fallback material');
+        const {nodes}=read('Examples/'+slug+'/scene.json');
+        const rigs=nodes.flatMap(n=>n.scripts||[]).filter(s=>fields.has(s.type));
+        if(!rigs.length)continue;
+        scenes++;
+        assert(rigs.length>=2,slug);
+        for(const rig of rigs)for(const key of fields.get(rig.type)){
+            const mat=rig.fields[key]?.$material;
+            const label=slug+' '+rig.type+'.'+key;
+            assert.equal(mat?.overlay,true,label);
+            assert.equal(mat.transparent,true,label);
+            assert.equal(mat.lit,false,label);
+            assert.equal(mat.meshShader,undefined,label);
+        }
+    }
+    assert.equal(scenes,18);
+});
 
 test('the starter contains every enabled Arcade scene once under its own Unity GUID',()=>{
     execFileSync('python3',['-B','-c',String.raw`

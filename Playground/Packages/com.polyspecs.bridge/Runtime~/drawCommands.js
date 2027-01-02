@@ -16,44 +16,108 @@ function polyDrawCommands(M,S){
         return value;
     };
     const events=Object.create(null),buffers=[];
-    let context=null,contextNumber=0;
+    let context=null,stream=null,contextNumber=0;
     function eventCall(name,fn){
         const key=name.slice(name.indexOf('_')+1);
         events[key]=S.combine(events[key],fn,name.startsWith('remove_'));
     }
+    // A render context owns a command stream. Its managed handle is a
+    // value type, so copies must still submit to the same queue. Keep
+    // that queue private and restore it around a nested Camera.Render.
+    function submitContext(){
+        if(!stream?.jobs.length)return;
+        if(stream.busy)fail('Cannot recursively submit a rendering context');
+        const owner=stream,work=owner.jobs;
+        owner.jobs=[];owner.busy=true;
+        const previous=S.targets.active;
+        try{
+            for(const job of work){
+                if(job.setup){
+                    const n=job.setup;
+                    if(n.dead)fail('The camera was destroyed before submission');
+                    // Game cameras use a single view. An eye argument cannot
+                    // change the physical display provider owned by Snap OS.
+                    owner.state={camera:n,pipeline:true};
+                    const {vectors,matrices}=S.cameras.cameraConstants(n,!!n.projection.target);
+                    for(const k in vectors)S.visual.shaderValue('SetGlobalVector',k,vectors[k]);
+                    for(const k in matrices)S.visual.shaderValue('SetGlobalMatrix',k,matrices[k]);
+                }else if(job.callback)S.targets.invokeRenderObjects();
+                else {
+                    const state=owner.state??={camera:job.camera,pipeline:true};
+                    if(job.list)S.features.drawList(job.list,null,null,false,state);
+                    else for(const cmd of job.records)run(cmd,state);
+                }
+            }
+        }finally{
+            owner.busy=false;
+            rt('set_active',null,previous?.$dead?null:previous);
+        }
+    }
     function frame(cameras,draw,manual=false){
         S.host?.beginPipeline();
         S.features?.beginPipeline();
-        const previous=context;
+        const previous=context,outer=stream;
         context={$type:'Rendering.ScriptableRenderContext',$struct:true,id:++contextNumber};
+        stream={jobs:[]};
         const list=cameras.map(n=>n.components.Camera);
         try{
             S.broadcast(events.beginContextRendering,[context,list]);
             S.broadcast(events.beginFrameRendering,[context,list.slice()]);
-        S.host?.pipelineLights();
+            submitContext();
+            S.host?.pipelineLights();
             for(const camera of list.slice()){
                 const n=camera?.$node;
-                if(n&&!n.dead&&(manual||camera.$enabled)&&S.active(n))draw(n);
+                if(n&&!n.dead&&(manual||camera.$enabled)&&S.active(n)){
+                    stream.state=null;
+                    draw(n);
+                    submitContext();
+                }
             }
             S.broadcast(events.endFrameRendering,[context,list.slice()]);
             S.broadcast(events.endContextRendering,[context,list]);
+            submitContext();
         }finally{
             context=previous;
+            stream=outer;
         }
     }
     function cameraEvent(cam,end){
-        if(context)S.broadcast(end?events.endCameraRendering:events.beginCameraRendering,[context,cam]);
+        if(!context)return;
+        S.broadcast(end?events.endCameraRendering:events.beginCameraRendering,[context,cam]);
+        // The Lens host owns the pipeline around user event listeners.
+        // Submit before closing the camera and disposing transient lists.
+        submitContext();
     }
     function contextCall(name,x,args){
         const [a]=args;
-        if(name==='Equals')return +(x.id===a?.id);
+        if(name==='Equals')return +((x.id||0)===(a?.id||0)&&a?.$type===x.$type);
+        if(name==='GetHashCode')return x.id||0;
         if(!context||x.id!==context.id)fail('This rendering context is no longer active');
-        if(name.startsWith('ExecuteCommandBuffer')){
-            const cam=S.cameras.call('get_current',null,[])?.$node;
-            return submitBuffer(a,cam,name.endsWith('Async'),args[1]);
+        if(name==='Validate')return;
+        if(name==='Submit')return submitContext();
+        if(name==='HasInvokeOnRenderObjectCallbacks')return +S.targets.hasRenderObjects();
+        if(name==='InvokeOnRenderObjectCallback'){
+            stream.jobs.push({callback:true});return;
         }
-        if(name==='Submit')return;
-        if(name==='Cull'||name==='CreateRendererList'||name==='DrawRenderers')return S.features.contextCall(name,args);
+        if(name==='SetupCameraProperties'){
+            if(!a?.$node?.projection||a.$node.dead||a.$dead)fail('Missing camera');
+            stream.jobs.push({setup:a.$node});return;
+        }
+        if(name.startsWith('ExecuteCommandBuffer')){
+            const async=name.endsWith('Async');
+            checkBuffer(a,async,async?args[1]:0);
+            // Command arguments were copied at record time. Clear, Release
+            // and pool reuse may replace the buffer before Submit runs it.
+            stream.jobs.push({records:a.records.slice(),camera:S.cameras.call('get_current',null,[])?.$node});
+            return;
+        }
+        if(name==='DrawRenderers'){
+            const camera=S.cameras.call('get_current',null,[])?.$node;
+            S.features.contextCall(name,args,list=>{stream.jobs.push({list,camera})});
+            return;
+        }
+        if(name==='Cull'||name==='CreateRendererList'||name==='PrepareRendererListsAsync'||
+            name==='QueryRendererListStatus')return S.features.contextCall(name,args);
         fail(name);
     }
     function bufferPool(name,value){
@@ -240,11 +304,12 @@ function polyDrawCommands(M,S){
         if(!buffer||buffer.$dead||buffer.pooled)fail('Cannot execute a released buffer');
         if(!Number.isInteger(queue)||queue<0||queue>2)fail('Invalid compute queue');
     }
+    function checkBuffer(buffer,async,queue=0){
+        checkQueue(buffer,queue);
+        if(async&&buffer.incompatible)fail('Async compute cannot execute '+buffer.incompatible);
+    }
     function submitBuffer(buffer,camera,async=false,queue=0){
-        if(async){
-            checkQueue(buffer,queue);
-            if(buffer.incompatible)fail('Async compute cannot execute '+buffer.incompatible);
-        }
+        checkBuffer(buffer,async,queue);
         return execute(buffer,camera);
     }
     function clearBuffer(b){
@@ -560,8 +625,25 @@ function polyDrawCommands(M,S){
     // shader globals, including URP's inverse projection and inverse
     // view-projection, are ordinary writes and survive execution.
     function rememberView(ctx){
-        if(ctx.viewBefore)return;
+        if(ctx.pipeline||ctx.viewBefore)return;
         ctx.viewBefore=S.visual.shaderValue('GetGlobalMatrix','unity_MatrixV');
+    }
+    function setView(ctx,view,projection){
+        if(!ctx.pipeline)rememberView(ctx);
+        ctx.pass=null;
+        if(view)ctx.matrix=view;
+        if(projection)ctx.project=projection;
+        const get=k=>S.visual.shaderValue('GetGlobalMatrix',k);
+        const put=(k,m)=>S.visual.shaderValue('SetGlobalMatrix',k,m);
+        const basis=view||get('unity_MatrixV');
+        const project=projection?S.targets.gpu(projection,!!(S.targets.active||ctx.camera?.projection?.target)):
+            get('glstate_matrix_projection');
+        if(view){
+            put('unity_MatrixV',basis);
+            put('unity_MatrixInvV',matrix('get_inverse',basis));
+        }
+        if(projection)put('glstate_matrix_projection',project);
+        put('unity_MatrixVP',matrix('op_Multiply',null,project,basis));
     }
     function restoreView(ctx){
         const view=ctx.viewBefore;
@@ -698,9 +780,9 @@ function polyDrawCommands(M,S){
                     rememberView(context);
                 return S.visual.shaderValue(op,a,b);
             }
-            case 'SetProjectionMatrix':rememberView(context);context.project=a;context.pass=null;return;
-            case 'SetViewMatrix':rememberView(context);context.matrix=a;context.pass=null;return;
-            case 'SetViewProjectionMatrices':rememberView(context);context.matrix=a;context.project=b;context.pass=null;return;
+            case 'SetProjectionMatrix':return setView(context,null,a);
+            case 'SetViewMatrix':return setView(context,a,null);
+            case 'SetViewProjectionMatrices':return setView(context,a,b);
             case 'SetGlobalTexture':
                 if(c!==undefined&&c!==0&&c!==3)fail('Only a color attachment can be sampled as a global texture');
                 return S.visual.shaderValue(op,a,image(b));
@@ -816,7 +898,7 @@ function polyDrawCommands(M,S){
         // The shader key is an in parameter. A command captures its value
         // now and applies it to the original material at execution time.
         if(name==='EnableKeyword'||name==='DisableKeyword'||name==='SetKeyword')args=args.map(S.get);
-        if(x?.$graphCommand)return S.features.graphCommand(x,name,args,param);
+        if(x?.$graphCommand)return S.features.graphCommand(x,name,args,param,mode);
         if(name==='.ctor')return {$type:bufferType,name:'Unnamed command buffer',records:[]};
         if(name==='Dispose'||name==='Release')return dispose(x);
         if(x.$dead||x.pooled)fail('The command buffer has been released');
@@ -846,5 +928,5 @@ function polyDrawCommands(M,S){
         const captured=S.compute?.capture(name,args,mode);
         x.records.push(captured||[name,args.map(record),param,signature]);
     }
-    return {begin,region,immediate,immediateMesh,immediateView:customView,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
+    return {begin,region,immediate,immediateMesh,immediateView:customView,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,submitContext,execute,texture,bufferPool,get context(){return context}};
 }

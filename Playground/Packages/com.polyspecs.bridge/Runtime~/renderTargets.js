@@ -175,6 +175,13 @@ function polyRenderTargets(M,S){
     const observes=script=>listeners.has(script.$type);
     const afterRender=new Set(Object.keys(S.doc.types||{}).filter(t=>S.doc.types[t]?.OnRenderObject!=null));
     let imageSource=null,finalImage=null;
+    const finished=new Map();
+    function present(camera,source){
+        if(!S.doc.display||camera.id!==S.doc.camera)
+            fail('Use the game screen camera or an explicit output texture for a computed image');
+        finalImage={base:requireTarget(source),overlay:null,fit:0};
+    }
+    function resolved(camera,target){finished.set(camera,target)}
     // Cache absolute plane coefficients only for one list construction.
     // Do not share them across a user callback or another camera.
     function selection(camera,planes,cull){
@@ -232,6 +239,11 @@ function polyRenderTargets(M,S){
         return false;
     }
     const invoking=new Set();
+    function hasRenderObjects(){
+        if(!afterRender.size)return false;
+        return S.nodes.some(n=>!n.prefab&&!n.dead&&!n.retiring&&S.active(n)&&
+            n.scripts.some(s=>s.$running&&!s.$dead&&!s.$dying&&!s.$retiring&&afterRender.has(s.$type)));
+    }
     function invokeRenderObjects(){
         const camera=S.cameras.call('get_current',null,[]);
         if(invoking.has(camera))fail('Recursive OnRenderObject callbacks are not supported');
@@ -329,7 +341,7 @@ function polyRenderTargets(M,S){
         }
     }
     function finishFrame(){
-        finalImage=null;
+        finalImage=null;finished.clear();
         const list=S.cameras.enabled();
         const visit=node=>{
             if(node.dead||node.universal?.renderType===1)return;
@@ -515,7 +527,7 @@ function polyRenderTargets(M,S){
             const info=n.projection;
             if(!info?.target||n.universal?.renderType===1||n.dead||n.prefab||!S.active(n)||!n.components.Camera?.$enabled)continue;
             const t=S.visual.texture(info.target);
-            if(!t||t.$dead)continue;
+            if(!t||t.$dead||finished.get(n)===t)continue;
             const pose=S.cameras.motion(n);
             list.push({n,info:automatic(n,info,pose)||info,overlays:S.cameras.overlays(n),pose});
         }
@@ -861,6 +873,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {gpu,draws,pending,invokeRenderObjects,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,extent,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,intersection,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {gpu,draws,present,resolved,pending,hasRenderObjects,invokeRenderObjects,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,extent,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,intersection,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get available(){return maximum-allocated},get invert(){return invert}};
 }

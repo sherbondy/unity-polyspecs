@@ -1,0 +1,123 @@
+{
+  "label": "bookplate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bookplate",
+  "packageSha256": "ba5065d914c3e7122ed413bf0a4a7e46315b92e21cbd16b997367cf1db0a53b4",
+  "scriptSha256": "7678f72569c13ce7c9af055fb217ae4a5385fef6ce54992e0de2acf6af12e4c7",
+  "packageBytes": 2403180,
+  "signatureVerified": true,
+  "meshCount": 4,
+  "triangles": 70,
+  "textures": 32,
+  "nativeBytes": 63472,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 1042,
+  "diagnostics": [
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BookplateClient ready | 3 objects | 1 meshes | 1042 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 8 objects",
+    "Bookplate | 36 checks, 69 measurements PASS"
+  ],
+  "usage": {
+    "id": "14680400378e30b620b8641237afa3643c312e8b4a389a8cd1c04d60412c2b07",
+    "slots": 698,
+    "methods": 1042,
+    "bits": "///////f+b///9/3/w8AwP0J/HsCAp4P4BIAAuCRYAAAKNk/AUEGAADABwAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvP3//59n/v//8Dv/7y8AAPDJwP9uKgAA4LeQDyA++ufATAAAAAAswC4AAABAyeNZAAAAABEAAAAAAAAAfwAAAAAAAAAAAMAHAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 698,
+    "reached": 175,
+    "emittedMethods": 1042,
+    "entered": 193,
+    "enteredPublicDeclarations": 72
+  },
+  "bookplate": {
+    "source": [
+      "fb9cff863f784640bf4333ef2d580984613b9383a0ac29168cdd42ce494edd89",
+      "837f94ff0c96e3f0b8ad71d6be13139444481b747be4525977e7e8b81589ad7a",
+      "f68e53a4e1e0a3799cbac634fe478bab96240b1bad49be6b0c17e73ca9dc161e",
+      "f856e93a5ce12db8c86b3968f63fd2721d495c79066f0146f0316b865edfe4cc",
+      "53c4cd135fcfa7ce78a9a367a3fbaf66394c8301d214ea0859f8eacfc7761abf",
+      "7b493d0fc9212283e6f649e1d2d349913646d56feaea898ca12b2b92871d0ebd"
+    ],
+    "desktop": "CQAAACQAAAADAAAADgAAABkAAAAhAAAALQAAADQAAAA8AAAAPgAAAEUAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABBAAAAQQAAMEEAAIA/AACAPwAAgD8AAIBAAAAAQAAAgD8AAIA/AACAPwAAgEEAAIBBAAAwQQAAgD8AAIA/AACAPwAAgEAAAABAAACAPwAAgD8AAIA/AAAAQQAAgEEAADBBAACAPwAAQEAAAIA/AACAPwAAgD8AAABBAACAQQAAMEEAAIA/AACAPwAAgD8AAIBAAACAPwAAQEAAAIA/AACAPwAAgD8AAABBAAAAQQAAMEEAAEBAAACAPwAAgD8AAIA/AACAQQAAgEEAADBBAACAPwAAQEAAAIA/AABAQAAAgD8AAIA/AACAPwAAAEEAAABBAAAwQQAAQEA=",
+    "desktopSha256": "7bd615b664d86a7d3b8f0b994c1d0168ee8ef3bb0007c367e25ba3b4794d7f2f",
+    "lens": "CQAAACQAAAADAAAADgAAABkAAAAhAAAALQAAADQAAAA8AAAAPgAAAEUAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABBAAAAQQAAMEEAAIA/AACAPwAAgD8AAIBAAAAAQAAAgD8AAIA/AACAPwAAgEEAAIBBAAAwQQAAgD8AAIA/AACAPwAAgEAAAABAAACAPwAAgD8AAIA/AAAAQQAAgEEAADBBAACAPwAAQEAAAIA/AACAPwAAgD8AAABBAACAQQAAMEEAAIA/AACAPwAAgD8AAIBAAACAPwAAQEAAAIA/AACAPwAAgD8AAABBAAAAQQAAMEEAAEBAAACAPwAAgD8AAIA/AACAQQAAgEEAADBBAACAPwAAQEAAAIA/AABAQAAAgD8AAIA/AACAPwAAAEEAAABBAAAwQQAAQEA=",
+    "lensSha256": "7bd615b664d86a7d3b8f0b994c1d0168ee8ef3bb0007c367e25ba3b4794d7f2f",
+    "summary": [
+      {
+        "stage": "Binding update 1",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 2",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 3",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 4",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 5",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 6",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 7",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 8",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Binding update 9",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

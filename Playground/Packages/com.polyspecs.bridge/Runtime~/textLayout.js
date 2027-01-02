@@ -59,7 +59,7 @@ function polyTextLayout(M,S,view){
             }
             if(ch===13&&text.charCodeAt(index+1)===10){ch=10;n=2}
             const width=ch===10||ch===13||ch===8203||ch>=768&&ch<=879||ch>=65024&&ch<=65039?0:
-                ch===9?advance*4:advance;
+                view.advance?view.advance(style,ch,text.codePointAt(index+n)):ch===9?advance*4:advance;
             glyphs.push(glyph(ch,index,n,width));
             if(link)link.last=glyphs.length-1;
             index+=n;

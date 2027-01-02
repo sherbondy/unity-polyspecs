@@ -977,5 +977,34 @@ with TemporaryDirectory() as work:
         assert (cache.parent.parent/'PolySpecs.spk').read_bytes() == b'archive'
     for cache in [c,d,e,f,g,h,i,j,k,l,m,n,o]:
         assert (cache/'PreviewSimulator/bundle').read_bytes() == b'generated'
+
+    # A recorded difference can release its preview cache only. Keep the
+    # standalone export available to debug and replay the differing stage.
+    from base64 import b64encode
+    import struct
+    receipts = runpy.run_path('tools/clean-validation.py')['receipts']
+    path = root/'Validation/observations/scene5.json'
+    path.parent.mkdir()
+    report = json.loads((f.parent.parent/'report.json').read_text())
+    report.update(label='scene5', runner='Lens Studio Simulator', errors=0, checkpoints=['ok'],
+                  scriptSha256=sha256(b'scene5').hexdigest(), packageSha256=report['sha256'],
+                  status='different')
+    record = dict(summary=[dict(count=2, missed=1)])
+    for key, value in [('desktop', 3), ('lens', 4)]:
+        raw = struct.pack('<iiiff', 1, 2, 2, 1, value)
+        record[key] = b64encode(raw).decode()
+        record[key+'Sha256'] = sha256(raw).hexdigest()
+    fields = tuple(report[k] for k in ('packageId','packageSha256','scriptSha256'))
+    for change in (dict(desktop=None), dict(lens='!'), dict(desktopSha256='bad'),
+                   dict(lensSha256='bad'), dict(summary=[dict(count=3,missed=1)]),
+                   dict(summary=[dict(count=2,missed=0)])):
+        path.write_text(json.dumps(dict(report, scene5={**record, **change})))
+        assert fields not in receipts(root, cache_only=True)
+    path.write_text(json.dumps(dict(report, scene5=record)))
+    assert fields in receipts(root, cache_only=True) and fields not in receipts(root)
+    with patch('subprocess.check_output', return_value=b'p101'):
+        assert sweep(root, True, keep+[m], 0)['runs'] == 1
+    assert not f.exists() and (f.parent.parent/'PolySpecs.spk').is_file()
+    assert json.loads(path.read_text())['scene5'] == record
 `]);
 });

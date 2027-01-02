@@ -126,6 +126,8 @@ static class RoundState
 
 Call `RoundState.Reset()` at the start of a round. The store lives for the standalone runtime and starts at zero. The bridge takes context hashes from Unity at export. The context and optional subcontext select the storage. A second request with the same keys must have the same byte size. Types used for a dynamic lookup must be retained in the export.
 
+Keep a numeric job handle in a typed `ref IntPtr` or `ref UIntPtr`. Shared handle storage accepts integers in the JavaScript safe integer range (−9,007,199,254,740,991 through 9,007,199,254,740,991). Use `SharedStatic<long>` or `SharedStatic<ulong>` when all 64 bits of a numeric identifier matter. Reading a nonzero integer as a managed pointer raises an exception.
+
 The storage shares the 16 MiB allocation budget with unsafe buffers. `Data` is a reference. `UnsafeDataPointer` is an address in the bridge’s memory model. A valid alignment must be a power of two up to 65,536 bytes or zero for the default. No host address is exposed.
 
 Burst compilation and dynamic library loading are unavailable in a Lens. `BurstCompiler.IsEnabled`, `IsLoadAdditionalLibrarySupported()` and `BurstRuntime.LoadAdditionalLibrary(...)` return false. Use the managed execution path or a [packaged native plugin](NativePlugins.md). Check each job independently, especially if the original relies on worker scheduling, a compiled function pointer or a specific binary layout.

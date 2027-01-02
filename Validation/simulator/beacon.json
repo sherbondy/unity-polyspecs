@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.beacon",
-  "packageSha256": "1734478753fc3c9df97c6f5074c2a25426c1c704704c920cd9665a5e91f11517",
-  "scriptSha256": "db790518a96b0e99e75149a018d2ba43fd05a06d96ba8e3253f169095f3bd221",
-  "packageBytes": 3584388,
+  "packageSha256": "f3828ef0987e9693cd8eab6781efc65197592a42a5d309d3263347d3555b16f9",
+  "scriptSha256": "e71ce214e7621f328735a34b35341db212f089ab659183253ca553d193641442",
+  "packageBytes": 3696302,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 68,
@@ -14,7 +14,7 @@
   "nativeBytes": 2318824,
   "objects": 15,
   "scripts": 9,
-  "methods": 1238,
+  "methods": 1251,
   "diagnostics": [
     "PS405",
     "PS405",
@@ -24,21 +24,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "beacon ready | 15 objects | 0 meshes | 1238 methods | NDK | PhysX 4.1.2 | 5 runtime objects",
+    "beacon ready | 15 objects | 0 meshes | 1251 methods | NDK | PhysX 4.1.2 | 5 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 20 objects",
     "Beacon | 71 checks, 54 measurements PASS"
   ],
   "usage": {
-    "id": "5ed4fd7e9866733faf67a5364c31b0ce8a2ea4fc481d47d235bdfebcc162c523",
-    "slots": 925,
-    "methods": 1238,
-    "bits": "/////////2wQWLDwIwgBYMFtcNgFgLn/v/9dmAPw/7j/GaAoMgADGGABt/8j8C7BwnUAQAIiDo8fI4ABAAQAAAAAg/cAALoADAAIAHxnACQAADIAAMAVAAAAfPz///0/CBgAAMD//wVESQA3AQACDAAAAOB/EQHQPg/Awf34//v/b/4PUADAPwDkAUAeAAAAAC4CUAfAuf83Dv/HH4cI3v9/gCJ43wAACzACAADABQDgfZL83xKBftQAAACQY9IkHwAAAJABABj/nwAAAAAAAHZOBjBAAApDMwAAAAAAvEwfBDwAAAcAAPjPhz8AAADAgf//xz8IAC4AMABAwv//BQAAAPsAAAAAAAAAAAAAAA==",
-    "siteDeclarations": 925,
-    "reached": 349,
-    "emittedMethods": 1238,
-    "entered": 410,
-    "enteredPublicDeclarations": 117
+    "id": "e6c9b5eb15664dc27ead9e000f2cfd2ba5c80ba9392a3dc7e698002115a3ad29",
+    "slots": 941,
+    "methods": 1251,
+    "bits": "/////////+8QWLDwLwgBYMFtcNgFgAEkAvb/978zB/h/3P8MUBQ5gAEMsIAbrv8j8C7B0gEACYg4Hn9GACAAgAAAAABg8D4AQAcDAAJA4PsDIACADAAA4KsAAAB8/P///T8IGAAAwP//BURJADcBAAIMAAAA4H8RAdA+D0Ac3I//v///5v8ABQD8A0AeAOQBAAAA4CIAdQAcfN7/jcP/+DgkeP//AYrgfQMALMAIAAAAFwDAAbwnyf8tEehnAAAAyDFpkg8AAADIAAAA/j8BAAAAAADsnP9/gBAMzQAAAAAA4M30wZ8HADgAAMD/fPhfAAAAPPD///gHAcAFAAYASPj/vwAAAGAfAAAAAAAAAAAAAA==",
+    "siteDeclarations": 941,
+    "reached": 362,
+    "emittedMethods": 1251,
+    "entered": 434,
+    "enteredPublicDeclarations": 126
   },
   "comparison": {
     "sources": {

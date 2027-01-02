@@ -169,6 +169,7 @@ function polyPanelMeshes(M,S,fail){
     function entry(ctx,b){
         const data=b.mesh||fromBatch(ctx,b);
         const item={$type:'$panelDraw',coverage:b.coverage,texture:S.visual.texture(b.texture)||null,userData:b.userData||0,
+            glyphField:b.glyphField,
             renderType:b.renderType??(b.texture?1:0),phase:b.phase??2};
         for(const k of all)item[k]=data[k]||missing();
         return item;
@@ -236,6 +237,21 @@ function polyPanelMeshes(M,S,fail){
         for(const key of Object.keys(data))item[key]=borrow(ctx,key,keep.map(i=>data[key][i]));
         item.indices=borrow(ctx,'indices',source.map(i=>used.get(i)));
     }
+    // A user callback may replace a text mesh or bend it into many more
+    // triangles. Group the private distance parameters per draw through
+    // that operation. Preserve the public extra UV channels.
+    function caption(ctx,b,items){
+        if(!b.glyphField){items.push(entry(ctx,b));return}
+        const raw=b.vertices;
+        for(let i=0;i<raw.length;){
+            const bias=raw[i+12],softness=raw[i+13];
+            let j=i+56;
+            while(j<raw.length&&raw[j+12]===bias&&raw[j+13]===softness)j+=56;
+            const indices=b.indices.slice(i/56*6,j/56*6).map(k=>k-i/14);
+            items.push(entry(ctx,{...b,glyphField:[bias,softness],vertices:raw.slice(i,j),indices}));
+            i=j;
+        }
+    }
     function finish(ctx){
         const out=[];
         for(const item of ctx.entries){
@@ -245,16 +261,19 @@ function polyPanelMeshes(M,S,fail){
             if(count>65535||total>1048575||total%3)fail('bad replacement geometry');
             const texture=item.texture?.id;
             let b=out[out.length-1];
-            if(!b||b.texture!==texture||b.vertices.length/12+count>65535||b.indices.length+total>1048575){
+            const stride=item.glyphField?14:12;
+            if(!b||b.texture!==texture||b.stride!==stride||b.vertices.length/stride+count>65535||b.indices.length+total>1048575){
                 if(out.length>=64)fail('more than 64 texture changes in one element');
-                out.push(b={texture,stride:12,vertices:[],indices:[]});
+                out.push(b={texture,stride,vertices:[],indices:[]});
+                if(item.glyphField)b.glyphField=true;
             }
-            const offset=b.vertices.length/12,normal=length(item.normal);
+            const offset=b.vertices.length/stride,normal=length(item.normal);
             for(let i=0;i<count;i++){
                 const {position:p,uv,tint:t}=S.buffers.get(item.vertices,i);
                 const n=normal?S.buffers.get(item.normal,i):null;
                 b.vertices.push(p.x-ctx.w/2,ctx.h/2-p.y,item.bendPixels?p.z*item.bendPixels:-p.z,n?n.x:0,n?-n.y:0,n?-n.z:1,
                     uv.x,uv.y,t.r/255,t.g/255,t.b/255,t.a/255);
+                if(item.glyphField)b.vertices.push(...item.glyphField);
             }
             for(let i=0;i<total;i++){
                 const index=S.buffers.get(item.indices,i);
@@ -324,7 +343,7 @@ function polyPanelMeshes(M,S,fail){
         const {label,parts,rect,ui}=e.node;
         const stamp=[signature(e),...modifiers,alpha,...rect];
         for(const p of parts)stamp.push(p.picture,p.texture,...M.ar(p.color),...(p.uv||[]));
-        if(label)stamp.push(label.text,label.size,label.face,label.letterSpacing,label.panelLayout,label.weight,label.italic,ui.alignment,...M.ar(label.color));
+        if(label)stamp.push(label.text,label.size,label.face,label.letterSpacing,label.panelLayout,label.glyphPaint,label.weight,label.italic,ui.alignment,...M.ar(label.color));
         return stamp;
     }
     function changed(a,b){
@@ -350,7 +369,7 @@ function polyPanelMeshes(M,S,fail){
                 const b=S.worldText.caption(n.label,n.ui.alignment,ctx.w,ctx.h,ink(n.label.color));
                 if(b){
                     n.ui.inkText=true;
-                    if(b.indices.length)items.push(entry(ctx,b));
+                    if(b.indices.length)caption(ctx,b,items);
                 }
             }
         }

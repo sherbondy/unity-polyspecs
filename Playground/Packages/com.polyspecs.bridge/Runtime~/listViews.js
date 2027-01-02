@@ -1,6 +1,6 @@
 // Reuse the portable scroll view, masks and pointer capture. Keep a pool of
 // visible elements plus two rows. The rest of the source stays as data.
-function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
+function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit,findAt,coords){
     const api='UIElements.',{clamp,v2}=M;
     const watched=new Set();
     const fail=msg=>{throw S.exception('ListView: '+msg)};
@@ -22,7 +22,9 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     const controls=polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,scroll,invalidate,setSource,count});
     const trees=S.doc.trees?polyTreeViews(M,S,{element,insert,template,send,selection,invalidate,scroll}):null;
     const columns=S.doc.columns?polyPanelColumns(M,S,{element,template,insert,remove,send,invalidate,dirty,controls,trees}):null;
+    const drag=S.doc.listDrag?polyListDrag(M,S,{send,tag,selection,top,indexAt,count,source,controls,trees,columns,enabled,dirty,findAt,coords,unit}):null;
     function frame(e,w,h,alpha,order){
+        if(drag)drag.frame(e,w,h,alpha,order);
         const l=e.list;
         if(!l.showBorder&&!l.edges)return;
         if(!l.edges){
@@ -44,12 +46,13 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     }
     function setup(e,raw){
         const data=raw.list||{};
-        e.list={allowAdd:true,allowRemove:true,showBoundCollectionSize:true,showFoldoutHeader:false,
+        e.list={reorderable:false,reorderMode:0,horizontalScrollingEnabled:false,allowAdd:true,allowRemove:true,showBoundCollectionSize:true,showFoldoutHeader:false,
             showAddRemoveFooter:false,headerTitle:null,top:0,bottom:0,fixedItemHeight:22,selectionType:1,virtualizationMethod:0,showBorder:false,
             showAlternatingRowBackgrounds:0,bindingSourceSelectionMode:0,itemsSource:null,
             itemTemplate:null,...data,indices:[],visible:new Map(),sizes:new Map(),offsets:null,
             height:0,bodyHeight:0,first:0,last:0,refresh:true,sourceCount:0,
             controller:{$type:api+'ListViewController',view:e}};
+        e.mode=e.list.horizontalScrollingEnabled?2:0;
         if(trees&&e.kind.endsWith('TreeView'))trees.setup(e);
         if(columns&&e.kind.startsWith('MultiColumn'))columns.setup(e,raw);
         if(data.template)e.list.itemTemplate=data.template.$asset===true?data.template:S.decode(data.template);
@@ -140,6 +143,8 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     function bind(e,item,index){
         const l=e.list;
         item.row.index=index;
+        item.row.dragOffset=0;
+        if(drag)drag.reflect(e,item);
         if(l.bindingSourceSelectionMode===1){
             // Preserve the collection identity. Hierarchical bindings and
             // PropertyContainer write through the indexed path on rebind.
@@ -301,14 +306,17 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     function detach(e){
         if(!e.list)return;
         watched.delete(e);
+        if(drag)drag.detach(e);
         e.list.edges=null;
         if(!e.list.updating)clear(e);
         e.list.refresh=true;
     }
     function tick(){
+        if(drag)drag.tick();
         for(const e of watched){
             const l=e.list;
             if(!e.panel||!e.body||!e.panel.shown)continue;
+            if(drag)drag.animate(e);
             const y=clamp(e.pendingScroll?.y??e.body.p.y,0,Math.max(0,l.bodyHeight-l.height));
             if(l.refresh||indexAt(l,y)!==l.first||l.sourceCount!==count(e)){
                 if(l.sourceCount!==count(e)){l.refresh=true;l.sourceCount=count(e)}
@@ -369,6 +377,18 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
                 if(a===0)selection(e,[],true);
                 else if(a===1&&l.indices.length>1)selection(e,[l.indices[0]],true);
                 return;
+            case 'set_horizontalScrollingEnabled':
+                l.horizontalScrollingEnabled=!!a;
+                e.mode=a?2:0;
+                if(!a&&e.body)e.pendingScroll=v2(0,e.pendingScroll?.y??e.body.p.y);
+                dirty(e);return;
+            case 'set_reorderable':case 'set_reorderMode':{
+                const value=k==='reorderable'?!!a:a;
+                if(l[k]===value)return;
+                l[k]=value;
+                if(drag)drag.changed(e);
+                invalidate(e,true);return;
+            }
             case 'set_itemsSource':return setSource(e,a);
             case 'set_itemHeight':case 'set_fixedItemHeight':
                 if(!(a>0)||!Number.isFinite(a))fail('Expected a positive fixedItemHeight');
@@ -401,5 +421,5 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         }
         fail(name);
     }
-    return {trees,columns,setup,frame,construct,attach,detach,update,measureRows,controls,tick,activate,handles:k=>kinds.has(k)||columns?.multi.has(k),call};
+    return {drag,trees,columns,setup,frame,construct,attach,detach,update,measureRows,controls,tick,activate,handles:k=>kinds.has(k)||columns?.multi.has(k),call};
 }

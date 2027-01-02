@@ -1,0 +1,82 @@
+{
+  "label": "heddle",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.heddle",
+  "packageSha256": "7eec3c0155578210df01c7fdbf32719b2287bfe6733963b9c268abdf740a13f8",
+  "scriptSha256": "6b26b4e3773459b10c44a08f66003d783e4386837bcae591f9f25f5b15c2f9eb",
+  "packageBytes": 1102971,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "HeddleClient ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Heddle | 4 checks, 92 measurements PASS"
+  ],
+  "usage": {
+    "id": "de23d8dad8922be76934a817ccbb8b4b5348975f18438153011cd3a2dabb0114",
+    "slots": 70,
+    "methods": 7,
+    "bits": "////////////Hw==",
+    "siteDeclarations": 70,
+    "reached": 70,
+    "emittedMethods": 7,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "heddle": {
+    "source": [
+      "a7c11d6d2581545ed8abc89aa6a283b8e12a9d7e458fd4c6ff3e27d129e4e89e",
+      "06f3737a4f2b0f31ce059cb194c257c7bb6eaad0c2d314e3e6ae9441c1192596",
+      "0ff71874c7e8ea26bdf754cbf520e8a9727499d20ea09307f7e071dffaa33426",
+      "5181b2a3ef9b341c4062744cba3d2d63ce4a54534f3f159d6cae46de268b5fc2",
+      "1da20e3c6da8a8a3bea5fc6f9a12e4bb8d3b0ce098fbb990ebbd5ee379b04ecc",
+      "3e1bff0a4aefb28f31f2756805b77e793183bdcb0bda8e24b7d5bc00ca54bd43"
+    ],
+    "desktop": "BAAAAAQAAAAeAAAAOAAAAEoAAABcAAAAAACAPwAAAAAAAABBAAAAAAAAQEAAAAAAAABwQQAAAAAAAJBBAAAAAAAAxkIAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAACQQQAAAAAAAMZCAAAAAAAAxkIAAAAAAAAAQgAAAAAAAIBCAAAAAAAA4EAAAAAAAADgQAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOBBAAAAAAAADEIAAAAAAAAoQgAAAAAAAERCAAAAAAAA4EAAAAAAAABgQQAAAAAAAMBAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAMBAAAAAAAAAoEAAAAAAAADAQAAAAAAAAIBAAAAAAAAAgEAAAAAAAADAQAAAAAAAABBBAAAAAAAAJEIAAAAAAADYQQAAAAAAAEBAAAAAAAAAJEIAAAAAAADYQQAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAAA=",
+    "desktopSha256": "ca02296db667db1923c150ac08c93749b3ae74fb94ac9626d9f4f4470a1d2c68",
+    "lens": "BAAAAAQAAAAeAAAAOAAAAEoAAABcAAAAAACAPwAAAAAAAABBAAAAAAAAQEAAAAAAAABwQQAAAAAAAJBBAAAAAAAAxkIAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAACQQQAAAAAAAMZCAAAAAAAAxkIAAAAAAAAAQgAAAAAAAIBCAAAAAAAA4EAAAAAAAADgQAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOBBAAAAAAAADEIAAAAAAAAoQgAAAAAAAERCAAAAAAAA4EAAAAAAAABgQQAAAAAAAMBAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAMBAAAAAAAAAoEAAAAAAAADAQAAAAAAAAIBAAAAAAAAAgEAAAAAAAADAQAAAAAAAABBBAAAAAAAAJEIAAAAAAADYQQAAAAAAAEBAAAAAAAAAJEIAAAAAAADYQQAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAAA=",
+    "lensSha256": "ca02296db667db1923c150ac08c93749b3ae74fb94ac9626d9f4f4470a1d2c68",
+    "summary": [
+      {
+        "stage": "Native slots",
+        "count": 30,
+        "equal": 30,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Move elements",
+        "count": 26,
+        "equal": 26,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Read views",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pointer aliases",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

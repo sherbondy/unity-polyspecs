@@ -47,9 +47,11 @@ function polyHarmonics(M,S){
             }
         }
     }
+    let divideBakedOutputByPI=true;
     function call(name,target,args){
         const p=S.get(target),[a,b,c]=args;
         switch(name){
+            case 'Internal_SetSHOutputDividedByPI':divideBakedOutputByPI=!!a;return;
             case 'get_Item':case 'set_Item':{
                 // The managed indexer switches on a single flattened offset.
                 const k=keys[(Math.imul(a,9)+b)|0];
@@ -59,9 +61,10 @@ function polyHarmonics(M,S){
             }
             case 'Clear':for(const k of keys)p[k]=0;return;
             case 'AddAmbientLight':for(let i=0;i<3;++i){
-                const k=keys[i*9];p[k]=f(p[k]+a[rgb[i]]);
+                const k=keys[i*9],value=a[rgb[i]];
+                p[k]=f(p[k]+(divideBakedOutputByPI?value:f(value*f(Math.PI))));
             }return;
-            case 'AddDirectionalLight':directional(p,a,b,c);return;
+            case 'AddDirectionalLight':directional(p,a,b,divideBakedOutputByPI?c:f(c*f(Math.PI)));return;
             case 'Evaluate':
                 if(a==null||b==null)throw S.exception(a==null?'directions':'results','System.ArgumentNullException');
                 if(a.length!==b.length)throw S.exception('Directions and results must be the same length','System.ArgumentException');

@@ -12,12 +12,18 @@ namespace PolySpecs.Editor
         // CLI "div", "rem", "add" and comparison opcodes are shared by integer
         // and floating point operations. A JS typeof check cannot distinguish e.g.
         // 7 / 2 from 7f / 2f. Walk the control-flow graph using CLI stack effects.
-        enum NumberKind { Other, I4, I8, Single, Double, Address }
+        enum NumberKind { Other, I4, I8, Single, Double, Address, NativeCell }
+        // ldind.i / stind.i also serve IntPtr and UIntPtr byrefs. Preserve
+        // their typed storage, including across dup and a local ref alias.
+        // T* and ref T* still need a checked pointer load or store.
+        static NumberKind AddressOfKind(Type element)=>element==typeof(IntPtr)||element==typeof(UIntPtr)
+            ?NumberKind.NativeCell:NumberKind.Address;
         static bool Floating(NumberKind kind)=>kind is NumberKind.Single or NumberKind.Double;
         static NumberKind Kind(Type t)
         {
             if(t==null)return NumberKind.Other;
-            if(t.IsByRef||t.IsPointer)return NumberKind.Address;
+            if(t.IsByRef)return AddressOfKind(t.GetElementType());
+            if(t.IsPointer)return NumberKind.Address;
             if(t.IsEnum)t=Enum.GetUnderlyingType(t);
             if(t==typeof(float))return NumberKind.Single;
             if(t==typeof(double))return NumberKind.Double;
@@ -29,7 +35,14 @@ namespace PolySpecs.Editor
         {
             string op=i.code;
             if(op=="ldlen"||op=="ceq"||op.StartsWith("clt")||op.StartsWith("cgt"))return NumberKind.I4;
-            if(op=="ldloca"||op=="ldarga"||op=="ldsflda"||op=="ldflda"||op=="ldelema")return NumberKind.Address;
+            if(op=="ldloca")return AddressOfKind(body.LocalVariables[Slot(i)].LocalType);
+            if(op=="ldarga"){
+                int index=Slot(i)-(owner.IsStatic?0:1);
+                return index<0?NumberKind.Address:AddressOfKind(owner.GetParameters()[index].ParameterType);
+            }
+            if(op=="ldsflda"||op=="ldflda")return AddressOfKind(((FieldInfo)i.operand).FieldType);
+            if(op=="ldelema")return AddressOfKind((Type)i.operand);
+            if(op=="unbox"&&AddressOfKind((Type)i.operand)==NumberKind.NativeCell)return NumberKind.NativeCell;
             if(op.StartsWith("ldloc"))return Kind(body.LocalVariables[Slot(i)].LocalType);
             if(op.StartsWith("ldarg"))
             {
@@ -90,6 +103,8 @@ namespace PolySpecs.Editor
                     int removed=pops==StackBehaviour.Pop0?i.consumed:pops.ToString().Split('_').Length;
                     if(removed>0){
                         i.input=stack[stack.Count-removed];
+                        if(i.input==NumberKind.NativeCell&&i.code is not ("ldind.i" or "stind.i"))
+                            i.input=NumberKind.Address;
                         stack.RemoveRange(stack.Count-removed,removed);
                     }
                     if(op.StackBehaviourPush!=StackBehaviour.Push0)stack.Add(Result(i,i.input,method,body));

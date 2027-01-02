@@ -46,6 +46,7 @@ import {jobsViewer} from './jobs.mjs';
 import {elementViewer} from './elements.mjs';
 import {cameraReadback} from './pass-readback.mjs';
 import {exampleViewer} from './game-input.mjs';
+import {previewClock} from './preview-clock.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
@@ -69,6 +70,7 @@ import {ferryDesk} from './desk.mjs';
 import {skyDial} from './sky.mjs';
 import {filterSamples} from './panel-filters.mjs';
 import {keyboardTrace} from './keyboard-trace.mjs';
+import {attachments,heatmap} from './pass-outputs.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,handSceneChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
@@ -189,7 +191,9 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write))
-        .replace(/(<h2>Compare camera passes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraReadback());
+        .replace(/(<h2>Compare camera passes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraReadback())
+        .replace(/(<h3>Split a camera image<\/h3>\s*<p>.*?<\/p>)/s,match=>match+attachments());
+    if(path==='/gpu/')body=body.replace(/(<h3>Inspect a compute heatmap<\/h3>\s*<p>.*?<\/p>)/s,match=>match+heatmap());
     if(path==='/elements/')body=body.replace(/(<h2>Inspect the grid<\/h2>\s*<p>.*?<\/p>)/s,match=>match+elementViewer());
     if(path==='/jobs/')body=body.replace(/(<h2>Find the nearest target<\/h2>\s*<p>.*?<\/p>)/s,match=>match+jobsViewer());
     if(path==='/xr-examples/')body=body.replace(/(<h2>Follow the hands<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stationViewer());
@@ -218,6 +222,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Follow a drag through uGUI<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pointerViewer());
     if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
     if(path==='/projects/'){
+        body=body.replace(/(<h3>Check the preview limit<\/h3>\s*<p>.*?<\/p>)/s,match=>match+previewClock());
         body=body.replace(/(<h2>Compare a game input<\/h2>\s*<p>.*?<\/p>)/s,match=>match+exampleViewer());
         const {runs}=JSON.parse(read('Validation/gem-effects.json'));
         const span=(rows,key)=>{
@@ -410,13 +415,15 @@ const browserHelpers=new Map(Object.entries({
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
     panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats',
     panelPointers:'panelPointers',panelViews:'panelViews',panelNavigation:'panelNavigation',
-    panelIcons:'panelIcons',panelMetrics:'panelMetrics',panelSelection:'panelSelection',fontEngine:'fontEngine',
+    panelIcons:'panelIcons',panelMetrics:'panelMetrics',panelDefaultMetrics:'panelMetrics',panelSelection:'panelSelection',fontEngine:'fontEngine',
+    panelTabs:'panelTabs',panelPanes:'panelPanes',panelGroups:'panelGroups',panelMenus:'panelMenus',listDrag:'listDrag',
     panelCurves:'panelCurves',panelBackgrounds:'panelBackgrounds',panelFilters:'panelFilters',
     particleTriggers:'particleTriggers',particleLinks:'particleLinks',particleFields:'particleFields',
     articulationValues:'articulationValues',articulations:'articulations',animationJobs:'animationJobs',
     textGenerator:'textGenerator',immediateGL:'gl',primitives:'primitives',transfers:'transfers',
     pixels:'pixels',pixelBlocks:'deflate',targets:'attachments',
     commands:'drawCommands',motionTargets:'motionTargets',animationHistory:'animationHistory',
+    terrainData:'terrain',propertyBindings:'propertyBindings',arenas:'arenas',cullingResults:'cullingResults',
     sensors:'sensors',trees:'treeViews',columns:'panelColumns'
 }));
 function browserRuntime(modules,...scenes){
@@ -474,6 +481,7 @@ function browserRuntime(modules,...scenes){
         if(doc.compute?.volumes)selected.add('deflate');
         if(doc.types?.$reflection)selected.add('typeInfo');
     }
+    if(selected.has('terrain'))selected.add('terrainPatches');
     if(selected.has('interaction')){
         selected.add('xrManagers');
         selected.add('xrTargets');

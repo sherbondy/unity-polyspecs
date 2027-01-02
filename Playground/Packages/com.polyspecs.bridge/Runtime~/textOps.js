@@ -76,7 +76,7 @@ function polyTextOps(S,format,fmt){
         if(s.length>x.capacity)x.capacity=Math.min(x.maxCapacity,Math.max(x.capacity*2,s.length));
         x.text=s;return x;
     }
-    function build(name,x,args,param,sig){
+    function build(name,x,args,param,sig,element){
         const [a,b,c,d]=args,s=x?.text;
         switch(name){
             case '.ctor':{
@@ -112,7 +112,7 @@ function polyTextOps(S,format,fmt){
                 return write(x,s+(args.length===3?part(text,b,c):text));
             }
             case 'AppendFormat':return write(x,s+composite(args,sig));
-            case 'AppendJoin':return write(x,s+join(args,sig));
+            case 'AppendJoin':return write(x,s+join(args,sig,element));
             case 'Insert':{
                 range(s.length,a,0);
                 let text=display(b,sig[1]);
@@ -154,11 +154,11 @@ function polyTextOps(S,format,fmt){
         }
         return out;
     }
-    function join(args,sig){
+    function join(args,sig,element){
         const [a,b,c,d]=args,separator=display(a,sig[0]);
         if(b==null)fail('Expected values','System.ArgumentNullException');
         const list=Array.isArray(b)?b:S.collections.items(b);
-        return part(list,c,d).map(v=>format(v)).join(separator);
+        return part(list,c,d).map(v=>display(v,element)).join(separator);
     }
     function split(s,args,sig){
         const [a,b,c]=args;
@@ -286,10 +286,10 @@ function polyTextOps(S,format,fmt){
         if(overflow)fail('Numeric overflow','System.OverflowException');
         return number;
     }
-    return function(type,name,x,args,param,signature){
+    return function(type,name,x,args,param,signature,element){
         const [a,b,c,d,e,f]=args;
         const sig=signature?signature.split('|'):[param];
-        if(type===builder||x?.$type===builder)return build(name,x,args,param,sig);
+        if(type===builder||x?.$type===builder)return build(name,x,args,param,sig,element);
         if(type==='System.Char')return character(name,x,args);
         if(name==='TryParse'||name==='Parse')return parseNumber(type,name,args);
         const how=sig[sig.length-1],hasMode=how==='System.StringComparison',mode=hasMode?args[args.length-1]:0;
@@ -299,10 +299,14 @@ function polyTextOps(S,format,fmt){
                 return fromChars(a,b,c);
             case 'ToString':return x;
             case 'Concat':{
-                const items=Array.isArray(a)&&args.length===1?a:args.length===1&&param?.startsWith('System.Collections.')?S.collections.items(a):args;
-                return items.map((value,index)=>display(value,sig[index])).join('');
+                if(args.length===1&&param?.startsWith('System.Collections.')){
+                    if(a==null)fail('Expected values','System.ArgumentNullException');
+                    return S.collections.items(a).map(v=>display(v,element)).join('');
+                }
+                const values=Array.isArray(a)&&args.length===1?a:args;
+                return values.map((value,index)=>display(value,sig[index])).join('');
             }
-            case 'Join':return join(args,sig);
+            case 'Join':return join(args,sig,element);
             case 'Format':return composite(args,sig);
             case 'Split':return split(x,args,sig);
             case 'ToCharArray':return toChars(part(x,a,b));

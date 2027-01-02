@@ -1,0 +1,11 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPPackageSamples/SharedAssets/Fonts/Lato-Regular.ttf",
+      "Assets/Specimen/Lato-Regular.ttf",
+      "7ae714b63c2c8b940bdd211a0cc678f01168a34eea8aa13c0df25364f29238a7"
+    ]
+  ]
+}

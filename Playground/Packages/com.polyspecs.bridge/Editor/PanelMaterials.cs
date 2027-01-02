@@ -113,6 +113,7 @@ namespace PolySpecs.Editor
                 }
                 panelPrograms[key]=shader;
                 shaders.Add(shader);
+                if(shader.axes||shader.mainLight||shader.sunRadiance)assets.forward=true;
                 var notes=shader.Vertex.Length>0?" Vertex transforms use object and scene coordinates.":"";
                 if(shader.UsesOpaque){
                     data["captureOpaque"]=true;

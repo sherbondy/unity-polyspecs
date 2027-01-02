@@ -402,7 +402,6 @@ function polyTextRuns(M,S,faces){
                         used+=w;tail=tracking;right--;
                     }
                 }
-                used-=tail;
                 for(let j=left;j<right;j++)visible[j].elided=true;
                 // TextCore paints a shorter line but preserves insertion
                 // positions in the source string. End and start anchor the
@@ -411,7 +410,13 @@ function polyTextRuns(M,S,faces){
                 let last=left;
                 if(c.overflow===1){
                     while(last&&visible[last-1].blank)last--;
+                    // Spaces reserve their advance and word spacing. Remove
+                    // tracking from the last non-space cluster, the same
+                    // stop that owns the trailing caret. A negative spacing
+                    // can round differently on a blank in 26.6 units.
+                    if(last)tail=visible[last-1].tracking;
                 }else last=visible.length;
+                used-=tail;
                 if(last)visible[last-1].caretTrim=tail;
                 if(c.overflow===3){
                     for(let j=left;j<right;j++)visible[j].caretAdvance=j===right-1?advance:0;

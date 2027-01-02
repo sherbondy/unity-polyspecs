@@ -270,7 +270,7 @@ function polyTerrainPaint(M,S,{region,dim,weight,fail,changed}){
         pending.delete(t);
         if(!Array.from(t.users).some(c=>c.$type==='Terrain'))return;
         render(t);t.dirty=null;
-        for(const c of t.users)if(c.$type==='Terrain')c.$node.parts[0].texture=t.texture;
+        for(const c of t.users)if(c.$type==='Terrain')S.terrain.repaint(c);
     }
     function finish(){for(const t of pending)flush(t)}
     return {call,layer,access,bind,dispose,clone,visible,resize,applied,finish,flush,atlas};

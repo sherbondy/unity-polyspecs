@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadExample,polyScene,polyMath} from '../tools/runtime.mjs';
+import {available,openDriver} from '../tools/compare-native.mjs';
 import {hand} from '../tools/hands.mjs';
 
 const {v,sub,len,rotate}=polyMath();
 const xr='XR.Interaction.Toolkit.',group=xr+'Interactors.XRInteractionGroup';
 const nf=xr+'Interactors.NearFarInteractor';
 const close=(a,b)=>assert(len(sub(a,b))<1e-5,JSON.stringify([a,b]));
-function make(configure){
+function make(configure,driver=null){
     const {doc,program}=loadExample('xri');
     doc.xr.rig=true;
     const right=doc.nodes.find(n=>n.interactor?.source===2);
@@ -30,7 +31,7 @@ function make(configure){
     configure?.(doc,base,extras,target,program);
     doc.nodes.push(...extras);
     const events=[];
-    const s=polyScene(doc,program,{interaction:(id,name,e)=>events.push([id,name,e?.isCanceled])});
+    const s=polyScene(doc,program,{interaction:(id,name,e)=>events.push([id,name,e?.isCanceled])},driver);
     const step=(...items)=>{for(const sample of items)s.spatial.update(sample);s.tick(1/60)};
     return {s,step,p:s.map[5].pointer,x:s.map[6].target,l:s.map[12],events};
 }
@@ -376,4 +377,46 @@ test('Line visuals instantiate authored pointers, switch state overrides and hid
     step(lost);
     assert.ok(aim.$node.dead&&held.$node.dead);
     assert.ok(!s.map[28].dead&&!s.map[29].dead);
+});
+
+test('Velocity tracking and release rebuild mass and clear pending kinematic movement', {
+    skip: !available && 'Build the native PhysX host driver for XRI mass checks'
+},()=>{
+    for(const mode of [0,1,2]){
+        const {s,x,step}=make((doc,base,extras,target)=>{
+            Object.assign(base,{mode:2,near:false});
+            doc.physicsVersion=67;
+            doc.world3D={simulationMode:2};
+            doc.xr.grabs=true;
+            Object.assign(target.body,{kinematic:true,inertia:[1,1,1],mass:1});
+            Object.assign(target.interactable,{position:true,rotation:true,dynamic:true,
+                motion:{movementType:mode,matchAttachPosition:true,matchAttachRotation:true}});
+        },openDriver());
+        try{
+            const node=x.$node,rb=s.component(node,'Rigidbody');
+            const invoke=(name,...args)=>s.call('Rigidbody',name,rb,args);
+            const move=mode=>s.call(x.$type,'set_movementType',x,[mode]);
+            const moment=()=>invoke('get_inertiaTensor').x;
+            const near=n=>assert(Math.abs(moment()-n)<1e-6,moment()+' vs '+n);
+            const initial=invoke('get_isKinematic');
+            assert(initial);
+            near(1);
+            step(testFrame(.2,true));
+            assert.equal(x.selectors.length,1);
+            assert.equal(!!invoke('get_isKinematic'),mode!==0);
+            if(mode!==0)move(0);
+            near(.16*.16/6);
+            move(1);
+            invoke('MovePosition',v(.01,0,1));
+            const shape=s.component(node,'BoxCollider');
+            s.call('BoxCollider','set_size',shape,[v(2,2,2)]);
+            move(0);
+            assert(!node.body.motionPosition);
+            near(.32*.32/6);
+            step(lost);
+            assert.equal(x.selectors.length,0);
+            assert.equal(invoke('get_isKinematic'),initial);
+            assert.equal(node.body.angular.z,0);
+        }finally{s.physics.close()}
+    }
 });

@@ -1,6 +1,6 @@
 // Standalone XRI follow targets. Dynamic input updates one target pose.
 // Kinematic and velocity-driven bodies consume it on the physics clock.
-function polyXRGrabs(M,S){
+function polyXRGrabs(M,S,setKinematic){
     const {v,copy,add,sub,scale,len,unit,inv,product,clamp,slerp}=M;
     const blend=(a,b,t)=>add(a,scale(sub(b,a),t));
     const rotationDelta=(a,b,dt)=>{
@@ -22,7 +22,7 @@ function polyXRGrabs(M,S){
         return x.selectors?.some(p=>p.config?.socket)?2:x.motion.movementType;
     }
     function configure(x){
-        if(x.$node.body)x.$node.body.kinematic=movement(x)!==0;
+        setKinematic(x.$node,movement(x)!==0);
     }
     function begin(x){
         const n=x.$node,b=n.body;
@@ -86,7 +86,7 @@ function polyXRGrabs(M,S){
         const b=x.$node.body,m=x.motion;
         if(b){
             b.drag=x.restore.drag;b.angularDrag=x.restore.angularDrag;
-            b.kinematic=x.restore.kinematic;b.gravity=x.config.forceGravity?1:x.restore.gravity;
+            setKinematic(x.$node,x.restore.kinematic);b.gravity=x.config.forceGravity?1:x.restore.gravity;
             if(canceled||b.kinematic){b.velocity=v();b.angular=v()}
             else if(x.config.throw){
                 let linear=v(),angular=v(),sum=0;

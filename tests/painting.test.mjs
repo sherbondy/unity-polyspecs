@@ -354,6 +354,75 @@ test('closed strokes retain the join at the contour origin and invalid dash patt
 const vectorImage='UIElements.VectorImage';
 const vectorOptions={types:{$factory:{[vectorImage]:{kind:'asset'}}}};
 
+// The outside antialias fringe belongs to the triangles but not to the
+// authored path. Integrate the exact 50% isocontour for transformed bounds
+// and area, and validate both its winding and the original draw stream.
+function coverage(p,opacity=1){
+    area(p);
+    const v=p.vertices,indices=[],vertices=[];
+    let peak=0;
+    for(let i=11;i<v.length;i+=12){
+        assert(v[i]>=0&&v[i]<=opacity+1e-6);
+        peak=Math.max(peak,v[i]);
+    }
+    near(peak,opacity);
+    const half=opacity*.5;
+    for(let i=0;i<p.indices.length;i+=3){
+        const poly=[];
+        let a=p.indices[i+2]*12;
+        for(let j=0;j<3;j++){
+            const b=p.indices[i+j]*12;
+            const x=v[a+11]-half,y=v[b+11]-half;
+            if(x*y<0){
+                const u=x/(x-y);
+                const r=Array.from(v.slice(a,a+12),(f,k)=>f+(v[b+k]-f)*u);
+                poly.push(r);
+            }
+            if(y>=0)poly.push(v.slice(b,b+12));
+            a=b;
+        }
+        if(poly.length<3)continue;
+        const id=vertices.length/12;
+        for(const v of poly)vertices.push(...v);
+        for(let j=2;j<poly.length;j++)indices.push(id,id+j-1,id+j);
+    }
+    return {vertices,indices,stride:12};
+}
+
+test('saving detached paths keeps an analytic pixel edge, including gradient stops, tints and transparent gaps',()=>{
+    for(const mode of ['solid','linear','radial','textured']){
+        const app=setup(({s,call,ctx})=>{
+            const p=call('Painter2D','.ctor',null);
+            const draw=(name,...args)=>call('Painter2D',name,p,...args);
+            const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+            if(mode==='linear')draw('set_fillGradient',call('FillGradient','MakeLinearGradient',null,sun,sky,
+                pt(0,0),pt(12,6),0));
+            if(mode==='radial')draw('set_fillGradient',call('FillGradient','MakeRadialGradient',null,sun,sky,
+                pt(10,10),8,pt(6,7),2));
+            if(mode==='textured')draw('set_fillTexture',{id:'tile',width:4,height:4});
+            if(mode==='solid')draw('set_fillColor',sky);
+            draw('set_opacity',.75);
+            const points=box(-3,-8,24,16);
+            solid(draw,mode==='linear'?points.reverse():points);
+            assert.equal(draw('SaveToVectorImage',asset),1);
+            near(asset.width,24);near(asset.height,16);
+            draw('Clear');draw('Dispose');
+            call('MeshGenerationContext','DrawVectorImage',ctx,asset,pt(14,32),{unit:0,value:0},pt(1,1));
+        },vectorOptions);
+        app.tick();
+        const p=app.picture();
+        for(const k of [.5,6.5,15.5]){
+            near(samplePicture(p,37.5,32+k)[3],.75);
+            near(samplePicture(p,38,32+k)[3],.375);
+            const outer=samplePicture(p,38.5,32+k);
+            // The player reports alpha 12/255 half a pixel outside a
+            // 75% opaque edge. Allow one channel step for vertex sampling.
+            assert.ok(outer&&Math.abs(255*outer[3]-12)<=1,mode+' '+outer);
+            assert.equal(samplePicture(p,38.9,32+k),null);
+        }
+    }
+});
+
 test('detached vector images capture their own coordinates, winding and retained geometry after Clear and Dispose',()=>{
     let saved,clone;
     const app=setup(({call,s,ctx})=>{
@@ -378,7 +447,7 @@ test('detached vector images capture their own coordinates, winding and retained
         call('MeshGenerationContext','DrawVectorImage',ctx,clone,pt(110,170),{unit:0,value:90},pt(-2,1.5));
     },vectorOptions);
     app.tick();
-    const p=app.picture();
+    const p=coverage(app.picture(),.8);
     near(area(p),2400);
     const x=[],y=[];
     for(let i=0;i<p.vertices.length;i+=12){
@@ -420,22 +489,22 @@ test('Image switches between a vector, a texture and a sprite without a stale ba
     assert.equal(call('Image','get_image',image),null);
     tick();
     const first=read();
-    near(area(first),4050);
+    near(area(coverage(first,.8)),4050);
     assert.equal(image.node.parts[0].texture,undefined);
     assert.equal(image.node.parts[0].color.a,0);
     tick();
     assert.equal(read(),first);
     call('Image','set_scaleMode',image,0);
     tick();
-    near(area(read()),8100);
+    near(area(coverage(read(),.8)),8100);
     call('Image','set_scaleMode',image,1);
     call('Image','set_tintColor',image,{r:.75,g:.5,b:.8,a:.5});
     tick();
     const crop=read();
-    near(area(crop),8100);
+    near(area(crop),8100);near(area(coverage(crop,.4)),8100);
     for(let i=0;i<crop.vertices.length;i+=12){
         assert(Math.abs(crop.vertices[i])<=45.00001&&Math.abs(crop.vertices[i+1])<=45.00001);
-        near(crop.vertices[i+8],.75);near(crop.vertices[i+9],.05);near(crop.vertices[i+11],.4);
+        near(crop.vertices[i+8],.75);near(crop.vertices[i+9],.05);assert(crop.vertices[i+11]>=0&&crop.vertices[i+11]<=.400001);
     }
     const texture={$type:'Texture2D',id:'stone',width:2,height:2};
     call('Image','set_image',image,texture);tick();
@@ -452,14 +521,14 @@ test('Image switches between a vector, a texture and a sprite without a stale ba
     call('Image','set_vectorImage',image,asset);
     call('Image','set_scaleMode',image,2);
     tick();
-    near(area(read()),4050);
+    near(area(coverage(read(),.4)),4050);
     assert.equal(image.node.parts[0].texture,undefined);
     draw('Clear');
     solid(draw,box(30,45,5,5));
     draw('SaveToVectorImage',asset);
     call('VisualElement','MarkDirtyRepaint',image);
     tick();
-    near(area(read()),8100);
+    near(area(coverage(read(),.5)),8100);
     draw('Dispose');
     call('Image','set_vectorImage',image,null);tick();
     assert.equal(image.paint.nodes.length,0);
@@ -479,7 +548,7 @@ test('a VectorImage background paints even if the element has no drawing callbac
     const bg=call('Background','FromVectorImage',null,asset);
     call('IStyle','set_backgroundImage',tile.style,bg);tick();
     assert.equal(call('Background','get_vectorImage',bg),asset);
-    near(area(tile.paint.nodes[0].parts[0].picture),2048);
+    near(area(coverage(tile.paint.nodes[0].parts[0].picture)),2048);
     call('IStyle','set_backgroundImage',tile.style,null);tick();
     assert.equal(tile.paint.nodes.length,0);
 });
@@ -531,7 +600,7 @@ test('cropping a retained vector image clips to the chosen subrect and excludes 
         call('Image','set_sourceRect',image,{x:left,y:0,width:50,height:25});
         tick();
         const p=image.paint.nodes[0].parts[0].picture;
-        near(area(p),3200);
+        near(area(coverage(p,left?1:.8)),3200);
         for(let i=0;i<p.vertices.length;i+=12){
             assert(Math.abs(p.vertices[i])<=40.0001&&Math.abs(p.vertices[i+1])<=20.0001);
             near(p.vertices[i+8],left?0:1);
@@ -587,6 +656,20 @@ test('FillGradient maps linear clamp, repeat and mirrored stops in painter space
     }
 });
 
+test('vertical Painter2D focus is measured from the lower side of the gradient circle',()=>{
+    const app=setup(({call,op})=>{
+        const g=call('FillGradient','MakeRadialGradient',null,sun,sky,pt(100,75),50,pt(120,60),1);
+        op('set_fillGradient',g);
+        solid(op,box(0,0,200,150));
+    },{curves:true});
+    app.tick();
+    const p=app.picture();
+    for(const [x,y,t] of [[120,90,0],[120,60,30/(15+Math.sqrt(2100))],[120,105,15/(Math.sqrt(2100)-15)]]){
+        const c=samplePicture(p,x,y);
+        assert(Math.abs(c[2]-t)<.012,c[2]+' vs '+t);
+    }
+});
+
 test('radial gradients preserve an off-centre focus, a clamped rim and color changes inside a large triangle',()=>{
     const app=setup(({call,op})=>{
         const g=call('FillGradient','MakeRadialGradient',null,sun,sky,pt(100,75),50,pt(120,75),1);
@@ -639,4 +722,248 @@ test('texture fills retain the unclipped UV mapping and do not leak a texture in
     const s=samplePicture(p,70,40);
     near(s[4],.3);near(s[5],.75);
     assert.equal(app.picture(1).texture,undefined);
+});
+
+// The managed vector module assigns these fields on a ScriptableObject at runtime.
+function runtimeVector(s,atlas=false){
+    const value=s.call(vectorImage,'.ctor',null,[]);
+    const vertices=[pt(0,0),pt(12,0),pt(12,9),pt(0,9)].map(({x,y})=>({
+        $type:'UIElements.VectorImageVertex',$struct:true,position:{x,y,z:0},uv:pt(x/12,y/9),
+        tint:{r:255,g:17,b:0,a:153},settingIndex:atlas?1:0
+    }));
+    return Object.assign(value,{size:pt(12,9),vertices,indices:new Uint16Array([0,1,2,2,3,0]),
+        settings:atlas?[null,{gradientType:0,addressMode:1,location:{x:0,y:0,width:32,height:1},radialFocus:pt(0,0)}]:[],
+        atlas:atlas?{$type:'Texture2D',id:':pixels:1',width:32,height:3}:null});
+}
+// Captured VectorImage fields use the same normalized distances as a
+// runtime VectorImageVertex stream. Keep the two-pixel fringe transparent
+// beyond the actual coverage ramp. Both surfaces share a boundary.
+function feathered(s,atlas=false){
+    const value=runtimeVector(s,atlas);
+    value.vertices=[[0,0,0,0],[12,0,0,1],[12,9,0,1],[0,9,0,0],
+        [12,0,0,1],[14,0,1,2],[14,9,1,2],[12,9,0,1]].map(([x,y,u,v])=>({
+        $type:'UIElements.VectorImageVertex',$struct:true,position:{x,y,z:0},uv:pt(x/12,y/9),
+        tint:{r:255,g:17,b:0,a:153},settingIndex:atlas?1:0,vertexFlags:8,
+        circle:{x:u,y:v,z:-9999.9,w:-9999.9}
+    }));
+    value.indices=[0,1,2,2,3,0,4,5,6,6,7,4];
+    return value;
+}
+test('vector edges carry subpixel coverage through tint, rotation, scaling and gradient lookup',()=>{
+    for(const atlas of [false,true]){
+        const app=setup(({call,ctx})=>{
+            call('MeshGenerationContext','DrawVectorImage',ctx,image,pt(10,10),{unit:0,value:0},pt(1,1));
+            call('MeshGenerationContext','DrawVectorImage',ctx,image,pt(60,10),{unit:0,value:90},pt(2,1));
+        },vectorOptions);
+        const image=feathered(app.s,atlas);
+        app.tick();const picture=app.picture();
+        const coverage=(x,y)=>(samplePicture(picture,x,y)?.[3]||0)/.6;
+        for(const [pos,target] of [[-1,255],[-.25,191],[0,128],[.25,72],[.5,16],[1.5,0]]){
+            assert(Math.abs(coverage(22+pos,14.5)*255-target)<=3,[pos,coverage(22+pos,14.5),target]);
+        }
+        for(const [pos,target] of [[-1,1],[-.25,.75],[0,.5],[1.25,0]])
+            assert(Math.abs(coverage(55.5,34+pos)-target)<.014);
+        assert.equal(image.draws,undefined);
+    }
+});
+test('arc fields cut a ring out of a triangle pair even when every corner lies outside both circles',()=>{
+    const app=setup(({call,ctx})=>{
+        call('MeshGenerationContext','DrawVectorImage',ctx,image,pt(0,0),{unit:0,value:0},pt(1,1));
+    },vectorOptions);
+    const image=runtimeVector(app.s);
+    for(const vertex of image.vertices){
+        const {x,y}=vertex.uv;
+        vertex.position.x=x*100;vertex.position.y=y*100;
+        vertex.vertexFlags=8;
+        vertex.circle={x:(x-.5)*2.5,y:(y-.5)*2.5,z:(x-.5)*5,w:(y-.5)*5};
+    }
+    app.tick();const picture=app.picture();
+    for(const [x,y,alpha] of [[50,50,0],[70,50,.3],[75,50,.6],[90,50,.3],[94,50,0],[28,28,.6],[18,18,0]]){
+        const a=samplePicture(picture,x,y)?.[3]||0;
+        assert(Math.abs(a-alpha)<.035,[x,y,a,alpha]);
+    }
+});
+test('runtime vector geometry preserves Color32 tint, transform and draw order',()=>{
+    const app=setup(({call,ctx})=>{
+        call('MeshGenerationContext','DrawVectorImage',ctx,image,pt(3,10),{unit:0,value:0},pt(2,3));
+    },vectorOptions);
+    const image=runtimeVector(app.s);
+    assert.equal(app.s.call(vectorImage,'get_width',image,[]),12);
+    assert.equal(app.s.call(vectorImage,'get_height',image,[]),9);
+    app.tick();const picture=app.picture();
+    near(area(picture),648);
+    assert.equal(picture.vertices.length,48);
+    for(let i=8;i<picture.vertices.length;i+=12){
+        near(picture.vertices[i],1);near(picture.vertices[i+1],17/255);
+        near(picture.vertices[i+2],0);near(picture.vertices[i+3],.6);
+    }
+    assert.equal(image.draws,undefined,'generated batches are outside the serialized asset');
+});
+test('runtime vector images use live gradient atlas texels and invalidate on geometry replacement',()=>{
+    const {s,root,tick}=setup(()=>{},vectorOptions);
+    const e=s.call('UIElements.Image','.ctor',null,[]);
+    Object.assign(e.style,{width:120,height:90});
+    s.call('UIElements.VisualElement','Add',root,[e]);
+    const image=runtimeVector(s,true);
+    s.call('UIElements.Image','set_vectorImage',e,[image]);
+    const mesh=()=>e.paint.nodes[0].parts[0].picture;
+    tick();const a=mesh();near(area(a),10800);
+    assert.equal(a.texture,':pixels:1');
+    const u=[];
+    for(let i=6;i<a.vertices.length;i+=12){
+        u.push(a.vertices[i]);near(a.vertices[i+1],.5/3);
+    }
+    near(Math.min(...u),.5/32);near(Math.max(...u),31.5/32);
+    tick();assert.equal(mesh(),a);
+    image.indices=[0,1,2];s.call('UIElements.VisualElement','MarkDirtyRepaint',e,[]);
+    tick();assert.notEqual(mesh(),a);near(area(mesh()),5400);
+    image.indices=[];s.call('UIElements.VisualElement','MarkDirtyRepaint',e,[]);
+    tick();assert.equal(e.paint.nodes.length,0);
+});
+test('save over an image allocated by the vector module replaces the native geometry and size',()=>{
+    const {s}=setup(()=>{},vectorOptions);
+    const image=runtimeVector(s,true);
+    const p=s.call('UIElements.Painter2D','.ctor',null,[]);
+    const op=(n,...a)=>s.call('UIElements.Painter2D',n,p,a);
+    assert.equal(s.call(vectorImage,'get_width',image,[]),12);
+    solid(op,box(-8,-4,40,30));op('SaveToVectorImage',image);
+    assert.equal(s.call(vectorImage,'get_width',image,[]),40);
+    assert.equal(s.call(vectorImage,'get_height',image,[]),30);
+    assert.equal(image.draws.length,1);assert.equal(image.draws[0].texture,undefined);
+    assert(!image.atlas&&!image.vertices);
+});
+test('bad vector indices, nonfinite positions and mixed paint slots fail before submission',()=>{
+    for(const [edit,expected]of [
+        [a=>a.indices=[0,3,4],/vector indices/],
+        [a=>a.vertices[0].position.x=NaN,/vector vertex/],
+        [a=>a.settings[1].location.width=33,/paint bounds/],
+        [a=>a.vertices[2].settingIndex=0,/paint slot/],
+        [a=>a.indices=[0,1],/vector indices/]
+    ]){
+        const app=setup(({call,ctx})=>{
+            call('MeshGenerationContext','DrawVectorImage',ctx,image,pt(0,0),{unit:0,value:0},pt(1,1));
+        },vectorOptions);
+        const image=runtimeVector(app.s,true);edit(image);
+        assert.throws(()=>app.tick(),expected);
+    }
+});
+
+test('mapped vector fills honor transformed gradient coordinates with independent shape opacity',()=>{
+    const app=setup(({call,op})=>{
+        const ink=call('FillGradient','MakeLinearGradient',null,sun,sky,pt(20,0),pt(120,0),1);
+        op('set_fillGradient',ink);
+        const t={$type:'Matrix4x4',m00:0,m01:1/60,m03:-.5,m10:1/100,m11:0,m13:-.2};
+        op('set_fillTransform',t);
+        t.m01=0;
+        op('set_opacity',.5);
+        solid(op,box(20,30,100,60));
+        op('set_fillColor',red);op('set_opacity',.25);
+        solid(op,box(20,94,100,10));
+    },{curves:true});
+    app.tick();const p=app.picture();
+    for(const x of [22,56,95])for(const y of [31,45,63,85]){
+        const v=samplePicture(p,x,y);
+        near(v[2],(y-30)/60);near(v[0],1-v[2]);near(v[3],.5);
+    }
+    near(samplePicture(p,52,98)[3],.2);
+});
+test('mapped radial paints address an elliptical region with Y reflected in UV space',()=>{
+    const app=setup(({call,op})=>{
+        const ink=call('FillGradient','MakeRadialGradient',null,sun,sky,pt(0,0),1,pt(0,.5),1);
+        op('set_fillGradient',ink);
+        op('set_fillTransform',{$type:'Matrix4x4',m00:1/120,m01:0,m03:0,m10:0,m11:-1/64,m13:1});
+        solid(op,box(0,0,120,64));
+    },{curves:true});
+    app.tick();const p=app.picture();
+    assert(samplePicture(p,60,48)[0]>.97);
+    assert(samplePicture(p,60,16)[0]<.4);
+    assert(samplePicture(p,60,1)[2]>.94);
+    near(area(p),120*64);
+});
+test('clearing a detached painter resets opacity and removes its explicit paint transform',()=>{
+    const {s}=setup(()=>{},vectorOptions);
+    const p=s.call('UIElements.Painter2D','.ctor',null,[]);
+    const op=(n,...a)=>s.call('UIElements.Painter2D',n,p,a);
+    op('set_opacity',.35);op('set_fillTransform',{m00:-1,m11:1});op('Clear');
+    assert.equal(op('get_opacity'),1);
+    op('set_fillColor',red);solid(op,box(0,0,32,12));
+    const a=runtimeVector(s);
+    op('SaveToVectorImage',a);near(a.draws[0].vertices[11],.8);
+});
+
+test('saved vector holes and concave corners feather only exposed edges of a fill',()=>{
+    for(const odd of [false,true]){
+        const app=setup(({s,call,ctx})=>{
+            const p=call('Painter2D','.ctor',null);
+            const draw=(name,...args)=>call('Painter2D',name,p,...args);
+            const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+            draw('set_fillColor',sky);draw('BeginPath');
+            polygon(draw,box(-8,-4,56,52));
+            const cut=box(4,8,32,28);
+            polygon(draw,odd?cut:cut.reverse());
+            draw('Fill',+odd);
+            assert.equal(draw('SaveToVectorImage',asset),1);
+            near(asset.width,56);near(asset.height,52);
+            draw('Dispose');
+            call('MeshGenerationContext','DrawVectorImage',ctx,asset,pt(24,16),{unit:0,value:0},pt(1,1));
+        },vectorOptions);
+        app.tick();
+        const pic=app.picture();
+        const alpha=(x,y)=>samplePicture(pic,24+x,16+y)?.[3]??0;
+        near(alpha(28,26),0);
+        near(alpha(6,12),1);
+        near(alpha(48,40),1);
+        for(const [x,y]of [[12,18],[44,26],[28,12],[23,40],[56,25],[24,0]])near(alpha(x,y),.5);
+        for(const [x,y]of [[12.5,18],[43.5,26],[28,12.5],[23,39.5]]){
+            assert.ok(Math.abs(alpha(x,y)*255-16)<=1,x+' '+y+' '+alpha(x,y));
+        }
+    }
+});
+
+test('saved strokes preserve joins and cover both sides of their centre line at the draw scale',()=>{
+    const app=setup(({s,call,ctx})=>{
+        const p=call('Painter2D','.ctor',null);
+        const draw=(name,...args)=>call('Painter2D',name,p,...args);
+        const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+        draw('set_lineWidth',4);draw('set_strokeColor',sky);draw('BeginPath');
+        draw('MoveTo',pt(-4,12));draw('LineTo',pt(10,12));draw('LineTo',pt(22,12));
+        draw('Stroke');
+        assert.equal(draw('SaveToVectorImage',asset),1);
+        near(asset.width,26);near(asset.height,4);draw('Dispose');
+        call('MeshGenerationContext','DrawVectorImage',ctx,asset,pt(24,16),{unit:0,value:0},pt(2,2));
+    },vectorOptions);
+    app.tick();
+    const pic=app.picture();
+    const alpha=(x,y)=>samplePicture(pic,x,y)?.[3]??0;
+    for(const x of [30,51.875,52.125,70]){
+        near(alpha(x,20),1);
+        near(alpha(x,16),.5);near(alpha(x,24),.5);
+        assert.ok(alpha(x,15.75)>0&&alpha(x,15.75)<.5);
+        near(alpha(x,15),0);
+    }
+});
+
+test('gradient subdivision and clipping keep round stroke joins finite in a reusable image',()=>{
+    const app=setup(({s,call,ctx})=>{
+        const p=call('Painter2D','.ctor',null);
+        const draw=(name,...args)=>call('Painter2D',name,p,...args);
+        const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+        draw('set_lineWidth',10);draw('set_lineCap',1);draw('set_lineJoin',2);
+        draw('set_strokeFillGradient',call('FillGradient','MakeLinearGradient',null,sun,sky,
+            pt(10,8),pt(16,12),2));
+        draw('BeginPath');polygon(draw,box(-1,4,50,48));draw('PushClip');
+        draw('BeginPath');draw('MoveTo',pt(10,8));draw('LineTo',pt(40,8));draw('LineTo',pt(40,42));
+        draw('Stroke');draw('PopClip');
+        assert.equal(draw('SaveToVectorImage',asset),1);
+        for(const row of asset.draws){
+            assert.ok(row.arcs.every(Number.isFinite));
+            assert.ok(row.vertices.every(Number.isFinite));
+        }
+        draw('Dispose');
+        call('MeshGenerationContext','DrawVectorImage',ctx,asset,pt(24,16),{unit:0,value:0},pt(1,1));
+    },{...vectorOptions,curves:true});
+    app.tick();
+    const p=app.picture();
+    assert.ok(p.vertices.length>0&&p.vertices.every(Number.isFinite));
+    near(samplePicture(p,42,20)[3],1);
 });

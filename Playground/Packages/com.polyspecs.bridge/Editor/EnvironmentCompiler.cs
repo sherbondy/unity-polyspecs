@@ -62,6 +62,10 @@ namespace PolySpecs.Editor
                     if(name!="GetCommandLineArgs")return;
                     ApplicationProperties.Add("launchArguments");break;
                 case "Application":
+                    if(name is "add_logMessageReceived" or "add_logMessageReceivedThreaded"){
+                        needsLogFrames=true;
+                        if(IncludeSourceLocations)needsFrames=needsFrameFiles=true;
+                    }
                     if(name=="OpenURL"||name=="get_absoluteURL"||name.EndsWith("_deepLinkActivated",StringComparison.Ordinal))UsesDeepLinks=true;
                     if(name=="get_persistentDataPath"||name=="get_isPlaying"||name=="IsPlaying"||
                         name=="get_isMobilePlatform"||name=="get_isEditor"||name=="get_isFocused"||

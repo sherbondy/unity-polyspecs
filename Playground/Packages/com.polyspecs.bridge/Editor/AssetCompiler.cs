@@ -17,6 +17,7 @@ namespace PolySpecs.Editor
     // handles meshes imported without Read/Write enabled in the player.
     internal sealed partial class AssetCompiler
     {
+        internal Action<Type> AssetType;
         public readonly JObject meshes=new JObject(), textures=new JObject();
         internal readonly Dictionary<string,VideoSource> videos=new Dictionary<string,VideoSource>();
         public readonly Dictionary<string,byte[]> sounds=new Dictionary<string,byte[]>();
@@ -30,6 +31,7 @@ namespace PolySpecs.Editor
         readonly Dictionary<int,JObject> packedSurfaces=new Dictionary<int,JObject>();
         internal bool highlights,fingers,legacyLines,transparentLit,distanceFields,spriteColors;
         readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
+        readonly Dictionary<Texture,string> vectorAtlases=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
         readonly Dictionary<AudioClip,string> audioCache=new Dictionary<AudioClip,string>();
         readonly BuildReport report;
@@ -303,6 +305,11 @@ namespace PolySpecs.Editor
         // author, shader path or the component supplying the vertex stream.
         internal static bool DistanceField(Material mat)=>mat&&mat.shader&&mat.HasProperty("_MainTex")&&
             mat.HasProperty("_GradientScale")&&mat.HasProperty("_FaceColor")&&mat.HasProperty("_FaceDilate");
+        // The XR package supplies a direct Lens overlay. Its material is
+        // also used by lines, which do not run a mesh vertex program.
+        internal static bool PointerOverlay(Shader shader)=>shader&&shader.name=="PolySpecs/Unlit Pointer"&&
+            AssetDatabase.GetAssetPath(shader)=="Packages/com.polyspecs.xr/Runtime/Visuals/Art/UnlitPointer.shader";
+
         public JObject Surface(Material mat,string path,bool line=false,bool glyphs=false)
         {
             Color color=Color.white;
@@ -349,7 +356,7 @@ namespace PolySpecs.Editor
                     forward=true;
                     r["basicForward"]=true;
                 }else if(lit)CaptureMaps(mat,r,path);
-                if(mat.shader&&mat.shader.name=="PolySpecs/Unlit Pointer")r["overlay"]=true;
+                if(PointerOverlay(mat.shader))r["overlay"]=true;
                 if(mat.shader&&(mat.shader.name=="Unlit/DepthOnly"||mat.shader.name=="PolySpecs/Depth Mask"))r["depthOnly"]=true;
                 if(hand||rim)
                 {
@@ -417,11 +424,21 @@ namespace PolySpecs.Editor
             textureInfo[id]["filter"]=(int)FilterMode.Bilinear;
             return id;
         }
-        string TextureId(Texture t,bool linearMask)
+        // A filter lookup can be a single texel high. Reducing the whole
+        // atlas would combine unrelated paints and texture swatches.
+        internal string VectorAtlas(Texture2D image)
+        {
+            var id=TextureId(image,false,true);
+            textureInfo[id]["filter"]=(int)FilterMode.Bilinear;
+            textureInfo[id]["wrap"]=(int)TextureWrapMode.Clamp;
+            return id;
+        }
+        string TextureId(Texture t,bool linearMask,bool vectorAtlas=false)
         {
             bool empty=false;
             if(prepared!=null&&t is Texture2D input)t=prepared.Source(input,out empty);
-            var cache=linearMask?linearMasks:textureCache;
+            if(t)AssetType?.Invoke(t.GetType());
+            var cache=vectorAtlas?vectorAtlases:linearMask?linearMasks:textureCache;
             if(cache.TryGetValue(t,out string key))return key;
             if(t is Cubemap cube)return CubeId(cube);
             if(t is RenderTexture rt){
@@ -451,10 +468,10 @@ namespace PolySpecs.Editor
             // cube. Reducing the edge would scramble slice boundaries and
             // break ColorLookup.ValidateLUT, even when a script assigns it
             // after export. It still counts against the signed byte budget.
-            bool lookup=t is Texture2D strip&&!strip.isDataSRGB&&t.height>=16&&
+            bool lookup=!vectorAtlas&&t is Texture2D strip&&!strip.isDataSRGB&&t.height>=16&&
                 t.height<=65&&t.width==t.height*t.height;
             bool raw=linearMask||lookup;
-            float factor=lookup?1:Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));
+            float factor=lookup||vectorAtlas?1:Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));
             int w=Math.Max(1,Mathf.RoundToInt(t.width*factor)), h=Math.Max(1,Mathf.RoundToInt(t.height*factor));
             var old=RenderTexture.active;
             var target=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,raw?RenderTextureReadWrite.Linear:RenderTextureReadWrite.sRGB);
@@ -551,6 +568,7 @@ namespace PolySpecs.Editor
         {
             if(!sprite)return -1;
             if(spriteCache.TryGetValue(sprite,out int index))return index;
+            AssetType?.Invoke(sprite.GetType());
             var points=sprite.GetVertexAttribute<Vector3>(VertexAttribute.Position).ToArray();
             var normals=sprite.HasVertexAttribute(VertexAttribute.Normal)
                 ?sprite.GetVertexAttribute<Vector3>(VertexAttribute.Normal).ToArray()

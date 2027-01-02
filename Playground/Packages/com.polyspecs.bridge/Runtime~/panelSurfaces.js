@@ -361,7 +361,7 @@ function polyPanelSurfaces(M,S){
                 if(!auto)context(child);
             }
         }
-        root.stackOrder=next;context(root);
+        root.stackOrder=next;context(root);root.stackEnd=next;
     }
     // Clip a convex polygon against a linear half-plane. Keep each
     // intersection on both adjacent bands so a repeated stop may cut a

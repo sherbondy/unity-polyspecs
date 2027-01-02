@@ -257,7 +257,10 @@ namespace PolySpecs.Editor
                         if(shape&&data["panelMetrics"]!=null){
                             try{
                                 var metrics=PanelAdvances(font,repertoire);
-                                if(metrics!=null)item["panelMetrics"]=metrics;
+                                if(metrics!=null){
+                                    item["panelMetrics"]=metrics;
+                                    PackPanelGlyphs(font,item,repertoire);
+                                }
                                 else report.Warn("PS195",font.name,"No TextCore advances. Check UI text width with this font.");
                             }catch(Exception e){
                                 report.Warn("PS195",font.name,"TextCore metrics unavailable. "+e.GetBaseException().Message);

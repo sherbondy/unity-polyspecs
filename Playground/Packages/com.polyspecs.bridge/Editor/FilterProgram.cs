@@ -219,6 +219,8 @@ namespace PolySpecs.Editor
                 Expr Product()
                 {
                     Require("(");
+                    if(raster!=null&&(token=="unity_ObjectToWorld"||token=="unity_WorldToObject"))
+                        return SurfaceMatrix();
                     bool left=matrices.TryGetValue(token,out var rows);
                     Expr v;
                     if(left){Advance();Require(",");v=Value().Real();}

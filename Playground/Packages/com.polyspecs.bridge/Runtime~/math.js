@@ -82,6 +82,15 @@ function polyMath(native=null,version=0) {
     const scale=(a,k)=>v(a.x*k,a.y*k,(a.z||0)*k);
     const dot=(a,b)=>a.x*b.x+a.y*b.y+(a.z||0)*(b.z||0);
     const len=a=>Math.sqrt(dot(a,a));
+    // Measure the thumb gap relative to the span between index and little
+    // proximal joints. Missing or coincident anchors cannot define a scale.
+    function pinchStrength(thumb,tip,index,little){
+        if(!thumb||!tip||!index||!little)return null;
+        const span=len(sub(index,little));
+        if(!(span>1e-5))return null;
+        const gap=len(sub(thumb,tip))/span;
+        return Number.isFinite(gap)?clamp((.7-gap)/.48):null;
+    }
     const unit=a=>{const d=len(a);return d>1e-8?scale(a,1/d):v()};
     const cross=(a,b)=>v(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
     const qnorm=a=>{const n=Math.sqrt(dot(a,a)+a.w*a.w);return n>1e-8?q(a.x/n,a.y/n,a.z/n,a.w/n):q()};
@@ -519,6 +528,9 @@ function polyMath(native=null,version=0) {
         switch(type){
             case 'System.Int64':case 'System.UInt64':return wide.compare(x,y,type==='System.UInt64');
             case 'System.Boolean':return +!!x- +!!y;
+            // Imported fields are decimal JSON. A by-reference Single can
+            // still hold that double when its other operand came through IL.
+            case 'System.Single':x=f32(x);y=f32(y);break;
             case 'System.SByte':case 'System.Byte':case 'System.Char':
             case 'System.Int16':case 'System.UInt16':return x-y;
             case 'System.UInt32':x>>>=0;y>>>=0;break;
@@ -526,6 +538,7 @@ function polyMath(native=null,version=0) {
         return x===y?0:Number.isNaN(x)?Number.isNaN(y)?0:-1:Number.isNaN(y)?1:x<y?-1:1;
     }
     function floatHash(f){
+        f=f32(f);
         if(Number.isNaN(f))return 0x7f800000;
         if(!f)return 0;
         qBits[0]=f;return qInt[0];
@@ -851,5 +864,5 @@ function polyMath(native=null,version=0) {
         if(orientation===2)return v(0-a.x,0-a.y,a.z);
         return (orientation===3)!==reverse?v(0-a.y,a.x,a.z):v(a.y,0-a.x,a.z);
     }
-    return {orientSensor,gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,numberHash,numberCompare,scalar,half,unhalf};
+    return {pinchStrength,orientSensor,gammaToLinear,linearToGamma,temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,numberHash,numberCompare,scalar,half,unhalf};
 }

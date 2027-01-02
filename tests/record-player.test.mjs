@@ -5,7 +5,7 @@ import {mkdtempSync,mkdirSync,realpathSync,readFileSync,writeFileSync,rmSync,sym
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {comparisons} from '../tools/probe-comparisons.mjs';
-import {checkProfile,measurements,playerFolder,playerFlags,recordPlayer} from '../tools/record-player.mjs';
+import {checkRecordedClock,checkRecordedDisplay,checkProfile,measurements,playerFolder,playerFlags,recordPlayer} from '../tools/record-player.mjs';
 
 const profiles=JSON.parse(readFileSync(new URL('../Validation/Players/probes.json',import.meta.url)));
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -120,4 +120,65 @@ test('a mobile managed build cannot silently switch to desktop player assemblies
             else assert.throws(()=>playerFolder(home,name,!!project),/Wrong Unity player assemblies/);
         }
     }
+});
+
+test('timed exports replay only monotonic timestamps captured by the same reference player',()=>{
+    const template='function example(){\n    const timestamps=null;\n}';
+    const playback=values=>template.replace('=null;','='+values+';');
+    const bytes=Buffer.alloc(24);
+    bytes.writeDoubleLE(.037,0);bytes.writeDoubleLE(.037,8);bytes.writeDoubleLE(.053,16);
+    const valid=playback('[0.037,0.037,5.3E-2]');
+    assert.deepEqual(checkRecordedClock(template,valid,bytes),[.037,.037,.053]);
+    for(const text of ['[]','[0.037]','[0.037,0.037,0.054]','[0.037,0.03,0.053]',
+                        '[0.037,0.037,1e99]','[0.037,0.037,0.053];foo()','[0.037,0.037,0.053,9]'])
+        assert.throws(()=>checkRecordedClock(template,playback(text),bytes));
+    assert.throws(()=>checkRecordedClock(template,valid+'// extra',bytes));
+    assert.throws(()=>checkRecordedClock(template+template,valid,bytes));
+    assert.throws(()=>checkRecordedClock(template,valid,bytes.subarray(0,23)));
+});
+test('logical viewports follow the measured display even when batch mode ignores the requested window',()=>{
+    const record=Buffer.alloc(12);
+    record.writeInt32LE(1024);
+    record.writeInt32LE(768,4);
+    const scene={viewportWidth:1024,aspect:1.33333337};
+    checkRecordedDisplay(record,scene);
+    record.writeFloatLE(254.75,8);
+    assert.throws(()=>checkRecordedDisplay(record,scene),/density/);
+    scene.viewportDpi=254.75;
+    checkRecordedDisplay(record,scene);
+    assert.throws(()=>checkRecordedDisplay(record,{...scene,aspect:1}),/aspect/);
+    assert.throws(()=>checkRecordedDisplay(record,{...scene,viewportWidth:1280}),/width/);
+    assert.throws(()=>checkRecordedDisplay(record.subarray(0,8),scene),/record/);
+    for(const dpi of [NaN,-.1,Infinity]){
+        record.writeFloatLE(dpi,8);
+        assert.throws(()=>checkRecordedDisplay(record,scene),/Invalid/);
+    }
+});
+
+import {readReferenceInputs,verifyReferenceInputs} from '../tools/reference-clock.mjs';
+test('the replay binds the exact signed trace, reference clock and logical display',t=>{
+    const folder=realpathSync(mkdtempSync(join(tmpdir(),'clocked-reference-')));
+    t.after(()=>rmSync(folder,{recursive:true,force:true}));
+    const path=(...parts)=>join(folder,...parts);
+    mkdirSync(path('Project','Assets'),{recursive:true});
+    const template='function clock(){\n    const timestamps=null;\n}';
+    const playback=template.replace('=null;','=[0,5.25E-2];');
+    const script=path('Project','Assets','Bridge.js');
+    const frames=Buffer.alloc(16);frames.writeDoubleLE(.0525,8);
+    const display=Buffer.alloc(12);
+    display.writeInt32LE(960);display.writeInt32LE(540,4);display.writeFloatLE(120,8);
+    writeFileSync(path('frames.bin'),frames);writeFileSync(path('display.bin'),display);
+    writeFileSync(path('scene.json'),JSON.stringify({viewportWidth:960,aspect:16/9,viewportDpi:120}));
+    writeFileSync(path('Playback.js'),playback);
+    writeFileSync(script,template);
+    assert.throws(()=>readReferenceInputs(folder,template,true),/clock/);
+    writeFileSync(script,playback);
+    const data=readReferenceInputs(folder,template,true);
+    verifyReferenceInputs(template,data,true);
+    assert.throws(()=>verifyReferenceInputs(template,data,false));
+    assert.throws(()=>verifyReferenceInputs(template,{...data,timestamps:'[0,0.0525]'},true),/inputs/);
+    assert.throws(()=>verifyReferenceInputs(template,{...data,display:{...data.display,dpi:110}},true),/inputs/);
+    assert.throws(()=>verifyReferenceInputs(template,{...data,timestamps:'[1,0]'},true),/elapsed/);
+    writeFileSync(path('frames.bin'),Buffer.alloc(16));
+    assert.throws(()=>readReferenceInputs(folder,template,true),/time changed/);
 });

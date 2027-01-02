@@ -293,6 +293,19 @@ function polyTextConversion(S){
     }
     // The compiler emits Object.GetHashCode and Object.Equals for
     // virtual calls, including the generic equality comparer path.
+    // The sbyte* constructor counts bytes. Only the single-argument
+    // overload terminates on NUL. Keep the requested decoder's fallback.
+    select.readString=(p,start=0,count,encoding)=>{
+        bound(start);
+        if(count!==undefined&&bound(count)===0)return '';
+        if(!p){
+            if(count===undefined)return '';
+            fail(nil,'String data is null');
+        }
+        p=S.pointers.add(p,start);
+        if(count===undefined)count=S.pointers.terminated(p,1);
+        return select('Encoding','GetString',encoding??cached('utf-8'),[p,count],'pointer');
+    };
     select.hash=x=>x.webName?select('Encoding','GetHashCode',x,[]):policyHash(x);
     select.equal=(x,y)=>x.webName?!!select('Encoding','Equals',x,[y]):same(x,y);
     return select;

@@ -12,7 +12,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool IncludeSourceLocations {get;set;}
-        bool needsFrames,needsFrameMethods,needsFrameFiles,needsCurrent;
+        bool needsFrames,needsFrameMethods,needsFrameFiles,needsCurrent,needsUnityTrace,needsLogFrames;
         readonly List<(int offset,int pc)> frameSites=new List<(int,int)>();
         static readonly Dictionary<string,(byte[] image,byte[] pdb)> frameSources=
             new Dictionary<string,(byte[],byte[])>(StringComparer.Ordinal);
@@ -34,6 +34,11 @@ namespace PolySpecs.Editor
         {
             var owner=method.DeclaringType;
             var name=method.Name;
+            if(owner==typeof(UnityEngine.Debug)&&name=="ExtractStackTraceNoAlloc"){
+                needsUnityTrace=needsFrames=needsFrameFiles=true;
+                EnableAddresses();
+                return "R.frames.writeTrace(..."+arguments+")";
+            }
             if(owner==typeof(Environment)&&name=="get_StackTrace"){
                 needsFrames=true;
                 return "R.frames.environment()";
@@ -195,9 +200,38 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Unity's player trace uses C# numeric aliases. Resolve them once
+        // per reached method. No JS stack or build machine paths are read.
+        static string TraceType(Type type)
+        {
+            if(type.IsByRef)return TraceType(type.GetElementType())+"&";
+            if(type.IsPointer)return TraceType(type.GetElementType())+"*";
+            if(type.IsArray)return TraceType(type.GetElementType())+"["+new string(',',type.GetArrayRank()-1)+"]";
+            if(type.IsGenericParameter)return type.Name;
+            if(type.IsGenericType){
+                var name=type.GetGenericTypeDefinition().FullName??type.Name;
+                return name.Split('`')[0]+"<"+string.Join(",",type.GetGenericArguments().Select(TraceType))+">";
+            }
+            return type.FullName switch {
+                "System.Boolean"=>"bool","System.Byte"=>"byte","System.SByte"=>"sbyte",
+                "System.Int16"=>"short","System.UInt16"=>"ushort","System.Int32"=>"int",
+                "System.UInt32"=>"uint","System.Int64"=>"long","System.UInt64"=>"ulong",
+                "System.Char"=>"char","System.Single"=>"single","System.Double"=>"double",
+                "System.String"=>"string","System.Object"=>"object",_=>type.FullName??type.Name
+            };
+        }
+        static string UnityFrameLabel(MethodBase method)
+        {
+            var owner=method.DeclaringType;
+            var parameters=method.GetParameters().Select(p=>TraceType(p.ParameterType));
+            return TraceType(owner)+":"+method.Name+" ("+string.Join(",",parameters)+")";
+        }
+
         void FinishFrames()
         {
-            if(!needsFrames)return;
+            if(!needsFrames&&!needsLogFrames)return;
+            if(needsLogFrames&&debugCalls.Count>0)
+                types["$logLabels"]=new JArray(debugCalls.OrderBy(p=>p.Value).Select(p=>UnityFrameLabel(p.Key)));
             var data=new JArray();
             foreach(var method in methods){
                 if(frameMethods.TryGetValue(method,out var row)){
@@ -211,6 +245,8 @@ namespace PolySpecs.Editor
                 }
                 else data.Add(new JObject{{"owner",Descriptor(method.DeclaringType)},{"name",method.Name}});
             }
+            if(needsUnityTrace||needsLogFrames)
+                for(int i=0;i<methods.Count;i++)data[i]["label"]=UnityFrameLabel(methods[i]);
             types["$frames"]=data;
             // A release player can inspect methods and IL offsets without
             // shipping the source map available on the build machine.

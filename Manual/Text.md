@@ -100,6 +100,8 @@ The desktop can use installed system fonts. A standalone Lens needs the font byt
 
 Budget about 2 MB before compression for the monochrome face. Its glyph shapes, spacing and line breaks can differ from the host OS. The [emoji test](../Validation/Runtime/Clients/EmotesTrial.cs) checks whether the label generates visible glyphs. It does not establish color emoji support or exact desktop typography.
 
+For predictable line spacing, assign the same redistributable fallback in **TextMesh Pro Settings** in Unity and include the font data in the Lens. The macOS player can choose Apple Color Emoji for U+1F60A, while a standalone Lens can choose Noto Emoji. The fallback’s ascent can move every character on its line. Check the baseline and the last word as well as the emoji.
+
 ### Supply a fallback font
 
 1. Import a TrueType or OpenType font that covers the missing characters. Enable **Include Font Data** in the font’s Inspector. For a monochrome emoji test you can use [Noto Emoji and its license](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoemoji).

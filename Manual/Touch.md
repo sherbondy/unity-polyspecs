@@ -32,6 +32,15 @@ Set the width to zero for [automatic sizing](Panels.md#put-the-panel-within-reac
 
 One active main camera drives the display. Remove its target texture and keep `PolyVolume` off the scene. Use [world-space interaction](Input.md) for objects in the room. An ordinary orthographic scene still gets an automatic [game screen](Panels.md) without this component. Changes to the authored screen take effect on export or a new live snapshot.
 
+## Set the gesture scale
+
+An XRI gesture can measure travel in physical units. Two game screens with the same pixel dimensions can cross a drag threshold at different distances. In **Build and Preview**, leave **Viewport DPI** at zero to use the display provider. To compare a recording, match the source resolution and set the same positive density with this field, `BuildOptions.viewportDpi` or `-polyViewportDpi`. Check `Screen.dpi` at startup.
+
+- [Lodestar](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Lodestar/Runtime/LodestarTrial.cs) follows a touchscreen gesture through XRI controller values and ray poses. Try a short tap and a longer move. Lift one finger and verify the remaining pointer.
+- [Slideway](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Slideway/Runtime/SlidewayTrial.cs) tests a horizontal page swipe over child controls. Repeat vertically to check scrolling, then tap a child without swiping.
+
+Viewport DPI sets the logical game screen density. Use [hand tracking](Hands.md#where-the-ray-starts) to diagnose a displaced fingertip or beam origin.
+
 ## Keep a drag attached to one finger
 
 Enable Enhanced Touch while the script is active. Store the `touchId` from the press. A finger is a reusable device slot. An index in `activeTouches` can change when another contact ends. Neither is a stable identifier for a drag.

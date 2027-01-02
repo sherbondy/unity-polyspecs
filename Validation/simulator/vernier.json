@@ -1,0 +1,89 @@
+{
+  "label": "vernier",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.vernier",
+  "packageSha256": "affc59f4dbb0e5dbe150fbd86844fad9ce30077d434b9a783340ff791b16fb4c",
+  "scriptSha256": "3643f246fa6a1c2f0788568fd0865ef1d255f4e3b43f1cd1f3c6cf33129962bf",
+  "packageBytes": 1570453,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 39,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "VernierClient ready | 2 objects | 0 meshes | 39 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Vernier | 44 checks, 159 measurements PASS"
+  ],
+  "usage": {
+    "id": "97bc894b01de4951452fc2a6098a190805f933cec84323c546f8d0a74cf94a81",
+    "slots": 83,
+    "methods": 39,
+    "bits": "//////////aDAPn///+/Aw==",
+    "siteDeclarations": 83,
+    "reached": 66,
+    "emittedMethods": 39,
+    "entered": 38,
+    "enteredPublicDeclarations": 19
+  },
+  "vernier": {
+    "source": [
+      "83a118d0c8eb5d47385675661a4dc08e56fac5aeb64a37266bc9b3c35d178f12",
+      "f321754c4c113c5127b255cf9cb0fd5a3c751cfddaf12948940de9a1bd0d0d84",
+      "695156ffba6019c49cab5d2e9a7b6570e2b1c60a407aac3cf8460b1706d722de",
+      "b9c78360f3a523f4222b9d4ec4170fba54c3caa8b71109942086e190621a5949",
+      "43f3694d8b003a5ee5fa7c9338b1451cf3687bfe517657788e04103b288f659e",
+      "124d8c00212eb848a31a2a78f786ee6276991202ac31a25b23199d04ac78d505"
+    ],
+    "desktop": "BQAAACwAAAAOAAAAXgAAAIgAAACLAAAAnwAAAAAAAEIAAABCAAAAQQAAAEEAAIBBAACAQQAAAEIAAIBCAACAQgAAwEIAAABDAACAQgAAgEIAAIC/AAAAQwAAkEIAAAAAAAAAAK611r4AAARDAACgQgAAgD+JiIg9bK21vgAACEMAALBCAAAAQImICD4qpZS+AAAMQwAAwEIAAEBAzcxMPtA5Z74AABBDAADQQgAAgECJiIg+TCklvgAAFEMAAOBCAACgQKuqqj6QMca9AAAYQwAA8EIAAMBAzczMPhAhBL0AABxDAAAAQwAA4EDv7u4+ACEEPQAAIEMAAAhDAAAAQYmICD+QMcY9AAAkQwAAEEMAABBBmpkZP0gpJT4AAChDAAAYQwAAIEGrqio/0DlnPgAALEMAACBDAAAwQby7Oz8opZQ+AAAwQwAAKEMAAEBBzcxMP2yttT4AADRDAAAwQwAAUEHe3V0/rLXWPgAAOEMAADhDAABgQe/ubj/wvfc+AAA8QwAAQEMAAHBBAACAPxhjDD8AAADHAACAvwAAAAAAAAAAAABAwAAA4MAAAMDGwP8/vwAA+EH5+Pg9AAAQwAAAqMAAAIDFAPn/vQAA3kLf3t4+AADAvgAAYL8AAAAAAACANwAA/kL//v4+AAAAAAAAAAAA8H9FAPn/PQAAD0OQjw8/AADAPgAAYD8A/H9GAP//PgAAP0PAvz8/AADAPwAAYEAA/v9GAACAPwAAf0MAAIA/AABAQAAA4EAASpLGAAC4QgAAuEIAAIA/AADgQQAAYEMAAIBAAAAAAAAAAEIAAIA/AADAQQAAAEIAACC/AABgPwAAYEMAAIBAAAAAAAAAAEIAAIA/AADAQQAAAEIAACC/AABgPw==",
+    "desktopSha256": "a2cc390d751f8d337530ffc85a826d004b594464fc9176689a7a9317a4603842",
+    "lens": "BQAAACwAAAAOAAAAXgAAAIgAAACLAAAAnwAAAAAAAEIAAABCAAAAQQAAAEEAAIBBAACAQQAAAEIAAIBCAACAQgAAwEIAAABDAACAQgAAgEIAAIC/AAAAQwAAkEIAAAAAAAAAAK611r4AAARDAACgQgAAgD+JiIg9bK21vgAACEMAALBCAAAAQImICD4qpZS+AAAMQwAAwEIAAEBAzcxMPtA5Z74AABBDAADQQgAAgECJiIg+TCklvgAAFEMAAOBCAACgQKuqqj6QMca9AAAYQwAA8EIAAMBAzczMPhAhBL0AABxDAAAAQwAA4EDv7u4+ACEEPQAAIEMAAAhDAAAAQYmICD+QMcY9AAAkQwAAEEMAABBBmpkZP0gpJT4AAChDAAAYQwAAIEGrqio/0DlnPgAALEMAACBDAAAwQby7Oz8opZQ+AAAwQwAAKEMAAEBBzcxMP2yttT4AADRDAAAwQwAAUEHe3V0/rLXWPgAAOEMAADhDAABgQe/ubj/wvfc+AAA8QwAAQEMAAHBBAACAPxhjDD8AAADHAACAvwAAAAAAAAAAAABAwAAA4MAAAMDGwP8/vwAA+EH5+Pg9AAAQwAAAqMAAAIDFAPn/vQAA3kLf3t4+AADAvgAAYL8AAAAAAACANwAA/kL//v4+AAAAAAAAAAAA8H9FAPn/PQAAD0OQjw8/AADAPgAAYD8A/H9GAP//PgAAP0PAvz8/AADAPwAAYEAA/v9GAACAPwAAf0MAAIA/AABAQAAA4EAASpLGAAC4QgAAuEIAAIA/AADgQQAAYEMAAIBAAAAAAAAAAEIAAIA/AADAQQAAAEIAACC/AABgPwAAYEMAAIBAAAAAAAAAAEIAAIA/AADAQQAAAEIAACC/AABgPw==",
+    "lensSha256": "a2cc390d751f8d337530ffc85a826d004b594464fc9176689a7a9317a4603842",
+    "summary": [
+      {
+        "stage": "State format 1",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State format 2",
+        "count": 80,
+        "equal": 80,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State format 3",
+        "count": 42,
+        "equal": 42,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State format 4",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "State format 5",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

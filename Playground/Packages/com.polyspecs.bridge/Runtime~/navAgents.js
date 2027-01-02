@@ -150,8 +150,8 @@ function polyNavAgents(M,S,api){
         for(let i=c.index-1;i<c.path.links.length;i++)
             if(c.path.links[i]){c.remaining=Infinity;return}
         // The player reports a finite distance once the local corridor
-        // includes the destination (at most two remaining segments).
-        if(points.length-c.index>2){c.remaining=Infinity;return}
+        // includes the destination (up to three remaining segments).
+        if(points.length-c.index>3){c.remaining=Infinity;return}
         let d=len(sub(goal,c.position));
         for(let i=c.index+1;i<points.length;i++)d+=len(sub(points[i],points[i-1]));
         c.remaining=d;
@@ -649,7 +649,10 @@ function polyNavAgents(M,S,api){
         // though the current corridor and its corners are all walkable.
         const walls=[];
         if(c.aim&&c.steeringCorner&&dot(c.aim,c.aim)<=(speed*horizon*.5)**2){
-            N.wallDistance(c.steeringSurface,filter(c),speed*horizon*.5,(a,b)=>{
+            // The current steering direction only lasts up to the next
+            // turn. A wall beyond the turn is not in this corridor.
+            const reach=Math.min(speed*horizon*.5,Math.hypot(dot(c.aim,forward),dot(c.aim,right))+self);
+            N.wallDistance(c.steeringSurface,filter(c),reach,(a,b)=>{
                 const u=sub(a,c.steeringPoint),w=sub(b,a);
                 const ax=dot(u,forward),ay=dot(u,right);
                 const dx=dot(w,forward),dy=dot(w,right),k=ax*dy-ay*dx;

@@ -56,6 +56,13 @@ namespace PolySpecs.Editor
             var config=EnableVoices();
             if(Standalone){
                 config["environment"]=true;
+                if(scripts.UsesMicrophone){
+                    config["microphone"]=options.microphoneInput?"local":"off";
+                    config["sampleData"]=true;
+                    if(options.microphoneInput)
+                        report.Warn("PS530","Microphone","This build can record microphone audio. Review the Lens permissions and how the game uses recordings.");
+                    else report.Warn("PS529","Microphone","Microphone Input is off. No devices are available. Enable it only if the Lens needs audio input.");
+                }
                 AudioFilters(config);
                 if(scripts.ReadsSound)config["audioCallbacks"]=true;
                 data["curves"]=true;

@@ -30,6 +30,10 @@ function polyAffordances(M,S){
         n.responses.forEach((c,i)=>{
             const {signals,type,enabled,...data}=n.raw.responses[i];
             Object.assign(c,S.decode(data,remap));
+            if(c.role==='pointer'||c.role==='target'){
+                c.$receiver=c.implicitReceiver||(c.role==='pointer'?c.interactorSource:c.interactableSource)||null;
+                if(!c.$receiver)c.$enabled=false;
+            }
             if(!signals)return;
             c.events={valueUpdated:S.listeners(signals,remap)};
             c.valueUpdated={signals:c.events,key:'valueUpdated'};
@@ -43,15 +47,28 @@ function polyAffordances(M,S){
         for(const c of n.responses){providers.delete(c);receivers.delete(c)}
     }
     const click=(mode,before,now)=>before!==now&&mode===(now?1:2);
+    // The inspector source survives temporary rebindings (e.g. a teleport
+    // anchor borrowing its volume's feedback). Unbinding stops updates and
+    // leaves the last published state in place.
+    function bind(c,obj){
+        const owner=obj?.$node;
+        const valid=!!owner&&!owner.dead&&(c.role==='pointer'?owner.pointer:owner.target)===obj;
+        c.$receiver=valid?obj:null;
+        c.selected=false;c.activated=false;c.pulse=null;c.lastIndex=null;
+        refresh(c,0);
+        return +valid;
+    }
     function refresh(c,dt){
         if(!active(c))return;
-        const pointer=c.role==='pointer',x=pointer?c.interactorSource:c.interactableSource;
+        const pointer=c.role==='pointer',x=c.$receiver;
+        if(!x)return;
         let hover=false,select=false,activated=false,priority=false,strength=0;
         const live=active(x);
         if(live&&pointer){
             if(!c.ignoreXRInteractionEvents){
                 hover=!!x.hovered;select=!!x.selected;activated=!!x.activated;
                 if(x.hovered)strength=S.feedback.strength(x.hovered,x);
+                if(x.selected)strength=Math.max(strength,S.feedback.strength(x.selected,x));
             }
             for(const slot of S.ui?.slots||[])if(slot.owner===x){
                 if(!c.ignoreUGUIHover&&slot.hit)hover=true;
@@ -60,6 +77,7 @@ function polyAffordances(M,S){
         }else if(live){
             select=!!x.selectors?.length;
             hover=!!x.hovers?.length;
+            for(const p of x.selectors||[])strength=Math.max(strength,S.feedback.strength(x,p));
             for(const p of x.hovers||[]){
                 if(p.activated===x)activated=true;
                 if(p.priorityTarget===x&&!c.ignoreHoverPriorityEvents)priority=true;
@@ -81,9 +99,12 @@ function polyAffordances(M,S){
             }
             c.pulse=null;
         }
-        const index=!live?0:activated&&!c.ignoreActivateEvents?5:!activated&&select&&!c.ignoreSelectEvents?4:
-            !activated&&!select&&hover&&!c.ignoreHoverEvents?(priority?3:2):1;
-        const amount=index===2||index===3?strength:index===0?0:1;
+        const index=!live?0:activated&&!c.ignoreActivateEvents?5:
+            (pointer||!activated)&&select&&!c.ignoreSelectEvents?4:
+            (pointer||!activated&&!select)&&hover&&!c.ignoreHoverEvents?(priority?3:2):
+            !pointer&&!activated&&!select&&!hover&&x.focusing?.length&&!c.ignoreFocusEvents?6:
+            pointer&&x.blocked?0:1;
+        const amount=index>=2&&index<=4?strength:1;
         if(c.lastIndex!==index||c.lastStep!==Math.floor(clamp(amount)*255)){
             c.lastIndex=index;c.lastStep=Math.floor(clamp(amount)*255);publish(c,state(index,amount));
         }
@@ -182,9 +203,18 @@ function polyAffordances(M,S){
                 if(type.endsWith('.AffordanceStateData'))return state(a,param?.includes('Byte,Byte')?b/255:b);
                 return;
             case 'OnEnable':case 'OnDisable':return;
-            case 'SetBoundInteractionReceiver':
-                x[x.role==='pointer'?'interactorSource':'interactableSource']=a;
-                x.selected=false;x.activated=false;x.pulse=null;x.lastIndex=null;refresh(x,0);return +!!a;
+            case 'SetBoundInteractionReceiver':return bind(x,a);
+            case 'set_interactorSource':case 'set_interactableSource':
+                x[name.slice(4)]=a;
+                if(active(x))bind(x,a);
+                return;
+            case 'get_disabledState':return state(0,1);
+            case 'get_idleState':return state(1,1);
+            case 'get_hoveredState':return state(2,0);
+            case 'get_hoveredPriorityState':return state(3,0);
+            case 'get_selectedState':return state(4,1);
+            case 'get_activatedState':return state(5,1);
+            case 'get_focusedState':return state(6,1);
             case 'RefreshState':x.lastIndex=null;return refresh(x,0);
             case 'UpdateAffordanceState':return publish(x,a);
             case 'OnAffordanceValueUpdated':return S.signal(x,'valueUpdated',[copy(a)]);

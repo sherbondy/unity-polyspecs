@@ -10,10 +10,11 @@ const near=(xs,ys,tolerance=.001)=>{
     assert.equal(xs.length,ys.length);
     assert(xs.every((n,i)=>Math.abs(n-ys[i])<tolerance),xs+' expected '+ys);
 };
-function session(draw){
+function session(draw,profile=null){
     const bundle=loadExample('../Validation/Fixtures/immediate');
     const {doc,program}=bundle;
     doc.clip=true;
+    if(profile)doc.guiSkin=profile;
     const index=doc.types['PolySpecs.Checks.ImmediateProbe'].OnGUI;
     let app;
     const bind=key=>(name,...args)=>app.state.call(key,name,null,args);
@@ -85,7 +86,7 @@ test('Layout reserves rectangles, maintains IDs and routes hot and keyboard even
             near(box(next),[0,35,92,46]);
             near(box(c),[0,81,88,10]);
             near(box(d),[88,81,112,21]);
-            near(box(area('GetLastRect')),[88,81,112,21]);
+            near(box(area('GetLastRect')),[0,81,200,21]);
         }
         if(event.type===0){
             util('set_hotControl',a);
@@ -236,4 +237,87 @@ test('Texture scale modes, UV crops, explicit color, hollow borders and pooled g
     assert.equal(edge.parts[0].picture,shape);
     bordered=false;app.tick(1);
     assert(!edge.parts[0].picture&&!edge.ui.painted);
+});
+
+// The player distributes a constrained row between its minimum and
+// maximum widths first. Remaining width goes to stretchable controls.
+// Measured separately in the 6000.7.1f1 player at 800 x 600.
+test('nested groups propagate margins, interpolate ranges and round origin and size independently',()=>{
+    let calls=0;
+    const app=session(({s,event,layout:L,area:U})=>{
+        const custom=(left,right,top,bottom)=>({
+            ...s.call('GUIStyle','.ctor',null,[]),margin:{left,right,top,bottom}
+        });
+        const a=custom(2,7,3,11),b=custom(5,13,9,17);
+        const W=n=>L('Width',n),H=n=>L('Height',n);
+        for(const [w,slots] of [
+            [107,[[0,3,28,20],[35,9,35,19],[83,0,24,10]]],
+            [157,[[0,3,44,20],[51,9,60,19],[124,0,33,10]]],
+            [220,[[0,3,65,20],[72,9,84,19],[170,0,50,10]]]
+        ]){
+            L('BeginArea',rect(30,40,300,340));
+            L('BeginHorizontal',[W(w),H(50)]);
+            const got=[U('GetRect',21,51,10,20,a),U('GetRect',24,70,7,19,b),U('GetRect',20,36,9,10)];
+            L('EndHorizontal');
+            if(event.type===7){
+                got.forEach((v,i)=>near(box(v),slots[i]));
+                near(box(U('GetLastRect')),[0,0,w,50]);
+                calls++;
+            }
+            L('EndArea');
+        }
+        L('BeginArea',rect(30,40,300,340));
+        L('BeginHorizontal',[W(239),H(88)]);
+        L('Label','A',a,[W(45),H(13)]);
+        L('Label','B',b,[W(15),H(8),L('ExpandWidth',true),L('ExpandHeight',true)]);
+        if(event.type===7)near(box(U('GetLastRect')),[52,9,125,62]);
+        L('Label','C',b,[W(49),H(19)]);
+        if(event.type===7)near(box(U('GetLastRect')),[190,9,49,19]);
+        L('EndHorizontal');
+        L('EndArea');
+    });
+    app.tick();
+    assert.equal(calls,3);
+});
+
+test('Game skin measurements share pair spacing with cursors and wrap without consuming rich tags',()=>{
+    const f={sample:10,scale:1,ascent:9,descent:-2,height:12,
+        advances:[2,8,7,3,4,8,8],pairs:[65*65536+86,-1]};
+    const skin={characters:' AVix',fonts:{default:f},styles:{label:[
+        0,0,1,0,1,1,10,0,0,1,0,[0,0,0,0],[4,4,4,4],[0,0,3,3],[0,0,0,0]
+    ]}};
+    let observed=false;
+    const app=session(({s,event,ui})=>{
+        if(event.type!==7)return;
+        const style=ui('get_skin').label;
+        const call=(name,...args)=>s.call('GUIStyle',name,style,args);
+        const r=rect(9,8,160,40);
+        const c={text:'AVi'},d={text:'<color=red>AV</color><size=20>i</size>'};
+        assert.equal(call('get_lineHeight'),12);
+        near(xy(call('CalcSize',c)),[17.01,17.01]);
+        // Unity measures the opening font for preferred height even when
+        // a larger run moves the cursor down on the same line.
+        near(xy(call('CalcSize',d)),[20.01,17.01]);
+        near(xy(call('GetCursorPixelPosition',r,d,d.text.length)),[29,21]);
+        near([call('CalcHeight',{text:'<size=5>AA</size>'},6)],[23.51]);
+        near([call('CalcHeight',{text:'<size=5>A</size>\nA'},30)],[23.51]);
+        near([call('CalcHeight',{text:'A\n<size=5>A</size>'},30)],[29.01]);
+        near([call('CalcHeight',{text:'AV AV'},14)],[41.01]);
+        near([call('CalcHeight',{text:'A'},7)],[29.01]);
+        near(xy(call('GetCursorPixelPosition',r,c,1)),[16,10]);
+        near(xy(call('GetCursorPixelPosition',r,c,3)),[26,10]);
+        assert.equal(call('GetCursorStringIndex',r,c,point(22,12)),2);
+        near([call('CalcHeight',{text:'AV AV'},21)],[29.01]);
+        const out=[-1,-1];
+        call('CalcMinMaxWidth',{text:'AV AV AV'},s.ref(out,0),s.ref(out,1));
+        near(out,[32,46.01]);
+        const photo={text:'AV',image:{sourceWidth:21,sourceHeight:19}};
+        style.imagePosition=2;
+        near(xy(call('CalcSize',photo)),[21,25]);
+        call('CalcMinMaxWidth',photo,s.ref(out,0),s.ref(out,1));
+        near(out,[21,21]);
+        observed=true;
+    },skin);
+    app.tick();
+    assert.ok(observed);
 });

@@ -1,0 +1,109 @@
+{
+  "label": "sunplate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sunplate",
+  "packageSha256": "55d518df3aa71b7cbdb7114c8cd9e488e7a6271fb923dda1868e168024637e14",
+  "scriptSha256": "5b794d8c8bdbae901f2c45ba4e484c8e353fe1180cf10bc8a1ba3e858208aa18",
+  "packageBytes": 1166042,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [
+    "PS526"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SunplateClient ready | 2 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Sunplate | 7 checks, 63 measurements PASS"
+  ],
+  "usage": {
+    "id": "f75930ada731b2a7e27ab178fab4ea626e7c2996da8339d7521c729b47d88a31",
+    "slots": 53,
+    "methods": 9,
+    "bits": "9/8DHAD+sz4=",
+    "siteDeclarations": 53,
+    "reached": 30,
+    "emittedMethods": 9,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "sunplate": {
+    "source": [
+      "0cd2d3662ca9cc8350c519bc48dd232ad2e1a8927e5f962e0fce85acc7a850bc",
+      "0742b088eed4a3e6c1ce316f268d3071f0fd1efcc36d3626ba7acd1eb10ccf90",
+      "40f044d05611049426f8c89341f3c3d4a63cbe41cfe888d855b32e19ba5ba0c6",
+      "c7b7536c28b8b8322dcd5f87d9a774b8d1db110738537cc1bf86dd1946226141",
+      "2676e3effe88137640537ec2e85ec5278580591080c81db2ff59e2256c8b1222",
+      "b8f17d08fe63999c0d101eee2dc14969228a1baa3dc16c218fd64eca2768bca1"
+    ],
+    "targets": {
+      "reference": "StandaloneOSX",
+      "scriptTarget": "Android"
+    },
+    "desktop": "BwAAAAcAAAAJAAAAEgAAABsAAAAkAAAALQAAADYAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAoEQAADREAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEQAALRDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAIEQAALRDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEMAADRDAABwQgAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAoEMAADRDAABwQgAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "desktopSha256": "a5a5a6f61411eeddde291b10474641b207015f7ce6a311c90334602e86eb540e",
+    "lens": "BwAAAAcAAAAJAAAAEgAAABsAAAAkAAAALQAAADYAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAoEQAADREAADwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIEQAALRDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAIEQAALRDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoEMAADRDAABwQgAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAoEMAADRDAABwQgAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "lensSha256": "a5a5a6f61411eeddde291b10474641b207015f7ce6a311c90334602e86eb540e",
+    "summary": [
+      {
+        "stage": "Default camera",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Requested settings",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Named device",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resolution",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Named resolution",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Frame rate",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Named frame rate",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

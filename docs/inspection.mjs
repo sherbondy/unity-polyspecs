@@ -54,8 +54,11 @@ export function usageView(write){
             <option value="hit">Observed</option>
             <option value="bound">Binding reached</option>
             <option value="managed">C# body entered</option>
-            <option value="idle">Compiled only</option>
             <option value="none">No observation</option>
+            <option value="idle">Compiled only</option>
+            <option value="absent">No build</option>
+            <option value="unmatched">No declaration</option>
+            <option value="outside">Outside survey</option>
           </select></label>
           <label class="usage-search">Type or member<input type="search" autocomplete="off" placeholder="Try Transform" data-member></label>
         </div>

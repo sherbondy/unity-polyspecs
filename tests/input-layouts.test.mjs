@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {polyScene} from '../tools/runtime.mjs';
 
-function rig(){
+function rig(inputLibrary={layouts:{},items:[]}){
     const s=polyScene({v:1,dt:.02,nodes:[],types:{},input:[],inputSettings:{},
         inputLayouts:[['InputDevice',''],['Axis',''],['Button','Axis'],['Vector2','']],
-        inputPaths:{$items:{}},inputLibrary:{layouts:{},items:[]},inputEvents:{platform:11},
+        inputPaths:{$items:{}},inputLibrary,inputEvents:{platform:11},
         buffers:true,int64:true,inputValues:true,inputProcessors:true,valueContracts:true,bindingDetails:true},[],{});
     const call=(t,k,x,args=[],g)=>s.actions.call('InputSystem.'+t,k,x,args,g);
     const system=(k,...args)=>call('InputSystem',k,null,args);
@@ -186,4 +186,107 @@ test('out-of-range overrides on inherited controls fail before a device is attac
     const prior=system('get_devices').length;
     assert.throws(()=>system('AddDevice','Corrupt'),/packet/);
     assert.equal(system('get_devices').length,prior);
+});
+
+function catalog(){
+    const items=[],layouts={};
+    const define=(layout,type,fields)=>{
+        const ids=fields.map(([name,kind,offset=4294967295,bit=4294967295,ref=null])=>
+            items.push([name,kind,'',name,null,0,offset,bit,0,0,0,ref,[],[],null,null,null,[],[]])-1);
+        layouts[layout]=[layout,layout,'','InputSystem.Controls.'+layout+'Control',type,0,0,0,null,[],[],[],ids];
+    };
+    define('Axis','System.Single',[]);
+    define('Vector2','Vector2',[['x','Axis',0],['y','Axis',4]]);
+    define('Stick','Vector2',[['right','Button',undefined,undefined,'x'],['y','Axis',4],['x','Axis',0],
+        ['left','Button',undefined,undefined,'x']]);
+    define('Dpad','Vector2',[['x','DpadAxis',0,undefined,'right'],['y','DpadAxis',4,undefined,'up'],
+        ...['up','down','left','right'].map((name,i)=>[name,'Button',undefined,i])]);
+    return {layouts,items};
+}
+test('Nested layouts compose parent-relative offsets, shared buttons and per-instance lanes',()=>{
+    const {register,system,child,call,sample}=rig(catalog());
+    const normalized='normalize,normalizeMin=0,normalizeMax=1,normalizeZero=0.5';
+    register('FlightStick',[
+        {name:'input/left',parameters:normalized+',clamp=2,clampMin=-1,clampMax=0,invert'},
+        {name:'input/x',offset:0,format:'BYTE',defaultState:127,parameters:normalized,processors:'scale(factor=3)'},
+        {name:'input/right',parameters:normalized+',clamp=2,clampMin=0,clampMax=1'},
+        {name:'input/y',offset:1,format:'BYTE',defaultState:127,parameters:normalized},
+        {name:'input',layout:'Stick',offset:3,format:'VC2B'},
+        {name:'profile',layout:'Integer',format:'BYTE'}
+    ],{format:'STIK'});
+    const a=system('AddDevice','FlightStick'),b=system('AddDevice','FlightStick');
+    const block=c=>call('InputControl','get_stateBlock',c);
+    const base=block(a).m_ByteOffset;
+    assert.equal(a.state.length,6);
+    assert.deepEqual([...a.state],[0,0,0,127,127,0]);
+    assert.equal(block(b).m_ByteOffset-base,8);
+    const offset=c=>block(child(a,c)).m_ByteOffset-base;
+    assert.deepEqual(['input','input/left','input/right','input/x','input/y','profile'].map(offset),[3,3,3,3,4,5]);
+    const stick=child(b,'input');
+    const read=c=>call('InputControl','ReadValue',c,[],'Vector2');
+    const write=v=>{call('InputControlExtensions','QueueValueChange',null,[stick,v,-1],'Vector2');system('Update')};
+    const origin=read(child(a,'input'));
+    assert.ok(Math.abs(origin.x+1/255)<1e-6);
+    write({x:1,y:1});
+    assert.deepEqual([...b.state],[0,0,0,255,255,0]);
+    call('InputSystem','QueueDeltaStateEvent',null,[child(b,'input/x'),0,-1],'System.Byte');
+    system('Update');
+    assert.deepEqual([...b.state],[0,0,0,0,255,0]);
+    assert.equal(sample(child(b,'input/x')),-3);
+    assert.equal(sample(child(b,'input/left')),1);
+    assert.equal(sample(child(b,'input/right')),0);
+    assert.equal(read(stick).x,-1);
+    assert.equal(read(stick).y,1);
+    assert.equal(read(child(a,'input')).x,origin.x);
+    system('RemoveDevice',a);
+    assert.equal(block(b).m_ByteOffset,base);
+    assert.equal(block(stick).m_ByteOffset,base+3);
+    assert.equal(block(a).m_ByteOffset,0);
+    write({x:1,y:-1});
+    assert.equal(sample(child(b,'input/right')),1);
+    assert.ok(!sample(child(b,'input/left')));
+    system('ResetDevice',b,true);
+    assert.equal(read(stick).x,origin.x);
+});
+test('Bitfield composites use sibling order, byte alignment, shared directions and normalized diagonals',()=>{
+    const {register,system,child,call,sample}=rig(catalog());
+    register('Flags',[
+        {name:'flag',layout:'Button',offset:0,bit:5},
+        {name:'direction',layout:'Dpad'},
+        {name:'action',layout:'Button'},
+        {name:'alt',layout:'Button',bit:7},
+        {name:'next',layout:'Button'},
+        {name:'weight',layout:'Double'}
+    ],{format:'FLAG'});
+    const d=system('AddDevice','Flags');
+    const block=c=>call('InputControl','get_stateBlock',c);
+    const state=name=>block(child(d,name));
+    assert.equal(state('direction').m_ByteOffset-block(d).m_ByteOffset,1);
+    assert.equal(state('action').m_ByteOffset-block(d).m_ByteOffset,2);
+    assert.equal(state('next')['<bitOffset>k__BackingField'],8);
+    assert.equal(state('weight').m_ByteOffset-block(d).m_ByteOffset,8);
+    assert.equal(d.state.length,16);
+    const direction=child(d,'direction');
+    call('InputControlExtensions','QueueValueChange',null,[direction,{x:1,y:-1},-1],'Vector2');
+    system('Update');
+    assert.equal(d.state[1],10);
+    assert.equal(sample(child(d,'direction/right')),1);
+    assert.equal(sample(child(d,'direction/down')),1);
+    const v=call('InputControl','ReadValue',direction,[],'Vector2');
+    assert.ok(Math.abs(v.x-Math.SQRT1_2)<.00001);
+    assert.equal(v.y,-v.x);
+    assert.equal(sample(child(d,'direction/x')),v.x);
+    assert.equal(sample(child(d,'direction/y')),v.y);
+});
+test('Shared-state links resolve forward chains and reject cycles before attaching a device',()=>{
+    const {register,system,child,sample,update}=rig(catalog());
+    const shared=(name,from)=>({name,layout:'Axis',useStateFrom:from});
+    register('Forward',[shared('alias','mirror'),shared('mirror','source'),axis('source',1)],{format:'ALIS'});
+    const device=system('AddDevice','Forward');
+    update(child(device,'source'),-12);
+    assert.equal(sample(child(device,'alias')),-12);
+    register('Cycle',[shared('bad','loop'),shared('loop','bad')],{format:'BAD'});
+    const count=system('get_devices').length;
+    assert.throws(()=>system('AddDevice','Cycle'),e=>e.$type==='System.InvalidOperationException');
+    assert.equal(system('get_devices').length,count);
 });

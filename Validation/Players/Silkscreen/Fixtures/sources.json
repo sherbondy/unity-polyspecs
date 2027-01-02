@@ -1,0 +1,16 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/RendererList/RendererListRenderFeature.cs",
+      "Assets/Silkscreen/RendererListRenderFeature.cs",
+      "bab45e71fddeea674c047007a3ba212e8aaf68680c3f368b49465729b6d6095d"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/UnsafePass/UnsafePassRenderFeature.cs",
+      "Assets/Silkscreen/UnsafePassRenderFeature.cs",
+      "923aa97f5e3f8f4e0d588352062519aa5ed5beebeeba7bf47cd75f5efc0cc11e"
+    ]
+  ]
+}

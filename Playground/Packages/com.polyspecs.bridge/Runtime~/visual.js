@@ -24,6 +24,7 @@ function polyVisual(M,S){
         if(!id)return null;
         if(id.startsWith(':rt:'))return S.targets?.pool[id]||null;
         if(id.startsWith(':volume:'))return S.compute.images.asset(id);
+        if(id.startsWith(':camera:'))return S.ar?.camera?.lookup(id)||null;
         if(S.video&&S.video.textures.has(id))return S.video.textures.get(id);
         if(id.startsWith(':pixels:'))return S.pixels?.pool[id]||null;
         if(!textures[id])textures[id]=Object.assign({$type:S.doc.textureInfo?.[id]?.target?'RenderTexture':'Texture2D',id,name:id},S.doc.textureInfo&&S.doc.textureInfo[id]);
@@ -242,7 +243,8 @@ function polyVisual(M,S){
         if(S.doc.shaderInfo&&ops)p.passDisabled=ops.disabled(m);
         p.metallic=channel(m,o,'_Metallic','metallic');
         p.roughness=channel(m,o,ops?.smoothness(m),'roughness');
-        p.texture=channel(m,o,info?.image,'texture');
+        p.texture=p.layerImage!=null&&!("texture" in o)&&!hasNames(o,'texture')?
+            p.layerImage:channel(m,o,info?.image,'texture');
         if(p.highlight||m.highlight||p.depthOnly||m.depthOnly){
             p.highlight=m.highlight;p.depthOnly=m.depthOnly;
             p.falloff=m.falloff;p.hdr=m.hdr;p.linear=m.linear;
@@ -709,7 +711,10 @@ function polyVisual(M,S){
                 return +(x.keywords.has(a)&&(!keys||keys.some(row=>row[0]===a)));
             }
             if(name==='get_shaderKeywords')return Array.from(x.keywords);
-            if(ops.edit(x,name,a,b,args[2],uniform))return refresh(x);
+            if(ops.edit(x,name,a,b,args[2],uniform)){
+                if(name==='set_shader'&&S.doc.attachmentPasses)S.features?.initParameters(x,{});
+                return refresh(x);
+            }
         }
         if(name==='Clear'){x.values=Object.create(null);return}
         if(name==='get_isEmpty')return +!Object.keys(x.values).length;

@@ -125,6 +125,18 @@ public class Lever : MonoBehaviour
 
 Transform position curves take ownership of the vector. Keep the child’s X and Z at zero or author those axes too. A repeating clip can keep a queued clip waiting indefinitely. To interrupt immediately, call `Play` or select `QueueMode.PlayNow`. A queued state has its own time, weight and speed. Retrieve and adjust the state that the queue call returns.
 
+## Sample a pose and bind properties
+
+For a non-legacy clip, put an **Animator** on the exact GameObject passed to `AnimationClip.SampleAnimation`. A child Animator cannot supply the binding root. Scrub a known time in a standalone Unity player and compare the affected properties after sampling. A successful Editor preview can miss this setup issue.
+
+Use `GenericBindingUtility` to read or change exported animation channels in batches. [Easel](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Easel/Runtime/EaselTrial.cs) binds a Light and script fields, changes an object reference and toggles a child.
+
+1. Choose a root and call `GetAnimatableBindings` on the target, or `CreateGenericBinding` for a known field. Use the same root for `BindProperties`. Keep the target components and referenced assets in the export.
+2. Keep the three returned arrays separate for continuous values, discrete values and object references. Check for `BoundProperty.Null` before using a channel. Read a baseline with `GetValues`. Write the changed values with `SetValues`, using the indexed overload when needed.
+3. In a `finally` block, call `UnbindProperties` on each array before disposing it. Rebind after replacing the target.
+
+In the Unity 6.7 player check, `GetCurveBindings` returns the serialized descriptors for legacy clips. A non-legacy clip can still sample a pose with an empty descriptor list. Check the property you need in the exported scene. Arbitrary native component fields and custom property drawers are outside this check.
+
 ## Add an animation job
 
 Use a job when a character needs a procedural adjustment after a clip has supplied the pose. For example, apply a recoil offset to an animated weapon mount. Keep the pose in the animation stream until the graph writes it back.

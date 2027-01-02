@@ -144,6 +144,24 @@ test('Changed material checksums preserve the existing UTF-16 CRC32 representati
     assert.equal(crc(),777);
 });
 
+test('End ellipsis removes negative tracking at the last non-space caret',()=>{
+    const {S,config,layout}=setup();
+    const text='AA BBBB';
+    const a=S.buffers.make('Unity.Collections.NativeArray`1',text.length,4,0,2);
+    for(let i=0;i<text.length;i++)S.buffers.put(a,i,text.charCodeAt(i));
+    Object.assign(config,{wordWrapEnabled:false,overflow:1,characterSpacing:-64,
+        wordSpacing:4*64,screenWidth:34*64});
+    const result=layout(a,text.length,{});
+    const glyphs=result.m_MeshInfosPtr[0].m_TextElementInfosPtr;
+    assert(result.isElided);
+    // 16px at -1% is -10 units on the letters and -11 on the blank.
+    // The full blank advance stays in the prefix, including word spacing.
+    const expected=32*64-10-11+40;
+    assert.equal(result.totalWidth,expected);
+    assert.equal(glyphs.at(-1).glyphID,0x2026);
+    assert.equal(glyphs.at(-1).bottomLeft.position.x,expected/64-8);
+});
+
 test('Advanced Text keeps the visible suffix beside the ellipsis at start and middle',()=>{
     const {S,config,h,layout,generate,select}=setup();
     const text='AABBBABA',count=text.length;

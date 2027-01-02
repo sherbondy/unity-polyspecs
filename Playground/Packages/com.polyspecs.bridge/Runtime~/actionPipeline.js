@@ -1,6 +1,13 @@
 // Compile the serialized Input System expressions once per action. These are
 // named operations with numeric parameters, never evaluated JavaScript.
-function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters,resolvePaths,composites,interactions,equal,hasMouse){
+function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters,resolvePaths,composites,interactions,equal,hasMouse,atDefault){
+    // A nonzero raw value can be the exact device default, e.g. a
+    // normalized byte axis centered at 127. Use the actual state bytes
+    // when deciding whether initial checks or action events can fire.
+    function strengthOf(c,v){
+        const size=magnitude(v);
+        return size&&atDefault?.(c)?0:size;
+    }
     const {v,v2,clamp,len}=M;
     function parse(text){
         if(!text||typeof text!=='string'||text.length>4096)return [];
@@ -160,7 +167,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             if(!reset&&S.time.frameCount===0&&!c.sourceDevice?.$local)return;
             if(!available(c))return;
             const v=read(c,a);
-            if(!magnitude(v))return;
+            if(!strengthOf(c,v))return;
             if(!a.initial)a.initial=new Map();
             a.initial.set(c,v);
         }
@@ -187,12 +194,12 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             const raw=read(c,action);
             if(idle(action,c,raw))continue;
             if(custom&&!equal(p.previous,raw)){
-                if(p.previous!==undefined||magnitude(raw)>0)changed=changed||c;
+                if(p.previous!==undefined||strengthOf(c,raw)>0)changed=changed||c;
                 p.previous=raw;
             }
             // Custom ReadValue reads and processes each part itself. A second
             // processor call here would duplicate player side effects.
-            const value=spec.custom?.h?raw:process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
+            const value=spec.custom?.h?raw:process(p.pipe,raw,p.c),d=strengthOf(c,value),part=parts[p.key];
             if(!spec.custom?.h&&(!part||d>part.d||d===part.d&&c===previous))parts[p.key]={value,d,c};
             if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
         }
@@ -288,7 +295,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             const raw=read(c,a);
             const initial=a.initial?.has(c);
             if(idle(a,c,raw))continue;
-            const size=magnitude(raw);
+            const size=strengthOf(c,raw);
             const pulse=!c.sourceDevice&&!c.eventDriven&&!size&&c.down===now&&c.up===now&&entry.pulse!==now;
             if(!pulse&&(entry.last===undefined?!initial&&!size:equal(entry.last,raw))){
                 entry.last=raw;continue;
@@ -309,7 +316,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                 if(!available(entry.c))continue;
                 const value=read(entry.c,a);
                 if(idle(a,entry.c,value))continue;
-                current={value,used:entry.c,strength:magnitude(value)};
+                current={value,used:entry.c,strength:strengthOf(entry.c,value)};
             }else current=composite(entry,a.activeControl,a);
             if(!current)continue;
             // A projected mouse and the originating contact may change in

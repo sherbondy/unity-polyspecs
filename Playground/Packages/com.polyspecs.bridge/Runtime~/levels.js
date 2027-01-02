@@ -2,7 +2,7 @@
 // Selection never writes Renderer.enabled, swaps materials or disables the
 // GameObject, so colliders and scripts keep running at every distance.
 function polyLevels(M,S){
-    const {v,vec,copy,ar,sub,len,clamp}=M,groups=new Set();
+    const {v,vec,copy,ar,sub,len,clamp,add,mul,rotate}=M,groups=new Set();
     let fadeTime=S.doc.host.fadeTime??.5;
     const make=(height,refs,width=0)=>({$type:'LOD',$struct:true,screenRelativeTransitionHeight:height,
         fadeTransitionWidth:width,renderers:refs});
@@ -24,7 +24,19 @@ function polyLevels(M,S){
             n.levelOwner=null;n.levelMask=0;
         }
         x.links.clear();groups.delete(x);
+        if(x.$node.prefab)S.terrain?.foliage?.relink(x);
         x.$dead=true;delete x.$node.components.LODGroup;x.$node.lod=null;
+    }
+    // A prototype is a prefab and never participates in camera selection
+    // directly. Its trees each have their own pose and visibility masks.
+    function attachTree(source,tile,pose){
+        const group={source,tile,pose,$node:tile.$node,links:new Map()};
+        groups.add(group);
+        return group;
+    }
+    function releaseTree(group){
+        groups.delete(group);
+        group.links.clear();
     }
     function row(l){
         return make(l.screenRelativeTransitionHeight,(l.renderers||[]).map(r=>r?.$node?.dead?null:r),l.fadeTransitionWidth);
@@ -48,6 +60,7 @@ function polyLevels(M,S){
         for(const n of x.links.keys())if(!links.has(n)){n.levelOwner=null;n.levelMask=0}
         for(const n of links.keys()){n.levelOwner=x;n.levelMask=0}
         x.levels=levels;x.links=links;
+        if(x.$node.prefab)S.terrain?.foliage?.relink(x);
         x.globalIlluminationLOD=Math.min(x.globalIlluminationLOD,levels.length-1);
     }
     function hydrate(n,remap){
@@ -108,13 +121,14 @@ function polyLevels(M,S){
     // The LODGroup diameter is scaled by the largest world axis. Unity
     // uses distance to the group's reference point, not a renderer origin.
     function sphere(x){
-        const pose=S.world(x.$node),p=x.localReferencePoint,c=x.$extent;
+        const group=x.source||x,pose=x.pose||S.world(x.$node),p=group.localReferencePoint,c=x.$extent;
         // The world snapshot changes for any local or ancestor edit, even
         // when a parent shear leaves the lossy scale unchanged.
-        if(c&&c.pose===pose&&c.x===p.x&&c.y===p.y&&c.z===p.z&&c.d===x.size)return c;
+        if(c&&c.pose===pose&&c.x===p.x&&c.y===p.y&&c.z===p.z&&c.d===group.size)return c;
         const s=pose.s;
-        return x.$extent={pose,x:p.x,y:p.y,z:p.z,d:x.size,
-            p:S.project(x.$node,p),size:x.size*Math.max(Math.abs(s.x),Math.abs(s.y),Math.abs(s.z))};
+        return x.$extent={pose,x:p.x,y:p.y,z:p.z,d:group.size,
+            p:x.pose?add(pose.p,rotate(pose.q,mul(s,p))):S.project(x.$node,p),
+            size:group.size*Math.max(Math.abs(s.x),Math.abs(s.y),Math.abs(s.z))};
     }
     function capture(n){
         const q=S.host.level;
@@ -124,11 +138,19 @@ function polyLevels(M,S){
         return n?.detail?.frame===S.time.frameCount?n.detail:S.host.level;
     }
     function select(x,extent,eye,image,quality,focal){
-        if(!x.$enabled||!S.active(x.$node))return -1;
+        let bias=quality.lodBias??1,minimum=quality.maximumLODLevel||0;
+        if(x.source){
+            if(!x.tile.$enabled||!S.active(x.$node))return 0;
+            const settings=x.tile.settings;
+            if(settings.ignoreQualitySettings){bias=1;minimum=0}
+            bias*=settings.treeLODBiasMultiplier;
+            x=x.source;
+            if(!x.$enabled||x.$dead)return -1;
+        }else if(!x.$enabled||!S.active(x.$node))return -1;
         if(x.forced>=0)return 1<<x.forced;
         const span=image.ortho?image.size:2*len(sub(extent.p,eye))*(focal??Math.tan(image.fov*.5));
-        const h=extent.size*(quality.lodBias??1)/Math.max(1e-8,span);
-        const first=clamp(quality.maximumLODLevel||0,0,Math.max(x.levels.length-1,0));
+        const h=extent.size*bias/Math.max(1e-8,span);
+        const first=clamp(minimum,0,Math.max(x.levels.length-1,0));
         for(let i=first;i<x.levels.length;i++)if(h>=x.levels[i].screenRelativeTransitionHeight)return 1<<i;
         return 0;
     }
@@ -187,5 +209,5 @@ function polyLevels(M,S){
         const selected=select(x,sphere(x),live?live.eye:pose.p,live?live.image:S.cameras.output(camera.projection,pose),settings(camera));
         return !!(selected&x.links.get(n));
     }
-    return {attach,detach,hydrate,snapshot,call,prepare:(primary,views,count)=>S.readSpace(()=>prepare(primary,views,count)),accepts,selector,capture};
+    return {attach,detach,attachTree,releaseTree,hydrate,snapshot,call,prepare:(primary,views,count)=>S.readSpace(()=>prepare(primary,views,count)),accepts,selector,capture};
 }

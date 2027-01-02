@@ -70,6 +70,45 @@ Use [AudioClip.Create](https://docs.unity3d.com/6000.7/Documentation/ScriptRefer
 - **Continuous synthesis.** Pass the PCM reader and position callbacks to the streaming overload. Fill the entire buffer, including short final blocks. Callbacks run during bridge processing and can be requested ahead of playback. Avoid blocking operations. Use the position callback to reset synthesis after a seek or loop.
 - **Downloaded audio.** [UnityWebRequestMultimedia](Requests.md) buffers the response before playback. PCM and float WAV can retain the original channels. Other formats depend on the platform decoder. Test the actual files you plan to ship.
 
+## Record a short clip
+
+Turn on [Microphone Input](Build.md#choose-camera-and-microphone-access) for a standalone game that takes voice input. Explain the purpose before recording. Connect **Begin** and **Finish** to visible controls. This example keeps the recording in a mono `AudioClip` and never starts playback.
+
+```csharp
+using UnityEngine;
+
+public sealed class VoiceTake : MonoBehaviour
+{
+    public AudioClip Take { get; private set; }
+    string device;
+
+    public void Begin()
+    {
+        Finish();
+        var devices = Microphone.devices;
+        if (devices.Length == 0) return;
+        device = devices[0];
+        if (Take != null) Destroy(Take);
+        Take = Microphone.Start(device, false, 3, 48000);
+        if (Take == null) device = null;
+    }
+
+    public void Finish()
+    {
+        if (device != null) Microphone.End(device);
+        device = null;
+    }
+
+    void OnDisable() => Finish();
+}
+```
+
+Use [Microphone.GetPosition](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Microphone.GetPosition.html) while recording to check whether samples are arriving. `Start` allocates the requested duration up front. If you end early, read the position before `End` and process only that prefix. In a loop the cursor wraps. A suspended Lens stops recording and needs another explicit start.
+
+The bridge exposes a single local input when available. Starting a new take replaces active capture. The provider can negotiate a different sample rate, which the bridge converts to the requested clip rate. Three seconds at 48 kHz takes 576,000 bytes for the mono float samples. Keep recordings short and destroy unused clips.
+
+Test silence, early stop, loss of access and a second take. The [microphone tests](../tests/microphone.test.mjs) use generated samples. Confirm levels and privacy behavior on the glasses before relying on live input.
+
 ## Test a generator
 
 For a procedural instrument, keep control messages small and write frames in batches. [ToneGenerator](../Validation/Runtime/ToneGenerator.cs) implements `IAudioGenerator`. Its controller passes note and reset messages to a voice, which fills each channel of a `ChannelBuffer`.

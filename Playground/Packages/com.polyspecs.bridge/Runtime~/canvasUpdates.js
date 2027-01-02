@@ -275,7 +275,7 @@ function polyCanvasUpdates(M,S){
         return etc||(etc=S.visual.asset({name:'ETC1 Supported UI Material',color:[1,1,1,1],transparent:true}));
     }
     function defaultMaterial(){
-        return white||(white=S.visual.asset({name:'Default UI Material',color:[1,1,1,1],transparent:true}));
+        return white||(white=S.visual.asset({name:'Default UI Material',shader:'UI/Default',color:[1,1,1,1],transparent:true}));
     }
     function cull(n,value){
         const x=drawable(n);

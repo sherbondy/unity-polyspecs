@@ -8,7 +8,7 @@ For methods outside this survey, [search the engine inventory](https://polyspecs
 
 1. Choose a project or open your own report. Try **Unity-Spatial-Samples-ForProjectSwan** for the [PICO mesh example](Objects.md#check-a-real-script).
 2. Select a namespace and search for a type or member. For example, search for `Transform.position` to find both accessors.
-3. Use **Signed replay** to see which overloads ran in the Unity 6.7 test set. **Binding reached** counts calls into the bridge. **C# body entered** counts compiled method bodies that began executing. **Compiled only** finds names included in a build without either observation. **No observation** also includes names absent from the builds.
+3. Use **Signed replay** to see which calls ran. **Binding reached** counts calls into the bridge. **C# body entered** counts compiled method bodies that began executing. **No observation** includes every name without either result. When you load a local report, **Outside survey** isolates names the public survey did not include.
 4. Choose **Listed** to open the PolySpecs binding. **Unity docs** opens Unity’s member page. **Unity type** opens the owning type. **Unity source** takes you to the declaration in Unity’s C# reference when the scripting index omits it.
 5. For an unlisted call, run **Analyze** on the actual scene. A script can contain calls that never run in this build.
 
@@ -31,21 +31,27 @@ The bindings list matches **3,385 of 3,536** distinct names and **56,371 of 57,1
 
 Each of the 3,536 surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. This is cumulative across SDK releases. Each replay identifies the signed package it exercised. Only Unity 6.7 recordings count. The result of the call, other overloads and hardware support require separate checks.
 
-Select an example to inspect a name with no recorded call. Examples come from the most source projects in each row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.
+Choose a group to review the 403 names without a recorded call.
+
+- [54 compiled only](https://polyspecs.dev/usage/?replay=idle#explore-member-names). A signed program includes the name. Try the input or game state that would reach it.
+- [282 with no build](https://polyspecs.dev/usage/?replay=absent#explore-member-names). The player has a public declaration. Run **Analyze** on a scene that uses it.
+- [67 with no matching public declaration](https://polyspecs.dev/usage/?replay=unmatched#explore-member-names). Check the declaring type, package version and access level. A protected override or implicit value type constructor can appear in the source survey.
+
+Each example below appears in the most source projects in its row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.
 
 | Area | Observed | Share | Example without a recorded call |
 | --- | ---: | ---: | --- |
-| UI Toolkit | 339 / 400 | 84.8% | [UIElements.Button.set_text](https://polyspecs.dev/usage/?replay=none&member=UIElements.Button.set_text#explore-member-names) |
-| Input System | 300 / 320 | 93.8% | [InputSystem.Gamepad.SetMotorSpeeds](https://polyspecs.dev/usage/?replay=none&member=InputSystem.Gamepad.SetMotorSpeeds#explore-member-names) |
-| XR | 165 / 202 | 81.7% | [XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions](https://polyspecs.dev/usage/?replay=none&member=XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions#explore-member-names) |
+| UI Toolkit | 345 / 400 | 86.3% | [UIElements.Button.set_text](https://polyspecs.dev/usage/?replay=none&member=UIElements.Button.set_text#explore-member-names) |
+| Input System | 305 / 320 | 95.3% | [InputSystem.InputControl.ToString](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputControl.ToString#explore-member-names) |
+| XR | 176 / 202 | 87.1% | [XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions](https://polyspecs.dev/usage/?replay=none&member=XR.Interaction.Toolkit.Inputs.Simulation.SimulatedHandExpressionManager.get_simulatedHandExpressions#explore-member-names) |
 | Unity Mathematics | 176 / 176 | 100.0% | All observed |
 | Collections and jobs | 208 / 212 | 98.1% | [Unity.Jobs.JobHandle..ctor](https://polyspecs.dev/usage/?replay=none&member=Unity.Jobs.JobHandle..ctor#explore-member-names) |
-| Rendering | 87 / 152 | 57.2% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
+| Rendering | 98 / 152 | 64.5% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
 | uGUI and events | 131 / 138 | 94.9% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
 | Navigation | 78 / 83 | 94.0% | [AI.NavMeshBuildSource..ctor](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshBuildSource..ctor#explore-member-names) |
 | Playables and Timeline | 61 / 66 | 92.4% | [Timeline.TrackAsset.GatherProperties](https://polyspecs.dev/usage/?replay=none&member=Timeline.TrackAsset.GatherProperties#explore-member-names) |
 | TextMesh Pro | 38 / 40 | 95.0% | [TMPro.TMP_Text.ForceMeshUpdate](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.ForceMeshUpdate#explore-member-names) |
-| Core and other APIs | 1,498 / 1,747 | 85.7% | [Application.Quit](https://polyspecs.dev/usage/?replay=none&member=Application.Quit#explore-member-names) |
+| Core and other APIs | 1,517 / 1,747 | 86.8% | [Application.Quit](https://polyspecs.dev/usage/?replay=none&member=Application.Quit#explore-member-names) |
 
 ## Follow a compiled call
 
@@ -69,7 +75,7 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 497 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 554 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 

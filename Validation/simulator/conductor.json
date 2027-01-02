@@ -1,0 +1,85 @@
+{
+  "label": "conductor",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.conductor",
+  "packageSha256": "0ca51cbf0d088694f92326274890898c475e88d55aaa99ec03c4db5e66a5f665",
+  "scriptSha256": "2fa0b49cfe4d78c850903e529e17153a10c5c35f54db9d1ba7ee6a041e3f5c38",
+  "packageBytes": 1691033,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 26,
+  "diagnostics": [
+    "PS510",
+    "PS334"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ConductorClient ready | 2 objects | 0 meshes | 26 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Conductor | 5 checks, 27 measurements PASS"
+  ],
+  "usage": {
+    "id": "d3139664843baf2c63574c813c38a7da4392bf75e8ad4baad61bac0cd3ef4d00",
+    "slots": 60,
+    "methods": 26,
+    "bits": "///////33/n//z8=",
+    "siteDeclarations": 60,
+    "reached": 56,
+    "emittedMethods": 26,
+    "entered": 26,
+    "enteredPublicDeclarations": 15
+  },
+  "conductor": {
+    "source": [
+      "3eb0892f3b4c6fad3788ce5b25099ae7264a97d6bd126e96eb8d1e8eeedabec4",
+      "5b5e2ce0dbdfc0aa13b48306db498ea25220a5d738ebdb05678ad42335dac482",
+      "13487dec68368e7b4ea7384d13af0632885ae2d3f38c06ce30c1f71ab89260e0",
+      "aa9e78ae98a436bf1c92115f12ad690940541b1c0967cb89154fb74270aed1b9",
+      "45ce38c115295e55d3b2c97069d54ecbcda02fffb5ea0d78eb39c220cac483ec",
+      "1488bdb9981086941e6d2e62e29f4296f081b010f33aa38b6978a8272d3bd1be"
+    ],
+    "desktop": "BAAAAAUAAAAEAAAADAAAABIAAAAbAAAAAACEQwAAgD8AAIA/AACAPwAAEEEAAH9DAADUQQAAmEAAAIA/AAAQQQAAAAAAAAAAAAAQQQAAf0MAAIA/AACgPwAAvMEAAIA/AECyQgAAQEEAQLJCAABAQQAAoEEAAIA/AABAQQAAoEEAAEBB",
+    "desktopSha256": "b4fd108df975c7fb6f219de42a92e6d67c5c7411790e35dc0594a319c621228c",
+    "lens": "BAAAAAUAAAAEAAAADAAAABIAAAAbAAAAAACEQwAAgD8AAIA/AACAPwAAEEEAAH9DAADUQQAAmEAAAIA/AAAQQQAAAAAAAAAAAAAQQQAAf0MAAIA/AACgPwAAvMEAAIA/AECyQgAAQEEAQLJCAABAQQAAoEEAAIA/AABAQQAAoEEAAEBB",
+    "lensSha256": "b4fd108df975c7fb6f219de42a92e6d67c5c7411790e35dc0594a319c621228c",
+    "summary": [
+      {
+        "stage": "Layout name",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "IME enabled",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Composition cursor",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Gyroscope rate",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -145,8 +145,15 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
         const type=details?'DetailPrototype':'TreePrototype';
         if(!Array.isArray(items)||items.some(x=>!x||x.$type!==type))invalid('Expected '+type+'[]');
         if(details){
-            g.details=items.map(model);
-            g.patches=items.map((_,i)=>g.patches[i]||{cells:new Map()});
+            const changed=items.map(model);
+            g.patches=changed.map((p,i)=>{
+                const layer=g.patches[i]||{cells:new Map()},old=g.details[i];
+                if(old&&(p.prototype!==old.prototype||p.usePrototypeMesh!==old.usePrototypeMesh||p.useInstancing!==old.useInstancing||
+                    p.minWidth!==old.minWidth||p.maxWidth!==old.maxWidth||p.density!==old.density))
+                    delete layer.coverage;
+                return layer;
+            });
+            g.details=changed;
             refresh(t,true);
         }else{
             g.sources=items.map(model);
@@ -203,13 +210,48 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
 
     // Use the authored scatter table when available. A changed patch
     // must have reproducible placement without advancing Unity's RNG.
+    // Coverage is a linear frequency. Unity applies both density and
+    // the layer mask on each horizontal axis. Authored mesh prototypes
+    // carry Unity's computed value alongside their placement table.
+    // Unity 6.7 uses the width of the local mesh bounds for an instanced
+    // detail. A rotating non-instanced detail sweeps out a circle about
+    // its actual pivot. Neither measurement includes the prefab scale.
+    const footprints=new WeakMap();
+    function footprint(p){
+        if(!p.usePrototypeMesh)return 1;
+        const n=p.prototype?.$node;
+        if(!n||n.dead)return 1;
+        const m=n.drawMesh?n.drawMesh.mesh:n.filterId!=null?S.meshes.load(n.filterId):null;
+        if(!m||m.$dead){
+            const authored=!n.drawMesh&&n.raw?.detailFootprint;
+            return authored?authored[p.useInstancing?1:0]:1;
+        }
+        if(p.useInstancing)return m.bounds.size.x;
+        const previous=footprints.get(m);
+        if(previous&&previous.revision===m.revision)return previous.width;
+        let radius2=0;
+        for(const v of m.vertices){
+            const r=Math.fround(Math.fround(v.x*v.x)+Math.fround(v.z*v.z));
+            radius2=Math.max(radius2,r);
+        }
+        const width=Math.fround(2*Math.sqrt(radius2));
+        footprints.set(m,{width,revision:m.revision});
+        return width;
+    }
+    function coverage(g,l){
+        const layer=g.patches[index(l,g.details.length)],p=g.details[l];
+        if(g.mode!==0)return 0;
+        if(layer.coverage!==undefined)return layer.coverage;
+        const mean=Math.fround((p.minWidth+p.maxWidth)*.5);
+        return mean>0?Math.fround(p.density/Math.fround(mean*footprint(p))):0;
+    }
     function points(t,x,z,l,d){
         const g=state(t),size=t.patch,n=t.details/size;
         const layer=g.patches[index(l,g.details.length)],proto=g.details[l];
         index(x,n);index(z,n);
         const p=density(t,layer,x*size,z*size);
         if(!p)return {items:[],bounds:S.meshes.bounds(v(),v())};
-        d=clamp(d);
+        d=proto.useDensityScaling?clamp(d):1;
         if(p.points&&p.rate===d)return {items:p.points,bounds:p.bounds};
         const a=[];
         function push(px,py,pz,w,h,r){
@@ -228,9 +270,10 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
             }
             let lo=v(Infinity,Infinity,Infinity),hi=v(-Infinity,-Infinity,-Infinity);
             const sx=t.size.x/t.details,sz=t.size.z/t.details,spread=proto.positionJitter;
+            const frequency=g.mode===0?coverage(g,l)*d/255:0;
             for(let j=0;j<size;j++)for(let i=0;i<size;i++){
                 const value=p.bytes[j*size+i];if(!value)continue;
-                const count=d*(g.mode===0?value/255*proto.density*sx*sz*proto.targetCoverage:value);
+                const count=g.mode===0?(frequency*value)**2*sx*sz:d*value;
                 const total=Math.floor(count+random());
                 if(!Number.isFinite(total)||a.length+total>65536)fail('Limit a detail patch to 65536 instances');
                 for(let k=0;k<total;k++){
@@ -262,7 +305,10 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
             case 'SetTreeInstance':return changeTree(t,a,b);
             case 'SetTreeInstances':return updateTrees(t,a,b);
             case 'AddTreeInstance':return updateTrees(t,[a],false,true);
-            case 'RefreshPrototypes':return refresh(t,true);
+            case 'RefreshPrototypes':
+                for(let l=0;l<g.patches.length;l++)if(g.details[l].usePrototypeMesh)
+                    delete g.patches[l].coverage;
+                return refresh(t,true);
             case 'get_detailPrototypes':return g.details.map(model);
             case 'set_detailPrototypes':return setModels(t,a,true);
             case 'RemoveDetailPrototype':
@@ -284,6 +330,7 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
                 return;
             case 'SetDetailResolution':return resize(t,a,b);
             case 'GetDetailLayer':case 'SetDetailLayer':case 'GetSupportedLayers':return detailRegion(t,name,args);
+            case 'ComputeDetailCoverage':return coverage(g,a);
             case 'ComputeDetailInstanceTransforms':{
                 const r=points(t,a,b,c,d);
                 S.write(e,copy(r.bounds));
@@ -354,13 +401,28 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
         return {...p,color:color(a.r*t.r/255,a.g*t.g/255,a.b*t.b/255,a.a*t.a/255)};
     }
     function collect(art,c,w,root,t,range){
+        const first=art.items.length;
+        let groups;
         walk(root,w,(src,pose)=>{
+            if(src.lod&&S.levels&&range==='treeDistance'){
+                if(!groups)groups=new Map();
+                const group=S.levels.attachTree(src.lod,c,pose);
+                groups.set(src.lod,group);
+                art.groups.push(group);
+            }
             if(!src.parts?.length||!src.visible||src.kind!=='MeshRenderer')return;
             const parts=src.parts.map(p=>tint(p,t));
             const n=drawable(c,pose,parts,src,src.drawMesh?.mesh);
             if(src.slots)n.slots=src.slots.map(p=>tint(p,t));
-            art.items.push({n,range});
+            art.items.push({n,range,source:src});
         });
+        if(groups)for(let i=first;i<art.items.length;i++){
+            const {n,source}=art.items[i];
+            const owner=source.levelOwner,group=groups.get(owner);
+            if(!group)continue;
+            group.links.set(n,owner.links.get(source));
+            n.levelOwner=group;n.levelMask=0;
+        }
     }
     // A patch of grass uses a shared, crossed-card mesh, not one Lens
     // object per blade. Keep generated vertices below the 16-bit limit.
@@ -392,13 +454,19 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
     function drop(c){
         const art=c.foliage;
         if(art){
+            for(const group of art.groups)S.levels.releaseTree(group);
             for(const m of art.meshes)S.meshes.destroy(m);
             c.foliage=null;
         }
     }
+    // Rebuild only tile batches that reference this prototype. The next
+    // presentation recomputes renderer memberships before per-view selection.
+    function relink(group){
+        for(const c of sources)if(c.foliage?.groups.some(x=>x.source===group))drop(c);
+    }
     function rebuild(c,t,g,w,s){
         drop(c);
-        const art=c.foliage={g,w,revision:g.revision,density:s.detailObjectDensity,items:[],meshes:[]};
+        const art=c.foliage={g,w,revision:g.revision,density:s.detailObjectDensity,items:[],meshes:[],groups:[]};
         for(const entry of g.trees){
             const root=g.sources[entry.prototypeIndex]?.prefab?.$node;
             if(root)collect(art,c,instance(t,w,entry),root,entry.color,'treeDistance');
@@ -432,7 +500,7 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
             const t=c.data,n=c.$node;
             // Rendering overrides must not mutate the serialized Terrain. An
             // inactive bit restores the latest per-component value immediately.
-            const q=S.host?.level,mask=q?.terrainQualityOverrides||0;
+            const q=S.host?.level,mask=c.settings.ignoreQualitySettings?0:q?.terrainQualityOverrides||0;
             let s=c.settings;
             if(mask&28)s={...s,
                 detailObjectDensity:mask&4?q.terrainDetailDensityScale:s.detailObjectDensity,
@@ -443,7 +511,10 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
             let art=c.foliage;
             if(!art||art.g!==g||art.w!==w||art.revision!==g.revision||art.density!==s.detailObjectDensity)
                 art=rebuild(c,t,g,w,s);
-            for(const d of art.items)if(!eye||len(sub(d.n.p,eye))<s[d.range])draws.push(d.n);
+            for(const d of art.items)if(!eye||len(sub(d.n.p,eye))<s[d.range]){
+                d.n.layer=s.preserveTreePrototypeLayers&&d.range==='treeDistance'?d.source.layer:n.layer;
+                draws.push(d.n);
+            }
         }
         return draws;
     }
@@ -455,5 +526,5 @@ function polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}){
         shapes.delete(c);
         drop(c);
     }
-    return {call,prototype,initial,refresh,clone,bind,release,colliders,present,draws};
+    return {call,prototype,initial,refresh,clone,bind,release,colliders,present,draws,relink};
 }

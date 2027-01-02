@@ -115,7 +115,12 @@ function polyPanelPointers(M,S,held,captures,findAt,emit,deliver,capture,focus,c
             emit(target,name,event,event.bubbles,false,event);
             return;
         }
+        const moving=S.toolkit.lists?.drag?.active(id);
         deliver(target,name,event,event.bubbles,event);
+        if(moving&&(name==='PointerUp'||name==='PointerCancel')){
+            presses.delete(id);
+            if(captures.get(id)===owner)capture(id,null);
+        }
         if(name==='PointerDown'&&event.button===0){
             presses.set(id,target);
             if(!event.defaultPrevented&&!event.focusIgnored)
@@ -159,5 +164,5 @@ function polyPanelPointers(M,S,held,captures,findAt,emit,deliver,capture,focus,c
         for(let p=end;p;p=p.parent)if(p===ancestor)return true;
         return false;
     }
-    return {pool,post,detach};
+    return {pool,post,detach,releaseButtons:id=>buttons.delete(id)};
 }

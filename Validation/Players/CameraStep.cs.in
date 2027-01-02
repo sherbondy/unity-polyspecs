@@ -1,0 +1,9 @@
+        // Batch players have no presentation surface. Drive one real URP
+        // render using the same camera and target as the exported scene.
+        var camera = Camera.main;
+        if (!camera || !camera.targetTexture)
+            throw new System.InvalidOperationException("Expected an offscreen camera target.");
+        camera.Render();
+        // A batch player can run its entire update budget before Metal
+        // returns a frame. Finish requests here, in the recorder only.
+        UnityEngine.Rendering.AsyncGPUReadback.WaitAllRequests();

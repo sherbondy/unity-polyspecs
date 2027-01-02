@@ -300,3 +300,29 @@ test('Metal half targets narrow shader colors toward zero without changing CPU h
     const bytes=Uint8Array.from(s.transfers.download(half,0).data);
     assert.deepEqual(Array.from(new Uint16Array(bytes.buffer)).slice(0,4),[0x3c00,0xbc00,0x4fec,0x3c00]);
 });
+
+// Compiled UnityCG vert_img pass. The source sampler belongs to the input
+// texture. Both command buffers and immediate draws must keep its filtering.
+const imageGrade={"outputs":[[[11],0,0,0,0,0,[12],0,0,0,0,0,[13],0,0,0,0,0,1,0]],"ops":[["u",0,0],["u",0,1],["u",0,2],["u",0,3],["u",1,0],["-",[0],1],["-",[1],1],["-",[2],1],["*",[5],[4]],["*",[6],[4]],["*",[7],[4]],["+",1,[8]],["+",1,[9]],["+",1,[10]]],"parameters":[{"name":"_Tint","width":4,"color":true,"gamma":true,"initial":[1,1,1,1]},{"name":"_Amount","width":1,"initial":0.2}],"input":"_MainTex","blit":true};
+for(const deferred of [false,true])test('UnityCG image effect reads live uniforms and source filtering, deferred '+deferred,()=>{
+    const {call,cmd,execute,s,target,image}=offscreen();
+    s.doc.attachmentPasses={Indigo:[imageGrade]};
+    const m=call('Material','.ctor',{$type:'Shader',name:'Indigo'});
+    const src=image([0,255]),dst=target(4);
+    const draw=()=>{
+        if(deferred){
+            call(cmd,'Clear');call(cmd,'Blit',src,dst,m,0);execute();
+        }else call('Graphics','Blit',src,dst,m);
+        const b=s.targets.data(dst);
+        return Array.from({length:4},(_,i)=>Array.from(b.slice(4*i,4*i+4)));
+    };
+    call(m,'SetFloat','_Amount',1);
+    call(m,'SetColor','_Tint',{r:.5,g:1,b:.25,a:0});
+    s.call('Texture','set_filterMode',src,[0]);
+    assert.deepEqual(draw(),[[0,0,0,255],[0,0,0,255],[128,255,64,255],[128,255,64,255]]);
+    s.call('Texture','set_filterMode',src,[1]);
+    call(m,'SetFloat','_Amount',.5);
+    assert.deepEqual(draw(),[[0,0,0,255],[48,64,40,255],[143,191,120,255],[191,255,159,255]]);
+    call(m,'SetFloat','_Amount',0);
+    assert.deepEqual(draw().map(c=>c[0]),[0,64,191,255]);
+});

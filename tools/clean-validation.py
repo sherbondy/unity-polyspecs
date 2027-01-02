@@ -5,6 +5,7 @@ to these projects. Add --keep for a simulator left on an older export.
 """
 
 from argparse import ArgumentParser
+from base64 import b64decode
 from collections import Counter
 from hashlib import sha256
 import json
@@ -145,12 +146,56 @@ def current(base):
     return (target for _, target in pointers(base))
 
 
-def receipts(root):
+def comparison_saved(row, label):
+    """Keep both recordings even when the comparison is outside tolerance."""
+    data = row.get(label)
+    if row.get('status') != 'different' or not isinstance(data, dict):
+        return False
+    sections = data.get('summary')
+    if not isinstance(sections, list) or not sections:
+        return False
+    ends, total, misses = [], 0, 0
+    for section in sections:
+        if not isinstance(section, dict):
+            return False
+        count, missed = section.get('count'), section.get('missed')
+        if type(count) is not int or type(missed) is not int or not 0 <= missed <= count:
+            return False
+        total += count
+        misses += missed
+        ends.append(total)
+    if not misses or total > 4_000_000:
+        return False
+    for key in ('desktop', 'lens'):
+        encoded = data.get(key)
+        if not isinstance(encoded, str):
+            return False
+        try:
+            raw = b64decode(encoded, validate=True)
+        except ValueError:
+            return False
+        if (len(raw) != (2 + len(ends) + total) * 4
+                or sha256(raw).hexdigest() != data.get(key + 'Sha256')
+                or int.from_bytes(raw[:4], 'little') != len(ends)
+                or any(int.from_bytes(raw[i:i + 4], 'little') != end
+                       for i, end in zip(range(8, len(raw), 4), ends))):
+            return False
+    return data['desktopSha256'] != data['lensSha256']
+
+
+def receipts(root, *, cache_only=False):
     # Only a successfully signed standalone export with an independent
     # simulator record can be retired while it is still the latest run.
     result = set()
-    for path in (root / 'Validation/simulator').glob('*.json'):
+    paths = list((root / 'Validation/simulator').glob('*.json'))
+    # A preserved difference can release its regenerable Lens Studio cache.
+    # It never authorizes retiring the export, player, or either recording.
+    if cache_only:
+        paths.extend((root / 'Validation/observations').glob('*.json'))
+    for path in paths:
         row = metadata(path)
+        if path.parent.name == 'observations' and not comparison_saved(row, path.stem):
+            continue
         if (row.get('runner') == 'Lens Studio Simulator' and row.get('mode') == 'Standalone'
                 and row.get('signatureVerified') is True and row.get('errors') == 0
                 and row.get('label') == path.stem and row.get('checkpoints')):
@@ -260,6 +305,8 @@ PLAYERS = {
     'Belfry': None, 'Kestrel': None, 'Thimble': None, 'Wicket': None, 'Rivet': None,
     'Sconce': None, 'Keycap': None, 'Prism': None, 'Iris': None, 'Bascule': None,
     'Keystone': None, 'Sightline': None,
+    'GlazeTrials': None, 'HandsetTrials': None, 'Surveyor': None,
+    'WorkshopTrials': None, 'GestureTrials': None, 'ControlTrials': None,
     'MineralTrials': None, 'AtomTrials': None,
     'PanelTrials': None, 'ManagedTrials': None, 'LibraryTrials': None, 'Wisp': None,
     'Andante': None, 'Atrium': None, 'Bearing': None, 'Bubbles': None, 'Caliper': None,
@@ -758,7 +805,7 @@ def compact_previews(root, apply=False, keep=(), minutes=15, verbose=False):
     lock = root / '.work/switching-lens-editor'
     if not direct(space) or not space.is_dir() or os.path.lexists(lock):
         return result
-    proofs = receipts(root)
+    proofs = receipts(root, cache_only=True)
     cutoff = time.time() - minutes * 60
     plan = {}
     for pattern in ('*/Builds/*/Project/Cache', '*/Builds/*/*/Project/Cache'):
@@ -770,7 +817,7 @@ def compact_previews(root, apply=False, keep=(), minutes=15, verbose=False):
         if not shutil.rmtree.avoids_symlink_attacks:
             raise RuntimeError('Safe directory removal is not available on this platform')
         keep = (*keep, *open_previews(space))
-        proofs = receipts(root)
+        proofs = receipts(root, cache_only=True)
     for cache, entry in sorted(plan.items()):
         if apply:
             if (os.path.lexists(lock)

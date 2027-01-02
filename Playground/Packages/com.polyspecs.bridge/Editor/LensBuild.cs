@@ -55,6 +55,8 @@ namespace PolySpecs.Editor
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
             if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
                 report.Error("PS311","Display","Use 0 for automatic aspect, or a width-to-height ratio from 0.1 to 10.");
+            if(!float.IsFinite(options.viewportDpi)||options.viewportDpi<0)
+                report.Error("PS311","Display","Use 0 for automatic density or a finite positive logical DPI.");
             if(options.viewportWidth<0||options.viewportWidth>32768)
                 report.Error("PS311","Display","Use 0 for automatic sizing or a logical viewport width of 1 to 32768 pixels.");
             if(!float.IsFinite(options.screenDistance)||options.screenDistance!=0&&(options.screenDistance<.25f||options.screenDistance>5f)||
@@ -625,7 +627,7 @@ namespace PolySpecs.Editor
                 KernelSurface(assets,presets,(int)scene.data["kernelWidth"]);
                 js.AppendLine("// @input Asset.Material filterPass");
             }
-            if(scene?.data["colorPasses"]!=null||scene?.data["unlitBlits"]!=null||ao>0||post){
+            if(scene?.data["colorPasses"]!=null||scene?.data["attachmentPasses"]!=null||scene?.data["unlitBlits"]!=null||ao>0||post){
                 PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao,post,wide);
                 js.AppendLine("// @input Asset.Material resolveColor");
             }
@@ -673,6 +675,10 @@ namespace PolySpecs.Editor
             if(scene?.data["toolkit"]!=null){
                 ToolkitSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material toolkitInk");
+            }
+            if(scene?.data["panelGlyphs"]!=null){
+                PanelGlyphSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material toolkitGlyph");
             }
             if(scene?.assets.distanceFields==true){
                 DistanceSurface(assets,presets);
@@ -813,11 +819,16 @@ namespace PolySpecs.Editor
             if(scene?.data["toolkit"]!=null){
                 if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
                 if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
+                if(scene.data["panelTabs"]!=null)js.AppendLine(Source("panelTabs.js"));
+                if(scene.data["panelPanes"]!=null)js.AppendLine(Source("panelPanes.js"));
+                if(scene.data["panelGroups"]!=null)js.AppendLine(Source("panelGroups.js"));
+                if(scene.data["panelMenus"]!=null)js.AppendLine(Source("panelMenus.js"));
                 if(scene.data["scrollers"]!=null)js.AppendLine(Source("panelScrollers.js"));
                 if(scene.data["lists"]!=null){
                     js.AppendLine(Source("listControls.js"));
                     if(scene.data["trees"]!=null)js.AppendLine(Source("treeViews.js"));
                     if(scene.data["columns"]!=null)js.AppendLine(Source("panelColumns.js"));
+                    if(scene.data["listDrag"]!=null)js.AppendLine(Source("listDrag.js"));
                     js.AppendLine(Source("listViews.js"));
                 }
                 if(scene.data["editFields"]!=null)js.AppendLine(Source("textFields.js"));
@@ -854,7 +865,7 @@ namespace PolySpecs.Editor
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("graphicMeshes.js"));
             if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
-            if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null||scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["hashes"]!=null||scene?.data["host"]?["recorders"]!=null||scene?.data["inputEvents"]!=null)js.AppendLine(Source("utf8.js"));
+            if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null||scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["hashes"]!=null||scene?.data["host"]?["recorders"]!=null||scene?.data["inputEvents"]!=null||scene?.data["types"]?["$frames"]!=null)js.AppendLine(Source("utf8.js"));
             if(scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null||scene?.data["plugins"]!=null||scene?.data["textConversion"]!=null||scene?.data["inputEvents"]!=null||scene?.data["ar"]?["images"]!=null||scene?.data["fileBytes"]!=null)js.AppendLine(Source("byteText.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
             if(scene?.data["textAssets"]!=null)js.AppendLine(Source("resourceFiles.js"));
@@ -884,6 +895,7 @@ namespace PolySpecs.Editor
             if(scene?.data["managedResources"]!=null)js.AppendLine(Source("managedResources.js"));
             if(scene?.data["memoryViews"]!=null)js.AppendLine(Source("memoryViews.js"));
             if(scene?.data["pointers"]!=null)js.AppendLine(Source("pointers.js"));
+            if(scene?.data["arenas"]!=null)js.AppendLine(Source("arenas.js"));
             if(scene?.data["types"]?["$shared"]!=null)js.AppendLine(Source("sharedStorage.js"));
             if(scene?.data["plugins"]!=null)js.AppendLine(Source("plugins.js"));
             if(scene?.data["groundFeet"]!=null)js.AppendLine(Source("groundFeet.js"));
@@ -896,7 +908,7 @@ namespace PolySpecs.Editor
             if(scene?.data["customTextures"]!=null)js.AppendLine(Source("customTextures.js"));
             if(scene?.data["targets"]!=null)js.AppendLine(Source("attachments.js"));
             if(scene?.data["graphicsFormats"]!=null)js.AppendLine(Source("graphicsFormats.js"));
-            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["plugins"]!=null||scene?.data["pointers"]!=null||scene?.data["hashes"]!=null||scene?.data["meshBuffers"]!=null||scene?.data["inputEvents"]?["payloads"]!=null)js.AppendLine(Source("storageViews.js"));
+            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["plugins"]!=null||scene?.data["pointers"]!=null||scene?.data["hashes"]!=null||scene?.data["meshBuffers"]!=null||scene?.data["inputEvents"]?["payloads"]!=null||scene?.data["ar"]?["camera"]!=null)js.AppendLine(Source("storageViews.js"));
             if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["graphicsFormats"]!=null||scene?.data["meshBuffers"]!=null)js.AppendLine(Source("pixelFormat.js"));
             if(scene?.data["pixelBlocks"]!=null||scene?.data["compute"]?["volumes"]!=null)js.AppendLine(Source("deflate.js"));
             if(scene?.data["ribbonMesh"]!=null)js.AppendLine(Source("ribbonMesh.js"));
@@ -924,7 +936,8 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("textEditing.js"));
             if(scene?.data["panelSelection"]!=null)js.AppendLine(Source("panelSelection.js"));
             if(scene?.data["panelIcons"]!=null)js.AppendLine(Source("panelIcons.js"));
-            if(scene?.data["panelMetrics"]!=null)js.AppendLine(Source("panelMetrics.js"));
+            if(scene?.data["panelMetrics"]!=null||scene?.data["panelDefaultMetrics"]!=null)
+                js.AppendLine(Source("panelMetrics.js"));
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("canvasUpdates.js"));
             if(scene?.data["decimal"]!=null)js.AppendLine(Source("decimal.js"));
             if(scene?.data["types"]?["$reflection"]!=null)js.AppendLine(Source("typeInfo.js"));
@@ -1014,10 +1027,15 @@ namespace PolySpecs.Editor
             if(scene?.data["post"]?["classic"]!=null)js.AppendLine(Source("imageEffects.js"));
             if(scene?.data["post"]?["parameters"]!=null)js.AppendLine(Source("volumePrograms.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
+            if(scene?.data["cullingResults"]!=null)js.AppendLine(Source("cullingResults.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["fullScreenPasses"]!=null)js.AppendLine(Source("filterSurface.js"));
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             bool effects=scene?.data["voices"]?["effects"]!=null;
+            bool microphone=(string)scene?.data["voices"]?["microphone"]=="local";
+            if(scene?.data["mediaAccess"]!=null)js.AppendLine(Source("mediaAccess.js"));
+            if(scene?.data["voices"]?["microphone"]!=null)js.AppendLine(Source("microphone.js"));
+            if(microphone)js.AppendLine(Source("lensMicrophone.js"));
             bool streams=StreamAudio(scene);
             if(scene?.data["voices"]?["generators"]!=null)js.AppendLine(Source("generators.js"));
             if(scene?.data["voices"]?["filters"]!=null)js.AppendLine(Source("audioFilters.js"));
@@ -1055,7 +1073,10 @@ namespace PolySpecs.Editor
             if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["skinSources"]!=null)js.AppendLine(Source("skinSources.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
-            if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
+            if(scene?.data["terrainData"]!=null){
+                js.AppendLine(Source("terrainPatches.js"));
+                js.AppendLine(Source("terrain.js"));
+            }
             if(scene?.data["terrainPaint"]!=null)js.AppendLine(Source("terrainPaint.js"));
             if(scene?.data["foliage"]!=null)js.AppendLine(Source("terrainFoliage.js"));
             if(scene?.data["terrainTargets"]!=null)js.AppendLine(Source("terrainTargets.js"));
@@ -1079,6 +1100,7 @@ namespace PolySpecs.Editor
             }
             if(scene?.data["voices"]?["playables"]!=null)js.AppendLine(Source("audioPlayables.js"));
             if(scene?.data["playables"]!=null)js.AppendLine(Source("playables.js"));
+            if(scene?.data["propertyBindings"]!=null)js.AppendLine(Source("propertyBindings.js"));
             if(scene?.data["animationJobs"]!=null)js.AppendLine(Source("animationJobs.js"));
             if(scene?.data["legacyAnimation"]!=null)js.AppendLine(Source("legacyAnimation.js"));
             if(scene?.data["clipEdits"]!=null)js.AppendLine(Source("clipEdits.js"));
@@ -1097,6 +1119,12 @@ namespace PolySpecs.Editor
             if(scene?.data["ar"] is JObject ar){
                 js.AppendLine(Source("arValues.js"));
                 js.AppendLine(Source("arTracking.js"));
+                if(ar["camera"]!=null){
+                    js.AppendLine(Source("arCameraImages.js"));
+                    js.AppendLine(Source("arCamera.js"));
+                    if(ar["webcam"]!=null)js.AppendLine(Source("webCamTexture.js"));
+                    if((string)ar["camera"]=="local")js.AppendLine(Source("lensCamera.js"));
+                }
                 if(ar["records"]!=null)js.AppendLine(Source("arRecords.js"));
                 if((bool)ar["planes"]||(bool)ar["anchors"]||ar["images"]!=null||ar["meshes"]!=null||ar["points"]!=null)
                     js.AppendLine(Source("spaceCoords.js"));
@@ -1301,6 +1329,11 @@ namespace PolySpecs.Editor
             var pages=string.IsNullOrEmpty(options.contentBaseUrl)?null:
                 new ContentPages(Path.Combine(Path.GetDirectoryName(project),"Content"),options.contentBaseUrl.TrimEnd('/')+"/",report);
             js.AppendLine("var polyTracks={};");
+            if(microphone){
+                var micId=new Guid(Format.Hash(Encoding.UTF8.GetBytes("polyspecs/microphone")).Substring(0,32));
+                File.WriteAllText(Path.Combine(assets,"psInput.micaudio"),"- !<MicrophoneAudioTrack/"+micId+">\n  PackagePath: \"\"\n");
+                js.AppendLine("polyTracks.$microphone=requireAsset('./psInput.micaudio');");
+            }
             if(scene?.data["physicsCore2D"]!=null)
                 js.AppendLine("polyTracks.$core2d=requireAsset('./NativeModules/libpolyspecscore2d.so');");
             if(scene!=null)foreach(var pair in scene.assets.videos)
@@ -1356,6 +1389,9 @@ namespace PolySpecs.Editor
                         throw new InvalidDataException("Non-finite scene value at "+item.Path);
                 var manifest=pages?.Finish(scene.data);
                 if(manifest!=null)js.AppendLine(Source("contentPages.js"));
+                if((microphone||(string)scene.data["ar"]?["camera"]=="local")&&
+                    (manifest!=null||scene.data["webOrigins"] is JArray web&&web.Count>0||options.bluetoothGamepad))
+                    report.Warn("PS528",report.scene,"Sensor access and connectivity are enabled. Check Snap's Transparent Permission combinations, user disclosure and publication requirements.");
                 var data=scene.data.ToString(Formatting.None);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"scene.json"),data);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"methods.js"),scene.program);
@@ -1496,10 +1532,13 @@ namespace PolySpecs.Editor
             opts.deviceLanguage=bool.Parse(Option("-polyDeviceLanguage","false"));
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.pointCloudConfidence=bool.Parse(Option("-polyPointCloudConfidence","false"));
+            opts.cameraFrames=bool.Parse(Option("-polyCameraFrames","false"));
+            opts.microphoneInput=bool.Parse(Option("-polyMicrophoneInput","false"));
             opts.trackedMotion=bool.Parse(Option("-polyTrackedMotion","false"));
             opts.locationServices=bool.Parse(Option("-polyLocationServices","false"));
             opts.bluetoothMotion=bool.Parse(Option("-polyBluetoothMotion","false"));
             opts.bluetoothTouchpad=bool.Parse(Option("-polyBluetoothTouchpad","false"));
+            opts.viewportDpi=float.Parse(Option("-polyViewportDpi","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.viewportWidth=int.Parse(Option("-polyViewportWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.scriptTarget=(ScriptTarget)Enum.Parse(typeof(ScriptTarget),Option("-polyScriptTarget","Active"),true);

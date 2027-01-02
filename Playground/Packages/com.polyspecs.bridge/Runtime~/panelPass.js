@@ -22,7 +22,7 @@ function polyPanelStream(source,mask){
     }
     return {vertices,indices:source.indices,stride,base};
 }
-function polyPanelPass(M,white,bind){
+function polyPanelPass(M,white,bind,forward=null){
     function pixel(r,g,b){
         const t=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
         t.control.setPixels(0,0,1,1,new Uint8Array([r,g,b,255]));
@@ -63,6 +63,9 @@ function polyPanelPass(M,white,bind){
         const paint=part||ribbon||n.paint;
         const pass=item.pass||(item.pass=item.mat.mainPass);
         if(swap||!item.params){item.params=[];item.shaderMaps=Object.create(null)}
+        // A shared material can reach both a mesh pass and a UI or sprite pass.
+        // Each layout has its own uniforms and needs the current view on redraw.
+        if(forward&&(graph.axes||graph.mainLight||graph.sunRadiance))forward.spatial(item,pass,swap,graph,n);
         const parameters=graph.parameters,cache=item.params;
         let pose,bounds;
         for(let i=0;i<parameters.length;i++){

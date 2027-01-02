@@ -1,0 +1,9 @@
+{
+  "name": "Vernier",
+  "allowUnsafeCode": true,
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Collections"
+  ]
+}

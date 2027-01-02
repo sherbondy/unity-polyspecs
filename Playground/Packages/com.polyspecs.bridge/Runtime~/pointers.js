@@ -73,9 +73,13 @@ function polyPointers(S){
                         item.write(scratch,0,load(i));
                         const part=new Uint8Array(scratch.buffer,left,n);
                         if(write){
+                            copyCells(bytes,cursor,part,0,n);
                             part.set(bytes.subarray(cursor,cursor+n));
                             store(i,item.read(scratch,0));
-                        }else bytes.set(part,cursor);
+                        }else{
+                            copyCells(part,0,bytes,cursor,n);
+                            bytes.set(part,cursor);
+                        }
                     }
                     cursor+=n;
                 }
@@ -110,8 +114,9 @@ function polyPointers(S){
     }
     const localKeys=new WeakMap();
     function local(ref,shape=ref.shape){
-        if(ref.$pointer)return ref.$pointer;
+        if(ref.$pointer!==undefined)return ref.$pointer;
         if(!shape)fail('No storage layout for this address','NotSupportedException');
+        if(ref.nativeList)return add(array(ref.nativeList,shape),ref.key*element(shape).size);
         if(ref.element)return add(array(ref.owner,shape),ref.key*element(shape).size);
         let keys=localKeys.get(ref.owner);
         if(!keys)localKeys.set(ref.owner,keys=new Map());
@@ -202,7 +207,74 @@ function polyPointers(S){
         }
         return op==='<'?x<y:op==='<='?x<=y:op==='>'?x>y:x>=y;
     }
+    // A managed pointer cell retains its owner with the destination buffer.
+    // The two words make byte comparisons meaningful, but are never used
+    // to look up an address. Only a complete in-scene copy moves the
+    // reference. Partial writes invalidate it, even at unaligned offsets.
+    const cellsByBuffer=new WeakMap(),addressIds=new WeakMap();
+    let nextAddress=0;
+    function idOf(p){
+        const owner=p.region.key;
+        const key=owner!==null&&typeof owner==='object'?owner:p.region;
+        let id=addressIds.get(key);
+        if(!id){
+            if(nextAddress===4294967295)fail('Address number exhausted','OutOfMemoryException');
+            addressIds.set(key,id=++nextAddress);
+        }
+        return id;
+    }
+    function visitCells(map,lo,hi,visit){
+        if(!map?.size)return;
+        if(hi-lo<map.size){
+            for(let i=lo;i<hi;i++)if(map.has(i))visit(i,map.get(i));
+        }else for(const [k,v] of map)if(k>=lo&&k<hi)visit(k,v);
+    }
+    const outgoing=new WeakSet();
+    function copyToPlugin(p,data){
+        outgoing.add(data.buffer);
+        try{transfer(p,data)}finally{outgoing.delete(data.buffer)}
+    }
+    function noExport(){fail('A managed address cannot cross a native plugin boundary','NotSupportedException')}
+    function copyCells(from,src,to,dst,count){
+        const a=cellsByBuffer.get(from.buffer);
+        let b=cellsByBuffer.get(to.buffer);
+        if(!a&&!b)return;
+        const start=from.byteOffset+src,at=to.byteOffset+dst;
+        if(outgoing.has(to.buffer))visitCells(a,start-7,start+count,noExport);
+        const hits=[];
+        visitCells(a,start,start+count-7,(k,v)=>hits.push([at+k-start,v]));
+        visitCells(b,at-7,at+count,k=>b.delete(k));
+        if(hits.length){
+            if(!b)cellsByBuffer.set(to.buffer,b=new Map());
+            for(const [k,v] of hits)b.set(k,v);
+        }else if(b&&!b.size)cellsByBuffer.delete(to.buffer);
+    }
+    function writeAddress(d,o,p){
+        if(p?.$ref)p=local(p);
+        if(p&&outgoing.has(d.buffer))noExport();
+        const k=d.byteOffset+o;
+        let slots=cellsByBuffer.get(d.buffer);
+        if(p){
+            if(!p.$ptr||p.region.native||typeof p.region.key==='number')fail('Expected a managed address','NotSupportedException');
+            check(p);
+            if(!slots)cellsByBuffer.set(d.buffer,slots=new Map());
+        }
+        visitCells(slots,k-7,k+8,i=>slots.delete(i));
+        d.setUint32(o,p?p.offset:0,true);
+        d.setUint32(o+4,p?idOf(p):0,true);
+        if(p)slots.set(k,p);
+    }
+    function readAddress(d,o){
+        const id=d.getUint32(o+4,true),offset=d.getUint32(o,true);
+        if(!id&&!offset)return 0;
+        const p=cellsByBuffer.get(d.buffer)?.get(d.byteOffset+o);
+        if(!p||idOf(p)!==id||p.offset!==offset)fail('Invalid managed address');
+        check(p);
+        return p;
+    }
     function transfer(p,bytes,write=false){
+        if(write&&(!p?.$ptr||p.region.native)&&!p?.$ref&&cellsByBuffer.has(bytes.buffer))
+            fail('Managed addresses cannot be passed to a native plugin','NotSupportedException');
         if(!bytes.length)return;
         if(p?.$ref)p=local(p);
         if(!p?.$ptr){
@@ -216,8 +288,13 @@ function polyPointers(S){
         const r=check(p,bytes.length,write);
         if(r.native)return transfer(r.key+p.offset,bytes,write);
         if(r.bytes){
-            if(write)r.bytes.set(bytes,p.offset);
-            else bytes.set(r.bytes.subarray(p.offset,p.offset+bytes.length));
+            if(write){
+                copyCells(bytes,0,r.bytes,p.offset,bytes.length);
+                r.bytes.set(bytes,p.offset);
+            }else{
+                copyCells(r.bytes,p.offset,bytes,0,bytes.length);
+                bytes.set(r.bytes.subarray(p.offset,p.offset+bytes.length));
+            }
         }else r.transfer(p.offset,bytes,write);
     }
     // A borrowed range preserves the owner's identity and liveness, but
@@ -259,11 +336,30 @@ function polyPointers(S){
         transfer(p,data,true);
     }
     function reference(p,shape){
+        if(!p)return nullRef();
         const ref=S.ref({get value(){return Array.isArray(shape)?receiver(p,shape):load(p,shape)},
             set value(x){store(p,shape,x)}},'value');
         ref.$pointer=p;ref.shape=shape;return ref;
     }
+    // Field addresses in an explicit union point into the same storage even
+    // when the whole value is reassigned through another reference. Keep the
+    // owner's checks and identity, including array stride and pin lifetime.
+    function alias(owner,shape,offset){
+        if(!owner)fail('Null field owner','NullReferenceException');
+        if(!shape?.[3]||!Number.isSafeInteger(offset)||offset<0||offset>=shape[0])
+            fail('Invalid field offset','ArgumentOutOfRangeException');
+        let p;
+        if(owner.$ref)p=owner.$pointer??owner.owner?.$fields?.[owner.key]??local(owner,shape);
+        else if(owner.$ptr||typeof owner==='number')p=native(owner);
+        else {
+            const data=owner.$inline??=new Uint8Array(size(shape[0]));
+            p=pointer({key:data,begin:0,end:data.length,bytes:data});
+        }
+        check(p,shape[0]);
+        return offset?add(p,offset):p;
+    }
     function receiver(p,shape,fieldAddress=false){
+        if(shape?.[1]==='System.Nullable`1')return load(p,shape);
         if(p?.region?.header&&p.offset===0&&p.region.header.$type===shape?.[1]){check(p);return p.region.header}
         if(!p?.$ptr&&typeof p!=='number'){
             const obj=S.get(p);
@@ -313,7 +409,19 @@ function polyPointers(S){
         total+=n;
         return p;
     }
+    // A suballocation shares its page's byte storage and budget. It has
+    // a distinct lifetime, so recycling a page cannot revive an old token.
+    function lease(page,start,n,allocator,expire){
+        const r=check(page,start+size(n),true);
+        if(!allocations.has(r)||page.offset||start<0||!Number.isSafeInteger(start)||r.lease||!expire)
+            fail('Invalid backing allocation');
+        const p=pointer({key:{},begin:0,end:n,bytes:r.bytes.subarray(start,start+n),allocator,lease:expire});
+        allocations.add(p.region);
+        return p;
+    }
     function alloc(n,alignment,allocator){
+        if(S.arenas&&Number.isInteger(allocator)&&(allocator&65535)>=64)
+            return S.arenas.allocate(allocator,size(n),alignment);
         if(!Number.isInteger(allocator)||allocator<2||allocator>4||!Number.isInteger(alignment)||alignment<0||alignment>65536||(alignment&(alignment-1)))fail('Invalid allocation parameters','ArgumentException');
         if(size(n)>limit-total)fail('Unsafe allocations exceed the 16 MiB limit','OutOfMemoryException');
         const p=stack(n);
@@ -352,7 +460,14 @@ function polyPointers(S){
         if(!p)return;
         if(!p.$ptr||p.offset||p.region.allocator!==allocator||!allocations.delete(p.region))fail('Invalid allocation base or allocator');
         if(p.region.record)records.delete(p.region.record);
-        total-=p.region.end;p.region.dead=true;p.region.bytes=null;
+        const r=p.region,bytes=r.bytes;
+        if(r.lease){
+            const cells=cellsByBuffer.get(bytes.buffer),at=bytes.byteOffset;
+            visitCells(cells,at-7,at+bytes.length,k=>cells.delete(k));
+            const expire=r.lease;
+            r.lease=null;expire();
+        }else total-=r.end;
+        r.dead=true;r.bytes=null;
     }
     function endFrame(){for(const r of allocations)if(r.allocator===2)release(pointer(r),2)}
     function gc(name,owner,args){
@@ -430,6 +545,63 @@ function polyPointers(S){
         transfer(add(q,d),bytes(add(p,b),e),true);
         if(name==='InternalBlockCopy')return 1;
     }
+    // Null byrefs may be passed and compared. Dereferencing one is a
+    // managed failure. Test for it before resolving a backing allocation.
+    function nullRef(){
+        const fault=()=>fail('Null reference','NullReferenceException');
+        const result=S.ref({get value(){return fault()},set value(x){fault()}},'value');
+        result.$pointer=0;
+        return result;
+    }
+    function managed(name,args,shape,other,returnsPointer=false,slot=0){
+        const [a,b,c]=args;
+        const isNull=x=>x==null||x===0||x?.$pointer===0;
+        const point=x=>x?.$ref?local(x,shape):native(x);
+        const asRef=(p,t)=>p?reference(p,t):nullRef();
+        switch(name){
+            case 'NullRef':return nullRef();
+            case 'IsNullRef':return +isNull(a);
+            case 'AsPointer':return point(a);
+            case 'AsRef':return asRef(point(a),shape);
+            case 'As':return asRef(point(a),other);
+            case 'Read':case 'ReadUnaligned':return load(a,shape);
+            case 'Write':case 'WriteUnaligned':return store(a,shape,b);
+            case 'Copy':return transfer(point(a),bytes(point(b),element(shape).size),true);
+            case 'CopyBlock':case 'CopyBlockUnaligned':return utility('MemCpy',args);
+            case 'InitBlock':case 'InitBlockUnaligned':return utility('MemSet',args);
+            case 'AreSame':case 'ByteOffset':case 'IsAddressGreaterThan':case 'IsAddressLessThan':{
+                const op=name==='AreSame'?'===':name==='ByteOffset'?'-':name==='IsAddressGreaterThan'?'>':'<';
+                if(slot&&!isNull(a)&&!isNull(b)){
+                    if(op==='===')return +(a.owner===b.owner&&a.key===b.key);
+                    if(a.owner!==b.owner||!a.element||!b.element)fail('Reference slots have different owners','NotSupportedException');
+                    return op==='-'?(b.key-a.key)*slot:op==='>'?+(a.key>b.key):+(a.key<b.key);
+                }
+                if(isNull(a)||isNull(b)){
+                    if(op==='===')return +(isNull(a)===isNull(b));
+                    if(op==='-'&&isNull(a)!==isNull(b))fail('Reference has no common allocation','NotSupportedException');
+                    return op==='>'?+(!isNull(a)&&isNull(b)):op==='<'?+(isNull(a)&&!isNull(b)):0;
+                }
+                const left=point(a),right=point(b);
+                return op==='-'?compare('-',right,left):+compare(op,left,right);
+            }
+            case 'Add':case 'Subtract':case 'AddByteOffset':case 'SubtractByteOffset':{
+                const n=b?.$i64?Number(S.i64.string(b,false)):b;
+                const delta=n*(name.endsWith('ByteOffset')?1:slot||element(shape).size)*(name.startsWith('Subtract')?-1:1);
+                if(!Number.isSafeInteger(delta))fail('Invalid managed offset','ArgumentOutOfRangeException');
+                if(!delta)return a;
+                if(isNull(a))fail('Cannot offset a null reference','NullReferenceException');
+                if(slot){
+                    if(!a.element||delta%slot)fail('A managed reference requires a whole array slot','NotSupportedException');
+                    const key=a.key+delta/slot;
+                    if(key<0||key>=a.owner.length)fail('Invalid reference slot','IndexOutOfRangeException');
+                    return S.ref(a.owner,key,undefined,true);
+                }
+                const p=add(point(a),delta);
+                return returnsPointer?p:reference(p,shape);
+            }
+            default:fail('Unknown managed memory operation '+name,'NotSupportedException');
+        }
+    }
     function utility(name,args,shape,other){
         const [a,b,c,d,e,f]=args;
         switch(name){
@@ -467,7 +639,10 @@ function polyPointers(S){
             case 'MemCpyReplicate':{
                 const part=bytes(b,c),result=new Uint8Array(size(c*d));
                 if(!part.length)return;
-                for(let i=0;i<result.length;i+=part.length)result.set(part,i);
+                for(let i=0;i<result.length;i+=part.length){
+                    copyCells(part,0,result,i,part.length);
+                    result.set(part,i);
+                }
                 return transfer(a,result,true);
             }
             case 'ReadArrayElement':return load(add(a,b*element(shape).size),shape);
@@ -495,6 +670,19 @@ function polyPointers(S){
         }
         fail('Unsupported memory operation '+name,'NotSupportedException');
     }
+    // Never scan beyond a live owner's extent. A plugin validates each
+    // access itself, so fetch one unit at a time for native addresses.
+    function terminated(p,width){
+        const owner=check(p);
+        const length=Math.floor(Math.min(limit,owner.end-p.offset)/width);
+        const step=owner.native?1:512;
+        for(let base=0;base<length;base+=step){
+            const block=bytes(add(p,base*width),Math.min(step,length-base)*width);
+            for(let k=0;k<block.length;k+=width)
+                if(!block[k]&&(width===1||!block[k+1]))return base+k/width;
+        }
+        fail('No terminating zero within storage','ArgumentException');
+    }
     // C# char* constructors use UTF-16 code units, including unpaired
     // surrogates. Check the whole range against the original owner before
     // copying data. No host or arbitrary numeric address is dereferenced.
@@ -504,19 +692,12 @@ function polyPointers(S){
         if(!count&&count!==undefined)return '';
         if(!p){
             if(count===undefined)return '';
-            fail('String data is null','ArgumentNullException');
+            fail('Pointer startIndex and length do not refer to a valid string.','ArgumentOutOfRangeException');
         }
         p=add(p,2*start);
         let result='';
-        if(count===undefined){
-            for(let i=0;i<limit;i+=2){
-                const pair=bytes(add(p,i),2);
-                const unit=pair[0]+256*pair[1];
-                if(!unit)return result;
-                result+=String.fromCharCode(unit);
-            }
-            fail('No terminating zero within storage','ArgumentException');
-        }
+        if(count===undefined)count=terminated(p,2);
+        if(!count)return '';
         const raw=bytes(p,2*count);
         const block=new Uint16Array(Math.min(1024,count));
         for(let base=0;base<count;base+=block.length){
@@ -526,5 +707,5 @@ function polyPointers(S){
         }
         return result;
     }
-    return {argument,accessor,borrow,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    return {lease,argument,accessor,borrow,typed,opaque,listHeader,encode,decode,readAddress,writeAddress,copyToPlugin,window,readString,terminated,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,alias,receiver,managed,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

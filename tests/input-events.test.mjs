@@ -678,8 +678,10 @@ test('Input event addresses alias native state and expire at disposal',()=>{
     assert.equal(s.buffers.get(array,25),128);
     assert.equal(ext('ReadValueFromEvent',storage.p),1);
     const state=ext('GetStatePtrFromStateEvent',other);
-    assert.equal(P.compare('===',state,P.add(addr,24)),true);
-    P.transfer(P.add(state,1),new Uint8Array([0]),true);
+    const base=call('InputSystem.InputControl','get_stateBlock',d).m_ByteOffset;
+    assert.ok(base>0);
+    assert.equal(P.compare('===',P.add(state,base),P.add(addr,24)),true);
+    P.transfer(P.add(state,base+1),new Uint8Array([0]),true);
     assert.equal(ext('ReadValueFromEvent',other),0);
     ext('WriteValueIntoEvent',1,storage.p);
     call(type,'set_id',other,17);

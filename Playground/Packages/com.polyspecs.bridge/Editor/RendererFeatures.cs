@@ -204,6 +204,7 @@ namespace PolySpecs.Editor
         internal Action IncludeRenderers;
         internal readonly SortedSet<string> MissingPassTextures=new SortedSet<string>(StringComparer.Ordinal);
         internal bool UsesGraphPasses {get;private set;}
+        internal bool UsesCullingResults {get;private set;}
 #if !UNITY_6000_4_OR_NEWER
         bool? compatibility;
 #endif
@@ -264,13 +265,15 @@ namespace PolySpecs.Editor
                 case UniversalPrefix+"ScriptableRendererFeature":case UniversalPrefix+"ScriptableRenderer":
                 case UniversalPrefix+"ScriptableRenderPass":case UniversalPrefix+"RenderingData":
                 case UniversalPrefix+"CameraData":case UniversalPrefix+"RenderingUtils":
-                case "Rendering.ScriptableCullingParameters":
+                case "Rendering.ScriptableCullingParameters":case "Rendering.CameraProperties":case "Rendering.CullingResults":
+                case "Rendering.ShadowSplitData":
                 case "Rendering.RenderStateBlock":case "Rendering.StencilState":case "Rendering.DepthState":
                 case "Rendering.RasterState":case "Rendering.BlendState":case "Rendering.RenderTargetBlendState":
                 case UniversalPrefix+"StencilStateData":
                 case "Rendering.SortingLayerRange":case "Rendering.RenderQueueRange":case "Rendering.FilteringSettings":case "Rendering.DrawingSettings":
                 case "Rendering.SortingSettings":case "Rendering.RendererList":case "Rendering.RendererListParams":
                 case "Rendering.IBaseCommandBuffer":case "Rendering.IRasterCommandBuffer":
+                case "Rendering.ComputeCommandBuffer":case "Rendering.IComputeCommandBuffer":case "Rendering.IUnsafeCommandBuffer":
                 case "Rendering.CommandBufferHelpers":case "Rendering.UnsafeCommandBuffer":case "Rendering.RasterCommandBuffer":
                 case "Rendering.ShaderTagId":case "Rendering.RTHandle":case "Rendering.RTHandles":
                 case "Rendering.RTHandleSystem":case "Rendering.RTHandleAllocInfo":case "Rendering.RTHandleProperties":
@@ -328,7 +331,13 @@ namespace PolySpecs.Editor
                 name!="get_cameraColor"&&name!="get_cameraDepth"&&name!="get_activeColorTexture"&&
                 name!="get_activeDepthTexture"&&name!="get_cameraOpaqueTexture"&&name!="get_isActiveTargetBackBuffer")
                 MissingPassTextures.Add(name.Substring(4));
-            if(type=="Rendering.RendererListParams"||type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"||
+            if(type=="Rendering.CullingResults"&&name!="Equals"&&name!="GetHashCode")
+            {
+                UsesCullingResults=UsesBuffers=UsesResourceIndex=UsesFiles=true;
+                if(name=="FillLightAndReflectionProbeIndices")UsesCompute=true;
+            }
+            if(type=="Rendering.RendererListParams"||type=="Rendering.ScriptableRenderContext"&&
+               name is ("DrawRenderers" or "CreateRendererList" or "QueryRendererListStatus" or "PrepareRendererListsAsync")||
                type=="Rendering.RenderGraphModule.RenderGraph"&&name=="CreateRendererList")UsesRendererLists=UsesShaderInfo=true;
             if(type=="Rendering.FilteringSettings"&&(name==".ctor"||name=="set_excludeMotionVectorObjects"||name=="set_forceAllMotionVectorObjects"))
                 UsesMotionFilters=true;
@@ -338,9 +347,13 @@ namespace PolySpecs.Editor
             bool graph=GraphBinding(type);
             if(graph||FeatureBinding(type)||type==UniversalPrefix+"UniversalAdditionalCameraData"&&name=="get_scriptableRenderer"||
                type=="Camera"&&name=="TryGetCullingParameters"||
-               type=="Rendering.ScriptableRenderContext"&&(name=="Cull"||name=="DrawRenderers"||name=="CreateRendererList")){
+               type=="Rendering.ScriptableRenderContext"&&name is ("Cull" or "DrawRenderers" or "CreateRendererList" or
+                   "PrepareRendererListsAsync" or "QueryRendererListStatus")){
                 EnableFeatures();
                 if(graph)UsesGraphPasses=true;
+                if(graph&&(type=="Rendering.RenderGraphModule.BufferHandle"||
+                    type=="Rendering.RenderGraphModule.BufferDesc"||name.Contains("Buffer")))
+                    UsesCompute=UsesBuffers=UsesValues=true;
             }
         }
     }

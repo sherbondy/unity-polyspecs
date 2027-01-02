@@ -1,0 +1,122 @@
+{
+  "label": "posthouse",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.posthouse",
+  "packageSha256": "9c3ef7b541290d8817a9554a2532d7f69fec58505098c17649838ceacade1224",
+  "scriptSha256": "d8353a56ab39600590e8ea8bc4e1eacccde0e8cc938c07c0e2f90816179590e6",
+  "packageBytes": 1032510,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 33,
+  "diagnostics": [
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226",
+    "PS226"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PosthouseClient ready | 2 objects | 0 meshes | 33 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Posthouse | 37 checks, 37 measurements PASS"
+  ],
+  "usage": {
+    "id": "0c75ea205a5b76f0bdb3ff5861eac44baab8cb6b9c71cb1182c429eb02dae34a",
+    "slots": 38,
+    "methods": 33,
+    "bits": "////8/////t+",
+    "siteDeclarations": 38,
+    "reached": 36,
+    "emittedMethods": 33,
+    "entered": 31,
+    "enteredPublicDeclarations": 13
+  },
+  "posthouse": {
+    "source": [
+      "3b8e1be4955101d3fc0c7f9b00e127876544bf15a13487b6cf69b7724a401667",
+      "950c973feb977b8a7fe1bea853c0228980eae650d5c536bfcc103c156e4ad207",
+      "d68180ef342bf09fc578cdac3be3159c54d85cbac424ac4fb830de580d992b43",
+      "072d8047ec397a639f7cccb6e3466107bedadb60b414178f01514d86624f5ea4",
+      "44f63157334dbebe5c36c3529f35df2f0d29b318437c318af3d96f9b3b17fabb",
+      "0cebaea85fc3506d1b895fb01b28f98fa4119fe307bc484d36ab16033b272b37"
+    ],
+    "desktop": "CAAAACUAAAADAAAACQAAAA4AAAAUAAAAFwAAABwAAAAhAAAAJQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8=",
+    "desktopSha256": "e7f6ca9eb04f41f02609c663c0d9bd57820d2e742129da415a9fda424a846949",
+    "lens": "CAAAACUAAAADAAAACQAAAA4AAAAUAAAAFwAAABwAAAAhAAAAJQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8=",
+    "lensSha256": "e7f6ca9eb04f41f02609c663c0d9bd57820d2e742129da415a9fda424a846949",
+    "summary": [
+      {
+        "stage": "Resource request 1",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 2",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 3",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 4",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 5",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 6",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 7",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resource request 8",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

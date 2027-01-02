@@ -218,3 +218,22 @@ test('Imported streams retain full source precision, nonzero Z and independent b
     assert.throws(()=>set(0,'Vector3',[p(),p(),p(Infinity)],clone),/Non-finite/);
     equal(B.get(live,2),p());
 });
+
+test('geometry without an atlas keeps zero UVs until the first authored stream',()=>{
+    const {s,sprite,set}=setup();
+    const rect={x:2,y:3,width:16,height:13};
+    const sp=s.call('Sprite','Create',null,[rect,t(.125,.75),8],'','Rect');
+    const uv=()=>Array.from(sprite(sp,'get_uv'),v=>[v.x,v.y]);
+    assert.deepEqual(uv(),Array(4).fill([0,0]));
+    sprite(sp,'OverrideGeometry',[t(3,0),t(0,10),t(16,3)],[0,1,2]);
+    assert.deepEqual(uv(),Array(3).fill([0,0]));
+    const points=[{x:1,y:0,z:0},{x:0,y:1,z:0},{x:0,y:0,z:0}];
+    set(0,'Vector3',points,sp);
+    assert.deepEqual(uv(),Array(3).fill([0,0]));
+    const authored=[t(.125,.5),t(1,0),t(0,1)];
+    set(4,'Vector2',authored,sp);
+    set(0,'Vector3',[...points].reverse(),sp);
+    assert.deepEqual(uv(),[[.125,.5],[1,0],[0,1]]);
+    sprite(sp,'OverrideGeometry',[t(1,2),t(3,5),t(9,8)],[2,1,0]);
+    assert.deepEqual(uv(),Array(3).fill([0,0]));
+});

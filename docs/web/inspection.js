@@ -1,4 +1,5 @@
 import {sitePath} from './site-path.js';
+import {replayState,replayTotals} from '../usage-evidence.mjs';
 import {namespace,namespacePath,memberName,splitCall,qualified,unityReference} from '../symbols.mjs';
 const read=async name=>{
     const r=await fetch(sitePath('/reports/')+name+'.json');
@@ -107,16 +108,14 @@ async function usageExplorer(root){
         read('usage'),read('catalog'),read('unity-links').catch(()=>null),read('bindings67')
     ]);
     const replay=pick('replay'),table=new Map(Object.entries(evidence.survey));
-    const observed=row=>!!(row?.[2]||row?.[4]);
     function matchesReplay(name){
         const row=table.get(name);
         switch(replay.value){
-            case 'hit':return observed(row);
+            case 'any':return true;
             case 'bound':return !!row?.[2];
             case 'managed':return !!row?.[4];
-            case 'idle':return !!(row?.[1]||row?.[3])&&!observed(row);
-            case 'none':return !observed(row);
-            default:return true;
+            case 'none':return replayState(row)!=='hit';
+            default:return replayState(row)===replay.value;
         }
     }
     function proofLine(name){
@@ -128,7 +127,7 @@ async function usageExplorer(root){
             const [declared,bound,reached,managed,entered]=row;
             if(bound)line.append(node('span','Binding '+reached+' / '+bound,reached?'ran':null));
             if(managed)line.append(node('span','C# body '+entered+' / '+managed,entered?'ran':null));
-            if(!bound&&!managed)line.append(node('span','No recorded call'));
+            if(!bound&&!managed)line.append(node('span','No build in the recorded set'));
             line.append(node('span',number(declared)+(declared===1?' public overload':' public overloads')));
         }
         return line;
@@ -167,9 +166,13 @@ async function usageExplorer(root){
         pick('listed').textContent=number(matched.length);
         const sites=rows=>number(rows.reduce((n,row)=>n+row[2],0));
         const whole=source.value===''||data.samples.length===1;
+        const totals=replayTotals(candidates.map(([name])=>table.get(name)));
+        const parts=[[totals.idle,'compiled only'],[totals.absent,'with no build'],
+            [totals.unmatched,'with no matching public declaration'],[totals.outside,'outside the survey']];
+        const gaps=parts.filter(([n])=>n).map(([n,label])=>number(n)+' '+label);
         pick('note').textContent=(whole?'Listed names account for '+sites(matched)+' of '+sites(candidates)+' static uses. ':'')+
-            number(candidates.filter(([name])=>observed(table.get(name))).length)+' of '+number(candidates.length)+
-            ' names observed in signed replays. A call can run and still give the wrong result.';
+            number(totals.hit)+' of '+number(candidates.length)+' names observed in signed replays'+
+            (gaps.length?' · '+gaps.join(' · '):'')+'. A call can run and still give the wrong result.';
         browse.hidden=!sections.has(section);
         if(browse.hidden)browse.removeAttribute('href');
         else {

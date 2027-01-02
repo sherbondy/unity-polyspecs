@@ -88,7 +88,8 @@ namespace PolySpecs.Editor
                     cells.Add(cell);
                 }
                 p["patches"]=cells;
-                p["coverage"]=d.Validate()?tile.ComputeDetailCoverage(i):0f;
+                float coverage=d.Validate()?tile.ComputeDetailCoverage(i):0f;
+                if(!float.IsNaN(coverage)&&!float.IsInfinity(coverage))p["coverage"]=coverage;
                 patches.Add(p);
                 report.assets["terrainDetails/"+tile.name+"/"+heightIds[tile]+"/"+i]=total;
             }

@@ -353,7 +353,9 @@ function polyFontFace(S,shared){
     }
     function add(id,padding,packing,free,used,mode,texture){
         if(padding<0||padding>128)return null;
-        const g=glyph(id,(mode&8)?0:2);
+        // Match the native rasterizer's NO_AUTOHINT / NO_HINTING flags
+        // when computing the rectangle that will hold the bitmap.
+        const g=glyph(id,(mode&8)?32768:2);
         if(!g)return null;
         const tmp=free.slice(),marked=used.slice();
         const r=pack(g.m_GlyphRect,padding,packing,tmp,marked,!!(mode&96));

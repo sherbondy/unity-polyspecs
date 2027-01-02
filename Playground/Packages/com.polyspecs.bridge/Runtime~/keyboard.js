@@ -129,6 +129,17 @@ function polyKeyboardSession(input,field){
     };
     opts.onReturnKeyPressed=()=>submit(1);
     opts.onKeyboardStateChanged=open=>{if(!open&&!closed){forget();field.dismiss()}};
+    // A session can move from the AR keyboard to a paired device or a
+    // physical keyboard without ending its text or composition stream.
+    let serving='Unknown';
+    if('onKeyboardKindChanged' in opts&&TextInputSystem.KeyboardKind){
+        const kinds=TextInputSystem.KeyboardKind;
+        opts.onKeyboardKindChanged=value=>{
+            if(closed||value==null)return;
+            serving=value===kinds.Physical?'Physical':value===kinds.AR?'AR':
+                value===kinds.Mobile?'Mobile':value===kinds.None?'None':'Unknown';
+        };
+    }
     opts.onError=()=>{if(!closed)field.error()};
     // Older hosts only offer the complete text callback. Never send changes
     // to the system keyboard while a batch edit is open, including nested edits.
@@ -165,6 +176,7 @@ function polyKeyboardSession(input,field){
     };
     input.requestKeyboard(opts);
     return {
+        get keyboardKind(){return closed?'None':serving},
         update:input.updateText&&TextInputSystem.TextUpdate?update:null,
         flush,
         close(){

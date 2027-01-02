@@ -403,6 +403,9 @@ function polyClipPlayables(M,S){
         if(type==='AvatarMask')return maskCall(name,x,a,b);
         if(type==='AnimationClip'&&name==='SampleAnimation'){
             if(!a?.$node)throw S.exception('go','System.ArgumentNullException');
+            // The player requires an Animator on the target of a non-legacy
+            // sample. An Animation component or an Animator on a child cannot bind it.
+            if(!x.legacy&&!a.$node.components.Animator)return;
             const ctx=bindings(a.$node),clip=bind(ctx,x);
             let time=clip.time>0?b/clip.time:0;
             if(x.wrapMode===4){

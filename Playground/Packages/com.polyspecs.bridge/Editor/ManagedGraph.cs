@@ -76,6 +76,14 @@ namespace PolySpecs.Editor
                 graph.current=i;
                 var (instance,_,_,path)=graph.entries[i];
                 var type=instance.GetType();
+#if UNITY_6000_7_OR_NEWER
+                if(Standalone&&instance is Unity.Localization.ResourceAssetEntry resource)scripts.LocaleStore(resource.Default);
+                if(Standalone&&instance is Unity.Localization.LocalizedReference&&
+                   (instance is Unity.Localization.LocalizedString||ScriptCompiler.AssetReference(type))){
+                    table.Add(Value(instance,path,0));
+                    continue;
+                }
+#endif
                 if(!scripts.Serialized(type)){
                     report.Error("PS202",path,"SerializeReference type is unavailable in the player: "+type.FullName);
                     table.Add(JValue.CreateNull());

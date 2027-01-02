@@ -2,7 +2,7 @@
 // physical devices. Each added device has a separate state buffer and path.
 function polyInputEvents(M,S,h){
     const P=polyInputPackets(S),paths=h.paths;
-    const state=polyInputState(M,S,P,{...h,block:paths.block,profile:paths.profile,owner:paths.owner,roots:paths.roots});
+    const state=polyInputState(M,S,P,{...h,eventOffset,block:paths.block,profile:paths.profile,owner:paths.owner,roots:paths.roots});
     const pass={},ns='InputSystem.LowLevel.',trace=ns+'InputEventTrace';
     const tracked=['XRHMD','XRHandDevice','XRController','MetaAimHand'];
     const sensors={'Accelerometer':'acceleration',
@@ -70,7 +70,12 @@ function polyInputEvents(M,S,h){
         if(!layout)fail('Missing input device layout','ArgumentNullException');
         const labelType=String(layout).replace(/^(?:InputSystem\.(?:XR\.)?|XR\.Hands\.)/,'').toLowerCase();
         const kind=families.find(k=>k.toLowerCase()===labelType)||h.library?.device(layout)||
-            Object.keys(S.doc.inputPaths||{}).find(k=>k.toLowerCase()===labelType&&S.doc.inputPaths[k]?.[0]?.[12]);
+            Object.keys(S.doc.inputPaths||{}).find(k=>{
+                const row=S.doc.inputPaths[k]?.[0];
+                // Preserve CLR namespaces on typed requests. A platform
+                // class can identify a more specific layout than Gamepad.
+                return row?.[12]&&(k.toLowerCase()===labelType||row[7]===layout&&k===String(layout).split('.').pop());
+            });
         const family=kind&&!families.includes(kind)?families.find(k=>h.layouts?.basedOn(kind,k)):null;
         const root=kind&&(h.library?.source(kind)||S.doc.inputPaths?.[kind])?.[0];
         if(tracked.includes(kind)&&!root?.[12])fail('Missing exported XR layout '+layout,'NotSupportedException');
@@ -90,6 +95,7 @@ function polyInputEvents(M,S,h){
         const owned=family&&root[7]&&root[7]!=='InputSystem.Fast'+family;
         const d={$type:owned?root[7]:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
             side:0,layout:kind,family,device:(family||kind).toLowerCase(),name:label,description,...native};
+        if(tracked.includes(kind))h.prepareTracked(d);
         byName.set(slot,d);
         try{
             h.library?.hook(d,'ctor');
@@ -107,6 +113,36 @@ function polyInputEvents(M,S,h){
         h.retire?.(d);
         return create(layout,null,d.description,d);
     }
+    // Unity registers OnUpdate with the ordinary before-update listeners.
+    // State receivers get OnNextUpdate first and own all state-event writes.
+    const updateReceivers=new Map(),stateReceivers=new Set();
+    function attachReceiver(d){
+        const lib=h.library;
+        if(!lib?.handles)return;
+        if(lib.handles(d,'OnUpdate')){
+            const callback=()=>lib.hook(d,'OnUpdate');
+            updateReceivers.set(d,callback);
+            listen('onBeforeUpdate',callback,true);
+        }
+        if(lib.handles(d,'OnNextUpdate'))stateReceivers.add(d);
+    }
+    function detachReceiver(d){
+        const update=updateReceivers.get(d);
+        if(update)listen('onBeforeUpdate',update,false);
+        updateReceivers.delete(d);
+        stateReceivers.delete(d);
+    }
+    function eventOffset(d,e,offset,c){
+        if(!h.library?.handles(d,'GetStateOffsetForEvent'))return;
+        const target={offset};
+        const ok=h.library.hook(d,'GetStateOffsetForEvent',c,pointer(e),S.ref(target,'offset'));
+        if(ok&&Number.isInteger(target.offset)&&target.offset>=0&&target.offset<=state.describe(d).stateSizeInBytes)
+            return target.offset;
+    }
+    function packetOffset(d,packet,e){
+        if(h.library?.handles(d,'GetStateOffsetForEvent'))return eventOffset(d,e,0,null);
+        return contactOffset(d,packet);
+    }
     function add(d,previous){
         if(!d)fail('Missing device','ArgumentNullException');
         if(present(d))return d;
@@ -123,13 +159,20 @@ function polyInputEvents(M,S,h){
         if(d.device==='touchscreen'&&!d.$local)h.contacts().join();
         removed.delete(d);d.disabled=!!(previous?.disabled??d.$sensorBridge);d.keepEvents=!!previous?.keepEvents;
         if(d.layout==='LocationSensor')S.sensors?.location('ResetConfiguration',d,[]);
+        attachReceiver(d);
         h.library?.hook(d,'OnAdded');
         makeCurrent(d);h.notify(d,0);
+        if(observes(d)&&present(d)&&!d.disabled){
+            const enabled=request(d,'QENB',9,null,(data,ok)=>!ok||!!data.getUint8(8));
+            if(!enabled)d.disabled=true;
+            else if(present(d))request(d,'SYNC');
+        }
         return d;
     }
     function remove(d){
         if(!d)fail('Missing device','ArgumentNullException');
         if(!present(d))return;
+        detachReceiver(d);
         if(d.device==='touchscreen'){cancelContacts(d);h.contacts(d).leave()}
         if(d.$local){
             d.added=false;
@@ -139,7 +182,7 @@ function polyInputEvents(M,S,h){
         if(latest.get(d.layout)===d)latest.delete(d.layout);
         if(d.family&&latest.get(d.family)===d)latest.delete(d.family);
         if(latest.get('Pointer')===d)latest.delete('Pointer');
-        forget(d);background.delete(d);hardwareSamples.delete(d);d.state=null;
+        forget(d);background.delete(d);hardwareSamples.delete(d);history?.delete(d);d.state=null;
         h.dirty(d);
         h.library?.hook(d,'OnRemoved');
         h.notify(d,1);
@@ -152,7 +195,7 @@ function polyInputEvents(M,S,h){
         return d;
     }
     const resetting=new Set(),background=new Set();
-    function reset(d,hard){
+    function reset(d,hard,send=true){
         checked(d);
         if(resetting.has(d))return;
         resetting.add(d);
@@ -163,9 +206,14 @@ function polyInputEvents(M,S,h){
             const ranges=hard?[]:paths.retained(d);
             if(!hard&&(d.device==='mouse'||d.device==='pen')&&!ranges.length)ranges.push([0,0,64]);
             h.resetting(d);
-            h.notify(d,!hard&&(ranges.length||d.device==='touchscreen')?8:9);
+            const soft=!hard&&(ranges.length||d.device==='touchscreen');
+            h.notify(d,soft?8:9);
             if(!present(d))return;
-            if(d.device==='touchscreen'){cancelContacts(d);return}
+            if(d.device==='touchscreen'){
+                cancelContacts(d);
+                if(send&&!soft&&observes(d)&&present(d))request(d,'RSET');
+                return;
+            }
             const buffer=state.defaults(d).slice();
             if(d.state)for(const [start,shift,bits] of ranges){
                 const lo=start*8+shift;
@@ -178,18 +226,25 @@ function polyInputEvents(M,S,h){
             // it is not a queued event and does not take device focus.
             const e=state.statePacket(state.describe(d).stateFormat,buffer);
             apply(d,{...e,time:now(),deviceId:d.deviceId,id:0,valid:true,handled:false},undefined,false);
+            if(send&&!soft&&observes(d)&&present(d))request(d,'RSET');
         }finally{resetting.delete(d)}
     }
     function enable(d,enabled,keep=false){
         checked(d);
         if(!enabled)background.delete(d);
-        if(!d.disabled===enabled){
-            if(!enabled)d.keepEvents=!!keep;
-            return;
+        const old=!!d.disabled,wasOff=old&&!d.keepEvents,off=!enabled&&!keep;
+        if(old===!enabled&&wasOff===off)return;
+        if(observes(d)&&off!==wasOff)request(d,off?'DSBL':'ENBL');
+        if(!present(d))return;
+        // Switching only the backend scope preserves current input. When
+        // re-enabling, a backend can provide a fresh state in response to
+        // SYNC. If it declines, match Unity's fallback reset.
+        if(old===enabled){
+            if(enabled){
+                const synced=observes(d)&&request(d,'SYNC');
+                if(!synced&&present(d))reset(d,false);
+            }else reset(d,false,false);
         }
-        // Software devices have no backend to synchronize their state on
-        // re-enable. Restore their defaults and preserve dontReset controls.
-        reset(d,false);
         if(!present(d))return;
         d.disabled=!enabled;d.keepEvents=!enabled&&keep;
         if(!enabled)S.sensors?.forget(d);
@@ -251,8 +306,31 @@ function polyInputEvents(M,S,h){
         }
         return d.state;
     }
+    // Unity swaps state buffers on the first write to a device in an
+    // input update. Several queue entries can change the same control.
+    // An idle device keeps its back buffer even if another device moved.
+    const history=S.doc.inputEvents.history?new WeakMap():null;
+    function remember(d){
+        if(!history)return;
+        let old=history.get(d);
+        if(old?.step===stepCount)return;
+        if(!old||old.bytes.length!==d.state.length){
+            old={bytes:new Uint8Array(d.state.length)};
+            history.set(d,old);
+        }
+        old.step=stepCount;old.bytes.set(d.state);
+        old.processed=d.processedSticks;
+    }
+    function previousValue(c){
+        const d=checked(c.sourceDevice||paths.owner(c));
+        const old=history?.get(d);
+        // Use the ordinary state reader, including bit ranges, processors
+        // and composite controls. Do not retain processed value objects.
+        return old?state.sample(c,old.bytes,0,old.processed)?.value??state.neutral(c):defaultValue(c);
+    }
     function contactChange(d,i){
         const bytes=screenState(d);
+        remember(d);
         const before=monitors.some(m=>m.d===d)?bytes.slice():null;
         state.putTouch(h.contacts(d).read(contactName(i)),new DataView(bytes.buffer),(i+1)*56);
         h.dirty(d);
@@ -328,6 +406,7 @@ function polyInputEvents(M,S,h){
         if(!d.state)d.state=new Uint8Array(meta.stateSizeInBytes);
         const end=Math.min(d.state.length,p.offset+p.bytes.length);
         const data=p.bytes.subarray(0,end-p.offset);
+        remember(d);
         const priorState=monitors.some(m=>m.d===d)?d.state.slice():null;
         if(accumulate&&(d.device==='mouse'||d.device==='pen')){
             // Delta controls accumulate within a single input update.
@@ -413,11 +492,21 @@ function polyInputEvents(M,S,h){
                 }
                 return false;
             }
-            if(e.type===P.code('DCFG')){h.library?.hook(d,'OnConfigurationChanged');h.notify(d,7);return false}
+            if(e.type===P.code('DCFG')){delete d.keyboardLayout;h.library?.hook(d,'OnConfigurationChanged');h.notify(d,7);return false}
             if(e.type===P.code('DREM')){remove(d);return false}
             if(e.type===P.code('DRST')){reset(d,binary.resetFlag(e.time));return true}
+            const receiver=h.library?.handles(d,'OnStateEvent'),data=receiver?state.payload(e):null;
             if(e.time<d.lastInputTime&&!(d.device==='touchscreen'&&state.payload(e)?.format===contactFormat)&&
+                !(data&&data.format!==state.describe(d).stateFormat)&&
                 !(d.device==='keyboard'&&S.doc.inputEvents.platform===11))return false;
+            if(data){
+                h.library.hook(d,'OnStateEvent',pointer(e));
+                if(present(d)){
+                    d.lastInputTime=Math.max(d.lastInputTime??-Infinity,e.time);
+                    makeCurrent(d);
+                }
+                return true;
+            }
             return apply(d,e);
         }finally{e.valid=false;dispatchTime=null}
     }
@@ -429,8 +518,11 @@ function polyInputEvents(M,S,h){
             for(const d of devices())if(d.device==='touchscreen'&&h.contacts){
                 h.contacts(d).begin(i=>contactChange(d,i));
             }else if(d.state&&(d.device==='mouse'||d.device==='pen')){
+                remember(d);
                 d.state.fill(0,8,d.device==='pen'?16:24);h.dirty(d);
             }
+            if(stateReceivers.size)for(const d of devices())
+                if(stateReceivers.has(d))h.library.hook(d,'OnNextUpdate');
             notify('onBeforeUpdate');
             h.initial();
             if(auto)sampleHardware();
@@ -588,7 +680,7 @@ function polyInputEvents(M,S,h){
         if(!packet)fail('Device state format mismatch','InvalidOperationException');
         let {bytes,offset}=packet;
         if(packet.format!==state.describe(d).stateFormat){
-            offset=contactOffset(d,packet);
+            offset=packetOffset(d,packet,p.event);
             if(offset==null)fail('Device state format mismatch','InvalidOperationException');
         }
         const current=d.state,result=[];
@@ -629,7 +721,7 @@ function polyInputEvents(M,S,h){
         if(!list)return [];
         let offset=list.offset;
         if(list.format!==state.describe(d).stateFormat){
-            offset=contactOffset(d,list);
+            offset=packetOffset(d,list,e);
             if(offset==null)return [];
         }
         const ptr=pointer(e),items=[],seen=new Set();
@@ -730,7 +822,7 @@ function polyInputEvents(M,S,h){
     function suspend(){
         hardwareSamples.clear();
         for(const d of h.hardware())if(d.device!=='touchscreen'&&d.state){
-            d.state.fill(0);h.dirty(d);
+            history?.delete(d);d.state.fill(0);h.dirty(d);
         }
         // A hand or panel press seen just before tracking stopped must not
         // fire after resume. Queued software events remain independent.
@@ -765,7 +857,7 @@ function polyInputEvents(M,S,h){
             // and all-zero controls. Its previous state must not reappear.
             hardwareSamples.delete(d);
             discardHardware(d);
-            d.state=null;d.processedSticks=0;d.lastInputTime=undefined;
+            history?.delete(d);d.state=null;d.processedSticks=0;d.lastInputTime=undefined;
             h.dirty(d);
         }
         for(const d of primary){
@@ -776,7 +868,7 @@ function polyInputEvents(M,S,h){
                 });
                 continue;
             }
-            const staged=deferred()&&!!paths.block(d);
+            const staged=(history||deferred())&&!!paths.block(d);
             if(!staged&&!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length&&!h.users?.waiting())continue;
             const packet=hardwarePacket(d);
             if(!packet)continue;
@@ -918,38 +1010,189 @@ function polyInputEvents(M,S,h){
     // control a delta whose first byte is in the middle of its device. Keep
     // the logical origin while restricting all access to the actual packet.
     const memory=S.pointers;
+    // Commands share their caller's storage. A handler can fill a query,
+    // modify a payload for the next handler, or complete it with any Int64
+    // result (including zero). A null result continues to the next handler.
+    // Unknown commands never leave the Lens.
+    const commandLayouts=S.doc.inputEvents.commands||{};
+    function observes(d){
+        return !!listeners.onDeviceCommand||!!h.library?.handles(d,'ExecuteCommand');
+    }
+    function executeCommand(device,ptr,extent,base=false){
+        if(!device||!ptr||extent<8)return -1;
+        const initial=new DataView(memory.bytes(ptr,8).buffer);
+        const length=initial.getInt32(4,true);
+        if(length<8||length>extent)return -1;
+        const source=memory.window(ptr,length);
+        const handlers=!base&&listeners.onDeviceCommand;
+        const override=!base&&h.library?.handles(device,'ExecuteCommand');
+        if(handlers||override){
+            // Preserve a stable invocation list even if a callback removes
+            // itself. Retained callback pointers must not outlive dispatch.
+            let alive=true;
+            const arg=memory.accessor(source.region.key,length,(at,part,write)=>{
+                memory.transfer(memory.add(source,at),part,write);
+            },write=>{
+                if(!alive)fail('The input command has finished','ObjectDisposedException');
+                memory.check(source,length,write);
+            });
+            try{
+                for(const fn of handlers?(handlers.chain||[handlers]):[]){
+                    let result;
+                    try{result=S.broadcast(fn,[device,arg])}
+                    catch(e){S.reportCallback(e,'InputSystem.onDeviceCommand');continue}
+                    if(result!=null)return result;
+                }
+                // A managed override receives the same address. Its base call
+                // enters the backend directly, without invoking observers twice.
+                if(override)return h.library.hook(device,'ExecuteCommand',arg);
+            }finally{alive=false}
+        }
+        // Re-read the header after callbacks. They may change the type,
+        // shorten the command, or disconnect the device.
+        if(!present(device))return -1;
+        const header=new DataView(memory.bytes(source,8).buffer);
+        const size=header.getInt32(4,true);
+        if(size<8||size>length)return -1;
+        const key=P.text(header.getInt32(0,true));
+        const payload=memory.add(source,8);
+        const view=n=>new DataView(memory.bytes(payload,n).buffer);
+        switch(key){
+            case 'QENB':case 'QRIB':
+                if(size<9)return -1;
+                memory.transfer(payload,new Uint8Array([key==='QENB'?+!device.disabled:+!!h.library?.background(device)]),true);
+                return 1;
+            case 'RMBL':{
+                if(size<16||device.device!=='gamepad'||device.disabled)return -1;
+                const data=view(8);
+                return h.outputRumble(device,data.getFloat32(0,true),data.getFloat32(4,true));
+            }
+            case 'SSPL':case 'SMPL':{
+                if(size<12||!device.$sensorBridge||!device.motionRate)return -1;
+                const sample=view(4);
+                if(key==='SSPL'){
+                    const value=sample.getFloat32(0,true);
+                    if(!Number.isFinite(value)||value<=0)return -1;
+                    device.motionRate=value;
+                }else{
+                    sample.setFloat32(0,device.motionRate,true);
+                    memory.transfer(payload,new Uint8Array(sample.buffer),true);
+                }
+                return 1;
+            }
+            case 'WPMS':{
+                if(size<16||device.device!=='mouse'||device.disabled)return -1;
+                const data=view(8),x=data.getFloat32(0,true),y=data.getFloat32(4,true);
+                if(!Number.isFinite(x)||!Number.isFinite(y))return -1;
+                scheduleWarp(device,M.v2(x,y));
+                return 1;
+            }
+            case 'IMEM':
+                if(device.device!=='keyboard'||size<9||!S.softInput)return -1;
+                S.softInput.receive('SetIMEEnabled',!!view(1).getUint8(0));
+                return 1;
+            case 'IMEP':{
+                if(device.device!=='keyboard'||size<16||!S.softInput)return -1;
+                const data=view(8),x=data.getFloat32(0,true),y=data.getFloat32(4,true);
+                if(!Number.isFinite(x)||!Number.isFinite(y))return -1;
+                S.softInput.receive('SetIMECursorPosition',M.v2(x,y));
+                return 1;
+            }
+        }
+        return -1;
+    }
+    function command(device,arg,type){
+        if(arg?.$ptr)return executeCommand(device,arg,arg.region.end-arg.offset,!type);
+        const shape=commandLayouts[type];
+        if(!arg?.$ref||!shape)return -1;
+        return executeCommand(device,memory.local(arg,shape),memory.width(shape));
+    }
+    // Commands generated by Unity APIs use the same path as ExecuteCommand.
+    // Allocate these short-lived buffers only when a game observes commands.
+    function request(device,key,length=8,write=null,read=null){
+        const raw=new Uint8Array(length),data=new DataView(raw.buffer);
+        data.setInt32(0,P.code(key),true);
+        data.setInt32(4,length,true);
+        if(write)write(data);
+        const status=executeCommand(device,memory.borrow(raw,raw),length);
+        const ok=status?.$i64?S.i64.compare(status,0)>=0:status>=0;
+        return read?read(data,ok):ok;
+    }
+    function rumble(device,low,high){
+        if(!observes(device))return h.outputRumble(device,low,high);
+        return request(device,'RMBL',16,data=>{
+            data.setFloat32(8,low,true);data.setFloat32(12,high,true);
+        });
+    }
+    function pointCommand(d,key,pos){
+        return request(d,key,16,data=>{
+            data.setFloat32(8,pos.x,true);data.setFloat32(12,pos.y,true);
+        });
+    }
+    function layoutName(d){
+        if(!d)return null;
+        if(!Object.prototype.hasOwnProperty.call(d,'keyboardLayout')){
+            d.keyboardLayout=request(d,'KBLT',264,null,(data,ok)=>{
+                const count=data.getUint16(8,true);
+                if(!ok||!count||count*2+4>256)return null;
+                let text='';
+                for(let i=0;i<count;i++)text+=String.fromCharCode(data.getUint16(10+i*2,true));
+                return text;
+            });
+        }
+        return d.keyboardLayout;
+    }
+    function scheduleWarp(d,point){
+        // SPECS has no operating system cursor. Queue just the software
+        // position, preserving button, click, wheel and pointer state.
+        submit(d,state.part(h.control(d.path+'/position'),point));
+    }
     const requirePtr=p=>{
         if(!p)fail('Null input state pointer','ArgumentNullException');
         return memory.convert(p);
     };
+    // Layout rows and event payloads are device-relative. InputStateBuffers
+    // packs added devices into four-byte-aligned ranges and rebases every
+    // public state block. Resolve on access so a removed device, or a hotplug
+    // before this one, never leaves cached control offsets behind.
+    function deviceOffset(c){
+        const owner=paths.owner(c);
+        if(!owner)return 0;
+        let offset=0;
+        for(const d of devices()){
+            if(d===owner)return offset;
+            offset+=Math.ceil(state.describe(d).stateSizeInBytes/4)*4;
+        }
+        return 0;
+    }
     function controlSpan(c){
         if(!c)fail('Missing control','ArgumentNullException');
         const block=paths.block(c);
         if(!block)fail('No state block for '+c.path,'NotSupportedException');
         const [byte,bit,bits,format]=block,start=byte+(bit>>>3),shift=bit&7;
-        return {start,shift,bits,format,length:Math.ceil((shift+bits)/8)};
+        return {start,shift,bits,format,base:deviceOffset(c),length:Math.ceil((shift+bits)/8)};
     }
     function eventAddress(c,p){
         const e=p?.event;
         if(!c||!e?.valid)fail('Expected a control and valid input event','ArgumentNullException');
         const ref=state.payload(e);
         if(!ref)fail('Expected a state event or delta state event');
-        if(!state.accepts(c,ref))return 0;
+        if(!state.accepts(c,ref,e))return 0;
         const span=controlSpan(c);
         if(span.start<ref.offset||span.start+span.length>ref.offset+ref.bytes.length)return 0;
         if(e.raw){
             const start=20+e.payload.length-ref.bytes.length;
-            return memory.add(memory.window(memory.add(e.raw,start),ref.bytes.length),-ref.offset);
+            return memory.add(memory.window(memory.add(e.raw,start),ref.bytes.length),-ref.offset-span.base);
         }
         const addr=memory.borrow(ref.bytes,e,()=>{
             if(!e.valid)fail('Input event has expired','ObjectDisposedException');
         });
-        return memory.add(addr,-ref.offset);
+        return memory.add(addr,-ref.offset-span.base);
     }
     function sliceAt(span,addr){
         const {start,length}=span;
         if(addr instanceof Uint8Array)return addr.subarray(start,start+length);
-        return memory.bytes(memory.add(requirePtr(addr),start),length);
+        return memory.bytes(memory.add(requirePtr(addr),span.base+start),length);
     }
     function readState(c,addr,raw=false){
         const span=controlSpan(c);
@@ -959,7 +1202,7 @@ function polyInputEvents(M,S,h){
     }
     function writeState(c,value,addr){
         const span=controlSpan(c);
-        const point=memory.add(requirePtr(addr),span.start);
+        const point=memory.add(requirePtr(addr),span.base+span.start);
         // Read-modify-write so changing one button never drops its neighbors.
         const bytes=memory.bytes(point,span.length);
         state.writeControl(c,value,bytes,span.start);
@@ -1035,6 +1278,16 @@ function polyInputEvents(M,S,h){
     function controlMemory(name,c,args){
         const [a,b,d]=args;
         switch(name){
+            case 'get_stateBlock':{
+                // Offsets and formats come from the same inherited layout
+                // used to read events. Pass a copy to the package's C# code.
+                const block=paths.block(c);
+                if(!block)fail('No state block for '+c.path,'NotSupportedException');
+                return {$type:ns+'InputStateBlock',$struct:true,
+                    '<format>k__BackingField':state.four(P.code(block[3])),
+                    m_ByteOffset:deviceOffset(c)+block[0],'<bitOffset>k__BackingField':block[1],
+                    '<sizeInBits>k__BackingField':block[2]};
+            }
             case 'ReadValueFromState':case 'ReadValueFromStateWithCaching':return readState(c,a);
             case 'ReadUnprocessedValueFromState':case 'ReadUnprocessedValueFromStateWithCaching':return readState(c,a,true);
             case 'ReadValueFromStateAsObject':return boxed(c,readState(c,a));
@@ -1154,12 +1407,14 @@ function polyInputEvents(M,S,h){
                     const p=state.payload(value.event);
                     if(!p)return;
                     if(p.format!==state.describe(d).stateFormat)fail('Device state format mismatch');
+                    d.lastInputStep=stepCount;
                     apply(d,value.event,value.event,false);return;
                 }
                 const source=args[3]?.event?.valid?args[3].event:null;
                 const bits=paths.block(a);
                 if(!a.$device&&(!bits||bits[1]||bits[2]%8))fail('Expected a byte-aligned control');
                 const e={...binary.deltaState(a,value,generic,true),deviceId:d.deviceId,id:0,time:source?source.time:now(),valid:true};
+                d.lastInputStep=stepCount;
                 try{apply(d,e,source,false)}finally{e.valid=false}
                 return;
             }
@@ -1290,6 +1545,8 @@ function polyInputEvents(M,S,h){
     function system(name,args,generic){
         const [a,b,c]=args;
         switch(name){
+            case 'add_onDeviceCommand':case 'remove_onDeviceCommand':
+                listen('onDeviceCommand',a,name[0]==='a');return;
             case 'get_disconnectedDevices':return unplugged.slice();
             case 'FlushDisconnectedDevices':
                 for(const d of unplugged.splice(0)){
@@ -1301,6 +1558,12 @@ function polyInputEvents(M,S,h){
                 if(a?.$type==='InputSystem.Layouts.InputDeviceDescription')return create(h.library.match(a,true),null,{...a,$struct:true});
                 return generic?create(generic,a):create(a,b);
             case 'RemoveDevice':remove(a);return;
+            case 'TrySyncDevice':
+                checked(a);
+                return +(observes(a)&&request(a,'SYNC'));
+            case 'TryResetDevice':
+                if(!a)fail('Missing device','ArgumentNullException');
+                return +(observes(a)&&request(a,'RSET'));
             case 'ResetDevice':reset(a,!!b);return;
             case 'DisableDevice':enable(a,false,!!b);return;
             case 'EnableDevice':enable(a,true);return;
@@ -1361,8 +1624,10 @@ function polyInputEvents(M,S,h){
         }
         if(type==='InputSystem.InputSystem')return system(name,args,generic);
         if(name==='ReadDefaultValue'&&x)return defaultValue(x);
+        if(name==='ReadValueFromPreviousFrame'&&x)return previousValue(x);
         if(type==='InputSystem.InputControlExtensions')return name==='CopyState'?binary.copyState(args,generic):extension(name,args);
         if(type==='InputSystem.InputDevice'){
+            if(name==='ExecuteCommand')return command(x,a,generic);
             if(name==='get_enabled')return +(!x.disabled&&present(x));
             if(name==='get_lastUpdateTime')return x.lastInputTime||0;
             if(name==='get_wasUpdatedThisFrame')return +(x.lastInputStep===stepCount);
@@ -1371,7 +1636,23 @@ function polyInputEvents(M,S,h){
         if(type==='InputSystem.LocationSensor'&&
             /^(get_status|get_isEnabledByUser|Configure|ResetConfiguration)$/.test(name))
             return S.sensors?S.sensors.location(name,x,args):name.startsWith('get_')?0:undefined;
+        if(type==='InputSystem.Keyboard'&&observes(x)&&x){
+            if(name==='SetIMEEnabled'){
+                request(x,'IMEM',9,data=>data.setUint8(8,a?255:0));return;
+            }
+            if(name==='SetIMECursorPosition'){pointCommand(x,'IMEP',a);return}
+            if(name==='get_keyboardLayout')return layoutName(x);
+        }
         if(type==='InputSystem.Sensor'){
+            if(observes(x)&&name==='set_samplingFrequency'){
+                request(x,'SSPL',12,data=>data.setFloat32(8,a,true));return;
+            }
+            if(observes(x)&&name==='get_samplingFrequency'){
+                return request(x,'SMPL',12,null,(data,ok)=>{
+                    if(!ok)fail('The device has no sample clock','NotSupportedException');
+                    return data.getFloat32(8,true);
+                });
+            }
             if(x?.$sensorBridge&&x.motionRate&&name.endsWith('_samplingFrequency')){
                 if(name==='get_samplingFrequency')return x.motionRate;
                 if(Number.isFinite(a)&&a>0)x.motionRate=a;
@@ -1389,11 +1670,11 @@ function polyInputEvents(M,S,h){
                 return paths.call('InputSystem.InputControl','TryGetChildControl',x,[name.slice(4)]);
         }
         if(type==='InputSystem.Mouse'&&name==='WarpCursorPosition'){
-            // SPECS has no operating system cursor. Queue just the software
-            // position, preserving button, click, wheel and pointer state.
             if(!Number.isFinite(a?.x)||!Number.isFinite(a?.y))fail('Expected a finite cursor position');
             const d=checked(x);
-            return submit(d,state.part(h.control(d.path+'/position'),a));
+            if(observes(d))pointCommand(d,'WPMS',a);
+            else scheduleWarp(d,a);
+            return;
         }
         if(name==='get_current'&&type==='InputSystem.Pointer')return current('Pointer');
         if(name==='get_current'&&families.includes(type.slice(12)))return current(type.slice(12));
@@ -1415,5 +1696,5 @@ function polyInputEvents(M,S,h){
         return pass;
     }
     const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
-    return {controller,sensorSample,listen:(fn,on)=>listen('onEvent',fn,on),sensor,create,recreate,remove,rebindWatch,rebindInputs,capture,suspend,resume,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+    return {controller,sensorSample,rumble,listen:(fn,on)=>listen('onEvent',fn,on),sensor,create,recreate,remove,rebindWatch,rebindInputs,capture,suspend,resume,atDefault,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
 }

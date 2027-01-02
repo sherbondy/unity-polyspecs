@@ -55,7 +55,12 @@ namespace PolySpecs.XR.Editor
             scripts.IncludePackageData(typeof(ClimbSettings));
             scripts.IncludePackageData(typeof(GravityProvider));
             scripts.IncludePackageData(typeof(Unity.XR.CoreUtils.Datums.Datum<ClimbSettings>));
-            scripts.IncludePackageData(typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility));
+            // Static helpers are also called from user scripts in scenes
+            // without any grab, socket or locomotion components. Retain the
+            // package's managed IL for both UnityEngine and Mathematics overloads.
+            var math = typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility);
+            scripts.IncludePackageData(math);
+            scripts.IncludeImplementation(math);
             scripts.IncludeImplementation(typeof(XRBodyTransformer),typeof(LocomotionMediator),
                 typeof(LocomotionProvider),typeof(LocomotionStateExtensions),typeof(TeleportationProvider),
                 typeof(ContinuousMoveProvider),typeof(ConstrainedMoveProvider),typeof(GrabMoveProvider),

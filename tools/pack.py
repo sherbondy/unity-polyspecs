@@ -14,7 +14,15 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Runtime~/articulationValues.js","Runtime~/articulations.js","Runtime~/panelQuery.js",
+    "bridge":[
+              "Editor/AttachmentProgram.cs","Editor/PanelGlyphs.cs","Editor/PropertyBindingCompiler.cs",
+              "Editor/SurfaceProgram.cs","Runtime~/arCamera.js","Runtime~/arCameraImages.js","Runtime~/arenas.js",
+              "Runtime~/cullingResults.js","Runtime~/lensCamera.js","Runtime~/lensMicrophone.js","Runtime~/listDrag.js",
+              "Runtime~/mediaAccess.js","Runtime~/microphone.js","Runtime~/panelGroups.js","Runtime~/panelMenus.js",
+              "Runtime~/panelPanes.js","Runtime~/panelTabs.js","Runtime~/propertyBindings.js","Runtime~/terrainPatches.js",
+              "Runtime~/webCamTexture.js","Tests/Editor/AttachmentProgramChecks.cs","Tests/Editor/ManagedLaneChecks.cs",
+              "Tests/Editor/ManagedMenuChecks.cs","Tests/Editor/SurfaceProgramChecks.cs",
+              "Runtime~/articulationValues.js","Runtime~/articulations.js","Runtime~/panelQuery.js",
               "Runtime~/treeViews.js","Runtime~/panelColumns.js","Runtime~/particleFields.js",
               "Runtime~/controllerChannels.js","Runtime~/navQueries.js","Runtime~/animationJobs.js",
               "Runtime~/deviceLanguage.js","Native~/chain.inl","Native~/chain-actions.inl",

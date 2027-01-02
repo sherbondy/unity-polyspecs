@@ -74,7 +74,8 @@ function polyResourceFiles(S){
             return {...owner.access};
         }
         if(!x||x.$dead)throw S.exception('TextAsset is missing or destroyed');
-        if(name==='get_asset')return x.asset;
+        if(name==='get_asset')return x.$type==='AssetBundleRequest'?
+            S.bundles.call(x.$type,name,x,[]):x.asset;
         const r=x.record;
         if(name==='get_text'||name==='ToString'){
             if(!x.storage){

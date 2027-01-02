@@ -1,0 +1,88 @@
+{
+  "label": "rotor",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.rotor",
+  "packageSha256": "e849dffde82a3b83866036cb56cb581f3b3a2a93410387b87ba9ed6a80fef413",
+  "scriptSha256": "fbf12110a96a69e66d02742cd758857d72d5fd9bd1a38ac72d78fd73e6b805f0",
+  "packageBytes": 1407721,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 35,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RotorClient ready | 2 objects | 0 meshes | 35 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Rotor | 10 checks, 32 measurements PASS"
+  ],
+  "usage": {
+    "id": "f5229048483c2cb040f59676006609ed1fd4e290a1498c96f6ca07766a9df446",
+    "slots": 58,
+    "methods": 35,
+    "bits": "/////88PAPz//0EA",
+    "siteDeclarations": 58,
+    "reached": 42,
+    "emittedMethods": 35,
+    "entered": 24,
+    "enteredPublicDeclarations": 7
+  },
+  "rotor": {
+    "source": [
+      "bf4e72cc13e798dd0aa6440a3bec0f28a9945dc3017e14cf062411549959f9d2",
+      "952a98015fba9f6cbc310b36ede4ed1c12c5f7d0744886d641ef481abb52e532",
+      "0370d62f88e5c4b7be131542f4e0b8edf9a6f1f3d8268a58f977840409d1fcf0",
+      "ef2258e8b6211f4dcccb42d9667ccedb65a5563ce50f8880e3ef422624830d38",
+      "1a5fc0245632857e9d7e90b72da86e6ba0b8ad1ce67a9b2b288a0d47404d3ee1"
+    ],
+    "desktop": "BQAAAAoAAAAHAAAADgAAABUAAAAcAAAAIAAAAABAmkQAAIA/AACAPwAAgD8AAAAAAAAgPwAAYD8AQJpEAAAAQAAAAEAAAABAAAAAAAAAID8AAGA/AECaRAAAQEAAAEBAAABAQAAAAEAAACA/AADAPgBAmkQAAIBAAACAQAAAgEAAAABAAACAPgAAAD8AAMBBAACAQAAAgEAAAIBA",
+    "desktopSha256": "8131cd50ce6cbdc6b66c81c49510c8589421ce6b168ab04df4e0e4ea890aef48",
+    "lens": "BQAAAAoAAAAHAAAADgAAABUAAAAcAAAAIAAAAABAmkQAAIA/AACAPwAAgD8AAAAAAAAgPwAAYD8AQJpEAAAAQAAAAEAAAABAAAAAAAAAID8AAGA/AECaRAAAQEAAAEBAAABAQAAAAEAAACA/AADAPgBAmkQAAIBAAACAQAAAgEAAAABAAACAPgAAAD8AAMBBAACAQAAAgEAAAIBA",
+    "lensSha256": "8131cd50ce6cbdc6b66c81c49510c8589421ce6b168ab04df4e0e4ea890aef48",
+    "summary": [
+      {
+        "stage": "Callback sequence 1",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callback sequence 2",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callback sequence 3",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callback sequence 4",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Callback sequence 5",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

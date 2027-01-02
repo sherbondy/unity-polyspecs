@@ -1,0 +1,91 @@
+{
+  "label": "dynamo",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.dynamo",
+  "packageSha256": "5a697f6fbbbb25ddc8d88aa00e01019c4ea0a7a6a12e82d524a999ee03db5925",
+  "scriptSha256": "802266ccd4df0b5d40d2d730ca7cdd277caef77ec9d5a98cb263758c0983554d",
+  "packageBytes": 1448660,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 42,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "DynamoClient ready | 2 objects | 0 meshes | 42 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "DynamoClient ready | 2 objects | 0 meshes | 42 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Dynamo | 14 checks, 109 measurements PASS"
+  ],
+  "usage": {
+    "id": "418b1bfa14b417a1209e928ea5eb873508fac65ce56a383febd0f2efc595ce6b",
+    "slots": 60,
+    "methods": 42,
+    "bits": "/////////P//////Pw==",
+    "siteDeclarations": 60,
+    "reached": 58,
+    "emittedMethods": 42,
+    "entered": 42,
+    "enteredPublicDeclarations": 14
+  },
+  "dynamo": {
+    "source": [
+      "39bde0864543aea8fb9fb37ec1d267f9277626324bd3f107a60d6170dc8e9367",
+      "dc3e23d5a26f00819624f724b06c1993d56f3c9d9ad287640c2c1c1bb003e863",
+      "3fbc99eb20ed5354938dedafa14ccead88ebe0221378967a14fe9e91251459f6",
+      "5d991ef01a30769e0c904708dc2f25cd8c78d5334b96e7e0b0b6141b5d1c200a",
+      "e1cc32428be831ddb76adaaabc9d0245473fc74785442a473de39cbf5e689b14",
+      "124d8c00212eb848a31a2a78f786ee6276991202ac31a25b23199d04ac78d505"
+    ],
+    "desktop": "BQAAAA4AAAAwAAAAOAAAAEgAAABhAAAAbQAAAAAAgD8AAAAAAADAQQAAgEEAAAAAQLgIyAAAA0IAAPDAgLUIyAAAA0IAAKhAAACAP4C1CMgAAANCAACoQAAAAAAAAABAAACAPwAAwEEAAIBBAACAP0C4CMgAAANCAADwwIC1CMgAAANCAACoQAAAgD+AtQjIAAAHQgAAqEAAAAAAAABAQAAAAAAAAMBBAACAQQAAQEBAuAjIAAADQgAA8MCAtQjIAAADQgAAqEAAAIA/gLUIyAAAD0IAAKhAAACAPwAAgD8AADBCAACOQgAAgD8AAIA/AABvQgAAgD8AAO9CAACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPgAAYD8AAIBBAACAPwAAAAAAAAAAAACAQQAAgD8AAAAAAACAPwAAgEEAAIA/AAAAAAAAAAAAAIBBAAAAAAAAAAAAAAAAAACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPgAAYD8AAIBBAACAPwAAAAAAAAAAAACAQQAAAAAAAAAAAAAAAAAAIEEAAAAAAACAPwAAQEAAAEBAAACAPwAAgD8AuIjIQLgIyAAAgD8AAIA/AACAPwAAgD8=",
+    "desktopSha256": "af127d7ada2069ca2addcf17eb53142a99953c2651426864daf21fd90b19ae1d",
+    "lens": "BQAAAA4AAAAwAAAAOAAAAEgAAABhAAAAbQAAAAAAgD8AAAAAAADAQQAAgEEAAAAAQLgIyAAAA0IAAPDAgLUIyAAAA0IAAKhAAACAP4C1CMgAAANCAACoQAAAAAAAAABAAACAPwAAwEEAAIBBAACAP0C4CMgAAANCAADwwIC1CMgAAANCAACoQAAAgD+AtQjIAAAHQgAAqEAAAAAAAABAQAAAAAAAAMBBAACAQQAAQEBAuAjIAAADQgAA8MCAtQjIAAADQgAAqEAAAIA/gLUIyAAAD0IAAKhAAACAPwAAgD8AADBCAACOQgAAgD8AAIA/AABvQgAAgD8AAO9CAACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPgAAYD8AAIBBAACAPwAAAAAAAAAAAACAQQAAgD8AAAAAAACAPwAAgEEAAIA/AAAAAAAAAAAAAIBBAAAAAAAAAAAAAAAAAACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPgAAYD8AAIBBAACAPwAAAAAAAAAAAACAQQAAAAAAAAAAAAAAAAAAIEEAAAAAAACAPwAAQEAAAEBAAACAPwAAgD8AuIjIQLgIyAAAgD8AAIA/AACAPwAAgD8=",
+    "lensSha256": "af127d7ada2069ca2addcf17eb53142a99953c2651426864daf21fd90b19ae1d",
+    "summary": [
+      {
+        "stage": "Handler order",
+        "count": 48,
+        "equal": 48,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device queries",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pause and resume",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reset motors",
+        "count": 25,
+        "equal": 25,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Custom command",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

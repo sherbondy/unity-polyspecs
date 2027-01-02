@@ -119,7 +119,7 @@ namespace PolySpecs.Editor
                 typeRequests.Add("$burst");
                 types["$shared"]??=new JObject();
                 if(!narrow)UsesInt64=true;
-                return "R.shared.hash("+value+(narrow?",true)":")");
+                return "R.shared.hash(R.boxes.typeKey("+value+")"+(narrow?",true)":")");
             }
             if(type=="Unity.Burst.BurstRuntime"){
                 if(name is not ("GetHashCode64" or "GetHashCode32"))return null;

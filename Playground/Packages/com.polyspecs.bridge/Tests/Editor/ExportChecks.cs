@@ -725,6 +725,26 @@ namespace PolySpecs.Checks.Editor
             Assert.IsTrue(report.Failed&&report.issues.Any(i=>i.code=="PS311"),report.ToJson());
         }
 
+        [TestCase(-1f)]
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NaN)]
+        public void RejectsInvalidLogicalDensity(float dpi)
+        {
+            var profile=Profile();
+            profile.viewportDpi=dpi;
+            var report=LensBuild.Analyze(profile);
+            Assert.IsTrue(report.Failed&&report.issues.Any(i=>i.code=="PS311"),report.ToJson());
+        }
+
+        [TestCase(0f)]
+        [TestCase(221.75f)]
+        public void LogicalDensityIsExplicit(float dpi)
+        {
+            var compiler=new SceneCompiler(new BuildOptions{mode=BuildMode.Standalone,viewportDpi=dpi},new BuildReport());
+            Assert.AreEqual(dpi,(float?)compiler.data["viewportDpi"]??0f);
+            Assert.AreEqual(dpi==0f,compiler.data["viewportDpi"]==null);
+        }
+
         [TestCase(960,960,0,960)]
         [TestCase(960,1440,0,0)]
         [TestCase(1440,960,0,0)]

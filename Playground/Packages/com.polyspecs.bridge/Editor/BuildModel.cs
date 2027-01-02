@@ -132,6 +132,10 @@ namespace PolySpecs.Editor
         public bool bluetoothGamepad;
         /// <summary>Allow experimental per-point confidence in private AR point cloud builds. Off by default.</summary>
         public bool pointCloudConfidence;
+        /// <summary>Allow ARCameraManager in a standalone build to request world camera frames.
+        /// Opt in only for a Lens that needs sensor data. Review Transparent Permission for connected Lenses.</summary>
+        public bool cameraFrames;
+        public bool microphoneInput;
         /// <summary>Expose motion-capable Bluetooth gamepads as Input System gyroscopes and accelerometers. Off by default.</summary>
         public bool bluetoothMotion;
         /// <summary>Expose each Bluetooth gamepad touchpad as an independent Input System Touchscreen. Off by default.</summary>
@@ -190,6 +194,8 @@ namespace PolySpecs.Editor
         public float displayAspect;
         /// <summary>Initial standalone Screen.width in logical pixels. Zero uses the canvas width, a shared UI Toolkit screen reference width or 1280, in that order. Screen.height follows the display aspect.</summary>
         public int viewportWidth;
+        /// <summary>Logical dots per inch for standalone Screen.dpi, physical UI units and touch gestures. Zero follows the display provider. A provider with no DPI reports zero so Unity defaults can apply.</summary>
+        public float viewportDpi;
         /// <summary>Physical distance to the game screen, in metres. Zero uses 1.12 m.</summary>
         public float screenDistance;
         /// <summary>Physical screen width, in metres. Zero fits the panel at the selected distance.</summary>

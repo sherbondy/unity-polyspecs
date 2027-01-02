@@ -13,7 +13,7 @@ namespace PolySpecs.Editor
         {
             if(t.Namespace!="Unity.Collections.LowLevel.Unsafe")return false;
             var owner=t.IsNested?t.DeclaringType:t;
-            return owner.Name is "UnsafeList`1" or "UnsafeRingQueue`1";
+            return owner.Name is "UnsafeList`1" or "UnsafePtrList`1" or "UnsafeRingQueue`1";
         }
 
         // Header slots are obtained from the installed Unity version.
@@ -22,11 +22,12 @@ namespace PolySpecs.Editor
         static string ListHeader(Type type)
         {
             var slots=new[]{"Ptr","m_length","m_capacity","Allocator"};
+            var address=type.Name=="UnsafePtrList`1"?"ManagedAddress":"Allocation";
             var fields=slots.Select(key=>{
                 var field=type.GetField(key,BindingFlags.Public|BindingFlags.Instance);
                 if(field==null||UnsafeUtility.SizeOf(field.FieldType.IsPointer?typeof(IntPtr):field.FieldType)!=(key=="Ptr"?8:4))
                     throw new NotSupportedException("Unexpected list field "+key);
-                return "["+Quote(key)+","+UnsafeUtility.GetFieldOffset(field)+","+Quote(key=="Ptr"?"Allocation":"Int32")+"]";
+                return "["+Quote(key)+","+UnsafeUtility.GetFieldOffset(field)+","+Quote(key=="Ptr"?address:"Int32")+"]";
             });
             return "["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+",["+string.Join(",",fields)+"]]";
         }
@@ -61,7 +62,8 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var spec=m.IsGenericMethod?m.GetGenericArguments():t.GetGenericArguments();
             var element=spec[0];
-            CheckNativeElement(element);
+            bool pointers=(t.IsNested?t.DeclaringType:t).Name=="UnsafePtrList`1";
+            if(!pointers)CheckNativeElement(element);
             UsesBuffers=UsesUnsafeContainers=true;
             EnableAddresses();
             string method=m.Name;
@@ -75,9 +77,11 @@ namespace PolySpecs.Editor
                 method=result=="ReadOnlySpan`1"?"AsReadOnlySpan":"AsSpan";
             }
             if(method==".ctor"&&pars[0].ParameterType.IsPointer)method="Borrow";
-            var extra=t.Name=="UnsafeList`1"?","+ListHeader(t):"";
+            if(method=="Create"&&pars[0].ParameterType.IsPointer)method="CreateBorrowed";
+            var extra=t.Name is "UnsafeList`1" or "UnsafePtrList`1"?","+ListHeader(t):"";
+            var payload=pointers?Quote("ManagedAddress")+",0":RawLayout(element)+","+Default(element);
             return "R.unsafeContainers.call("+Quote(TypeKey(t))+","+Quote(method)+","+self+","+args+","+
-                RawLayout(element)+","+Default(element)+extra+")";
+                payload+extra+")";
         }
     }
 }

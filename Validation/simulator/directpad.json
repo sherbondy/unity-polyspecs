@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.directpad",
-  "packageSha256": "4252fbe6ca24619fa0a48861d022b2435da1c56ae99412d16b88f5099cdb70f5",
-  "scriptSha256": "256483a67ce55029ffc12a3c7b47492b9539e4cf19f7a8edb7f705bb27d090cb",
-  "packageBytes": 3272386,
+  "packageSha256": "805511ccce53ab19bdfb582cf21cf9c1c3fc5cbf152cfef5c6022962550cf97f",
+  "scriptSha256": "c5a7a719960c60fb3ed0553a24d4d17f58e5438a0432ad75c962f300b5c4560e",
+  "packageBytes": 3324164,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 214,
@@ -14,7 +14,7 @@
   "nativeBytes": 2357232,
   "objects": 10,
   "scripts": 2,
-  "methods": 139,
+  "methods": 141,
   "diagnostics": [
     "PS108",
     "PS333",
@@ -28,21 +28,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "directpad ready | 10 objects | 2 meshes | 139 methods | NDK | PhysX 4.1.2",
+    "directpad ready | 10 objects | 2 meshes | 141 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 13 objects",
     "DirectPad | 93 checks, 842 measurements PASS"
   ],
   "usage": {
-    "id": "7989485281d1b7197cadfd47d68d4bafde7eee83061223b66f5a39d04dc1849a",
-    "slots": 196,
-    "methods": 139,
-    "bits": "/xi6h///////4/8/PAAW9vz/5xPhv/98vIEf+A0PcF+MhtH/v/2vD3xu",
-    "siteDeclarations": 196,
-    "reached": 140,
-    "emittedMethods": 139,
-    "entered": 83,
-    "enteredPublicDeclarations": 14
+    "id": "67fb8059d1c97b48153b1caf735bc5fe0b7c46902acd50e2fb69b203c6c34d3d",
+    "slots": 198,
+    "methods": 141,
+    "bits": "/xi6h///////4/8/PAAW3vP/n0+E//7z8QZ+4Dc8wP3iaBj9/9v/+sDnBg==",
+    "siteDeclarations": 198,
+    "reached": 142,
+    "emittedMethods": 141,
+    "entered": 85,
+    "enteredPublicDeclarations": 15
   },
   "comparison": {
     "sources": {

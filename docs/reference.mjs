@@ -96,6 +96,11 @@ const extra={
     'VfxBaker.Cached':'Count of unchanged effect sheets reused during the latest bake.',
     'VfxBaker.Busy':'True while a bake is running. Wait for completion before changing scenes or exporting.',
     'VfxBaker.Status':'Current progress or final result shown in the Editor window.',
+    'BuildOptions.viewportWidth':'Logical screen width in pixels, from 1 to 32,768. Use 0 for automatic sizing. The height follows the game aspect ratio.',
+    'BuildOptions.viewportDpi':'A finite positive logical density for Screen.dpi, physical UI units and touch gestures in standalone builds. Use 0 for automatic density.',
+    'BuildOptions.cameraFrames':'Allow local world camera streams for WebCamTexture or ARCameraManager. Off by default. Check for empty device lists and review PS526–PS528.',
+    'BuildOptions.microphoneInput':'Allow Microphone.Start to capture a local mono AudioClip. Off by default. Check for unavailable input. Recording stops on pause. See PS529 and PS530.',
+
     'BuildOptions.deviceLanguage':'Allow Application.systemLanguage to read the local language in a standalone Lens. Defaults to false. Disabled, unrecognized or unavailable languages return SystemLanguage.Unknown. Snap marks the local language as user data.',
     'BuildOptions.trackedMotion':'Generate motion samples from the tracked headset pose. Off by default. These are estimates. Check PS510 for details.',
     'BuildOptions.locationServices':'Request precise location and a north-aligned heading for a standalone Lens. Off by default. Handle denied permission and review PS509.',

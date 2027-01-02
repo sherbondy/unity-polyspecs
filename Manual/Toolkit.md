@@ -109,6 +109,20 @@ Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-ui
 
 For a two-way binding, register both conversion directions and test what happens when a conversion fails. [Cargo List](../Validation/simulator/cargolist.json) exercises converter groups and view updates. For a long ListView, make the binding callback replace all state on a recycled row. Clear old listeners when unbinding. [Team List](../Validation/simulator/teamlist.json) updates an offscreen selection, scrolls back and then shortens the source.
 
+## Navigate an inventory panel
+
+Test focus with a keyboard first. Then run the same actions with the [hand rig](Hands.md) and watch where focus returns after a popup closes. Each of these checks has a short C# example.
+
+| Interaction | What to check |
+| --- | --- |
+| [Tabs and button groups](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Cabinet/Runtime/CabinetTrial.cs) | Select a tab, move focus into its contents, then switch tabs. Check the active header and the focused button after each change. |
+| [Drag a list row](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Rucksack/Runtime/RucksackTrial.cs) | Use simple reorder mode. Start below the drag threshold, cross it, move over a second list and drop. Verify both lists and selection. Repeat with a cancelled drag. |
+| [Split panes](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Jointer/Runtime/JointerTrial.cs) | Collapse and reopen a pane. Check the divider, visible content and help action. |
+| [Nested documents](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Marquetry/Runtime/MarquetryTrial.cs) | Reparent a child document and check drawing order and element queries before and after the move. |
+| [Dropdown menus](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Dovetail/Runtime/DovetailTrial.cs) | Navigate past a disabled action. Cancel once, then reopen the menu and choose an enabled action. Count callbacks. |
+
+Measure the panel on the target display. A callback can succeed even when a narrow label clips or an overlapping element obscures the feedback.
+
 ## Keep a leaderboard sorted
 
 Add a `MultiColumnListView` in UI Builder and give the lap time column the name `time`. Set the collection's sorting mode to **Default** for built-in sorting. Use the source index in the cell callback and compare numeric times. Sorting the formatted text would put 100 seconds ahead of 20.
@@ -148,6 +162,12 @@ Check the width of a control at two densities. With a 255 DPI reference and a 96
 Choose `WhiteSpace.Normal` to wrap a sentence or `WhiteSpace.NoWrap` to keep it on one line. Both collapse runs of ordinary spaces in advanced text. Use `WhiteSpace.Pre` to keep indentation or `WhiteSpace.PreWrap` to preserve spaces while wrapping. An editable field keeps the spaces the player types.
 
 For a short menu, set the label’s width, set `overflow` to `Hidden` and choose `TextOverflow.Ellipsis`. Compare the first and last visible characters at the narrowest panel width. When tracking is negative, a [truncated label](../Validation/Players/Lazuli/Runtime/LazuliTrial.cs) can measure one pixel wider. Selectable text keeps insertion positions in the underlying text. Check the [caret comparison](../Validation/Players/Heliodor/Runtime/HeliodorTrial.cs) and the [spacing cases](../Validation/Players/Citrine/Runtime/CitrineTrial.cs) when positioning a custom selection overlay.
+
+### Check a text shadow
+
+Use a font with an embeddable source face. For a USS rule such as `text-shadow: 1px 2px 2px rgba(0, 0, 0, 0.6);`, check the offset, edge softness and opacity on a bright background. Fade the parent panel and watch for a dark fringe between letters. PolySpecs draws the shadow behind the whole run and limits the blur to the space available around each glyph in the distance field.
+
+If [PS147](https://polyspecs.dev/diagnostics/#PS147) names a fallback typeface, inspect the label inside the item template. A style set on the main document may be missing when the template is measured separately. Compare the populated list in Preview before editing the font or reducing the blur.
 
 ## Display a panel on a mesh
 
@@ -227,6 +247,34 @@ See [Painter2D](https://polyspecs.dev/bindings/unityengine-uielements/#type-uiel
 
 ![The completed game in Lens Studio Simulator. The bound score reads 3 / 3 and both needles are in their target arcs.](../docs/public/images/sky-win.jpg)
 
+### Reuse an icon
+
+For a shape that appears on several controls, use a detached painter to build one in-memory `VectorImage`. Keep the image alive while the controls use it. The example uses the `Disk` helper above.
+
+```csharp
+static VectorImage MakeBadge(Color color)
+{
+    var icon = ScriptableObject.CreateInstance<VectorImage>();
+    using (var painter = new Painter2D())
+    {
+        Disk(painter, new Vector2(12, 12), 10, color);
+        if (painter.SaveToVectorImage(icon))
+            return icon;
+    }
+    UnityEngine.Object.Destroy(icon);
+    throw new System.InvalidOperationException("Could not draw the badge.");
+}
+
+static void DrawBadge(MeshGenerationContext context, VectorImage icon)
+{
+    context.DrawVectorImage(icon, new Vector2(4, 4), Angle.Degrees(0), Vector2.one);
+}
+```
+
+Create the badge once when the panel opens. Call `DrawBadge` from `generateVisualContent`. When the panel closes, unregister the callback and destroy the image you created. A detached painter also supports `Clear()` between shapes. Keep `Clear` and `SaveToVectorImage` off the painter Unity lends to the callback.
+
+[Compare an imported icon and a runtime badge](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Cartouche/Runtime/CartoucheTrial.cs) side by side. Check texture fills, gradients and antialiased edges over the intended background. These can differ from Unity even when the path and the image bounds agree.
+
 ## Animate a menu
 
 Give the cover an initial opacity and attach it to a panel. Wait until a frame has rendered before changing the target. Unity needs a previous style to animate from. For a menu that starts covered, put the following rule on an element named `Cover` and set its picking mode to **Ignore** if touches should reach the controls underneath.
@@ -285,4 +333,4 @@ PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.7/Documentation/
 | A pointer stops at a child label | Check picking mode, pointer capture and cancellation. Temporarily record the pointer ID on down, up and capture out. |
 | A corner is missing | Check PS318, aspect and screen width. Start with automatic sizing, then test the smallest intended distance. |
 
-Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](../Validation/simulator/sky-trace.json) and [package install run](../Validation/simulator/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.
+Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. [Runtime vector images](#reuse-an-icon) stay in memory. Writing a Unity asset to disk and arbitrary shader effects fall outside this path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](../Validation/simulator/sky-trace.json) and [package install run](../Validation/simulator/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.

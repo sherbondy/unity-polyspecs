@@ -1,0 +1,92 @@
+{
+  "label": "amplifier",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.amplifier",
+  "packageSha256": "2b2947d09d17aa2fecdd6777ee4e71dbefd4c55dbc5f9a6f8109171d6e6d4720",
+  "scriptSha256": "967b0adbdc648ad5f5c349d5cc85be5636540d53a6ad14b742b1f5e7d2cc08a9",
+  "packageBytes": 1475694,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 25,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 40,
+  "scripts": 16,
+  "methods": 14,
+  "diagnostics": [
+    "PS110",
+    "PS370"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AmplifierClient ready | 40 objects | 0 meshes | 14 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 40 objects",
+    "Amplifier | 53 checks, 53 measurements PASS"
+  ],
+  "usage": {
+    "id": "b43850b85c83ee4e2af3a15e9eb55f5f53e424ec94d3af27c54187df03270d4b",
+    "slots": 47,
+    "methods": 14,
+    "bits": "///////z/h8=",
+    "siteDeclarations": 47,
+    "reached": 45,
+    "emittedMethods": 14,
+    "entered": 13,
+    "enteredPublicDeclarations": 4
+  },
+  "amplifier": {
+    "source": [
+      "883ba427f4366dd824c5458cb3349fcfea9ab0efcf546544436ff2415fa1dc20",
+      "e5c3c77b63c734b0dbf471b65999275556aca0f85e04cd5406d0435595e0c663",
+      "b95d0f0cfe411fce559317254851aaf9b599e0b650898e62b956004172e63ac0",
+      "40d065d42ad84e019286692248a210e21b8d603f1eccf18abdce886bd4bc57aa",
+      "801086c6c094e0c487c13d06a4813b9128fbc3b1e311f85ef36274298c86dab5",
+      "124d8c00212eb848a31a2a78f786ee6276991202ac31a25b23199d04ac78d505"
+    ],
+    "desktop": "BQAAADUAAAAFAAAAEgAAAB8AAAAsAAAANQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEHNzEw+AAAAAAAAgD8AAIBBAAAAAM3MTD4AAIA/AACAQc3MTD7NzEw+AABAQAAAgD8AAIBBAAAAPwAAAAAAAIA/AACAQQAAAAAAAAA/AACAPwAAgEEAAAA/AAAAPwAAwEAAAIA/AACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPwAAgD8AAIBBAACAPwAAgD8AABBBAACAPwAAgD8AAIA/AACAPwAAAEAAAIBBAAAAAAAAAAAAACBB",
+    "desktopSha256": "1f7ec9d73db98a38aaff0c7a7394df730b181daec68e564e49643c14db06d909",
+    "lens": "BQAAADUAAAAFAAAAEgAAAB8AAAAsAAAANQAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEHNzEw+AAAAAAAAgD8AAIBBAAAAAM3MTD4AAIA/AACAQc3MTD7NzEw+AABAQAAAgD8AAIBBAAAAPwAAAAAAAIA/AACAQQAAAAAAAAA/AACAPwAAgEEAAAA/AAAAPwAAwEAAAIA/AACAQQAAgD8AAAAAAACAPwAAgEEAAAAAAACAPwAAgD8AAIBBAACAPwAAgD8AABBBAACAPwAAgD8AAIA/AACAPwAAAEAAAIBBAAAAAAAAAAAAACBB",
+    "lensSha256": "1f7ec9d73db98a38aaff0c7a7394df730b181daec68e564e49643c14db06d909",
+    "summary": [
+      {
+        "stage": "Add controller",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Low amplitude",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Medium amplitude",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "High amplitude",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Light buttons and reset",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

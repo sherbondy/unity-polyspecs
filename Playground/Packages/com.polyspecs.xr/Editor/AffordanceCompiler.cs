@@ -52,13 +52,10 @@ namespace PolySpecs.XR.Editor
                 item["ignoreHoverEvents"]=hover;
                 item["ignoreSelectEvents"]=select;
                 item["ignoreActivateEvents"]=activate;
-                if(click!=0||trigger!=0)
-                {
-                    item["selectClickAnimationMode"]=click;
-                    item["activateClickAnimationMode"]=trigger;
-                    item["clickAnimationDuration"]=seconds;
-                    if(curve!=null)item["clickAnimationCurve"]=CurveData.Curve(curve);
-                }
+                item["selectClickAnimationMode"]=click;
+                item["activateClickAnimationMode"]=trigger;
+                item["clickAnimationDuration"]=seconds;
+                if(curve!=null)item["clickAnimationCurve"]=CurveData.Curve(curve);
             }
             void Receiver(BaseAffordanceStateProvider source,bool replace,UnityEventBase callback)
             {
@@ -81,7 +78,9 @@ namespace PolySpecs.XR.Editor
             {
                 case XRInteractableAffordanceStateProvider x:
                     item["role"]="target";
-                    item["interactableSource"]=Ref(x.interactableSource?x.interactableSource:c.GetComponentInParent<XRBaseInteractable>(true));
+                    item["interactableSource"]=Ref(x.interactableSource);
+                    if(!(x.interactableSource is IXRInteractable))
+                        item["implicitReceiver"]=Ref(c.GetComponentInParent<XRBaseInteractable>(true));
                     item["ignoreHoverPriorityEvents"]=x.ignoreHoverPriorityEvents;
                     item["ignoreFocusEvents"]=x.ignoreFocusEvents;
                     Provider(x,x.ignoreHoverEvents,x.ignoreSelectEvents,x.ignoreActivateEvents,
@@ -89,7 +88,9 @@ namespace PolySpecs.XR.Editor
                     break;
                 case XRInteractorAffordanceStateProvider p:
                     item["role"]="pointer";
-                    item["interactorSource"]=Ref(p.interactorSource?p.interactorSource:c.GetComponentInParent<XRBaseInteractor>(true));
+                    item["interactorSource"]=Ref(p.interactorSource);
+                    if(!(p.interactorSource is IXRInteractor))
+                        item["implicitReceiver"]=Ref(c.GetComponentInParent<XRBaseInteractor>(true));
                     item["ignoreUGUIHover"]=p.ignoreUGUIHover;
                     item["ignoreUGUISelect"]=p.ignoreUGUISelect;
                     item["ignoreXRInteractionEvents"]=p.ignoreXRInteractionEvents;

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {libraryPacing} from './library-pace.mjs';
+import {replayTotals} from '../docs/usage-evidence.mjs';
 import {libraryPairs} from './library-pairs.mjs';
 import {playthroughNote} from './playthroughs.mjs';
 import {projectCoverage,navigationGuide,characterGuide} from './project-coverage.mjs';
-import {cameraNote} from './rig-evidence.mjs';
+import {cameraComparison,cameraNote,verifyCamera} from './rig-evidence.mjs';
 import {verifyViews} from './view-measures.mjs';
 import {verifyStation} from './station-measures.mjs';
 import {verifySamples} from './player-measures.mjs';
@@ -219,9 +220,15 @@ export function reachByArea(data,usage){
         else group.missing.push({key,uses,sources:sources.length});
     }
     assert.equal(names.size,Object.keys(data.survey).length);
+    const counts=replayTotals(Object.values(data.survey));
+    const gap=(key,label)=>'['+number(counts[key])+' '+label+'](https://polyspecs.dev/usage/?replay='+key+'#explore-member-names)';
     const lines=['## Signed calls by area','',
         'Each of the '+number(names.size)+' surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. This is cumulative across SDK releases. Each replay identifies the signed package it exercised. Only Unity 6.7 recordings count. The result of the call, other overloads and hardware support require separate checks.','',
-        'Select an example to inspect a name with no recorded call. Examples come from the most source projects in each row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.','',
+        'Choose a group to review the '+number(names.size-counts.hit)+' names without a recorded call.','',
+        '- '+gap('idle','compiled only')+'. A signed program includes the name. Try the input or game state that would reach it.',
+        '- '+gap('absent','with no build')+'. The player has a public declaration. Run **Analyze** on a scene that uses it.',
+        '- '+gap('unmatched','with no matching public declaration')+'. Check the declaring type, package version and access level. A protected override or implicit value type constructor can appear in the source survey.','',
+        'Each example below appears in the most source projects in its row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.','',
         '| Area | Observed | Share | Example without a recorded call |',
         '| --- | ---: | ---: | --- |'];
     for(const group of groups){
@@ -269,6 +276,7 @@ export function replayCoverage(data,parity){
     const ratio=(100*n/rows.length).toFixed(1);
     return '**'+number(n)+' of '+number(rows.length)+' survey names ('+ratio+'%)** appeared in calls observed across '+
         number(Object.keys(data.programs).length)+' signed replays. '+number(count(r=>r[4]))+' reached compiled C# bodies. '+
+        number(rows.length-n)+' names have no recorded execution, including '+number(count(r=>!r[0]))+' without a matching public declaration. '+
         '[Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). The totals include retained Unity 6.7 replays. Check the linked scenarios for results and limits.';
 }
 
@@ -409,6 +417,24 @@ export function matchNote(){
         number(nodes.bones)+' bone reads across '+nodes.frames+' frames of generated input.';
 }
 
+export function cameraGuide(text,readCase){
+    const scenes=cameraComparison();
+    const sample=verifyCamera(readCase('cameras05'));
+    const player=verifyViews(readCase('relay'));
+    const editor='**Independent scenes.** Camera selection agreed with the Unity Editor in '+
+        scenes.selection+' of '+scenes.views+' views. '+scenes.matched+' views met every tolerance. '+
+        'Both tests step at 30 Hz, but the elapsed time at scene load can differ. This matters for effects that start from `Time.time`. '+
+        'For example, [Cutscene](../Validation/simulator/cameras05.json) selected the same camera in '+
+        sample.selection+' of '+sample.views+' views. The largest rotation difference was '+sample.peaks.degrees.toFixed(2)+'°.';
+    const passage='Camera selection agreed in '+player.selection+' of '+player.views+' views. '+
+        player.matched+' views stayed within all pose, lens and viewport limits. The largest position and rotation differences were '+
+        (player.peaks.metres*1000).toFixed(2)+' mm and '+player.peaks.degrees.toFixed(3)+'°. '+
+        'All '+player.images+' image samples contained visible content. Check the update phase and Rigidbody interpolation when following a moving target.';
+    const block=/^\*\*Independent scenes\.\*\* [^\n]+\n\n(\*\*Continuous player run\.\*\* [^\n]+)\n\n[^\n]+$/gm;
+    assert.equal([...text.matchAll(block)].length,1,'Missing or repeated camera results');
+    return text.replace(block,(_,continuous)=>[editor,continuous,passage].join('\n\n'));
+}
+
 export function matchGuide(text,readCase){
     const heading='| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |';
     const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
@@ -503,6 +529,8 @@ export function checkSummary(write=false){
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
     const projectsPath='Manual/Projects.md',projects=readFileSync(projectsPath,'utf8');
     const readCase=id=>read('Validation/simulator/'+id+'.json');
+    const viewsPath='Manual/Multiplayer.md',views=readFileSync(viewsPath,'utf8');
+    const cameras=cameraGuide(views,readCase);
     const examples=carouselGuide(matchGuide(exampleGuide(projects,readCase),readCase),readCase);
     const board=boardGuide(examples,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
         read('Validation/simulator/gem-swipe.json'),boardResult(),read('Validation/gem-effects.json'));
@@ -514,6 +542,7 @@ export function checkSummary(write=false){
     const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
     const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){
+        if(cameras!==views)writeFileSync(viewsPath,cameras);
         if(navigation!==nav)writeFileSync(navPath,navigation);
         if(characters!==rig)writeFileSync(rigPath,characters);
         if(board!==projects)writeFileSync(projectsPath,board);
@@ -527,6 +556,7 @@ export function checkSummary(write=false){
         assert.equal(usage,survey,hint);
         assert.equal(guide,updated,hint);
         assert.equal(physics,courses,hint);
+        assert.equal(views,cameras,hint);
         assert.equal(nav,navigation,hint);
         assert.equal(rig,characters,hint);
         assert.equal(projects,board,hint);

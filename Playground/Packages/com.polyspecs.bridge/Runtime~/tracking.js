@@ -190,10 +190,7 @@ function polyTracking(M,assets,scene,camera,volume,submit,surface,log){
         }else{stop(h);return}
         if(!Number.isFinite(view.x)||!Number.isFinite(view.y)||len(dir)<.5){stop(h);return}
         let amount=h.strengthAt!==undefined&&clock-h.strengthAt<.2?h.strength:null;
-        if(amount===null&&points[5]&&points[10]&&points[7]&&points[22]){
-            const width=len(sub(points[7],points[22]));
-            amount=clamp((.7-len(sub(points[5],points[10]))/Math.max(width,.00001))/.48);
-        }
+        if(amount===null)amount=M.pinchStrength(points[5],points[10],points[7],points[22]);
         if(amount===null)amount=h.pinch?1:0;
         h.auto=amount>=(h.auto ? .56 : .82);
         const held=h.pinch===undefined?h.auto:h.pinch;

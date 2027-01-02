@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
             // export, before the generated program can reach the shader compiler.
             sealed partial class InlineMath
             {
-                readonly Stage stage;
+                Stage stage;
                 readonly Dictionary<string,Term> locals=new Dictionary<string,Term>(StringComparer.Ordinal);
                 readonly Dictionary<int,Expr> outputs=new Dictionary<int,Expr>();
                 // Shader Graph preview symbols are always absent in a player.
@@ -366,13 +366,17 @@ namespace PolySpecs.Editor
                         default:throw Error("unknown light field");
                     }
                 }
-                void Block(bool top=false)
+                void Block(bool top=false,bool opened=false)
                 {
                     if(++nesting>40)throw Error("nesting limit");
                     var declarations=new List<string>();
-                    bool single=!top&&!Take("{");
+                    bool single=!top&&!opened&&!Take("{");
                     if(single&&(token.Length==0||token=="}"))throw Error("missing statement");
                     while(token.Length>0&&(top||token!="}")){
+                        if(raster!=null&&SurfaceStatement()){
+                            if(single)break;
+                            continue;
+                        }
                         if(Take("if")){
                             Require("(");var cond=Value();Require(")");
                             if(cond.width!=1)throw Error("vector condition");
@@ -389,6 +393,7 @@ namespace PolySpecs.Editor
                             assigned.IntersectWith(after);
                         }else if(Take("return")){
                             if(filter!=null){FilterReturn();break;}
+                            if(raster!=null){SurfaceReturn();break;}
                             Require(";");CheckOutputs();
                             stage.Emit(stopped+" = 1.0;");
                         }else if(Take("sincos"))SinCos();
@@ -406,6 +411,7 @@ namespace PolySpecs.Editor
                             string id=Read();
                             if(!Name(id)||lights.ContainsKey(id)||coordinates.Contains(id))throw Error("identifier");
                             if(light){
+                                if(raster!=null)throw Error("lighting in unlit pass");
                                 if(locals.ContainsKey(id))throw Error("duplicate variable");
                                 Require("=");Require("GetMainLight");lights[id]=MainLight();Require(";");
                                 declarations.Add(id);
@@ -416,6 +422,7 @@ namespace PolySpecs.Editor
                                 if(width>0){
                                     if(!Name(id)||lights.ContainsKey(id)||coordinates.Contains(id)||locals.ContainsKey(id))
                                         throw Error("invalid or duplicate local");
+                                    if(raster!=null&&SurfaceAlias(id))throw Error("mesh input or output name reused");
                                     declarations.Add(id);
                                     locals[id]=Local(width,family);
                                 }else if(!locals.ContainsKey(id)||constant)throw Error("unknown local");
@@ -482,7 +489,8 @@ namespace PolySpecs.Editor
                     else if(Take("!"))x=new Expr("("+Value(11).Truth()+" ? 0.0 : 1.0)");
                     else{
                         string word=Read();
-                        if(filter!=null&&(word==pixelIn||word is ("tex2D" or "mul" or "GetFilterUVRect" or
+                        if(raster!=null&&MeshValue(word,out var meshValue))x=meshValue;
+                        else if(filter!=null&&(word==pixelIn||word is ("tex2D" or "mul" or "GetFilterUVRect" or
                             "UIEGetFilterInputScaleOffset" or "UIEGetFilterInputUVRect" or "UIEClampToFilterSource")))
                             x=FilterInput(word);
                         else if(word=="GetMainLight")x=LightField(MainLight());

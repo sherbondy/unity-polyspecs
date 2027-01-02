@@ -1,0 +1,6 @@
+{
+  "name": "Easel",
+  "references": [
+    "Unity.Collections"
+  ]
+}

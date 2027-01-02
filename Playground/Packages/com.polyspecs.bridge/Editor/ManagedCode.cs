@@ -101,7 +101,8 @@ namespace PolySpecs.Editor
             if(t.Namespace!="UnityEngine.TextCore.Text"||ModuleName(t.Assembly)!="UnityEngine.TextCoreTextEngineModule")return false;
             while(t.IsNested)t=t.DeclaringType;
             return t.Name is "TextAsset" or "FontAsset" or "FontAssetUtilities" or "TextElement" or "Character" or
-                "TextShaderUtilities" or "FontFeatureTable" or "TextResourceManager";
+                "TextShaderUtilities" or "FontFeatureTable" or "TextResourceManager" or
+                "TextEventManager" or "FastAction" or "FastAction`1" or "FastAction`2" or "FastAction`3";
         }
         // The player calls its internal native entries directly. The
         // engine also exposes UpdateNative* wrappers for the same entries.
@@ -133,7 +134,24 @@ namespace PolySpecs.Editor
                 "UpdateNativeTabMultiple" or "UpdateNativeNormalSpacingOffset" or "UpdateNativeItalicAngle" or
                 "UpdateNativeBoldWeight" or "UpdateNativeBoldSpacing" or "CreateHbFaceIfNeeded";
         }
-        bool ScriptBody(Type t)=>FontProgram(t)||scripts.Contains(t.Assembly)||generatedXml.Contains(t.Assembly)||Implements(t)||HttpBody(t)||FrameworkRecord(t);
+        // The vector module owns the document model, path operations and
+        // tessellator. They are managed player code and share an assembly.
+        // Keep their interfaces and closure types together. Drawing still
+        // crosses the normal Sprite, Mesh, texture and UI Toolkit bindings.
+        static bool VectorProgram(Type t)=>ModuleName(t.Assembly)=="UnityEngine.VectorGraphicsModule";
+        // Keep the managed menu model, its status delegates and generated
+        // closure types together when compiling player code.
+        static bool MenuProgram(Type t)
+        {
+            if(t.Namespace!="UnityEngine.UIElements"||ModuleName(t.Assembly)!="UnityEngine.UIElementsModule")return false;
+            while(t.IsNested)t=t.DeclaringType;
+            return t.Name is "DropdownMenu" or "DropdownMenuAction" or "DropdownMenuSeparator" or
+                "DropdownMenuEventInfo" or "DropdownMenuItem" or "GenericDropdownMenu" or "AbstractGenericMenu" or
+                "KeyboardNavigationManipulator" or "ContextualMenuManipulator" or
+                "ContextualMenuManager" or "ContextualMenuPopulateEvent" or
+                "EventCallbackGroupFactory`1" or "AlignmentUtils";
+        }
+        bool ScriptBody(Type t)=>MenuProgram(t)||VectorProgram(t)||FontProgram(t)||scripts.Contains(t.Assembly)||generatedXml.Contains(t.Assembly)||Implements(t)||HttpBody(t)||FrameworkRecord(t);
         // A package may put gameplay components and a native-facing API in
         // the same player assembly. Root the component and its managed base
         // classes without loading the subsystem's private startup callbacks
@@ -176,7 +194,13 @@ namespace PolySpecs.Editor
         void IncludeComponentBody(Type type)
         {
             if(!typeof(MonoBehaviour).IsAssignableFrom(type)||type==typeof(MonoBehaviour)||
-                Implements(type)||!ComponentModule(type.Assembly))return;
+                Implements(type))return;
+            // Built-in managed components ship beside native services, but
+            // are not game compilation units in the player's module list.
+            // Retain the component chain in isolation. Register must never
+            // turn an entire native engine module into the project's IL.
+            if(!ComponentModule(type.Assembly)&&
+                !ModuleName(type.Assembly).StartsWith("UnityEngine.",StringComparison.Ordinal))return;
             for(var t=type;t!=null&&t!=typeof(MonoBehaviour);t=t.BaseType){
                 if(t!=type&&bindings.ContainsKey(TypeKey(t)))break;
                 if(!ScriptBody(t))IncludeImplementation(t);
@@ -210,7 +234,30 @@ namespace PolySpecs.Editor
         // Match the key used by the virtual table to the constructed object
         // and its static storage, even in a mixed engine/player assembly.
         bool ScriptIdentity(Type type)=>ScriptBody(type)||
-            type.IsConstructedGenericType&&PlayerHelper(type);
+            type.IsConstructedGenericType&&(PlayerHelper(type)||ManagedFamily(type));
+
+        // Use the closed name for ordinary managed helpers even when the
+        // engine module also contains native entry points. Static fields,
+        // newobj, serialized values and virtual slots must agree. Keep the
+        // family name for types with a native host binding.
+        bool ManagedFamily(Type type)
+        {
+            if(type.ContainsGenericParameters||bindings.ContainsKey(TypeKey(type.GetGenericTypeDefinition())))return false;
+            if(ManagedStrings(type))return true;
+            if(type.Assembly==typeof(Time).Assembly){
+                var root=type;
+                while(root.IsNested)root=root.DeclaringType;
+                return root.FullName is "UnityEngine.Pool.GenericPool`1" or "UnityEngine.Pool.UnsafeGenericPool`1"||
+                    root.IsConstructedGenericType&&root.GetGenericTypeDefinition().FullName is
+                        "UnityEngine.Pool.GenericPool`1" or "UnityEngine.Pool.UnsafeGenericPool`1";
+            }
+            if(type.Namespace=="UnityEngine.Rendering"&&ModuleName(type.Assembly)=="Unity.RenderPipelines.Core.Runtime"){
+                var root=type;
+                while(root.IsNested)root=root.DeclaringType;
+                return root.Name is "TProfilingSampler`1" or "ObservableList`1";
+            }
+            return false;
+        }
         bool PlayerHelper(Type type)
         {
             if(type.IsArray||type.IsEnum||type.IsPointer||type.IsByRef||type.ContainsGenericParameters||
@@ -260,6 +307,22 @@ namespace PolySpecs.Editor
             var owner=method.DeclaringType;
             if(owner.Assembly!=typeof(Vector3).Assembly||!owner.IsValueType)return false;
             var name=method.Name;
+            // The description overload builds a pass list, owns any temporary
+            // state arrays and releases them after the native list snapshots them.
+            if(owner.Namespace=="UnityEngine.Rendering"&&owner.Name=="ScriptableRenderContext"&&
+                name=="CreateRendererList"&&method.GetParameters()[0].ParameterType.FullName==
+                    "UnityEngine.Rendering.RendererUtils.RendererListDesc")return true;
+            if(owner.Namespace=="UnityEngine.Rendering"&&owner.Name=="RendererListParams"&&
+                name is "Dispose" or "Validate" or "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality")return true;
+            if(owner.Namespace=="UnityEngine.Rendering"&&owner.Name=="CullingResults"&&
+                name is "op_Equality" or "op_Inequality")return true;
+            if(owner.Namespace=="UnityEngine.Rendering"&&owner.Name=="ShadowSplitData")
+                return name is not ("GetCullingPlane" or "SetCullingPlane")&&ManagedBody(method)!=null;
+            // The player owns the scalar fields, policy, comparisons and
+            // property validation. Only fixed arrays cross the host boundary.
+            if(owner.Namespace=="UnityEngine.Rendering"&&owner.Name=="ScriptableCullingParameters")
+                return name.StartsWith("get_",StringComparison.Ordinal)||name.StartsWith("set_",StringComparison.Ordinal)||
+                    name is "Equals" or "GetHashCode";
             if(owner==typeof(RefreshRate))return name is "Equals" or "GetHashCode" or "CompareTo" or
                 "Gcd" or "op_Equality" or "op_Inequality";
             if(owner==typeof(Resolution))return name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
@@ -283,6 +346,9 @@ namespace PolySpecs.Editor
         {
             var t=field.DeclaringType;
             var key=field.Name;
+            if(t.Assembly==typeof(Vector3).Assembly&&t.Namespace=="UnityEngine.Rendering"&&
+                t.Name=="ScriptableCullingParameters"&&key.StartsWith("m_",StringComparison.Ordinal))
+                return key=="m_LODParameters"?"lodParameters":char.ToLowerInvariant(key[2])+key.Substring(3);
             if(t==typeof(Resolution))return key switch{
                 "m_Width"=>"width","m_Height"=>"height","m_RefreshRate"=>"refreshRateRatio",_=>key};
             if(t==typeof(Rect))return key switch{
@@ -402,6 +468,10 @@ namespace PolySpecs.Editor
                     or "add_trackingOriginUpdated" or "remove_trackingOriginUpdated" or "add_boundaryChanged" or "remove_boundaryChanged",
                 "XRInputSubsystemDescriptor" or "XRDisplaySubsystemDescriptor"=>method.Name==".ctor",
                 "XRSettings"=>method.Name is "set_renderViewportScale" or "LoadDeviceByName",
+                // Retain the player's display lookup. With no Unity compositor
+                // the default provider owns the return code and out value.
+                "XRStats"=>method.Name is "TryGetGPUTimeLastFrame" or "TryGetDroppedFrameCount" or "TryGetFramePresentCount",
+                "XRDevice"=>method.Name is "get_refreshRate" or "get_fovZoomFactor" or "set_fovZoomFactor",
                 "XRDisplaySubsystem"=>method.Name is ".ctor" or ".cctor" or "get_activeSubsystem" or "get_activeSubsystemOrStub",
                 "XRDisplaySubsystemDefault"=>method.GetMethodBody()!=null,
                 "Eyes"=>!method.Name.StartsWith("Eyes_",StringComparison.Ordinal)&&method.GetMethodBody()!=null,
@@ -411,14 +481,59 @@ namespace PolySpecs.Editor
 
         static bool EngineServiceField(FieldInfo field)
         {
+            if(field.DeclaringType.FullName=="Unity.Scripting.StackTrace"&&ModuleName(field.DeclaringType.Assembly)=="Unity.Scripting")
+                return field.Name=="s_BasePath"&&field.FieldType==typeof(string);
+            if(field.DeclaringType==typeof(Application))
+                return field.Name=="s_RegisterLogCallbackDeprecated"&&field.FieldType==typeof(Application.LogCallback);
+            if(field.DeclaringType==typeof(UnityEngine.Rendering.RendererListParams))
+                return field.Name=="Invalid"&&field.FieldType==field.DeclaringType;
+            if(field.DeclaringType==typeof(RectTransformUtility))
+                return field.Name=="s_Corners"&&field.FieldType==typeof(Vector3[]);
             // Input's singleton fields default to null. The Editor-only
             // cleanup delegate in its static initializer is not a service.
             if(field.DeclaringType==typeof(Input))
                 return field.Name is "s_MainGyro" or "locationServiceInstance" or "compassInstance";
             return field.DeclaringType.FullName is "UnityEngine.XR.XRDisplaySubsystem" or "UnityEngine.XR.XRDisplaySubsystemDefault";
         }
+        // Keep Unity's typed casts, array conversion and virtual calls. The
+        // native entry points are below ResourcesAPI, so base.Load cannot
+        // re-enter an override. A request resolves against the active API on
+        // every read, including when the override changed after submission.
+        static bool ResourceBody(MethodBase m)
+        {
+            var t=m.DeclaringType;
+            if(t==typeof(ResourcesAPI))return !m.IsStatic;
+            if(t==typeof(Resources))return m.Name is "Load" or "LoadAll" or "LoadAsync" or
+                "UnloadAsset" or "FindObjectsOfTypeAll" or "ConvertObjects";
+            if(t==typeof(ResourceRequest))return m.Name is "GetResult" or "get_asset"||
+                m.IsConstructor&&m.GetParameters().Length==0;
+            return t==typeof(Shader)&&m.Name=="Find";
+        }
         bool EngineBody(MethodBase method)=>
-            IntegratedBody(method)||
+            // The one-enum overload may select inactive objects or choose
+            // an ordering. Unity forwards both to the same three-argument
+            // call, with explicit defaults. Retain the player overloads and
+            // typed conversion instead of guessing from the integer value.
+            (method.DeclaringType==typeof(UnityEngine.Object)&&method.Name is
+                ("FindObjectsByType" or "FindAnyObjectByType" or "FindFirstObjectByType" or
+                 "FindObjectsOfType" or "FindObjectOfType" or "FindSceneObjectsOfType" or
+                 "FindObjectsOfTypeAll")&&ManagedBody(method)!=null)||
+            // Light.shape is still a managed auto-property on the mobile
+            // player. It is independent of the photometric light type.
+            method.DeclaringType==typeof(Light)&&method.Name is ("get_shape" or "set_shape")||
+            // Keep the player's stream progress rules and replaceable
+            // logging subscription on top of the ordinary event accessors.
+            method.DeclaringType==typeof(Application)&&method.Name is
+                ("RegisterLogCallback" or "RegisterLogCallbackThreaded" or "GetStreamProgressForLevel" or "get_streamedBytes")||
+            method.DeclaringType==typeof(StackTraceUtility)||
+            method.DeclaringType.FullName=="Unity.Scripting.StackTrace"&&ModuleName(method.DeclaringType.Assembly)=="Unity.Scripting"||
+            // A package can retain an overload with the legacy session
+            // origin even when the scene supplies an XROrigin. Run its
+            // ordinary forwarding accessors against that same origin.
+            method.DeclaringType.FullName=="UnityEngine.XR.ARFoundation.ARSessionOrigin"&&
+                ModuleName(method.DeclaringType.Assembly)=="Unity.XR.ARFoundation"&&
+                method.Name is ("get_camera" or "set_camera" or "get_trackablesParent")||
+            ResourceBody(method)||IntegratedBody(method)||
             // Keep the 6.7 generic layout validation and Allocator.None view.
             method.DeclaringType==typeof(TextAsset)&&method.Name is ("GetData" or "get_dataSize")||
             // Use the player's service wrappers, default Start arguments,
@@ -431,6 +546,9 @@ namespace PolySpecs.Editor
                 method.IsSpecialName&&!method.IsStatic&&method.GetMethodBody()!=null||
             ClipTimingBody(method)||
             providerBodies.Count!=0&&providerBodies.Contains((method.DeclaringType,method.Name))||
+            // Legacy quad submissions populate a temporary Mesh through the
+            // player's vertex-channel loops, then CanvasRenderer copies it.
+            method.DeclaringType==typeof(CanvasRenderer)&&method.Name=="SetVertices"||
             EngineValueBody(method)||RectBody(method)||LayoutAccessor(method)||WideMath(method)||MathBody(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             method.DeclaringType==typeof(LODGroup)&&method.Name is
@@ -522,12 +640,13 @@ namespace PolySpecs.Editor
             var module=t.Assembly.GetName().Name;
             if(module=="UnityEngine.SmartStringsModule")return true;
             if(module!="UnityEngine.LocalizationRuntimeModule")return false;
-            if(t.IsNested)return ManagedStrings(t.DeclaringType);
-            if(t.IsInterface)return t.Name is "IPostProcessValueLocale" or "IResourceEntry" or "IStringEntry" or "IAssetEntry" or
-                "IVariantStringEntry" or "IVariantAssetEntry";
-            if(t.Name is "AwaitableUtility" or "VariantStringEntry" or "VariantResolver" or "Variant`1" or "VariantAssetEntry" or "AssetEntry" or "AssetEntryBase`1")return true;
+            if(t.IsNested)return t.DeclaringType.FullName is "Unity.Localization.ResourceDatabase" or "Unity.Localization.SharedTableData"||ManagedStrings(t.DeclaringType);
+            if(t.IsInterface)return t.Name is "IMetadata" or "IVariantSelector" or "IPostProcessValueLocale" or "ILocalizedStringList" or "IResourceEntry" or "IStringEntry" or "IAssetEntry" or
+                "IVariantStringEntry" or "IVariantAssetEntry" or "IVariantEntry" or "IKeyGenerator" or "IAsyncAssetEntry" or "ISynchronousAssetEntry" or "ISynchronousVariantAssetEntry";
+            if(t.Name is "DistributedUIDGenerator" or "LocalizedAsset`1" or "LocaleAssetCache" or "ResourceAssetEntry" or "ResourceRelease" or "SubAssetAddress")return true;
+            if(t.Name is "VariantSelectorMetadata" or "AwaitableUtility" or "VariantStringEntry" or "VariantResolver" or "Variant`1" or "VariantAssetEntry" or "AssetEntry" or "AssetEntryBase`1")return true;
             return t.Name is "ChainedVariableGroup" or "ResourceEntryBase" or "MetadataCollection" or "LocaleIdentifier" or "Locale" or "TableReference" or "TableEntryReference" or "LocalVariablesGroup" or "NamedVariable"
-                or "LocalizedReference" or "LocalizedString" or "LocalizedEntry`1" or "StringEntry" or "Scope";
+                or "LocalizedReference" or "LocalizedString" or "LocalizedStringList" or "LocalizedEntry`1" or "StringEntry" or "Scope";
         }
         // Run the installed managed API, including its constructors, helpers,
         // validation and overloads. Only cross into the physics host where
@@ -568,6 +687,22 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
+            // The player's placement, connected-neighbor flood fill, tile
+            // validation and group filters run on the exported Terrain data.
+            if(type==typeof(PatchExtents))return true;
+            if(type.Namespace=="UnityEngine.TerrainUtils"&&!type.HasElementType&&!type.IsEnum&&
+               ModuleName(type.Assembly)=="UnityEngine.TerrainModule")return true;
+            // The installed player supplies managed reference implementations
+            // and feature probes in the same namespace as the vector records.
+            // Lower only reachable IL. The probes decide which branches run,
+            // including the player's exceptions for unsupported operations.
+            if(type.Namespace=="Unity.Burst.Intrinsics"&&!type.HasElementType&&!type.IsEnum&&
+                ModuleName(type.Assembly) is "UnityEngine.BurstModule" or "Unity.Burst")return true;
+            // TypeTraits computes the facts from System.Type and attributes.
+            // Keep the installed implementation for both direct callers and
+            // toolkit code, including each closed generic initializer.
+            if(type.Namespace=="Unity.Properties"&&type.Name is ("TypeTraits" or "TypeTraits`1")&&
+                ModuleName(type.Assembly)=="UnityEngine.PropertiesModule")return true;
             if(PanelSlots(type)>0)return true;
             if(type.Namespace=="UnityEngine.UIElements"&&ModuleName(type.Assembly)=="UnityEngine.UIElementsModule"){
                 var record=type;
@@ -575,6 +710,8 @@ namespace PolySpecs.Editor
                 // The value types format their members through DebugString<T>.
                 // Keep the generic style interface and its managed extension
                 // together so a boxed value retains its keyword and payload.
+                // Keep selection masks as real CLI value types, including span and enum conversions.
+                if(record.Name=="ToggleButtonGroupState")return true;
                 if(record.Name is "TextAutoSize" or "StyleTextAutoSize" or
                     "Curvature" or "StyleCurvature" or
                     "MaterialDefinition" or "StyleMaterialDefinition" or "MaterialPropertyValue" or
@@ -625,10 +762,18 @@ namespace PolySpecs.Editor
             if(ModuleName(type.Assembly)=="Unity.InputSystem"){
                 if(StandardInteraction(EditorType(type)))return true;
                 if(ManagedObservable(type))return true;
+                // Keep constructors, factories, payload properties and FourCC
+                // constants from the exact Input System image used to build
+                // the game. Only the device command dispatch is host-owned.
+                if(type.IsValueType&&ResolveContract(type,typeof(UnityEngine.InputSystem.LowLevel.IInputDeviceCommandInfo))!=null)
+                    return true;
                 // Keep the installed transport-independent protocol, sender records,
                 // observers and serialization. Only the device manager is host-owned.
-                if(type.FullName is "UnityEngine.InputSystem.InputRemoting" or
-                    "UnityEngine.InputSystem.Utilities.ArrayHelpers" or "UnityEngine.InputSystem.Utilities.NumberHelpers"||
+                if(type.FullName is "UnityEngine.InputSystem.LowLevel.InputStateBlock" or
+                    "UnityEngine.InputSystem.Utilities.MemoryHelpers" or
+                    "UnityEngine.InputSystem.InputRemoting" or
+                    "UnityEngine.InputSystem.Utilities.ArrayHelpers" or "UnityEngine.InputSystem.Utilities.NumberHelpers" or
+                    "UnityEngine.InputSystem.Utilities.StringHelpers"||
                     type.FullName?.StartsWith("UnityEngine.InputSystem.InputRemoting+",StringComparison.Ordinal)==true)return true;
                 var owner=EditorType(type.DeclaringType);
                 if(owner==typeof(UnityEngine.InputSystem.LowLevel.InputState)||
@@ -641,6 +786,13 @@ namespace PolySpecs.Editor
                  type.DeclaringType?.FullName=="UnityEngine.Pool.UnsafeGenericPool`1"))return true;
             // UnityEvent serialization normalizes qualified type names in
             // both callback directions. Use the project's own string logic.
+            if(type.FullName is ("UnityEngine.Rendering.SupportedRenderingFeatures" or
+                "UnityEngine.Rendering.RendererUtils.RendererListDesc")&&
+                type.Assembly==typeof(Vector3).Assembly)return true;
+            // Keep the installed player's light and probe fields, flag
+            // operations, value copying, hashing and equality together.
+            if(type.Assembly==typeof(Vector3).Assembly&&type.Namespace=="UnityEngine.Rendering"&&
+                type.Name is ("VisibleLight" or "VisibleReflectionProbe" or "LODParameters" or "ShadowDrawingSettings"))return true;
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&
                 type.FullName is "UnityEngine.Events.UnityEventTools" or "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
             if(type.DeclaringType==typeof(Transform)&&typeof(System.Collections.IEnumerator).IsAssignableFrom(type))return true;

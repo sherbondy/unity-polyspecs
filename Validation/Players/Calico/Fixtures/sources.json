@@ -1,0 +1,45 @@
+{
+  "package": "com.unity.xr.interaction.toolkit",
+  "version": "3.7.0",
+  "files": [
+    [
+      "Samples~/AR Starter Assets/Materials/FeatheredPlaneMaterial.mat",
+      "Assets/Samples/XR Interaction Toolkit/3.7.0/AR Starter Assets/Materials/FeatheredPlaneMaterial.mat",
+      "5a77e6db870bb74fdfa9d657c3d9bab5d21d66dddc1fabae5a9e14aee18fb9e6"
+    ],
+    [
+      "Samples~/AR Starter Assets/Materials/FeatheredPlaneMaterial.mat.meta",
+      "Assets/Samples/XR Interaction Toolkit/3.7.0/AR Starter Assets/Materials/FeatheredPlaneMaterial.mat.meta",
+      "85abf311d68225fead6a35ed0db15150775a3c938186697e3c52554660609904"
+    ],
+    [
+      "Samples~/AR Starter Assets/Shaders/FeatheredPlaneShader.shader",
+      "Assets/Samples/XR Interaction Toolkit/3.7.0/AR Starter Assets/Shaders/FeatheredPlaneShader.shader",
+      "d8230006af35b37d45b9a3a08efbe65191476ccd8854bdb3616a252063e3239c"
+    ],
+    [
+      "Samples~/AR Starter Assets/Shaders/FeatheredPlaneShader.shader.meta",
+      "Assets/Samples/XR Interaction Toolkit/3.7.0/AR Starter Assets/Shaders/FeatheredPlaneShader.shader.meta",
+      "181d84d78617bd6f7ebdc7c1e1d9eb0f37f9844b2b4cdd2d85545d2541766d9c"
+    ]
+  ],
+  "projectFiles": {
+    "Assets/Settings/DefaultVolumeProfile.asset": "a4f9e109fd69bb41589934295cbfdc95909446f0b6581798279c630735df9229",
+    "Assets/Settings/DefaultVolumeProfile.asset.meta": "efbcb026cee6b8e32fdf27018c06b0515296a6ccbb43969e792fea270310700a",
+    "Assets/Settings/Mobile_RPAsset.asset": "70d95eae18ee9de803de3402f1b85191178117263f4b7f9f74da8a81d1690c3c",
+    "Assets/Settings/Mobile_RPAsset.asset.meta": "53ea46647712c615fd1a3f2e0dddfa8559eeedc649e9a1dbf93ff913de28544c",
+    "Assets/Settings/Mobile_Renderer.asset": "aa93274c9521fa941170becec9e87c5fa36b8587eefd5eeb5c0eed0d1d4b1dbe",
+    "Assets/Settings/Mobile_Renderer.asset.meta": "a148ee2b4987b05b8ff7ae5f9bf84916184f77aefddc821dceb551f5a69f8179",
+    "Assets/Settings/PC_RPAsset.asset": "4c1324be5167758af153cf60eddc155d717f0befcaeaa019f178665d37758bfa",
+    "Assets/Settings/PC_RPAsset.asset.meta": "bb469b9b6f318e9e9bed29c3b2e73e79371c04743c6f95dd6603941f1cd3e53e",
+    "Assets/Settings/PC_Renderer.asset": "3d0b01d8ded3327263b6690be128a3de58d17c514943ae42fe743a3e084a9c79",
+    "Assets/Settings/PC_Renderer.asset.meta": "b5df8ddb2708c6ed4c133a5ff9ee95a75cc20e4ee3ed6181366a61aedbaf31ec",
+    "Assets/Settings/SampleSceneProfile.asset": "09a76980f55742ca39351b66d2f563c858786ec30e1d5196f8fa23090f5bff7c",
+    "Assets/Settings/SampleSceneProfile.asset.meta": "2e23abc214069f0adbf2b2207f1db54be7876629ec2a3681d0f4aa5b61622ef0",
+    "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset": "e3ec57fc6a255123abb386191279dd46c68634ac532d89ed606c6691495f3d4d",
+    "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset.meta": "f61661d8bc8dbe531daf09f6211ef978c7ba145c9207c8e76524396ae0722d7c",
+    "ProjectSettings/QualitySettings.asset": "90a6246b84df30886fb817936db3934edd391241d003785606137c0e27014856",
+    "ProjectSettings/GraphicsSettings.asset": "37a1a9a8ef40d8cd848e658daef7b2fdd0897241ffb5b2b6d2fb176d22b8cf6b",
+    "ProjectSettings/TagManager.asset": "23fc56b484aa3d7edf5914cd3591f7a823ccef5e3f3496f8a51f30388ead63dc"
+  }
+}

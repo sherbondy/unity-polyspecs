@@ -15,48 +15,50 @@ namespace PolySpecs.Editor
         static readonly string[] BlockScalars={"_Metallic","_Glossiness","_GlossMapScale","_Smoothness","_BumpScale","_OcclusionStrength",
             "_Cutoff","_AlphaClip","_SmoothnessTextureChannel","_SpecularHighlights","_EnvironmentReflections","_RimPower","_EdgeHighlightPower","_FadeSize","_FadeStart","_NoiseScale","_NoiseStrength"};
         static readonly string[] BlockImages={"_MainTex","_BaseMap","_EmissionMap","_BumpMap","_MetallicGlossMap","_OcclusionMap"};
+        internal JObject ReadBlock(MaterialPropertyBlock block,Material[] materials)
+        {
+            if(block.isEmpty)return null;
+            var values=new JObject();
+            if(materials!=null)SpatialBlock(values,block,materials);
+            foreach(string key in BlockColors){
+                if(!block.HasColor(key))continue;
+                values["@"+key]=V(block.GetColor(key));
+                if(key=="_BaseColor"||key=="_Color"||key=="_MainColor")values["color"]=values["@"+key];
+            }
+            foreach(string key in BlockScalars)
+                if(block.HasFloat(key)){
+                    float x=block.GetFloat(key);
+                    if(key=="_Smoothness"||key=="_Glossiness"||key=="_GlossMapScale"){
+                        values["@"+key]=x;
+                        values["roughness"]=1-x;
+                    }
+                    else values[key=="_Metallic"?"metallic":"@"+key]=x;
+                }
+            foreach(var key in new[]{"_FadeCenter","_FadeScale"}){
+                if(!block.HasVector(key))continue;
+                var value=block.GetVector(key);
+                values["@"+key]=new JArray(value.x,value.y,value.z,value.w);
+            }
+            foreach(string key in BlockImages){
+                if(!block.HasTexture(key))continue;
+                var image=block.GetTexture(key);
+                if(!image||image is not Texture2D&&image is not RenderTexture)continue;
+                bool data=key=="_BumpMap"||key=="_MetallicGlossMap"||key=="_OcclusionMap";
+                var id=TextureId(image,data&&image is Texture2D);
+                if(data)textureInfo[id]["filter"]=(int)image.filterMode;
+                values["@"+key]=id;
+                if(key=="_MainTex"||key=="_BaseMap")values["texture"]=id;
+                if(key=="_BumpMap")normalMapped=true;
+            }
+            return values;
+        }
+
         internal void CaptureBlocks(JObject record,Renderer renderer)
         {
             if(record["parts"] is not JArray parts||parts.Count==0||!renderer.HasPropertyBlock())return;
             var block=new MaterialPropertyBlock();
             var materials=graphMaterials.Count==0?null:renderer.sharedMaterials;
-            JObject Read()
-            {
-                if(block.isEmpty)return null;
-                var values=new JObject();
-                if(materials!=null)SpatialBlock(values,block,materials);
-                foreach(string key in BlockColors){
-                    if(!block.HasColor(key))continue;
-                    values["@"+key]=V(block.GetColor(key));
-                    if(key=="_BaseColor"||key=="_Color"||key=="_MainColor")values["color"]=values["@"+key];
-                }
-                foreach(string key in BlockScalars)
-                    if(block.HasFloat(key)){
-                        float x=block.GetFloat(key);
-                        if(key=="_Smoothness"||key=="_Glossiness"||key=="_GlossMapScale"){
-                            values["@"+key]=x;
-                            values["roughness"]=1-x;
-                        }
-                        else values[key=="_Metallic"?"metallic":"@"+key]=x;
-                    }
-                foreach(var key in new[]{"_FadeCenter","_FadeScale"}){
-                    if(!block.HasVector(key))continue;
-                    var value=block.GetVector(key);
-                    values["@"+key]=new JArray(value.x,value.y,value.z,value.w);
-                }
-                foreach(string key in BlockImages){
-                    if(!block.HasTexture(key))continue;
-                    var image=block.GetTexture(key);
-                    if(!image||image is not Texture2D&&image is not RenderTexture)continue;
-                    bool data=key=="_BumpMap"||key=="_MetallicGlossMap"||key=="_OcclusionMap";
-                    var id=TextureId(image,data&&image is Texture2D);
-                    if(data)textureInfo[id]["filter"]=(int)image.filterMode;
-                    values["@"+key]=id;
-                    if(key=="_MainTex"||key=="_BaseMap")values["texture"]=id;
-                    if(key=="_BumpMap")normalMapped=true;
-                }
-                return values;
-            }
+            JObject Read()=>ReadBlock(block,materials);
             renderer.GetPropertyBlock(block);
             var global=Read();
             if(global!=null)record["block"]=global;

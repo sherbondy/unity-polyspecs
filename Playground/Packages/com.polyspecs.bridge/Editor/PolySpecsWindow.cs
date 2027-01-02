@@ -257,6 +257,8 @@ namespace PolySpecs.Editor
                     if(options.locationServices)
                         EditorGUILayout.HelpBox("The Lens requests precise location. Explain its use to players. Check Snap's Transparent Permission rules before combining location with connectivity.",MessageType.Info);
                     options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for local gamepads and per-device rumble."),options.bluetoothGamepad);
+                    options.cameraFrames=EditorGUILayout.Toggle(new GUIContent("Camera Frames","Let WebCamTexture or ARCameraManager request color or grayscale frames on SPECS. Review camera permissions and data handling before sharing a Lens."),options.cameraFrames);
+                    options.microphoneInput=EditorGUILayout.Toggle(new GUIContent("Microphone Input","Allow Microphone.Start to capture audio into a local AudioClip. Recording stops when the Lens pauses."),options.microphoneInput);
                     options.pointCloudConfidence=EditorGUILayout.Toggle(new GUIContent("Point Cloud Confidence","Private previews only. Request experimental confidence values when AR Foundation point clouds are used."),options.pointCloudConfidence);
                     if(options.bluetoothGamepad){
                         options.bluetoothMotion=EditorGUILayout.Toggle(new GUIContent("Gamepad motion","Register a gyroscope and accelerometer per compatible gamepad in the Input System."),options.bluetoothMotion);
@@ -264,8 +266,10 @@ namespace PolySpecs.Editor
                     }
                     options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
                     options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
-                    if(options.mode==BuildMode.Standalone)
+                    if(options.mode==BuildMode.Standalone){
                         options.viewportWidth=EditorGUILayout.IntField(new GUIContent("Viewport width (px)","Logical Screen.width for UI and input. 0 uses the canvas, then the shared UI Toolkit screen reference width, then 1280. Height follows screen aspect."),options.viewportWidth);
+                        options.viewportDpi=EditorGUILayout.FloatField(new GUIContent("Viewport DPI","Logical display density for Screen.dpi, physical UI units and touch gestures. 0 uses the display provider."),options.viewportDpi);
+                    }
                     options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
                     options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
                     options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);

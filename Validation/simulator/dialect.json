@@ -1,0 +1,109 @@
+{
+  "label": "dialect",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.dialect",
+  "packageSha256": "44b2be4b32ab183e54b1cc919d211441dba73c80221e5d7a35808c6941df6683",
+  "scriptSha256": "1815f473eb045d2196c14271e9e383670abe43bf42fbb23234bf548babb18c98",
+  "packageBytes": 2287235,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 913,
+  "diagnostics": [
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "DialectClient ready | 2 objects | 0 meshes | 913 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Dialect | 59 checks, 121 measurements PASS"
+  ],
+  "usage": {
+    "id": "a884ab424a66543da7250725254b3079c6e09a029c7b497412dc092937edc79f",
+    "slots": 642,
+    "methods": 913,
+    "bits": "//////9H+L9/2P5HAgBgPoF/AQAQBFAAAAABAwAgCAAARAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc+///ER+s8/8B4MT/ZwAAgBcC/jcFAAA4COCjAAAAAIADIAAAAEASAAAARAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 642,
+    "reached": 110,
+    "emittedMethods": 913,
+    "entered": 111,
+    "enteredPublicDeclarations": 62
+  },
+  "dialect": {
+    "source": [
+      "cf2420a10b070a51d0049b597950cf887108154d3379c2b71ae697246955bbbf",
+      "5f545caa9e5e3290f8e88517da62cf2870a101fc9ebf30a54502d42da46750c9",
+      "c051002bf6f98669d394e6a5caa698ca9464b8b234253d0064ba5b0827e8fc74",
+      "5ed680216bcfe02b7841e2cbf0bdf73707d5343ef5ef086b339058eecb52eeb2",
+      "f50bbbc2f49e7652228e8ef475c9898541de6d789458ece65bbcee37e46454a6",
+      "93ffab8a460345e4f0538e119cf17b38c2ff9e5bba8bcbf46585cc8ffc5cc5c1"
+    ],
+    "desktop": "BwAAADsAAAAPAAAAIwAAADcAAABDAAAAUwAAAGMAAAB5AAAAAACAPwAAgD8AAIA/AACAPwAAQEAAAIRCAADqQgAA5kIAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAMEEAAIRCAADqQgAA5kIAAABCAADmQgAA6EIAAMJCAADoQgAA0kIAAN5CAADcQgAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAwQQAAhEIAAOpCAADmQgAAAEIAAOZCAADoQgAAwkIAAOhCAADSQgAA3kIAANxCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACEQgAA6kIAAOZCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAOBAAACmQgAA6EIAAMJCAADoQgAA0kIAAN5CAADcQgAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAApkIAAOhCAADCQgAA6EIAANJCAADeQgAA3EIAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAUEEAAI5CAADCQgAA5EIAAMpCAAAAQgAA5EIAAN5CAADqQgAA6EIAANJCAADKQgAA5EIAAMpCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "desktopSha256": "49079faff612adaa8c8601b83c6d5c5b0a9918226e29be64dd01cc26de82132a",
+    "lens": "BwAAADsAAAAPAAAAIwAAADcAAABDAAAAUwAAAGMAAAB5AAAAAACAPwAAgD8AAIA/AACAPwAAQEAAAIRCAADqQgAA5kIAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAMEEAAIRCAADqQgAA5kIAAABCAADmQgAA6EIAAMJCAADoQgAA0kIAAN5CAADcQgAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAwQQAAhEIAAOpCAADmQgAAAEIAAOZCAADoQgAAwkIAAOhCAADSQgAA3kIAANxCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACEQgAA6kIAAOZCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAOBAAACmQgAA6EIAAMJCAADoQgAA0kIAAN5CAADcQgAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAApkIAAOhCAADCQgAA6EIAANJCAADeQgAA3EIAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAUEEAAI5CAADCQgAA5EIAAMpCAAAAQgAA5EIAAN5CAADqQgAA6EIAANJCAADKQgAA5EIAAMpCAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "lensSha256": "49079faff612adaa8c8601b83c6d5c5b0a9918226e29be64dd01cc26de82132a",
+    "summary": [
+      {
+        "stage": "Narrow row",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Wide row",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Row fallback",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Column variant",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Other column",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Column fallback",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "French translation",
+        "count": 22,
+        "equal": 22,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

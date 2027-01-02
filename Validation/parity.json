@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.73.0",
+  "version": "0.74.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -2901,7 +2901,49 @@
       ],
       "names": 3385,
       "sites": 56371,
-      "bindings": "276dc070e7158a56c176894464a36c3a80982e3f5c4db693ab168e2b1285fa70"
+      "bindings": "276dc070e7158a56c176894464a36c3a80982e3f5c4db693ab168e2b1285fa70",
+      "source": "7a5267bd6775b98ef5161fa1585a9fb06d99a67d"
+    },
+    "0.74.0": {
+      "score": 82.5,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "post",
+        "physics",
+        "navigation",
+        "terrain",
+        "cloth",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "humanoid",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "spatial",
+        "race",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 3385,
+      "sites": 56371,
+      "bindings": "5dc668a43cd52fe52b7b7d5fe591f42237589b7188356c0e8bc541c1d080fc4d"
     }
   },
   "priorities": {
@@ -3266,6 +3308,11 @@
       "sustained": "On-device frame times"
     },
     "0.73.0": {
+      "box": "2D physics",
+      "farm": "Happy Harvest",
+      "sustained": "On-device frame times"
+    },
+    "0.74.0": {
       "box": "2D physics",
       "farm": "Happy Harvest",
       "sustained": "On-device frame times"

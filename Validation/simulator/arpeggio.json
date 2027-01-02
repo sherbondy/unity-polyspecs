@@ -1,0 +1,117 @@
+{
+  "label": "arpeggio",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.arpeggio",
+  "packageSha256": "8baee09916ade4e1de88e4808b2a9dacaf99e1e480c4a43581fb7ab377adb867",
+  "scriptSha256": "5dc112a9a0c267f17d92c63d3510530c4b47b281ded0b89aa5e8b1d785b248f9",
+  "packageBytes": 1386887,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 46,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ArpeggioClient ready | 2 objects | 0 meshes | 46 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Arpeggio | 8 checks, 105 measurements PASS"
+  ],
+  "usage": {
+    "id": "45d2b3cc65b6e2c60a52902b7fa76f412059e657e98afbb3c116a08092326b8c",
+    "slots": 99,
+    "methods": 46,
+    "bits": "////////fwYAAAAA+A8AAAAAAA==",
+    "siteDeclarations": 99,
+    "reached": 57,
+    "emittedMethods": 46,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "arpeggio": {
+    "source": [
+      "97bcd1c93bf29ac9319ab6b784bfbae29d112b7421f71d9827d7ecf4d7c64131",
+      "6f04ca23940268804f7038b8d3769f6f307a971fa14004d34657b3802f5e591c",
+      "e3f980a79c04a158a7c9fd419d73087175281956493e78ee608a06834620018c",
+      "bd745373684975c782817582a9f7ffc10b3d1af94f54809f7fd5e1e189465679",
+      "e326f55a0568015f3cbe42ef8a803393371021220b53eddfe4cec88bf627a991",
+      "b16c2a3659fcc90f3fc5f86f6d12ea06405c5aec64ae76385a516a41f07ea232"
+    ],
+    "desktop": "CQAAAAgAAAANAAAAFwAAACMAAAA1AAAARwAAAE4AAABXAAAAYAAAAGkAAAAAAIA/AACAPwAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAACA/AACAPwAAID8AAAAAAACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AACAPwAAAAAAACA/AACAPwAAID8AAIA/AAAAAAAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIBAAACAPwAAgD8AAAAAAABAPwAAgD8AAEA/AACAPwAAAAAAAIBAAAAAAAAAAAAAAIA/AAAAPgAAgD8AAAA+AAAAAAAAgD8AAIBAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAA=",
+    "desktopSha256": "dc8dda78dbef7d7ff2c874c9993d3e32301830efbdc2d6901dd3828fa80a53bd",
+    "lens": "CQAAAAgAAAANAAAAFwAAACMAAAA1AAAARwAAAE4AAABXAAAAYAAAAGkAAAAAAIA/AACAPwAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAACA/AACAPwAAID8AAAAAAACAPwAAgD8AAAAAAACAPwAAAEAAAIA/AACAPwAAAAAAACA/AACAPwAAID8AAIA/AAAAAAAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIBAAACAPwAAgD8AAAAAAABAPwAAgD8AAEA/AACAPwAAAAAAAIBAAAAAAAAAAAAAAIA/AAAAPgAAgD8AAAA+AAAAAAAAgD8AAIBAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAA=",
+    "lensSha256": "dc8dda78dbef7d7ff2c874c9993d3e32301830efbdc2d6901dd3828fa80a53bd",
+    "summary": [
+      {
+        "stage": "No input",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Enable readers",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Read actions",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Bypass and reset",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Disable actions",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Queue input",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Manual press",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Manual release",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Idle input",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

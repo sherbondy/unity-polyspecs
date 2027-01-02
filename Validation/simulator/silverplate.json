@@ -1,0 +1,95 @@
+{
+  "label": "silverplate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.silverplate",
+  "packageSha256": "bc26f761a54fbf693fbb0d8eb40dbc07f306b93274e8e920108ee4a1923c328b",
+  "scriptSha256": "bce0faaa687c9a5cdddc9e55e159173ff0b57db74c894f38c4668e7e8f3fbd8d",
+  "packageBytes": 1193065,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 14,
+  "diagnostics": [
+    "PS526"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SilverplateClient ready | 2 objects | 0 meshes | 14 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Silverplate | 6 checks, 67 measurements PASS"
+  ],
+  "usage": {
+    "id": "56d0333ad21424378e4f809aa6b134008f4a50bdbda6eb812eb2572089751a2e",
+    "slots": 96,
+    "methods": 14,
+    "bits": "f90w+f////////936z8=",
+    "siteDeclarations": 96,
+    "reached": 83,
+    "emittedMethods": 14,
+    "entered": 12,
+    "enteredPublicDeclarations": 1
+  },
+  "silverplate": {
+    "source": [
+      "a0141f461612240dfcaa7366bc354bc0f3305a4242cdeeef60129ffc231f338a",
+      "fea46c4c90d572305dd38e81d8ae1ac140d4b5aec26852df3a7973cd6b8199a0",
+      "87d1189d7c199e6e7a8cfeffb5acd592fa202b3e444afab784fde1b468b4c03b",
+      "7e9a485449f53113c30f00fd048248875c37b483326239b11abc2e1ce1f80973",
+      "23a3b5c4ec9ca7aa892b31ad0e94ece86fcdef3016a1fee646095da9f84143a0",
+      "1c132693e5e9745b2d262d40328f278f671c8298fcac64c40b35237a034305a5"
+    ],
+    "targets": {
+      "reference": "StandaloneOSX",
+      "scriptTarget": "Android"
+    },
+    "desktop": "BQAAAAYAAAAMAAAAHwAAACsAAAA3AAAAQwAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAEAAAIBAAACAQAAAgEAAAAAAAAAAAAAA4EMAAKhDAACoQwAAcEIAAIA/AACMQwCAjkMAAGBDAAAoQwAA4EMAAPpDAACAPgAAgD8A4JJFAAAAAAAAgD9vEgM7AAAAAAAAAAAAAAAAAABQQgAAAAAAAHpEAAAAPwAAgD8A4JJFAAAAAAAAgD9vEgM7AAAAAAAAAAAAAAAAAABQQgAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "desktopSha256": "b00588234e147d6ceb42f3ba7f3083016719c9f16b68509682d8ac586b8f68c3",
+    "lens": "BQAAAAYAAAAMAAAAHwAAACsAAAA3AAAAQwAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAAEAAAIBAAACAQAAAgEAAAAAAAAAAAAAA4EMAAKhDAACoQwAAcEIAAIA/AACMQwCAjkMAAGBDAAAoQwAA4EMAAPpDAACAPgAAgD8A4JJFAAAAAAAAgD9vEgM7AAAAAAAAAAAAAAAAAABQQgAAAAAAAHpEAAAAPwAAgD8A4JJFAAAAAAAAgD9vEgM7AAAAAAAAAAAAAAAAAABQQgAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "lensSha256": "b00588234e147d6ceb42f3ba7f3083016719c9f16b68509682d8ac586b8f68c3",
+    "summary": [
+      {
+        "stage": "Camera inactive",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "CPU image settings",
+        "count": 19,
+        "equal": 19,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "First light estimate",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Second light estimate",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Request user-facing camera",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/ComputeShaderScreenInOutRenderFeature/ComputeShaderScreenInOutRenderFeature.cs",
+      "Assets/Furnace/ComputeShaderScreenInOutRenderFeature.cs",
+      "438a97d98a9cfb77b875c76769efd99a2fccdfcb42297ab995c0821704424aa7"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/ComputeShaderScreenInOutRenderFeature/HeatMapCompute.compute",
+      "Assets/Furnace/HeatMapCompute.compute",
+      "aa7a0c74f52b8de44e6e3ddcb82d45e16c8f8d0b9680d14cf280643d198c0d6b"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/ComputeShaderScreenInOutRenderFeature/HeatmapBrightnessCompute.compute",
+      "Assets/Furnace/HeatmapBrightnessCompute.compute",
+      "42da698fc9f269d3c79203c52c361ee3b0bfab1d06318bfd68a21a6ebf1f1668"
+    ]
+  ]
+}

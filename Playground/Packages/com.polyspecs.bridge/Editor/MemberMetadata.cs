@@ -95,10 +95,21 @@ namespace PolySpecs.Editor
                 signature=true;
             }
             bool fields=owner==typeof(FieldInfo)||owner==typeof(Type)&&(name=="GetFields"||name=="GetField");
-            bool attributes=(owner==typeof(Type)||typeof(MemberInfo).IsAssignableFrom(owner)||
+            bool data=owner==typeof(CustomAttributeData)||name is "GetCustomAttributesData" or "get_CustomAttributes";
+            if(owner==typeof(CustomAttributeData)){
+                dataArguments|=name=="get_ConstructorArguments";
+                dataConstructor|=name=="get_Constructor";
+                dataNames|=name=="get_NamedArguments";
+                if(name=="GetCustomAttributes"){
+                    var target=method.GetParameters()[0].ParameterType;
+                    assemblyAttributes|=target==typeof(Assembly)||target==typeof(Module);
+                    queryParameters|=target==typeof(ParameterInfo);
+                }
+            }
+            bool attributes=owner==typeof(CustomAttributeData)||(owner==typeof(Type)||typeof(MemberInfo).IsAssignableFrom(owner)||
                 owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions)||owner==typeof(Assembly)||
                 owner==typeof(ParameterInfo)||owner==typeof(Module)||owner==typeof(ICustomAttributeProvider))&&
-                (name=="GetCustomAttributes"||name=="GetCustomAttribute"||name=="IsDefined");
+                (data||name=="GetCustomAttributes"||name=="GetCustomAttribute"||name=="IsDefined");
             // A reflected property asks for attributes through Unity.Properties,
             // without a separate MemberInfo.GetCustomAttributes call in game IL.
             // Retain the requested types and construct them only in the player.
@@ -134,13 +145,13 @@ namespace PolySpecs.Editor
                 typeRequests.Add("IsAssignableFrom");
             }
             if(attributes&&method.IsGenericMethod)typeLiterals.Add(method.GetGenericArguments()[0]);
-            if(attributes&&name!="IsDefined"&&!method.IsGenericMethod&&!method.GetParameters().Any(p=>p.ParameterType==typeof(Type)))
+            if(attributes&&!data&&name!="IsDefined"&&!method.IsGenericMethod&&!method.GetParameters().Any(p=>p.ParameterType==typeof(Type)))
                 retainAllAttributes=true;
             if(attributes&&(owner==typeof(Assembly)||owner==typeof(Module)||owner==typeof(ICustomAttributeProvider)))assemblyAttributes=true;
             if(assemblyAttributes)dynamicTypeLookup=true;
             reflectFields|=fields;
             reflectAttributes|=attributes;
-            constructAttributes|=attributes&&name!="IsDefined";
+            constructAttributes|=attributes&&!data&&name!="IsDefined";
             reflectConstructors|=activate;
             typeRequests.Add("$members");
             typeRequests.Add("get_BaseType");
@@ -175,6 +186,62 @@ namespace PolySpecs.Editor
             return create!=null&&create.NamedArguments.Any(p=>p.MemberName=="ReadOnly"&&p.TypedValue.Value is true);
         }
 
+        // Metadata-only queries must never run an attribute constructor or
+        // a named setter. Keep its signature and constants separate from
+        // the optional factory linked for GetCustomAttributes().
+        bool dataArguments,dataConstructor,dataNames;
+        JObject AttributeArgument(CustomAttributeTypedArgument arg)
+        {
+            var t=PlayerType(arg.ArgumentType);
+            var fact=new JObject{{"type",Descriptor(t)}};
+            if(arg.Value is IEnumerable<CustomAttributeTypedArgument> elements){
+                fact["items"]=new JArray(elements.Select(AttributeArgument));
+            }else{
+                fact["value"]=ConstantMetadata(arg.Value);
+                if(t.IsValueType)fact["shape"]=ValueShape(t.IsEnum?Enum.GetUnderlyingType(t):t);
+            }
+            return fact;
+        }
+
+        void AttributeDescription(CustomAttributeData data,JObject spec)
+        {
+            if(dataConstructor){
+                var ctor=data.Constructor;
+                var args=ctor.GetParameters();
+                var info=new JObject{
+                    {"token",ctor.MetadataToken},{"attributes",(int)ctor.Attributes},
+                    {"convention",(int)ctor.CallingConvention},{"flags",ctor.IsPublic?20:36},
+                    {"args",new JArray(args.Select(p=>Descriptor(p.ParameterType)))}
+                };
+                if(queryParameters)info["parameters"]=new JArray(args.Select(p=>new JObject{
+                    {"name",p.Name},{"type",Descriptor(p.ParameterType)},{"position",p.Position},
+                    {"attributes",(int)p.Attributes},{"token",p.MetadataToken}
+                }));
+                spec["constructor"]=info;
+            }
+            if(dataArguments&&data.ConstructorArguments.Count!=0)
+                spec["arguments"]=new JArray(data.ConstructorArguments.Select(AttributeArgument));
+            if(!dataNames||data.NamedArguments.Count==0)return;
+            var pairs=new JArray();
+            foreach(var nv in data.NamedArguments){
+                var member=nv.MemberInfo;
+                var entry=new JObject{{"owner",Descriptor(member.DeclaringType)},
+                    {"token",member.MetadataToken},{"name",member.Name},{"flags",20}};
+                if(member is FieldInfo field){
+                    entry["fieldType"]=Descriptor(field.FieldType);
+                    entry["attributes"]=(int)field.Attributes;
+                    entry["slot"]=field.Name;
+                    entry["shape"]=ValueShape(field.FieldType);
+                }else if(member is PropertyInfo property){
+                    entry["propertyType"]=Descriptor(property.PropertyType);
+                    entry["attributes"]=(int)property.Attributes;
+                    entry["index"]=new JArray();
+                }
+                pairs.Add(new JObject{{"member",entry},{"argument",AttributeArgument(nv.TypedValue)}});
+            }
+            spec["named"]=pairs;
+        }
+
         void AttributeFacts(MemberInfo member,JObject row)
         {
             if(UsesPanelData&&member is (FieldInfo or PropertyInfo)&&PropertyReadOnly(member))
@@ -193,6 +260,7 @@ namespace PolySpecs.Editor
                 for(var p=attribute;p!=null&&p!=typeof(object);p=p.BaseType)parents.Add(Descriptor(p));
                 var spec=new JObject{{"type",Descriptor(attribute)},{"parents",new JArray(parents)}};
                 attrs.Add(spec);
+                if(dataConstructor||dataArguments||dataNames)AttributeDescription(a,spec);
                 for(var b=attribute;b!=null&&b!=typeof(Attribute);b=b.BaseType){
                     var usage=CustomAttributeData.GetCustomAttributes(b).FirstOrDefault(d=>d.AttributeType==typeof(AttributeUsageAttribute));
                     if(usage==null)continue;

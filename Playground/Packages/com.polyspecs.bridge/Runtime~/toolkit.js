@@ -33,7 +33,7 @@ function polyToolkit(M,S){
         e.index=e.enumOptions.findIndex(entry=>S.boxes.equal(entry,value));
         if(e.node)dirty(e);
     }
-    const isText=e=>['TextElement','Label','Button','Toggle','DropdownField','EnumField'].includes(e.kind);
+    const isText=e=>['TextElement','Label','Button','Toggle','RadioButton','DropdownField','EnumField'].includes(e.kind);
     const key=type=>short(type)?.replace(/Event(?:\x601)?$/,'');
     const inTree=(a,b)=>{for(let p=b;p;p=p.parent)if(p===a)return true;return false};
     const enabled=e=>e&&e.enabled!==false&&(!e.parent||enabled(e.parent));
@@ -99,13 +99,17 @@ function polyToolkit(M,S){
     const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
     const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue):null;
     const clips=S.doc.panelClips?polyPanelClips(M,S,dirty,read,angle=>degrees(angle)):null;
+    const groups=S.doc.panelGroups?polyPanelGroups(M,S,{element,insert,remove,dirty,validate,setMixed,emit,coords}):null;
+    const panes=S.doc.panelPanes?polyPanelPanes(M,S,{element,insert,remove,enabled,dirty,read,size,coords,spacing,constrained}):null;
+    const tabs=S.doc.panelTabs?polyPanelTabs(M,S,{element,insert,remove,dirty,enabled,background,validate,emit,read,size,coords}):null;
+    const menuHost=S.doc.panelMenus?polyPanelMenus(M,S,{input,styles,read,dirty,enabled,publicPanel:p=>publicPanel(p)}):null;
     const motion=S.doc.panelMotion?polyPanelMotion(M,S,read,dirty):null;
     const fields=S.doc.editFields?polyTextFields(M,S,input,dirty,enabled,unit,validate,element,insert,remove,contentInsets):null;
     const textSelection=S.doc.panelSelection?polyPanelSelection(M,S,dirty,fields):null;
-    const metrics=S.doc.panelMetrics?polyPanelMetrics(M,S,textSelection,dimensionStyle,contentInsets):null;
+    const metrics=S.doc.panelMetrics||S.doc.panelDefaultMetrics?polyPanelMetrics(M,S,textSelection,dimensionStyle,contentInsets):null;
     const icons=S.doc.panelIcons?polyPanelIcons(M,S,api,element,insert,remove,dirty,background,writeText):null;
     const ranges=typeof polyPanelRanges==='function'?polyPanelRanges(M,S,{element,insert,remove,dirty,emit,fields,unit,setMixed,validate}):null;
-    const lists=S.doc.lists?polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit):null;
+    const lists=S.doc.lists?polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit,findAt,coords):null;
     const scrollers=S.doc.scrollers?polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input):null;
     const degrees=angle=>typeof angle==='number'?angle:
         (angle?.value||0)*[1,.9,180/Math.PI,360][angle?.unit||0];
@@ -378,7 +382,7 @@ function polyToolkit(M,S){
         if(!node||!e.local||r&&r.epoch!==panel.epoch)return;
         const {width:w,height:h}=e.bounds;
         const t=transform(e,'get_position','position');
-        if(panel.collider)panel.extentsDirty=true;
+        if(panel.collider||panel.document?.space&&panel.document.pivotReferenceSize===0)panel.extentsDirty=true;
         placeTransform(e,node,w,h,e.local.x+t.x,e.local.y+t.y,
             e.parent?.bounds.width??r?.pw??panel.width,e.parent?.bounds.height??r?.ph??panel.height,number(t.z));
     }
@@ -406,7 +410,7 @@ function polyToolkit(M,S){
     // BaseField owns a stable label even while it is detached. Keep the
     // caption in the visual tree so UQuery, styles and bindings can reach it.
     const blankCaption='unity-base-field--no-label';
-    const familyOf=e=>e.kind==='BaseField`1'?'base-field':e.entry?'text-field':e.kind==='Toggle'?'toggle':e.kind==='DropdownField'?'popup-field':e.kind==='EnumField'?'enum-field':
+    const familyOf=e=>e.kind==='RadioButton'?'radio-button':e.kind==='RadioButtonGroup'?'radio-button-group':e.kind==='ToggleButtonGroup'?'toggle-button-group':e.kind==='BaseField`1'?'base-field':e.entry?'text-field':e.kind==='Toggle'?'toggle':e.kind==='DropdownField'?'popup-field':e.kind==='EnumField'?'enum-field':
         e.kind==='Slider'?'slider':e.kind==='SliderInt'?'slider-int':e.kind==='MinMaxSlider'?'min-max-slider':'';
     function buildField(e){
         const family=familyOf(e);
@@ -425,7 +429,7 @@ function polyToolkit(M,S){
         label.fieldOwner=e;
         // The field owns the control and its events. The child reserves the
         // input rectangle and draws the selected choice or toggle legend.
-        const caption=menu(e)||family==='toggle';
+        const caption=menu(e)||family==='toggle'||family==='radio-button';
         const body=e.fieldBody=element({type:api+(caption?'TextElement':'VisualElement'),
             position:1,ignore:true,classes:kinds.map(n=>'unity-'+n+'__input'),fontSize:e.raw.fontSize,color:e.raw.color},e);
         e.children.unshift(body);
@@ -469,6 +473,8 @@ function polyToolkit(M,S){
         label.slot=[0,0,width,h];
         body.slot=[width,0,w-width,h];
         if(e.kind==='Toggle')body.text=(e.mixed?'—  ':e.value?'✓  ':'○  ')+e.text;
+        if(e.kind==='RadioButton')body.text=(e.mixed?'—  ':e.value?'●  ':'○  ')+e.text;
+        if(e.foldParent)body.text=(e.value?'▾  ':'▸  ')+e.text;
         if(menu(e))body.text=e.mixed?'—':menuText(e);
     }
     // Unity assigns class IDs in the current scripting domain. Never persist
@@ -658,6 +664,7 @@ function polyToolkit(M,S){
             low:raw.low??0,high:raw.high??1,choices:(raw.choices||[]).slice(),index:raw.index??0,
             style:Object.create(null),bounds:{x:0,y:0,width:0,height:0}});
         e.tabIndex=raw.tabIndex||0;
+        if(kind==='Toggle'||kind==='RadioButton')e.toggleOnLabelClick=raw.toggleOnLabelClick!==false;
         e.focusable=raw.focusable??['Button','Toggle','Slider','SliderInt','MinMaxSlider','DropdownField','EnumField','TextField'].includes(kind);
         e.tooltip=raw.tooltip||'';e.usageHints=raw.usageHints||0;
         if(raw.vector)e.image=S.decode(raw.vector);
@@ -683,6 +690,25 @@ function polyToolkit(M,S){
         if(S.panelData)S.panelData.restore(e,raw);
         if(raw.components){buildField(e);return restoreElement(e,raw,parent,true)}
         const children=kind==='ProgressBar'?progressChildren(e,raw.children||[]):raw.children||[];
+        function delegated(child){
+            const item=element(child,e);
+            item.logicalOwner=e;
+            return item;
+        }
+        if(groups?.handles(kind)){
+            buildField(e);
+            groups.setup(e,children.map(delegated));
+            return e;
+        }
+        if(panes?.handles(kind)){
+            panes.setup(e,children.map(delegated));
+            return e;
+        }
+        if(tabs?.handles(kind)){
+            buildField(e);
+            tabs.setup(e,children.map(delegated));
+            return e;
+        }
         e.children=children.map(child=>element(child,e));
         if(icons&&kind==='Button')icons.restore(e);
         if(kind==='ProgressBar')progressParts(e);
@@ -696,6 +722,79 @@ function polyToolkit(M,S){
         if(asset)visit(clone,e=>{if(e!==clone)e.sourceAsset=asset});
         return clone;
     }
+    function addDocument(n,type){
+        if(n.document)return null;
+        const renderer=type===api+'PanelRenderer';
+        const raw={renderer,enabled:true,pivotReferenceSize:0,position:0,
+            generateAccessibilityHierarchy:true,placement:{width:1920,height:1080,pivot:0,mode:1}};
+        n.raw={...n.raw,document:raw};
+        attach(n,n.raw);
+        hydrate(n);
+        notifyPanel(n.document);
+        refreshDocuments(n);
+        return n.document;
+    }
+    function destroyDocument(c){
+        const n=c.$node;
+        if(!n||c!==n.document)return;
+        c.$dying=true;
+        const collider=c.panel?.collider;
+        if(collider&&!collider.$dead)S.destroyObject(collider,true);
+        S.panelSpace?.release(n);
+        release(n);
+        for(const key of Object.keys(n.components))if(n.components[key]===c)delete n.components[key];
+        n.raw={...n.raw,document:null};
+        c.$dead=true;
+    }
+    function resetDraw(c){
+        const p=c.panel;
+        if(!p.draw)return;
+        S.dispose(p.draw);
+        p.draw=null;p.shown=false;
+        if(c.root)visit(c.root,e=>{
+            leaveLayout(e);
+            e.placement=null;e.node=e.knob=e.track=e.body=e.paint=null;
+        });
+    }
+    function adaptPanel(c,settings){
+        const p=c.panel,world=settings?.renderMode===1;
+        if(world===!!c.space){
+            if(world&&settings.pixelsPerUnit>0)c.space.pixels=settings.pixelsPerUnit;
+            p.dirty=true;
+            return;
+        }
+        // Screen panels share a compositing target, world panels use a
+        // physical root and pick volume. Keep the public UXML tree intact.
+        resetDraw(c);
+        p.output=null;p.density=null;p.pixelWidth=p.pixelHeight=0;
+        if(world){
+            c.space={pixels:settings.pixelsPerUnit||100,...(c.placement||{mode:1,width:1920,height:1080,pivot:0})};
+            p.width=(c.space.mode&&c.space.width)||c.layout?.width||p.width;
+            p.height=(c.space.mode&&c.space.height)||c.layout?.height||p.height;
+            pendingShapes.add(p);
+        }else{
+            const {width,height,pivot,mode}=c.space;
+            c.placement={width,height,pivot,mode};
+            c.space=null;
+            pendingShapes.delete(p);
+            if(p.collider&&!p.collider.$dead)S.destroyObject(p.collider,true);
+            p.collider=null;
+            p.width=c.layout?.width||width||p.width;
+            p.height=c.layout?.height||height||p.height;
+        }
+        p.dirty=true;
+    }
+    function switchRendering(settings,mode){
+        if(settings.renderMode===mode)return;
+        const list=[...panels].map(p=>p.document).filter(d=>d.settings===settings);
+        settings.renderMode=mode;
+        for(const c of list){
+            if(!c.panel||c.settings!==settings||c.$node.dead)continue;
+            if(c.connected&&(c.renderer||!c.parentUI))depart(c);
+            adaptPanel(c,settings);
+            notifyPanel(c);
+        }
+    }
     function attach(n,raw){
         const key=api+(raw.document.renderer?'PanelRenderer':'UIDocument');
         const c=n.components[key]||S.attach(n,key);
@@ -707,6 +806,14 @@ function polyToolkit(M,S){
         c.asset=S.decode(raw.asset);c.settings=S.decode(raw.settings);
         const layout=raw.layout||c.asset?.layout||{},space=c.space=raw.space?{...raw.space}:null;
         const width=(space?.mode&&space.width)||layout.width||1080,height=(space?.mode&&space.height)||layout.height||720;
+        c.sequence=++documentSequence;
+        if(!c.renderer){
+            c.parentUI=null;
+            c.position=raw.position||0;
+            c.pivotReferenceSize=raw.pivotReferenceSize??1;
+            c.generateAccessibilityHierarchy=raw.generateAccessibilityHierarchy!==false;
+            c.placement=raw.placement?{...raw.placement}:null;
+        }
         if(c.renderer){
             c.connected=false;
             c.parentUI=S.decode(raw.parentUI)||null;
@@ -733,6 +840,10 @@ function polyToolkit(M,S){
         const detail=attach?{originPanel:null,destinationPanel:display}:{originPanel:display,destinationPanel:null};
         const recipients=[];
         visit(e,z=>{
+            if(groups){
+                if(attach)groups.attach(z);
+                else if(z.radioScope)groups.detach(z);
+            }
             if(!attach&&textSelection)textSelection.detached(z);
             // The first style resolution belongs to the new attachment
             // even when the same selectors match after reinsertion.
@@ -756,8 +867,12 @@ function polyToolkit(M,S){
     function release(n){
         const panel=n.document?.panel;
         if(!panel)return;
+        const c=n.document;
         panels.delete(panel);
-        unbindTree(n.document,true);
+        c.parentUI?.childDocuments?.delete(c);
+        unbindTree(c,true);
+        n.document=null;
+        if(c.childDocuments)for(const d of [...c.childDocuments])notifyPanel(d);
     }
     // Paths are local to a UXML document. A nested template contributes
     // another path segment, so two instances can reuse the same child ID.
@@ -966,6 +1081,15 @@ function polyToolkit(M,S){
         const settings=n.label.appearance,params=[wrap,width,ink.r,ink.g,ink.b,ink.a*alpha,p.x,p.y,c.r,c.g,c.b,c.a*alpha,shade.blurRadius];
         if((s.overflow??r.overflow)===1)params.push(1,s.textOverflow??r.textOverflow??0,s.unityTextOverflowPosition??r.unityTextOverflowPosition??0);
         if(!settings||params.length!==settings.length||params.some((v,i)=>v!==settings[i]))n.label.appearance=params;
+        // The painted node inherits panel opacity separately. Retain the
+        // author's colors so fading a panel never multiplies opacity twice.
+        if(width&&ink.a>0||c.a>0){
+            const old=n.label.glyphPaint;
+            if(!old||old[5]!==ink.a||old[11]!==c.a||params.some((v,i)=>i<13&&i!==5&&i!==11&&old[i]!==v)){
+                const raw=n.label.glyphPaint=params.slice(0,13);
+                raw[5]=ink.a;raw[11]=c.a;
+            }
+        }else n.label.glyphPaint=null;
     }
     // Each document has a render subtree, but documents using the same
     // PanelSettings share a public root, focus owner and picking order.
@@ -977,9 +1101,26 @@ function polyToolkit(M,S){
         if(!display)return;
         const list=display.layers;
         list.sort((a,b)=>a.document.order-b.document.order||a.mountOrder-b.mountOrder);
+        // IPanel.visualTree also owns elements with no UIDocument
+        // (including GenericDropdownMenu). Keep their public parent,
+        // render them above the last document and migrate that draw
+        // state if the sorting order or the set of documents changes.
         const roots=display.root.children;
+        const overlays=roots.filter(e=>e.parent===display.root&&e.panel?.root!==e);
+        const host=list[list.length-1];
+        for(const e of overlays){
+            if(!host){remove(e);continue}
+            if(e.panel===host)continue;
+            if(e.node)S.dispose(e.node);
+            visit(e,z=>{
+                leaveLayout(z);z.panel=host;z.selectorCache=z.placement=null;
+                z.node=z.knob=z.track=z.body=z.paint=null;
+            });
+            host.dirty=true;
+        }
         roots.length=0;
         for(const p of list)roots.push(p.root);
+        for(const e of overlays)if(e.parent===display.root)roots.push(e);
     }
     function makeDisplay(p){
         const layers=[],root=element({ignore:true,rect:[0,0,p.width,p.height]});
@@ -1003,6 +1144,113 @@ function polyToolkit(M,S){
         if(root.local&&root.local.width===width&&root.local.height===height)return;
         root.local=root.bounds={x:0,y:0,width,height};
         root.raw.rect=[0,0,width,height];
+    }
+    // A nested UIDocument contributes one logical root to its parent, not a
+    // second camera layer. Keep its asset and component lifetime independent.
+    // The host panel owns picking, focus, layout, scheduling and draw order.
+    function ownerOf(c){
+        for(let n=S.map[c.$node.parent];n;n=S.map[n.parent]){
+            const d=n.document;
+            if(d&&!d.renderer&&!n.dead)return d;
+        }
+        return null;
+    }
+    function sortInside(c){
+        if(!c.root||!c.childDocuments?.size)return;
+        const root=c.root;
+        const elements=[...c.childDocuments].filter(d=>d.root?.parent===root)
+            .sort((a,b)=>a.order-b.order||a.sequence-b.sequence).map(d=>d.root);
+        if(!elements.length)return;
+        const moving=new Set(elements);
+        const author=root.children.filter(e=>!moving.has(e));
+        author.splice(Math.min(author.length,c.insertAt),0,...elements);
+        root.children.splice(0,root.children.length,...author);
+        dirty(root);
+    }
+    function detachChildren(c){
+        if(!c.childDocuments)return;
+        for(const child of [...c.childDocuments]){
+            if(!child.connected||child.parentUI!==c)continue;
+            detachChildren(child);
+            child.connected=false;
+            if(child.root?.parent)remove(child.root);
+        }
+    }
+    function adopt(c,parent){
+        if(c.renderer||parent===c.parentUI)return;
+        const root=c.root;
+        if(c.connected){
+            detachChildren(c);
+            if(c.parentUI){
+                c.connected=false;
+                if(root.parent)remove(root);
+            }else{
+                depart(c);
+                resetDraw(c);
+                if(c.panel.collider)panelShape(c.panel,false);
+                c.panel.shown=false;
+            }
+        }
+        c.parentUI?.childDocuments?.delete(c);
+        c.parentUI=parent;
+        if(parent){
+            if(!parent.childDocuments)parent.childDocuments=new Set();
+            parent.childDocuments.add(c);
+        }else if(root){
+            // Leaving a nested tree restores the document's own render root.
+            if(root.unmountedRaw){root.raw=root.unmountedRaw;root.unmountedRaw=null}
+            if(root.style.position!==undefined)delete root.style.position;
+            visit(root,e=>{
+                e.panel=c.panel;
+                if(e.list)lists.attach(e);
+                if(scrollers)scrollers.attach(e);
+                if(S.panelData)S.panelData.attach(e);
+            });
+            if(c.space)pendingShapes.add(c.panel);
+        }
+        c.panel.dirty=true;
+    }
+    // A transform change notifies the old and new parent documents.
+    // Unity reapplies the root class before attaching their children,
+    // clearing previous inline dimensions while preserving other styles.
+    function resetChildSize(c){
+        const e=c?.root;
+        if(!e||!c.parentUI||c.renderer)return;
+        delete e.style.width;delete e.style.height;
+        dirty(e);
+    }
+    function refreshDocuments(n,previous){
+        if(previous!==undefined){
+            for(const owner of [previous?.document,S.map[n.parent]?.document]){
+                if(owner?.childDocuments)for(const child of owner.childDocuments)resetChildSize(child);
+            }
+        }
+        if(panels.size<2)return;
+        for(const p of panels){
+            const c=p.document;
+            if(c.renderer||c.$node.dead)continue;
+            for(let a=c.$node;a;a=S.map[a.parent])if(a===n){
+                if(previous!==undefined)resetChildSize(c);
+                notifyPanel(c);
+                break;
+            }
+        }
+    }
+    function childrenChanged(c){
+        if(c.childDocuments)for(const d of [...c.childDocuments])notifyPanel(d);
+    }
+    function attachChild(c){
+        const parent=c.parentUI;
+        if(!c.asset&&!c.root.raw.type&&c.root.raw.rect){
+            c.root.unmountedRaw=c.root.raw;
+            c.root.raw={auto:3};
+        }
+        c.root.style.position=c.position;
+        c.connected=true;
+        // insert dispatches AttachToPanel once to the whole subtree.
+        insert(parent.root,c.root,parent.root.children.length);
+        if(c.connected&&c.parentUI===parent)sortInside(parent);
+        childrenChanged(c);
     }
     function mount(c){
         const p=c.panel;
@@ -1036,6 +1284,7 @@ function polyToolkit(M,S){
     }
     function depart(c){
         const root=c.root;
+        detachChildren(c);
         c.connected=false;
         panelChange(root,false);
         visit(root,e=>input.detach(e,true));
@@ -1061,19 +1310,33 @@ function polyToolkit(M,S){
     }
     function notifyPanel(c){
         if(!c.panel||c.rebuilding)return;
+        if(!c.renderer){
+            const parent=ownerOf(c);
+            if(parent!==c.parentUI)adopt(c,parent);
+            if(parent){
+                if(!parent.connected&&!parent.rebuilding&&connected(parent))notifyPanel(parent);
+                if(c.settings!==parent.settings){
+                    const before=c.settings;
+                    c.settings=parent.settings;
+                    changeTheme(c,before?.themeStyleSheet,c.settings?.themeStyleSheet);
+                }
+            }
+        }
         const active=connected(c);
         if(!c.root&&active&&!c.renderer)bindTree(c,c.layout);
         if(!c.root)return;
+        if(active&&c.parentUI&&!c.renderer&&!c.parentUI.connected)return;
         if(active===c.connected)return;
         if(!active){
             if(c.renderer)depart(c);
             else unbindTree(c,false);
             return;
         }
+        if(!c.renderer&&c.parentUI)return attachChild(c);
         c.connected=true;
         mount(c);
         panelChange(c.root,true);
-        if(!c.renderer)return;
+        if(!c.renderer){childrenChanged(c);return}
         const current=c.root;
         // References resolve before the first UI reload notification. Keep
         // a snapshot so a callback can remove itself or retarget a reference.
@@ -1088,6 +1351,7 @@ function polyToolkit(M,S){
         c.layout=layout;panel.defaults=layout.defaults;
         c.root=panel.root=element(layout.root||{rect:[0,0,panel.width,panel.height]});
         if(c.asset)visit(c.root,e=>{if(e!==c.root)e.sourceAsset=c.asset});
+        if(!c.renderer){c.root.documentOwner=c;c.insertAt=c.root.children.length}
         if(c.renderer){
             c.root.renderer=c;
             c.version=(c.version||1)+1;
@@ -1109,8 +1373,15 @@ function polyToolkit(M,S){
     function unbindTree(c,disposing){
         const panel=c.panel,root=panel.root;
         if(!root)return;
-        const attached=c.connected;
+        detachChildren(c);
+        let attached=c.connected;
         c.connected=false;
+        if(!c.renderer){
+            // A disabled document still owns references into its detached
+            // tree. Destruction or a new asset releases that association.
+            if(disposing||connected(c))root.documentOwner=null;
+            if(c.parentUI&&root.parent){remove(root);attached=false}
+        }
         if(c.renderer){
             if(c.references)for(const ref of [...c.references])if(ref.panelRenderer===c){
                 unloadReference(ref);
@@ -1182,10 +1453,12 @@ function polyToolkit(M,S){
         }
         if(name==='set_visualTreeAsset')return replaceTree(x,a);
         if(name==='set_panelSettings'){
+            if(!x.renderer&&x.parentUI)a=x.parentUI.settings;
             if(x.settings===a)return;
             const before=x.settings;
             if(x.connected)depart(x);
             x.settings=a;
+            adaptPanel(x,a);
             x.panel.extra=null;
             changeTheme(x,before?.themeStyleSheet,a?.themeStyleSheet);
             notifyPanel(x);return;
@@ -1224,15 +1497,24 @@ function polyToolkit(M,S){
         visit(e,transitions.detach);
         if(filters)visit(e,filters.forget);
         visit(e,z=>{input.detach(z,true);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);leaveLayout(z);z.placement=null;z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
-        e.parent=null;e.removing=false;
+        e.parent=e.logicalOwner=null;e.removing=false;
+        if(tabs)tabs.removed(parent,e);
+        if(groups&&parent.optionsOwner)groups.refresh(parent.optionsOwner,false);
     }
-    function insert(parent,e,index){
+    // Store only delegated parents. Layout, selectors and Hierarchy use
+    // the physical tree. VisualElement.parent returns the owner whose
+    // Add/Insert delegated to a separate content container.
+    const logicalParent=e=>e.logicalOwner?.content===e.parent&&e.parent?e.logicalOwner:e.parent;
+    function insert(parent,e,index,owner=parent){
         if(e?.removing)throw S.exception('Reparenting an element while it detaches');
         if(!e||inTree(e,parent))throw S.exception('Cannot create a cycle in a visual tree');
         if(index<0||index>parent.children.length)throw S.exception('Child index out of bounds');
         remove(e);
         parent.children.splice(index,0,e);e.parent=parent;
-        const theme=parent.panel?.document?.asset?.theme;
+        e.logicalOwner=owner===parent?null:owner;
+        const display=parent.panel?.layers?parent.panel:null;
+        const layer=display?display.layers[display.layers.length-1]:parent.panel;
+        const theme=layer?.document?.asset?.theme;
         const variant=e.variants?.[theme];
         function apply(z,raw){
             if(!raw)return;
@@ -1240,8 +1522,12 @@ function polyToolkit(M,S){
             if(z.children.length===raw.children?.length)z.children.forEach((child,i)=>apply(child,raw.children[i]));
         }
         if(variant)apply(e,variant);
-        visit(e,z=>{z.panel=parent.panel;if(z.list&&z.panel)lists.attach(z);if(scrollers&&z.panel)scrollers.attach(z);if(S.panelData)S.panelData.attach(z)});
+        visit(e,z=>{z.panel=layer;if(z.list&&z.panel)lists.attach(z);if(scrollers&&z.panel)scrollers.attach(z);if(S.panelData)S.panelData.attach(z)});
         e.dynamic=true;
+        if(tabs)tabs.added(parent,e);
+        if(parent.splitOwner&&parent.splitOwner.split.collapsed!==-1)
+            panes.collapse(parent.splitOwner,parent.splitOwner.split.collapsed);
+        if(e.parent!==parent)return;
         panelChange(e,true);
         dirty(parent);
     }
@@ -1299,10 +1585,14 @@ function polyToolkit(M,S){
         }
         if(!e||!enabled(e))return;
         if(event==='onClick'){
-            if(e.row&&!e.clickEvent?.defaultPrevented)lists.activate(e);
             const choose=e.clickEvent?.defaultPrevented?null:e.dropdownSelect;
             input.activate(e);
             if(choose)choose();
+        }
+        if(event==='onValueChanged'&&groups&&(e.kind==='RadioButton'||e.kind==='Toggle')){
+            if(groups.pointer(e))change(e,e.kind==='RadioButton'?1:args[0],true);
+            c.value=e.value;
+            return;
         }
         if(event==='onValueChanged')change(e,e.enumOptions?e.enumOptions[args[0]]:e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
     }
@@ -1343,6 +1633,9 @@ function polyToolkit(M,S){
         S.panelData?.changed(e,'value');
     }
     function change(e,value,notify){
+        if(groups&&(e.foldParent||e.kind==='Foldout'||e.kind==='RadioButton'||e.kind==='RadioButtonGroup'))
+            return groups.assign(e,value,notify);
+        if(e.options&&tabs)return tabs.assign(e,value,notify);
         if(e.customField)return customValue(e,value,notify);
         if(e.entry)return fields.set(e,value,notify);
         if(e.ownerBar&&e.kind==='Slider')return scrollers.set(e.ownerBar,value,notify);
@@ -1374,7 +1667,7 @@ function polyToolkit(M,S){
     // has no listener of its own. Preserve the leaf as event.target
     // without adding a focusable button to the tab sequence.
     function pointerHandler(e){
-        return !!e.manipulators?.length||Object.keys(e.handlers).some(name=>
+        return !!(e.divider||e.helpLink?.linkHref||e.tabHit||e.tabStep||e.manipulators?.length)||Object.keys(e.handlers).some(name=>
             (name==='Click'||name==='Wheel'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length);
     }
     function inheritedPointer(e){
@@ -1384,12 +1677,12 @@ function polyToolkit(M,S){
     function refreshPointer(e){
         const n=e.node;
         if(!n)return;
-        if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','DropdownField','EnumField','Slider','SliderInt','MinMaxSlider','ScrollView'].includes(e.kind))
+        if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','RadioButton','DropdownField','EnumField','Slider','SliderInt','MinMaxSlider','ScrollView'].includes(e.kind))
             S.ui.target(n,!e.ignore&&(pointerHandler(e)||inheritedPointer(e)));
         for(const child of e.children)refreshPointer(child);
     }
     function opts(e){
-        const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',MinMaxSlider:'Slider',Toggle:'Toggle',DropdownField:'Dropdown',EnumField:'Dropdown'}[e.kind];
+        const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',MinMaxSlider:'Slider',Toggle:'Toggle',RadioButton:'Toggle',DropdownField:'Dropdown',EnumField:'Dropdown'}[e.kind];
         if(!type&&!e.row&&!pointerHandler(e))return null;
         const value=menu(e)?e.index:e.kind==='MinMaxSlider'?e.value.x:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
@@ -1537,7 +1830,8 @@ function polyToolkit(M,S){
         m.padding[3]=p[1]+(edges.borderTopWidth??raw.borderTopWidth??0);
     }
     function imageSize(tex){
-        const a=tex?.texture||tex?.sprite||tex?.renderTexture||tex;
+        const a=tex?.texture||tex?.sprite||tex?.renderTexture||tex?.vectorImage||tex;
+        if(a?.$type===api+'VectorImage'&&a.size)return [a.size.x,a.size.y];
         return a?.rect?.slice(2)||[a?.sourceWidth||a?.width||0,a?.sourceHeight||a?.height||0];
     }
     // Texture UVs are bottom-up. Retain one continuous mesh at the corner
@@ -1612,12 +1906,14 @@ function polyToolkit(M,S){
         }
         let shade=bg?style.unityBackgroundImageTintColor||e.tint||raw.tint||white:style.backgroundColor||raw.background;
         if(e.row&&e.skin?.backgroundColor==null){
-            if(e.row.selected)shade=[.066,.35,.51,1];
+            if(e.row.over)shade=[.08,.54,.75,1];
+            else if(e.row.dragging)shade=[.12,.39,.62,.75];
+            else if(e.row.selected)shade=[.066,.35,.51,1];
             else if(!shade||!shade[3])shade=e.row.alternate?[.2,.28,.36,.48]:[.09,.14,.19,.4];
         }
         // A handler makes a plain element pickable. It must not add a
         // button backplate under transparent custom artwork.
-        if(!shade)shade=['Button','DropdownField','EnumField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
+        if(!shade)shade=['Button','DropdownField','EnumField','Toggle','RadioButton'].includes(e.kind)?[.13,.19,.27,1]:clear;
         if(!Array.isArray(shade))shade=ar(shade);
         part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
         if(S.doc.panelMaterials)surfaces.paintMaterial(e,n,!!bg,shade,alpha,w,h);
@@ -1639,7 +1935,7 @@ function polyToolkit(M,S){
             }
             const fontStyle=style.unityFontStyleAndWeight??raw.fontStyle??0;
             n.label.weight=(fontStyle&1)?700:400;n.label.italic=!!(fontStyle&2);
-            n.label.text=menu(e)?menuText(e):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
+            n.label.text=e.helpLink?(e.helpLink.linkText||e.helpLink.linkHref):menu(e)?menuText(e):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
             if(e.editOwner)fields.paintText(e,n,w,h,order);
             else{
                 if(textSelection)textSelection.draw(e,n);
@@ -1840,7 +2136,9 @@ function polyToolkit(M,S){
         let line;
         for(const c of flow){
             const r=c.raw.rect||zeros,m=spacing(c,'margin',spans[0]),delta=c.adjust||zeros;
-            let dims=[size(c.style.width,spans[0],r[2]+delta[2]),size(c.style.height,spans[1],r[3]+delta[3])];
+            let dims=[size(c.style.width,spans[0],c.natural?.[0]??r[2]+delta[2]),size(c.style.height,spans[1],c.natural?.[1]??r[3]+delta[3])];
+            if(e.optionFlow&&isText(c)&&!r[3]&&c.style.height==null)
+                dims[1]=(c.raw.fontSize||16)*1.6+delta[3];
             if(metrics&&(c.kind==='Label'||c.kind==='TextElement'||c.kind==='Button')){
                 const width=c.style.width==null?spans[0]-m[0]-m[2]:dims[0];
                 const height=c.style.height==null?spans[1]-m[1]-m[3]:dims[1];
@@ -1975,7 +2273,54 @@ function polyToolkit(M,S){
         }
         e.lines=flow;
     }
-    function reflow(e,bound=false){
+    // An absolutely positioned runtime subtree has no baked UXML box.
+    // Measure it bottom up before resolving stretch, offsets and scroll
+    // limits. A percent without a containing size is indefinite in this
+    // pass; resolve it once the outer box is known during placement.
+    function shrinkSize(e,row,flow){
+        const p=contentInsets(e,0),a=row?0:1,b=1-a;
+        const dim=[0,0],extent=key=>key?.unit===1?undefined:key;
+        if(flow.length){
+            dim[a]=gap(e,a,[0,0])*(flow.length-1);
+            for(const c of flow){
+                const m=spacing(c,'margin',0);
+                const r=c.raw.rect||zeros,delta=c.adjust||zeros;
+                const measured=c.natural||[r[2]+delta[2],r[3]+delta[3]];
+                for(let i=0;i<2;i++){
+                    const key=i?'height':'width',style=c.style;
+                    let value=size(extent(style[key]),0,measured[i]);
+                    if(i===a)value=size(extent(style.flexBasis),0,value);
+                    const min=size(extent(style[lower[i]]??c.raw[lower[i]]),0,0);
+                    const max=size(extent(style[upper[i]]??c.raw[upper[i]]),0,Infinity);
+                    const n=Math.max(min,Math.min(value,max))+m[i]+m[i+2];
+                    if(i===a)dim[i]+=n;
+                    else dim[i]=Math.max(dim[i],n);
+                }
+            }
+        }else if(isText(e)){
+            const txt=textSelection?.caption(e)??e.text??'';
+            const natural=metrics?.measure(e,txt,0,0,0,0);
+            if(Number.isFinite(natural?.x)&&Number.isFinite(natural?.y)){
+                dim[0]=natural.x;dim[1]=natural.y;
+            }else{
+                const em=size(e.style.fontSize,0,e.raw.fontSize||16);
+                const rows=String(txt).split('\n');
+                for(const line of rows)dim[0]=Math.max(dim[0],line.length*em*.55);
+                dim[1]=rows.length*em*1.25;
+            }
+        }
+        for(let i=0;i<2;i++)dim[i]+=p[i]+p[i+2];
+        e.natural=dim;
+        if(!e.body&&flow.length)e.lines=flow;
+        if((e.style.position??e.raw.position)===1||e.parent?.body){
+            // A scroll view owns the vertical extent of its rows but
+            // stretches them across the viewport on the horizontal axis.
+            const both=(e.style.position??e.raw.position)===1;
+            for(let i=0;i<2;i++)if(automatic(e,i)&&(both||i===(e.parent?.mode===1?0:1)))
+                e.adjust[i+2]=dim[i]-(i&&isText(e)?(e.raw.fontSize||16)*1.6:0);
+        }
+    }
+    function reflow(e,bound=false,shrink=false){
         const raw=e.raw,r=raw.rect||zeros,pad=spacing(e,'padding');
         const row=(e.style.flexDirection??raw.direction??0)>=2,main=row?0:1,cross=1-main;
         e.adjust=[0,0,0,0];e.slot=e.lines=null;
@@ -1992,18 +2337,37 @@ function polyToolkit(M,S){
                 e.adjust[k+2]=room>0?Math.min(room,dims[k]):dims[k];
             }
         }
-        if(!inGrid&&!e.children.length)return;
+        const wasMeasured=e.natural;
+        e.natural=null;
+        shrink=!!(e.dynamic&&!raw.rect&&!inGrid&&!e.row&&!e.list&&!e.fieldBody&&!e.optionFlow&&
+            (shrink||e.documentOwner?.parentUI||(e.style.position??raw.position)===1&&(automatic(e,0)||automatic(e,1))));
+        if(!inGrid&&!e.children.length){
+            if(shrink&&isText(e))shrinkSize(e,row,[]);
+            return;
+        }
         const flow=[];
         bound=bound||!!e.row;
         let changed=false;
         for(const c of e.children){
-            reflow(c,bound);
+            reflow(c,bound,shrink);
             const visible=(c.style.display??c.raw.display)!==1;
             if((c.style.position??c.raw.position??0)===1)continue;
             if(visible)flow.push(c);
             if(visible===(c.raw.display===1)||visible&&(c.adjust[2]||c.adjust[3]))changed=true;
         }
+        if(shrink){
+            shrinkSize(e,row,flow);
+            return;
+        }
         if(e.kind==='ScrollView'||e.list)return;
+        if(!inGrid&&e.optionFlow){
+            boundFlow(e,flow,row,r);
+            return;
+        }
+        if(e.kind==='RadioButtonGroup'&&automatic(e,1)){
+            e.adjust[3]=Math.max(0,e.fieldBody.adjust?.[3]||0)-r[3];
+            return;
+        }
         if(inGrid){
             e.gridFlow=flow;
             grid.compute(e,size(e.style.width,r[2],r[2]),size(e.style.height,r[3],r[3]),false);
@@ -2099,15 +2463,19 @@ function polyToolkit(M,S){
         col.shape.trigger=!!(c.settings?.colliderIsTrigger??space.isTrigger);
     }
     function panelExtents(panel){
-        const c=panel.document,col=panel.collider;
-        if(!col||!panel.draw||!c.space||c.settings?.colliderUpdateMode===1)return;
-        const px=1/c.space.pixels;
+        const c=panel.document,col=panel.collider,space=c.space;
+        if(!panel.draw||!space)return;
+        const collider=col&&c.settings?.colliderUpdateMode!==1;
+        const fixed=!!collider&&c.settings?.colliderUpdateMode===2;
+        const content=c.pivotReferenceSize===0;
+        if(!content&&!collider)return;
+        const px=1/space.pixels;
         const base=panel.draw.p;
-        let l=base.x-panel.width*px*.5,r=base.x+panel.width*px*.5;
-        let b=base.y-panel.height*px*.5,t=base.y+panel.height*px*.5,near=0,far=0;
-        if(c.settings?.colliderUpdateMode!==2){
-            // Include protruding descendants for MatchBoundingBox, including
-            // elements translated towards the viewer by an XR press effect.
+        const w=panel.width*px*.5,h=panel.height*px*.5;
+        let l=base.x-w,r=base.x+w,b=base.y-h,t=base.y+h,near=0,far=0;
+        if(content||!fixed){
+            // Include protruding descendants unless a clipping ancestor
+            // constrains their bounds. Traverse transformed bends in 3D.
             function include(e){
                 const n=e.node;
                 if(!n||!n.active)return;
@@ -2125,11 +2493,23 @@ function polyToolkit(M,S){
             }
             if(panel.root)include(panel.root);
         }
+        if(content){
+            const pivot=space.pivot;
+            const x=[1,4,6].includes(pivot)?l:[3,5,8].includes(pivot)?r:(l+r)*.5;
+            const y=pivot>=6?b:pivot>=1&&pivot<=3?t:(b+t)*.5;
+            panel.draw.p=v(base.x-x,base.y-y,base.z);
+            l-=x;r-=x;b-=y;t-=y;
+        }
+        if(!collider)return;
+        if(fixed){
+            const p=panel.draw.p;
+            l=p.x-w;r=p.x+w;b=p.y-h;t=p.y+h;near=far=0;
+        }
         col.shape.center=v((l+r)*.5,(t+b)*.5,(near+far)*.5);
         col.shape.size=v(r-l,t-b,Math.max(.0001,px*.1,far-near));
     }
     function layout(panel,partial=false){
-        if(panel.collider)panel.extentsDirty=true;
+        if(panel.collider||panel.document.space&&panel.document.pivotReferenceSize===0)panel.extentsDirty=true;
         const {width,height,document:c}=panel;
         let order;
         if(partial){
@@ -2183,12 +2563,19 @@ function polyToolkit(M,S){
             panel.draw.q=orientation;
         }
         panel.dirty=false;
-        if(styles)styles.tree(c.root);
+        const layers=panel.display?.layers;
+        const roots=layers&&panel===layers[layers.length-1]&&panel.display.root.children.length>layers.length?
+            panel.display.root.children.filter(e=>e.panel===panel):null;
+        if(styles){
+            if(roots)for(const e of roots)styles.tree(e);
+            else styles.tree(c.root);
+        }
         transitions.unpin(panel);
-        reflow(c.root);
+        if(roots)for(const e of roots)reflow(e);
+        else reflow(c.root);
         order=(doc.display?10000000:10000)+Math.round(c.order)*1024+
             Math.round(c.settings?.sortingOrder||0)*65536;
-        if(surfaces)surfaces.stack(c.root,order+4);
+        if(surfaces&&!roots)surfaces.stack(c.root,order+4);
         function changed(e,current){
             const old=e.detachedLayout?null:e.local;
             e.detachedLayout=false;
@@ -2233,8 +2620,14 @@ function polyToolkit(M,S){
             if(e.appliedFrame==null)e.appliedFrame=S.time.frameCount;
             const adjust=e.adjust||zeros;
             const anchors=(style.position??raw.position)===1?raw.anchors:null;
+            // The virtualizer owns the top and height. The row still
+            // stretches across the viewport *inside* its horizontal
+            // margins. Resolve those again when a pooled item is rebound.
             const inset=e.row?.view.list.inset||zeros;
-            let w=e.row?Math.max(0,pw-(e.row.view.scrolling?.gutter||0)-inset[0]-inset[1]):e.slot?.[2]??constrained(e,0,pw,size(style.width??anchors?.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            const margin=e.row?spacing(e,'margin',pw):zeros;
+            let w=e.row?Math.max(0,pw-(e.row.view.scrolling?.gutter||0)-inset[0]-inset[1]-margin[0]-margin[2]):e.slot?.[2]??constrained(e,0,pw,size(style.width??anchors?.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            if(e.row&&e.row.view.list.horizontalScrollingEnabled)
+                w=Math.max(w,constrained(e,0,pw,size(style.width??anchors?.width,pw,rect[2]||w)));
             let h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height??anchors?.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
             if(metrics&&(e.kind==='Label'||e.kind==='TextElement'||e.kind==='Button')){
                 const preferred=metrics.intrinsic(e,pw,ph,w,h);
@@ -2244,7 +2637,7 @@ function polyToolkit(M,S){
             }
             const right=style.right??anchors?.right,bottom=style.bottom??anchors?.bottom;
             let x=dx+adjust[0],y=dy+adjust[1]+(e.rowOffset||0);
-            if(e.row){x=inset[0];y=e.row.top}
+            if(e.row){x=inset[0]+margin[0];y=e.row.top+(e.row.dragOffset||0)}
             else if(style.left!=null||style.top!=null||right!=null||bottom!=null||anchors||
                 (style.position??raw.position)===1&&(e.dynamic||raw.auto!=null)){
                 // Runtime elements start relative. A baked rectangle
@@ -2333,6 +2726,8 @@ function polyToolkit(M,S){
                 e.fieldBody.slot=[width,0,w-width,h];
             }
             if(e.list){lists.controls.arrange(e,w,h);if(e.list.multi)lists.columns.arrange(e,w)}
+            if(tabs)tabs.layout(e,w,h);
+            if(panes)panes.layout(e,w,h);
             if(e.progress||e.progressShell||e.progressOwner)progressLayout(e,w,h);
             let cursor=pad[row?0:1];
             for(const child of e.children){
@@ -2369,7 +2764,13 @@ function polyToolkit(M,S){
                 e.pendingScroll=null;e.scrolled=true;
             }
         }
-        place(c.root,panel.draw,width,height,0,0,1,0,0,true);
+        if(roots)for(const e of roots){
+            if(e.parent!==panel.display?.root||e.panel!==panel)continue;
+            if(surfaces)surfaces.stack(e,order+4);
+            place(e,panel.draw,width,height,0,0,1,0,0,e===c.root);
+            if(surfaces)order=Math.max(order,e.stackEnd);
+        }
+        else place(c.root,panel.draw,width,height,0,0,1,0,0,true);
     }
     function refresh(present=false){
         if(scrollers)scrollers.tick();
@@ -2378,6 +2779,7 @@ function polyToolkit(M,S){
             const c=panel.document;
             if(c.renderer&&c.root?.released&&connected(c))replaceTree(c,c.asset,true);
             notifyPanel(c);
+            if(!c.renderer&&c.parentUI)continue;
             const visible=connected(c)&&!!c.root&&(!views||views.metrics(panel));
             if(visible&&panel.display)updateDisplay(panel);
             if(visible&&styles)styles.pointers(panel);
@@ -2713,7 +3115,11 @@ function polyToolkit(M,S){
             }
             for(const child of e.children)pick(child);
         }
-        if(panel.root)pick(panel.root);if(all)all.reverse();return found;
+        if(panel.root)pick(panel.root);
+        const layers=panel.display?.layers;
+        if(layers&&panel===layers[layers.length-1])
+            for(const e of panel.display.root.children)if(e.panel===panel&&e!==panel.root)pick(e);
+        if(all)all.reverse();return found;
     }
     // Shared callback definitions have identity. Registering one twice is
     // different from local RegisterCallback, which replaces the user data
@@ -2857,20 +3263,38 @@ function polyToolkit(M,S){
         if(kind==='VisualElementReference'||kind==='VisualElementReference`1')return elementReference(type,name,x,a,b,generic);
         if(kind.startsWith('VisualElementAssetReferenceTable'))return referenceCall(name,x,args,generic);
         if(kind==='UIDocument'){
+            if(name==='FindUIDocument'){
+                for(let e=a;e;e=e.parent)if(e.documentOwner)return e.documentOwner;
+                return null;
+            }
+            if(name==='get_parentUI')return x.parentUI;
+            if(k==='position'||k==='pivotReferenceSize'||k==='generateAccessibilityHierarchy'){
+                if(get)return k==='generateAccessibilityHierarchy'?+x[k]:x[k];
+                if(x[k]!==a){
+                    x[k]=a;
+                    if(k==='position'&&x.parentUI&&x.root){
+                        x.root.style.position=a;
+                        dirty(x.root);
+                    }
+                    x.panel.dirty=true;
+                }
+                return;
+            }
             if(name==='set_visualTreeAsset'||name==='set_panelSettings')return renderCall(name,x,a,param);
             if(name==='get_rootVisualElement')return x.root;
-            if(name==='get_runtimePanel')return connected(x)&&x.settings?publicPanel(x.panel):null;
+            if(name==='get_runtimePanel')return x.connected&&x.settings?publicPanel(x.root?.panel):null;
             if(name==='get_panelSettings')return x.settings;
             if(name==='get_visualTreeAsset')return x.asset;
             if(name==='get_sortingOrder')return x.order;
             if(name==='set_sortingOrder'){
                 if(x.order!==a){
-                    x.order=a;sortDocuments(x.panel.display);
+                    x.order=a;
+                    if(x.parentUI)sortInside(x.parentUI);else sortDocuments(x.panel.display);
                     x.panel.dirty=x.panel.reordered=true;
                 }
                 return;
             }
-            const space=x.space;
+            const space=x.space||x.placement;
             if(get){
                 if(k==='worldSpaceSize')return v2(space?.width||x.panel.width,space?.height||x.panel.height);
                 if(k==='worldSpaceSizeMode')return space?.mode||0;
@@ -2880,12 +3304,14 @@ function polyToolkit(M,S){
             if(k==='worldSpaceSize'){space.width=a.x;space.height=a.y}
             if(k==='worldSpaceSizeMode')space.mode=a;
             if(k==='pivot')space.pivot=a;
+            if(!x.space)return;
             const layout=x.$node.raw.document.layout||x.asset?.layout;
             x.panel.width=(space.mode&&space.width)||layout?.width||x.panel.width;
             x.panel.height=(space.mode&&space.height)||layout?.height||x.panel.height;
             x.panel.dirty=true;return;
         }
         if(kind==='PanelSettings'){
+            if(k==='renderMode')return get?x.renderMode||0:switchRendering(x,a);
             if(k==='colliderUpdateMode'||k==='colliderIsTrigger'){
                 if(get)return +(x[k]??0);
                 if(x[k]!==a){
@@ -3046,6 +3472,7 @@ function polyToolkit(M,S){
             return;
         }
         if(kind==='IPanel'){
+            if(k==='contextualMenuManager')return x.contextualMenuManager||null;
             if(k==='focusController')return input.controller(x);
             if(name==='Pick')return pickDisplay(x,a);
             if(name==='PickAll'){if(b)b.length=0;return pickDisplay(x,a,b)}
@@ -3095,9 +3522,13 @@ function polyToolkit(M,S){
             if(name==='ChangeCoordinatesTo')return coords(b,coords(a,c,1),-1);
             return coords(a,b,name==='WorldToLocal'?-1:1);
         }
+        // A virtual Focusable call still has to dispatch to Foldout's
+        // override before the shared input handler.
+        if(groups&&kind==='Focusable'&&x?.kind==='Foldout'&&name==='set_focusable')
+            return groups.method(x,name,a);
         if(['PointerManipulator','MouseManipulator','ManipulatorActivationFilter','MouseEventBase`1','IMouseEvent',
             'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','MouseCaptureController','MouseCaptureEventBase`1','EventBase',
-            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','WheelEvent'].includes(kind)||
+            'IKeyboardEvent','IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','WheelEvent'].includes(kind)||
             kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
             return input.call(kind,name,x,args,param);
         if(kind==='TimerState')return timerState(name,x,a,b);
@@ -3123,6 +3554,18 @@ function polyToolkit(M,S){
         if(kind==='BaseField`1+IgnoreValidationScope'&&name==='Dispose'){
             if(x?.field)x.field.skipValidation=x.previous;
             return;
+        }
+        if(groups&&name!=='.ctor'&&(
+            groups.handles(kind)||((groups.handles(x?.kind)||x?.kind==='Toggle')&&
+                (name==='get_toggleOnLabelClick'||name==='set_toggleOnLabelClick'||
+                x.kind==='Foldout'&&name==='set_focusable'||x.kind==='RadioButton'&&(name==='get_text'||name==='set_text')))))
+            return groups.method(x,name,a);
+        if(panes&&name!=='.ctor'&&panes.handles(kind))return panes.call(x,name,a);
+        if(tabs&&name!=='.ctor'&&x?.content){
+            if(tabs.handles(kind)||x.options&&['get_value','set_value','SetValueWithoutNotify'].includes(name))
+                return tabs.call(x,name,a,b);
+            if(x.options&&name==='EqualsCurrentValue')return +tabs.same(x.value,a);
+            if(x.options&&name==='UpdateMixedValueContent')return tabs.paintGroup(x);
         }
         if(kind==='BaseField`1'||kind==='AbstractBaseField'){
             switch(name){
@@ -3178,6 +3621,7 @@ function polyToolkit(M,S){
         if(x?.range&&(get||name.startsWith('set_'))&&
             (['range','inverted','fill','showInputField','lowLimit','highLimit','minValue','maxValue'].includes(k)||
             !get&&['lowValue','highValue','pageSize','direction'].includes(k)))return ranges.property(x,k,get,a);
+        if(lists?.drag?.handles(kind))return lists.drag.call(kind,name,x,args,set);
         if(lists?.columns?.properties.has(kind))return lists.columns.call(kind,name,x,args);
         if(lists&&kind==='TreeViewItemData`1')return lists.trees.value(name,x,args,set);
         if(lists&&kind==='TreeViewExpansionChangedArgs'){
@@ -3230,6 +3674,9 @@ function polyToolkit(M,S){
                 const value=args.length===2?b:a;
                 if(value!=null)initMenu(e,value,false);
             }
+            if(groups?.handles(kind))groups.construct(e,args);
+            if(panes?.handles(kind))panes.construct(e,args);
+            if(tabs&&e.content)tabs.construct(e,a,b);
             if(e.list)lists.construct(e,args);
             if(kind==='ScrollView')e.mode=a??0;
             if(kind==='Button'){
@@ -3245,12 +3692,15 @@ function polyToolkit(M,S){
             }
             return e;
         }
+        // Public hierarchy operations use the logical content container.
+        // VisualElement.Hierarchy deliberately addresses the generated parts.
+        const host=kind==='VisualElement+Hierarchy'?x:x?.content||x;
         switch(name){
             case 'get_generateVisualContent':return x.generate||null;
             case 'set_generateVisualContent':x.generate=a;x.repaint=true;dirty(x);return;
             case 'MarkDirtyRepaint':x.repaint=true;dirty(x,'repaint');return;
             case 'get_hierarchy':return x;
-            case 'Sort':x.children.sort((l,r)=>S.broadcast(a,[l,r]));dirty(x);return;
+            case 'Sort':host.children.sort((l,r)=>S.broadcast(a,[l,r]));dirty(host);return;
             case 'PlaceInFront':case 'PlaceBehind':{
                 if(!x.parent||a?.parent!==x.parent)throw S.exception('Expected sibling elements');
                 if(x===a)return;
@@ -3261,21 +3711,21 @@ function polyToolkit(M,S){
             case 'get_style':return x.style;
             case 'get_resolvedStyle':return x.resolved;
             case 'get_transform':return x.transform;
-            case 'get_parent':return x.parent;
+            case 'get_parent':return kind==='VisualElement+Hierarchy'?x.parent:logicalParent(x);
             case 'get_panel':return x.panel?.document?.renderer&&!x.panel.document.connected?null:publicPanel(x.panel);
-            case 'get_contentContainer':return x.list?null:x.scrollOwner||x;
+            case 'get_contentContainer':return x.list?null:x.content||x.scrollOwner||x;
             case 'get_schedule':return x;
-            case 'get_childCount':return x.children.length;
-            case 'get_Item':case 'ElementAt':return S.at(x.children,a);
-            case 'IndexOf':return x.children.indexOf(a);
-            case 'Children':return x.children.slice();
+            case 'get_childCount':return host.children.length;
+            case 'get_Item':case 'ElementAt':return S.at(host.children,a);
+            case 'IndexOf':return host.children.indexOf(a);
+            case 'Children':return host.children.slice();
             case 'Contains':return +(a!==x&&inTree(x,a));
-            case 'Add':return insert(x,a,x.children.length);
-            case 'Insert':return insert(x,b,a);
-            case 'Remove':if(a.parent===x)remove(a);return;
-            case 'RemoveAt':return remove(S.at(x.children,a));
+            case 'Add':return insert(host,a,host.children.length,x);
+            case 'Insert':return insert(host,b,a,x);
+            case 'Remove':if(a.parent===host)remove(a);return;
+            case 'RemoveAt':return remove(S.at(host.children,a));
             case 'RemoveFromHierarchy':return remove(x);
-            case 'Clear':for(const child of x.children.slice())remove(child);return;
+            case 'Clear':for(const child of host.children.slice())remove(child);return;
             case 'BringToFront':case 'SendToBack':
                 if(x.parent){
                     const siblings=x.parent.children;siblings.splice(siblings.indexOf(x),1);
@@ -3288,7 +3738,7 @@ function polyToolkit(M,S){
                 return null;
             }
             case 'FindAncestorUserData':{
-                for(let p=x.parent;p;p=p.parent)if(p.userData!=null)return p.userData;
+                for(let p=logicalParent(x);p;p=logicalParent(p))if(p.userData!=null)return p.userData;
                 return null;
             }
             case 'FindCommonAncestor':{
@@ -3416,5 +3866,5 @@ function polyToolkit(M,S){
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {accepts,views,dropdown,finishLayout,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,backgrounds,filters,icons,metrics,curves,scrollers,slot,grid,styleKey};
+    return {accepts,views,menuHost,dropdown,finishLayout,attach,hydrate,release,addDocument,destroyDocument,notifyPanel,refreshDocuments,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,tabs,panes,groups,styles,clips,surfaces,backgrounds,filters,icons,metrics,curves,scrollers,slot,grid,styleKey};
 }

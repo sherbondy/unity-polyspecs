@@ -356,9 +356,14 @@
   },
   "0.72.0": {
     "title": "UI Toolkit rendering, managed code and package compatibility",
-    "source": "d160244cb38589290ff96db39d84d56492a115ce"
+    "source": "d160244cb38589290ff96db39d84d56492a115ce",
+    "archive": "7a5267bd6775b98ef5161fa1585a9fb06d99a67d"
   },
   "0.73.0": {
-    "title": "Mobile player builds, particle collisions and UI text"
+    "title": "Mobile player builds, particle collisions and UI text",
+    "source": "7a5267bd6775b98ef5161fa1585a9fb06d99a67d"
+  },
+  "0.74.0": {
+    "title": "Render Graph passes, touch input and UI Toolkit controls"
   }
 }

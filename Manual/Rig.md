@@ -55,6 +55,20 @@ Use the [XR Interaction Toolkit Examples](Stations.md) to try a replenishing peg
 
 **Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
 
+### Check a line and reticle
+
+Use the visuals already on an XRI rig. For a bare hand rig, [add a pointer or a skeleton](Hands.md#set-up-a-rig). Avoid attaching two beam renderers to the same interactor.
+
+| If you use | Check in Unity and Lens Studio |
+| --- | --- |
+| [XRRayInteractor and NearFarInteractor](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Sunbow/Runtime/SunbowTrial.cs) | Start with a distant target. Sweep across the edge, then approach until the near interactor takes over. Compare the chosen hit, line points and endpoint. |
+| [Custom line data](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Raylight/Runtime/RaylightTrial.cs) | Follow an `IAdvancedLineRenderable` or `ICurveInteractionDataProvider` through `XRInteractorLineVisual` or `CurveVisualController`. Check the first and last points as you move the origin. |
+| [XRInteractorReticleVisual](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Chromatic/Runtime/ChromaticTrial.cs) | Check the reticle on first hover, selection and exit. Try both settings for visibility during selection. Confirm the visible material changes along with the event. |
+
+Compare the line positions as well as the events. In the [custom line test](../Validation/observations/raylight.json), the initial curve’s midpoint and endpoint each differed by one float step. In the [near-far test](../Validation/observations/sunbow.json), the endpoint differed by 0.0000019 Unity units when the target disappeared. Hover, selection and release events agreed. Both runs remain [outside the comparison limits](Performance.md#inspect-differences).
+
+For a button, [Spinet](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Spinet/Runtime/SpinetTrial.cs) exercises the XR Examples poke affordance during press and release. [Diptych](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Diptych/Runtime/DiptychTrial.cs) covers focus and teleport visuals. The scripted poses isolate the rig’s response. Check fingertip alignment, depth and motion on glasses before shipping.
+
 ### Compare the input path
 
 The standalone build compiles the installed XRI package’s interactor code and connects it to Lens tracking, physics and UI. Start with the first differing observation when a gesture behaves differently in your game.

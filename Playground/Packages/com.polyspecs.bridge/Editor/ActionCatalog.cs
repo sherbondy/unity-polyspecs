@@ -14,7 +14,7 @@ namespace PolySpecs.Editor
     {
         readonly Dictionary<object,int> ids=new Dictionary<object,int>();
         internal readonly JArray data=new JArray();
-        internal bool hands,touches,lookups;
+        internal bool hands,touches,lookups,aimDevice;
         internal Action RetainInteractions;
         internal Func<string,bool> RetainDevicePath;
         readonly BuildReport report;
@@ -133,6 +133,7 @@ namespace PolySpecs.Editor
                     touches|=control.StartsWith("<Touchscreen>",StringComparison.OrdinalIgnoreCase)||
                         control.StartsWith("<TouchscreenGestureInputController>",StringComparison.OrdinalIgnoreCase);
                     hands|=hand||touches;
+                    aimDevice|=control.StartsWith("<MetaAimHand>",StringComparison.OrdinalIgnoreCase);
                     // Optional channels are disconnected until an extension supplies them.
                     // Report once per layout even if several maps declare the same fallback.
                     if(hand&&(control.StartsWith("<EyeGaze>",StringComparison.OrdinalIgnoreCase)||

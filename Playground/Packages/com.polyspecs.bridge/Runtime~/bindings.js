@@ -4,6 +4,7 @@ function polyBindings(M,S) {
     // Each player owns a descriptor registry. Factories, initialization and
     // service lifetimes run in the compiled SubsystemsModule methods.
     const providers=doc.types?.$subsystems;
+    let resourceOverride=null,defaultResources;
     S.subsystem=(method,name,args)=>{
         const x=args[0];
         if(S.xrSystems?.owns(x))return S.xrSystems.call(x,name,args.slice(1));
@@ -240,6 +241,13 @@ function polyBindings(M,S) {
         return !!(p?.position&&r?.position&&p.rotation&&r.rotation&&
             M.vector('Vector3','Equals',p.position,[r.position])&&M.quat('Equals',p.rotation,[r.rotation]));
     }
+    function objectText(x,full=doc.types?.$objectNames?.[x?.$type]){
+        if(!isAlive(x))return 'null';
+        const type=x.$type;
+        if(typeof full!=='string')full=doc.types?.$typeFacts?.[type]?.full||
+            (doc.types&&Object.prototype.hasOwnProperty.call(doc.types,type)?type:'UnityEngine.'+type);
+        return ((x.$node||x).name??'')+' ('+full+')';
+    }
     function format(x,f) {
         if(x===null||x===undefined)return '';
         if(x.$box||x.$type==='System.RuntimeType')return S.boxes.label(x,f,format);
@@ -259,7 +267,9 @@ function polyBindings(M,S) {
         }
         if(S.civil&&(x.$type==='System.DateTime'||x.$type==='System.DateTimeOffset'))return S.civil.format(x,f);
         if(x.$type==='System.Decimal')return S.decimal.format(x,f);
-        if(x.$node)return x.$node.name;
+        if(x.$type==='TextAsset'&&S.files)return S.files.call('get_text',x);
+        const objectName=doc.types?.$objectNames?.[x.$type];
+        if(typeof objectName==='string'||x.$node||x.$asset===true)return objectText(x,objectName);
         if(x.$type==='System.Text.StringBuilder')return x.text;
         if(x.origin?.x!==undefined&&x.direction?.y!==undefined&&!x.$type)return rayText(x,f);
         if(x.position?.x!==undefined&&x.rotation?.w!==undefined&&!x.$type)return poseText(x,f);
@@ -283,6 +293,21 @@ function polyBindings(M,S) {
         if(a==null)return isAlive(b)==null;
         if(b==null)return isAlive(a)==null;
         return a===b;
+    }
+    const flags=x=>x.hideFlags??x.$node?.components.GameObject?.hideFlags??0;
+    function singleComponent(node,key,param){
+        if(param==='System.String'){
+            if(!key)return null;
+            const names=doc.types?.$componentNames;
+            if(names){
+                for(const c of S.candidates(node,'Component',true)||[]){
+                    const kind=c.$type==='Transform'&&node.rect?'RectTransform':c.$type;
+                    if(names[kind]?.includes(key))return c;
+                }
+                return null;
+            }
+        }else if(key==null)throw S.exception('Type cannot be null.','System.ArgumentException');
+        return lookup(node,key,false,false)[0]||null;
     }
     function lookup(n,type,under,above,includeInactive=false) {
         const result=[];
@@ -976,6 +1001,13 @@ function polyBindings(M,S) {
         if(x?.$hierarchy)return S.hierarchy.iter(x,'MoveNext');
         if(x?.$inputTrace||x?.$inputControls)return S.actions.events.iter('MoveNext',x);
         if(x?.$hostNext)return +x.$hostNext();
+        if(x?.$enumerator&&x.items?.$buffer){
+            // Preserve a native cursor across interface calls. A snapshot
+            // would miss element edits and outlive invalidated allocations.
+            if(!S.buffers.call(x.$type,'MoveNext',x,[])){delete x.current;return 0}
+            x.current=S.buffers.get(x.items,x.index);
+            return 1;
+        }
         if(x?.$nativeSequence)return +S.reactive.advance(x);
         if(x?.$next>=0)return +S.run(x.$next,[S.receiver(receiver)]);
         if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
@@ -997,7 +1029,7 @@ function polyBindings(M,S) {
         }
         const item=copy(x.current);
         if(!S.boxes||!object&&!x.objects)return item;
-        return x.shape?S.boxes.toObject(item,x.shape):S.boxes.load(x.values,item);
+        return x.shape?S.boxes.toObject(item,x.shape):S.boxes.load(x.values||x.items,item);
     }
     function graphicColor(x,value){
         const n=x.$node;
@@ -1307,11 +1339,6 @@ function polyBindings(M,S) {
             componentCache.set(generic,value||null);
             S.write(a,value);return +!!value;
         }
-        if(type==='XR.Interaction.Toolkit.Utilities.BurstMathUtility'&&name==='OrthogonalLookRotation'){
-            const u=M.unit(S.get(b)),f=S.get(a);
-            const orientation=M.look(M.sub(f,M.scale(u,M.dot(f,u))),u);
-            S.write(c,param.includes('float3')?{value:orientation}:orientation);return;
-        }
         if(type==='XR.Interaction.Toolkit.Inputs.XRInputTrackingAggregator'&&name==='TryGetHandSubsystem'){
             const system=S.spatial?.subsystem;S.write(a,system?.running?system:null);return +!!system?.running;
         }
@@ -1492,10 +1519,10 @@ function polyBindings(M,S) {
         if(doc.managedText&&(type==='System.Text.StringBuilder'||x?.$type==='System.Text.StringBuilder'&&name==='ToString'||
             type==='System.String'||type==='System.Char')){
             if(!S.textOps)S.textOps=polyTextOps(S,format,fmt);
-            return S.textOps(type,name,x,args,param,second);
+            return S.textOps(type,name,x,args,param,second,generic);
         }
         const lookupMethods=type==='System.Type'&&(name==='GetMethod'||name==='GetMethods');
-        if((doc.types?.$members||lookupMethods&&doc.types?.$reflection)&&(type==='System.Activator'||type==='System.Attribute'||type==='System.Reflection.CustomAttributeExtensions'||
+        if((doc.types?.$members||lookupMethods&&doc.types?.$reflection)&&(type==='System.Activator'||type==='System.Attribute'||type.startsWith('System.Reflection.CustomAttribute')||
             type==='System.Reflection.FieldInfo'||type==='System.Reflection.PropertyInfo'||
             type==='System.Reflection.ConstructorInfo'||type==='System.Reflection.EventInfo'||type==='System.Reflection.ParameterInfo'||
             type==='System.Reflection.MethodBase'&&['GetParameters','get_CallingConvention','get_IsConstructor','get_IsAbstract','get_IsVirtual','get_IsFinal','get_IsPrivate','get_IsFamily','get_IsFamilyOrAssembly','get_IsFamilyAndAssembly','get_IsAssembly','get_IsSpecialName','get_IsHideBySig','get_Attributes'].includes(name)||
@@ -1504,7 +1531,7 @@ function polyBindings(M,S) {
                 'GetEvent','GetEvents','GetMember','GetMembers'].includes(name)||
             (type==='System.Type'||type.startsWith('System.Reflection.'))&&
                 !(type==='System.Reflection.Module'&&name==='get_MetadataToken')&&
-                ['HasSameMetadataDefinitionAs','GetCustomAttributes','IsDefined','get_ReflectedType','get_MetadataToken','get_MemberType'].includes(name)||
+                ['HasSameMetadataDefinitionAs','GetCustomAttributes','GetCustomAttributesData','get_CustomAttributes','IsDefined','get_ReflectedType','get_MetadataToken','get_MemberType'].includes(name)||
             type==='System.Reflection.MemberInfo'&&name==='get_DeclaringType'&&typeof x==='string')){
             if(!S.memberInfo)S.memberInfo=polyMemberInfo(S);
             return S.memberInfo(type,name,x,args,generic);
@@ -1579,6 +1606,7 @@ function polyBindings(M,S) {
                 if(name==='get_id')return x.id;
                 if(name==='Create')return S.ar.create(x);
             }
+            if(type==='WebCamDevice'||type==='WebCamTexture')return S.ar.camera.call(type,name,target,args);
             if(type.startsWith('XR.ARFoundation.')||type.startsWith('XR.ARSubsystems.')||
                 type.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList')||
                 type==='Unity.XR.CoreUtils.XROrigin'&&name==='get_TrackablesParent')
@@ -1602,6 +1630,9 @@ function polyBindings(M,S) {
         if(type==='CharacterController')return S.characters.call(x,name,a);
         if(type==='ControllerColliderHit')return copy(x[name.slice(4)]);
         if(type==='JsonUtility'||type==='System.IO.File'||type==='System.IO.Path')return S.storage.call(type,name,args,generic);
+        if(type==='Microphone')return S.sounds.microphone.call(name,args);
+        if(type==='Application'&&name==='HasUserAuthorization')return S.mediaAccess.has(a);
+        if(type==='Application'&&name==='RequestUserAuthorization')return S.mediaAccess.request(a);
         if(type==='Application'&&name==='get_persistentDataPath')return S.storage.root;
         if(type==='System.Enum'&&name==='HasFlag'){
             if(a==null)throw S.exception('Flag is required','System.ArgumentNullException');
@@ -1641,6 +1672,7 @@ function polyBindings(M,S) {
         if(S.nav?.handles(type))return S.nav.call(type,name,x,args,target);
         if(S.directors?.handles(type))return S.directors.call(type,name,x,args,generic,target);
         if(S.playables?.handles(type))return S.playables.call(type,name,x,args,generic,param);
+        if(S.propertyBindings?.handles(type))return S.propertyBindings.call(type,name,x,args);
         if(S.animationJobs?.handles(type))return S.animationJobs.call(type,name,x,args,param);
         if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
         if(type==='Light'&&!name.includes('CommandBuffer')&&name!=='get_commandBufferCount')return lightMember(name,x,args);
@@ -1672,7 +1704,8 @@ function polyBindings(M,S) {
             if(a?.$type!=='UnityEditor.SceneAsset')throw S.exception('Only bundled SceneAsset paths are available in the Lens');
             return a.path;
         }
-        if(S.scenes&&(type==='Application'&&name==='CanStreamedLevelBeLoaded'||
+        if(type==='Application'&&name==='get_isLoadingLevel'&&!S.scenes)return 0;
+        if(S.scenes&&(type==='Application'&&(name==='CanStreamedLevelBeLoaded'||name==='get_isLoadingLevel')||
             type.startsWith('SceneManagement.')||type==='Unity.Loading.LoadableSceneId'||type==='UnityEditor.SceneManagement.EditorSceneManager'||
             type==='AsyncOperation'||type==='Object'&&name==='DontDestroyOnLoad'||type==='GameObject'&&name==='get_scene'))
             return S.scenes.call(type,name,target,args,identity);
@@ -2080,6 +2113,7 @@ function polyBindings(M,S) {
         if(type==='Renderer'&&name==='get_isVisible')return +S.targets.isVisible(n);
         if(type==='Texture'&&(name.endsWith('_globalMipmapLimit')||name.endsWith('_anisotropicFiltering')||name.endsWith('_masterTextureLimit')))
             return S.host.quality(type,name,null,args);
+        if(type==='Sprite'&&name==='Create'&&param==='Rect')return S.spriteAssets.createGeometry(args);
         if(type==='Shader'||type==='Material'||type==='MaterialPropertyBlock'||type==='Rect'||type==='Texture'||type==='Sprite'||
             type==='SpriteRenderer'&&name.endsWith('_sprite')||
             type==='Renderer'&&(name.includes('aterial')||name.includes('PropertyBlock')))
@@ -2097,7 +2131,8 @@ function polyBindings(M,S) {
             return S.ui.clipping.api(type,name,x,args);
         if(type==='UISystemProfilerApi'&&name==='AddMarker')return S.adapter.profilerMarker?.(a,b);
         if(S.canvasUpdates){
-            if(type==='Canvas'&&name==='GetDefaultCanvasMaterial')return S.canvasUpdates.defaultMaterial();
+            if(type==='Canvas'&&(name==='GetDefaultCanvasMaterial'||name==='GetDefaultCanvasTextMaterial'))
+                return S.canvasUpdates.defaultMaterial();
             if(type==='Canvas'&&name==='GetETC1SupportedCanvasMaterial')return S.canvasUpdates.etcMaterial();
             if(type==='CanvasRenderer'&&!x)return S.canvasUpdates.renderer(name,x,args);
             if(type==='UI.Graphic'&&(name==='get_defaultGraphicMaterial'||name.endsWith('Callback')))
@@ -2421,11 +2456,11 @@ function polyBindings(M,S) {
             }
         }
         if(type==='Screen'||type==='DisplayInfo'){
-            if(name==='get_dpi')return S.adapter.dpi||0;
+            if(name==='get_dpi')return S.displayDpi();
             const height=Math.round(width/(doc.aspect||1.5));
             const current=()=>({$type:'Resolution',$struct:true,width,height,refreshRateRatio:rate(60)});
             const panel=()=>({$type:'DisplayInfo',$struct:true,handle:1,name:'SPECS',width,height,refreshRate:rate(60),
-                workArea:{$type:'RectInt',$struct:true,x:0,y:0,width,height},physicalDpi:S.adapter.dpi||0});
+                workArea:{$type:'RectInt',$struct:true,x:0,y:0,width,height},physicalDpi:S.displayDpi()});
             if(name==='get_mainWindowPosition')return {$type:'Vector2Int',$struct:true,x:0,y:0};
             if(name==='get_mainWindowDisplayInfo')return panel();
             if(name==='GetLayout'||name==='GetDisplayLayout'){
@@ -2544,7 +2579,7 @@ function polyBindings(M,S) {
         if(type==='DebugLogHandler'){
             const error=name==='Internal_LogException';
             const text=error?(a?.message??a?.Message??format(a)):c;
-            if(S.host)S.host.log(text,error?4:a);
+            if(S.host)S.host.log(text,error?4:a,error?0:b,undefined,error?a:null);
             else S.adapter.log?.(text);
             return;
         }
@@ -2579,7 +2614,10 @@ function polyBindings(M,S) {
                 message=fmt(args[args.length-2],args[args.length-1]||[]);
             }else if(name==='LogException')message=a?.message??a?.Message??format(a);
             else message=format(name==='Assert'?b||'Assertion failed':a);
-            if(S.host)S.host.log(message,name==='LogFormat'&&args.length===5?a:category);
+            if(S.host){
+                const options=name==='LogFormat'&&args.length===5;
+                S.host.log(message,options?a:category,options?b:0,doc.types?.$logLabels?.[generic],category===4?a:null);
+            }
             else if(S.adapter.log)S.adapter.log(message);
             return;
         }
@@ -2655,6 +2693,9 @@ function polyBindings(M,S) {
                 case 'Substring':return x.slice(a,b===undefined?undefined:a+b);
             }
         }
+        // A non-virtual call to base.ToString() must not redispatch to
+        // the managed override that called it.
+        if(name==='ToString'&&type==='Object')return objectText(x);
         if(name==='ToString')return type==='System.Boolean'?(x?'True':'False'):format(x,a);
         if(name==='ReferenceEquals'||name==='Equals'&&type!=='Object'&&type!=='TrackedReference')
             return +(target===null?a===b:x===a);
@@ -2875,7 +2916,15 @@ function polyBindings(M,S) {
                 throw S.exception('Contact index is out of range','System.ArgumentOutOfRangeException');
             return x.contacts?.[a]||x;
         }
-        if(type==='Resources'){
+        if(type==='ResourcesAPI'){
+            if(name==='set_overrideAPI'){resourceOverride=a;return}
+            if(name==='get_overrideAPI')return resourceOverride;
+            return resourceOverride??(defaultResources??={$type:'ResourcesAPI'});
+        }
+        if(type==='ResourcesAPIInternal'&&name==='FindShaderByName')
+            return call('Shader','Find',null,args);
+        if(type==='Resources'||type==='ResourcesAPIInternal'){
+            if(name==='LoadAsyncInternal')name='LoadAsync';
             if(name==='GetBuiltinResource'){
                 const kind=generic||(args.length===1?'Font':a),path=args.length===1?a:b;
                 return kind==='Font'&&path==='LegacyRuntime.ttf'?S.typography?.fonts[doc.legacyFont]||null:null;
@@ -2942,8 +2991,18 @@ function polyBindings(M,S) {
                 case 'op_Inequality':return +!sameObject(a,b);
                 case 'Equals':return +sameObject(x,a);
                 case 'GetHashCode':return S.boxes?S.boxes.hash(x,true):identity(x);
-                case 'get_hideFlags':return x.hideFlags||0;
-                case 'set_hideFlags':x.hideFlags=a;return;
+                case 'get_hideFlags':return flags(x);
+                case 'set_hideFlags':
+                    x.hideFlags=a;
+                    if(x.$type==='GameObject'){
+                        // Repeating the same assignment also replaces any local
+                        // override. Newly attached components inherit lazily.
+                        if(x.$node.partFlags){
+                            for(const part of S.candidates(x.$node,'Component',true)||[])delete part.hideFlags;
+                            x.$node.partFlags=false;
+                        }
+                    }else if(x.$node)x.$node.partFlags=true;
+                    return;
                 case 'GetInstanceID':return identity(x);
                 case 'GetEntityId':return S.entityId(x);
                 case 'get_name':return (n||x).name;
@@ -2955,6 +3014,7 @@ function polyBindings(M,S) {
                     if(!now&&b>0){S.delay(null,()=>call('Object','Destroy',null,[a]),b);return}
                     // Mesh and texture assets own renderer state. Release all
                     // their users before considering ScriptableObject lifetime.
+                    if(a.$type==='WebCamTexture')return S.ar.camera.web.destroy(a);
                     if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.dispose(a);
                     if(a.$type==='LightProbes')return S.lightProbes.destroy(a,now);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.destroy(a);
@@ -2987,7 +3047,9 @@ function polyBindings(M,S) {
                     const hits=[];
                     for(const node of nodes){
                         if(node.dead||node.prefab||!include&&!active(node))continue;
-                        for(const c of lookup(node,type,false,false)){identity(c);hits.push(c)}
+                        // The player filters individual results by DontSaveInEditor,
+                        // even when Include is set. Tags and local queries are independent.
+                        for(const c of lookup(node,type,false,false))if(!(flags(c)&4)){identity(c);hits.push(c)}
                     }
                     if(sorted)hits.sort((a,b)=>identity(a)-identity(b));
                     return many?hits:hits[0]||null;
@@ -3005,15 +3067,19 @@ function polyBindings(M,S) {
                 if(!template)call('GameObject','AddComponent',component(node,'GameObject'),[],a===0?'SphereCollider':'BoxCollider');
                 return component(node,'GameObject');
             }
-            const tag=tagName(a);
-            const hits=nodes.filter(o=>active(o)&&o.tag===tag).map(o=>component(o,'GameObject'));
-            if(name==='FindGameObjectsWithTag'&&args.length>1){
+            const many=name==='FindGameObjectsWithTag',fill=many&&args.length>1;
+            if(fill){
                 if(!b)throw S.exception('Results cannot be null','System.ArgumentNullException');
                 b.length=0;
-                for(const hit of hits)b.push(hit);
-                return;
+                b.$version=(b.$version||0)+1;
             }
-            return name==='FindGameObjectsWithTag'?hits:hits[0]||null;
+            const tag=tagName(a),hits=fill?b:many?[]:null;
+            for(const node of nodes)if(node.tag===tag&&active(node)){
+                const hit=component(node,'GameObject');
+                if(!many)return hit;
+                hits.push(hit);
+            }
+            return fill?undefined:hits;
         }
         if(x?.$filter&&x.$type===type)return S.sounds.filters.call(x,name,args);
         if(S.sounds?.space&&(type==='Audio.AudioMixer'||type==='Audio.AudioMixerSnapshot'))
@@ -3211,6 +3277,7 @@ function polyBindings(M,S) {
             case 'get_attachedArticulationBody':return component(n,'ArticulationBody');
             case 'get_attachedRigidbody':return component(n,type==='Collider2D'?'Rigidbody2D':'Rigidbody');
             case 'GetComponent':case 'GetComponentInParent':case 'GetComponentInChildren':case 'GetComponents':case 'GetComponentsInChildren':case 'GetComponentsInParent':case 'TryGetComponent':{
+                if(name==='GetComponent')return singleComponent(n,generic||a,param);
                 const flag=generic?a:b;
                 const hits=lookup(n,generic||a,name.endsWith('Children'),name.endsWith('Parent'),flag===1||flag===true);
                 if(name==='TryGetComponent'){S.write(generic?a:b,hits[0]||null);return +(hits.length>0)}
@@ -3233,6 +3300,7 @@ function polyBindings(M,S) {
                     generic=a;
                 }
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
+                if(generic==='UIElements.UIDocument'||generic==='UIElements.PanelRenderer')return S.toolkit.addDocument(n,generic);
                 if(S.ar&&generic.startsWith('XR.ARFoundation.'))return S.ar.add(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='Grid')return S.grid.attach(n);
@@ -3573,7 +3641,7 @@ function polyBindings(M,S) {
         if(type==='Component'||type==='GameObject'){
             if(name==='get_transform')return component(S.get(target).$node,'Transform');
             if(name==='get_gameObject')return component(S.get(target).$node,'GameObject');
-            if(name==='GetComponent')return lookup(S.get(target).$node,generic||args[0],false,false)[0]||null;
+            if(name==='GetComponent')return singleComponent(S.get(target).$node,generic||args[0],param);
         }
         if(type==='UI.Image'&&(name==='set_sprite'||name==='get_sprite')&&S.ui?.pictures)
             return S.ui.pictures.call(S.get(target).$node,name,args);

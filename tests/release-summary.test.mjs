@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {replayState,replayTotals} from '../docs/usage-evidence.mjs';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
 import {playerComparisons,playerGuide} from '../tools/comparison-notes.mjs';
-import {matchGuide,measurementGuide,exampleGuide,replayCoverage,engineCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {cameraGuide,matchGuide,measurementGuide,exampleGuide,replayCoverage,engineCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 import {comparisons} from '../tools/probe-comparisons.mjs';
 
@@ -38,7 +39,15 @@ test('Roadster reports actual motion error separately from matching contact flag
     assert(manual.includes((rpm/240).toFixed(1)+' rpm on average and by up to '+peak.toFixed(1)+' rpm'));
     const {views,matched,images,peaks}=load('Validation/simulator/relay.json').comparison.summary;
     assert.equal(views,matched);
-    assert(manual.includes('All '+views+' views'));
+    assert(manual.includes(matched+' views stayed within all pose, lens and viewport limits'));
+    const read=k=>load('Validation/simulator/'+k+'.json');
+    assert.equal(cameraGuide(manual,read),manual);
+    assert.throws(()=>cameraGuide(manual+manual,read),/camera results/);
+    assert.throws(()=>cameraGuide(manual,id=>{
+        const proof=read(id);
+        if(id==='relay')proof.comparison.summary.peaks.degrees=0;
+        return proof;
+    }),/deep-equal/);
     assert(manual.includes((peaks.metres*1000).toFixed(2)+' mm and '+peaks.degrees.toFixed(3)+'°'));
     assert(manual.includes('All '+images+' image samples'));
 });
@@ -48,14 +57,15 @@ test('Player tables use the signed projects, complete timing windows and indepen
     const read=k=>load('Validation/simulator/'+k+'.json');
     const programs=load('Validation/bindings67.json').programs;
     const summary=playerComparisons(read,programs);
-    assert.equal(summary.total,491350);
-    assert.equal(summary.exact,447054);
+    assert.equal(summary.total,530821);
+    assert.equal(summary.exact,485852);
     assert.equal(summary.rows.length,7);
-    assert.equal(summary.values.length,279);
+    assert.equal(summary.values.length,336);
     const failures={imprint:'65 / 19,344',roadster:'5,575 / 7,320',horizon:'210 / 18,312',
         damask:'140 / 22,008',scrim:'556 / 23,520',cairns:'8 / 264',sleet:'8 / 252',
         lazuli:'1 / 2,988',pane:'57 / 7,680',pendulum:'38 / 322',sodalite:'403 / 8,848',
-        telltale:'4 / 225',topaz:'1 / 85'};
+        telltale:'4 / 225',topaz:'1 / 85',raylight:'2 / 431',sunbow:'1 / 834',
+        cartouche:'364 / 7,072',stained:'187 / 5,832',furnace:'52 / 1,548'};
     assert.equal(summary.differences.length,Object.keys(failures).length);
     for(const id of ['panorama','vellum','gouache','solstice']){
         assert(summary.values.some(r=>r.includes('/simulator/'+id+'.json)')),id);
@@ -67,7 +77,7 @@ test('Player tables use the signed projects, complete timing windows and indepen
         assert(!summary.values.concat(summary.rows).some(r=>r.includes('/'+id+'.json)')));
     }
     assert.deepEqual(summary.groups.flatMap(g=>g[2]).sort(),[...summary.values].sort());
-    assert.match(manual,/Across 285 numeric tests, 447,054 of 491,350 values were equal/);
+    assert.match(manual,/Across 342 numeric tests, 485,852 of 530,821 values were equal/);
     assert.equal(manual.includes('signed 0.70 preview'),summary.preview);
     assert.equal(playerGuide(manual,{...summary,preview:false}).includes('signed 0.70 preview'),false);
     assert(summary.warnings.some(row=>row.includes('Starter Assets jump')&&row.includes('#PS218) ×4')));
@@ -126,6 +136,18 @@ test('replay areas count each name once across overloads and rank unseen calls b
     assert.doesNotMatch(report,/Slider|undefined/);
     assert.throws(()=>reachByArea(data,{members:members.slice(1)}));
     assert.throws(()=>reachByArea(data,{members:[...members,members[0]]}));
+});
+
+test('missing execution stays separate from a missing declaration and a local-only name',()=>{
+    const common=[[3,1,1,1,1],[2,1,0,1,1],[2,1,0,1,0],[1,0,0,0,0],[0,0,0,0,0]];
+    assert.deepEqual(common.map(replayState),['hit','hit','idle','absent','unmatched']);
+    assert.deepEqual(replayTotals([...common,undefined]),{hit:2,idle:1,absent:1,unmatched:1,outside:1});
+    const rows=Object.fromEntries(common.map((v,i)=>['Thing.Op'+i,v]));
+    const lines=reachByArea({survey:rows},{members:Object.keys(rows).map(k=>[k,1,1,[0]])});
+    assert.match(lines,/3 names without a recorded call/);
+    for(const key of ['idle','absent','unmatched'])assert(lines.includes('?replay='+key+'#explore-member-names'));
+    assert.match(replayCoverage({survey:rows,programs:{one:{}}},{scope:{names:5}}),
+        /3 names have no recorded execution, including 1 without a matching public declaration/);
 });
 
 test('signed call evidence counts distinct names across both routes and validates the denominator',()=>{

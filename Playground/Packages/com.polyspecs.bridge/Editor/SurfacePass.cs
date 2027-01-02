@@ -29,6 +29,20 @@ namespace PolySpecs.Editor
             },parameters:new[]{"useVertex"});
         }
 
+        // Distance and softness use atlas units. Derivatives adapt the edge
+        // to the current eye, so moving a world panel requires no reraster.
+        static void PanelGlyphSurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"toolkitGlyph",9510,(texture,emit)=>{
+                emit("vec4 ink=system.getSurfaceColor()*colorInput1;");
+                emit("vec2 style=system.getSurfaceUVCoord1();");
+                emit("float d=baseTexture.sample(system.getSurfaceUVCoord0()).a-0.5;");
+                emit("float span=max(0.0001,length(vec2(dFdx(d),dFdy(d))));");
+                emit("float alpha=ink.a*clamp((d+style.x)/(span+style.y)+0.5,0.0,1.0);");
+                emit("result=vec4(ink.rgb*alpha,alpha);");
+            });
+        }
+
         // Signed distance in the alpha channel, normalized around 0.5.
         // Screen derivatives keep the transition width stable through
         // scaling, perspective and the different resolutions of both eyes.

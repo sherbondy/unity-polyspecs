@@ -68,3 +68,25 @@ test('Overflow elides only the rendered caption, then restores it when the box g
     assert.equal(text('get_isElided'),0);
     assert.equal(e.node.label.text,'WiW');
 });
+
+test('built-in theme metrics work without a project Font, glyph atlas or text selection service',()=>{
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,
+        toolkit:{graphic:{mesh:'unit'}},aspect:1.6,ortho:1,
+        panelDefaultMetrics:{sample:20,scale:1,ascent:16,descent:-4,height:24,
+            characters:' AV?',advances:[5,13,13,8,7.5,9],pairs:[65*65536+86,-2]},
+        nodes:[{id:1,name:'Panel',document:{enabled:true,layout:{width:480,height:300,
+            root:{rect:[0,0,480,300],children:[{type:api+'Label',text:'AV',rect:[0,0,190,75],
+                fontSize:20,whiteSpace:1}]}}}}]},[],{});
+    const label=s.map[1].document.panel.root.children[0];
+    const measure=(text,w=0,mode=0)=>s.call(api+'TextElement','MeasureTextSize',label,[text,w,mode,0,0]);
+    s.tick(1/60);
+    assert.deepEqual({...measure('AVAV')},{x:48,y:20});
+    assert.deepEqual({...measure(' AV    AV ')},{x:53,y:20});
+    assert.deepEqual({...measure(' ')},{x:0,y:24});
+    assert.deepEqual({...measure('AVAV',27,2)},{x:27,y:20});
+    assert.deepEqual({...measure('V…')},{x:21,y:20});
+    label.style.whiteSpace=0;
+    assert.deepEqual({...measure('AV AV',27,2)},{x:27,y:44});
+    label.style.fontSize=10;
+    assert.deepEqual({...measure('AV')},{x:12,y:10});
+});

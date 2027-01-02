@@ -185,6 +185,21 @@ namespace PolySpecs.Editor
             if(!BaseDevices.Any(parent=>InputSystem.IsFirstLayoutBasedOnSecond(name,parent)))return false;
             return InputSystem.LoadLayout(name)?.type?.Assembly==typeof(InputSystem).Assembly;
         }
+        // AddDevice<T> can reference a registered Input System layout
+        // without ever embedding its name as a literal. Resolve the real
+        // control type before retaining the device's inherited state block.
+        bool RetainInstalledDevice(Type type)
+        {
+            var device=EditorType(type);
+            if(device==null||device.Assembly!=typeof(InputSystem).Assembly||
+                !typeof(InputDevice).IsAssignableFrom(device))return false;
+            var name=InputSystem.ListLayouts().FirstOrDefault(n=>string.Equals(n,device.Name,StringComparison.OrdinalIgnoreCase));
+            if(name==null||!CompatibleLayout(name)||InputSystem.LoadLayout(name)?.type!=device)return false;
+            deviceLayouts.Add(name);
+            RequireEventQueue();
+            return true;
+        }
+
         internal bool RetainDevicePath(string path)
         {
             if(!path.StartsWith("<",StringComparison.Ordinal))return false;

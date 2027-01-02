@@ -1,0 +1,116 @@
+{
+  "label": "glossary",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.glossary",
+  "packageSha256": "dd1de902775deace50719383a7fccd8f8454edd650af446c597235e1a0ff28e8",
+  "scriptSha256": "517b0c466cdd35a155946b1d3a4efcc205c5587d17611d4971c3f99d7678da65",
+  "packageBytes": 2301432,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 946,
+  "diagnostics": [
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS333",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "GlossaryClient ready | 2 objects | 0 meshes | 946 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Glossary | 38 checks, 62 measurements PASS"
+  ],
+  "usage": {
+    "id": "cda6145a3b6c0bb624bff2d9c4457c794984f9eac5fe595f4e194d4b63ad04b3",
+    "slots": 670,
+    "methods": 946,
+    "bits": "////////xPnN////75OLy7nK/38BCMAw+P9z4Mf3/wSA/xkBcN4ffgS1+Oi/A0wAAAD4BggMAADgxwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADALP//1/8/forP3/++4UMH+dc9/P9/4QAwCfz7/QMAPIAC/v/v/xcA8EeOMyD+x/8X//sQEOAK0wE+ALj//Q0BAHQPIAC/GyYAwAAA9J+jAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 670,
+    "reached": 257,
+    "emittedMethods": 946,
+    "entered": 333,
+    "enteredPublicDeclarations": 167
+  },
+  "glossary": {
+    "source": [
+      "78c400e49d22195b838193756ef428e3bea0ba479d06086a8de7f6c466b691d5",
+      "a42efd07dfdd8b97f8c923bfccb200fa1cec2965a2a433af1263df1f660e1164",
+      "ba3a2491995fdef7d243d6cf41aa55a2d49f8edf03ebb340c833a37cb194e88b",
+      "4a78ca8679c3e4c58a856b560f916e8a2004915a4c4325d91c584b5fc710ba2a",
+      "4fecc5f15e76a8f43201981eb4b7970d90c5280e46723bdf69729b507bbd5481",
+      "0cebaea85fc3506d1b895fb01b28f98fa4119fe307bc484d36ab16033b272b37"
+    ],
+    "desktop": "CAAAACYAAAAKAAAAEwAAABwAAAAkAAAALAAAADMAAAA5AAAAPgAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAAAAQAAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAQEAAAABAAABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/",
+    "desktopSha256": "bd4146e9adcdb0f176d395c2e3f53bfa185e805ed1111b98c14bd0ba67ff40ce",
+    "lens": "CAAAACYAAAAKAAAAEwAAABwAAAAkAAAALAAAADMAAAA5AAAAPgAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAAAAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAAAAQAAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAQEAAAABAAABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/",
+    "lensSha256": "bd4146e9adcdb0f176d395c2e3f53bfa185e805ed1111b98c14bd0ba67ff40ce",
+    "summary": [
+      {
+        "stage": "Table edit 1",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 2",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 3",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 4",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 5",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 6",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 7",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Table edit 8",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

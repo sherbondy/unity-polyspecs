@@ -629,11 +629,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     function texture(doc,id,item,key='baseTex'){
         const pass=item.pass||(item.pass=item.mat.mainPass);
+        world?.ar?.camera?.forget(pass,key);
         pass[key]=white;
         const sprite=key==='baseTex'&&(item.variant==='spriteColor'||item.variant==='graphic');
         if(sprite)pass.texelInfo=new vec4(1,1,1,+!!item.vertexTint);
         if(!id)return;
         if(id.startsWith('movie')){if(tracks[id]?.control)pass[key]=tracks[id];return}
+        if(id.startsWith(':camera:')){world?.ar?.camera?.bind(id,pass,key,white);return}
         const dynamic=id.startsWith(':pixels:')||!!world?.pixels?.pool[id],meta=doc.textureInfo?.[id];
         const info=dynamic?world?.pixels?.pool[id]:world?.visual?.texture(id)||meta;
         if(info&&pass.samplers&&pass.samplers[key]){
@@ -917,10 +919,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
         const ink=!custom&&!buffer&&n?.ui?.toolkit&&script.toolkitInk;
+        const glyph=ink&&part.picture?.glyphField&&script.toolkitGlyph;
         const graphic=!line&&!custom&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const distance=part.distanceField&&script.distanceField;
         const sprite=n?.kind==='SpriteRenderer'&&(script.spriteColor||script.graphicLayer)&&part.texture&&!movie;
-        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':ink?'toolkitInk':custom||(buffer?'litSprite':line&&!litRibbon?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
+        const variant=writer?'stencil':distance?'distanceField':glyph?'toolkitGlyph':graphic?'graphic':ink?'toolkitInk':custom||(buffer?'litSprite':line&&!litRibbon?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&!spatial&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
@@ -974,7 +977,6 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(state.video)item.movieMaps=state.video.revision;
             item.detailPart=part;item.detailVersion=part.mapVersion;
         }
-        if(spatial&&forward&&!writer&&(spatial.axes||spatial.mainLight||spatial.sunRadiance))forward.spatial(item,pass,swap,spatial,n);
         if(forward&&(spatial?.indirect||detailed&&doc.forward.baked))
             forward.baked(state,item,pass,n,swap,texture,part);
         if(detailed){
@@ -1002,7 +1004,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 pass.blendMode=BlendMode.Disabled;
                 pass.layerTex=script.sceneColor;
             }
-            else if(variant==='fingers'||variant==='ribbon'||variant==='toolkitInk')pass.blendMode=BlendMode.PremultipliedAlphaHardware;
+            else if(variant==='fingers'||variant==='ribbon'||variant==='toolkitInk'||variant==='toolkitGlyph')pass.blendMode=BlendMode.PremultipliedAlphaHardware;
             else if(detailed&&item.alpha)pass.blendMode=part.blend===3?BlendMode.Multiply:BlendMode.PremultipliedAlphaHardware;
             else if(spatial)pass.blendMode=!item.alpha?BlendMode.Disabled:part.blend===2?BlendMode.Add:part.blend===3?BlendMode.Multiply:part.blend===1?BlendMode.PremultipliedAlphaHardware:BlendMode.Normal;
             else if(custom&&doc.panelShaders?.[custom]?.toolkit)pass.blendMode=BlendMode.PremultipliedAlphaHardware;
@@ -1755,11 +1757,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             stage.getTransform().setWorldRotation(oldRotation);
         }else placementFrames=4;
         placement(doc);
-        panelShader=doc.panelShaders&&typeof polyPanelPass==='function'?polyPanelPass(M,white,texture):null;
         if(doc.hasDisplay&&typeof polyDisplay==='function')display=polyDisplay(M,stage,root,camera,child,xyz,rot,log,texture,white);
         if(doc.comfort&&typeof polyComfortVisual==='function')comfort=polyComfortVisual(camera,child,white);
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         if(doc.forward&&typeof polyForward==='function')forward=polyForward(M,doc.forward,(x,y,z,w)=>new vec4(x,y,z,w));
+        panelShader=doc.panelShaders&&typeof polyPanelPass==='function'?polyPanelPass(M,white,texture,forward):null;
         warmup=doc.graphs&&typeof polyGraphWarmup==='function'?polyGraphWarmup(
             doc,!!display,(id,done)=>decodeAtlas(doc,id,done),id=>!!textures[id]):null;
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
@@ -1802,6 +1804,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             liveClock:!bridge&&!layoutOnly&&!extension?.initialFrame&&!extension?.beforeTick,
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
+            microphone:doc.voices?.microphone==='local'&&!layoutOnly&&typeof polyLensMicrophone==='function'?
+                polyLensMicrophone(tracks.$microphone):null,
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,

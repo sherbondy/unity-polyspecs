@@ -68,6 +68,8 @@ function polyComparisons(M,S){
         const result=left('equals',methods?.equatable,a,b);
         if(result!=null)return !!result;
         if(a===b||Number.isNaN(a)&&Number.isNaN(b))return true;
+        if((methods?.numeric||type)==='System.Single'&&typeof a==='number'&&typeof b==='number')
+            return M.numberCompare('System.Single',a,b,S.i64)===0;
         if(a.$box||b.$box)return S.boxes.equal(a,b);
         const override=S.boxes.override(a,'Equals');
         if(Number.isInteger(override)){

@@ -57,7 +57,7 @@ PolySpecs is an independent developer preview. Standalone builds use a subset of
 
 1. [Scan your scripts](Manual/Usage.md#scan-a-local-project) and analyze a scene. Open [Unity API coverage](https://polyspecs.dev/engine/), choose **Open report** and select the export’s `report.json`. Your browser checks the exact overloads against recorded calls and keeps your file local.
 2. [Look up a dependency](https://polyspecs.dev/packages/#look-up-a-dependency) used by UniTask, DOTween, Final IK, Damage Numbers Pro or TextMesh Pro. An executed method is evidence for one code path. Test your own package versions, settings and scenes.
-3. [Measure a full interaction](Manual/Performance.md#compare-simulator-runs) in the Unity player and Lens Studio. Aim for **30 fps or faster** and check the slowest frames. Repeat the interaction [on SPECS](Manual/Device.md) to verify tracking and sustained performance.
+3. [Measure a full interaction](Manual/Performance.md#compare-simulator-runs) in the Unity player and Lens Studio. Aim for **30 fps or faster** with 95% of frames within 33.33 ms. [Inspect individual frames](https://polyspecs.dev/projects/#check-the-preview-limit) at both preview limits. Repeat the interaction [on SPECS](Manual/Device.md) to verify tracking and sustained performance.
 
 See the [feature matrix](Manual/Compatibility.md), the [40-scenario benchmark](Manual/Benchmark.md) and [release notes](Manual/Releases.md) for what passed and what still needs work.
 
@@ -65,13 +65,14 @@ See the [feature matrix](Manual/Compatibility.md), the [40-scenario benchmark](M
 
 | If your game uses | Start here | Compare in the browser |
 | --- | --- | --- |
-| XR hands and XRI | [Grab, insert and release](Manual/Stations.md) | [Follow the hands](https://polyspecs.dev/xr-examples/#follow-the-hands) · [Trace a poke](https://polyspecs.dev/hands/#trace-a-poke) |
+| XR hands and XRI | [Grab, insert and release](Manual/Stations.md) · [Line and reticle](Manual/Rig.md#check-a-line-and-reticle) | [Follow the hands](https://polyspecs.dev/xr-examples/#follow-the-hands) · [Trace a poke](https://polyspecs.dev/hands/#trace-a-poke) |
 | Text entry | [Choose a mobile script target](Manual/Build.md#use-a-mobile-keyboard-branch) | [Compare submit and cancel](https://polyspecs.dev/build/#trace-a-keyboard-edit) |
 | Screen input | [Hand rays as touches](Manual/Touch.md#run-the-unity-touch-samples) | [Follow two touches](https://polyspecs.dev/input/#follow-two-touches) |
-| UI Toolkit | [Build a form and list](Manual/Forms.md) | [Inspect a grid](https://polyspecs.dev/elements/#inspect-the-grid) · [Compare filters](https://polyspecs.dev/toolkit/#compare-panel-filters) |
+| UI Toolkit | [Build a form and list](Manual/Forms.md) · [Localize artwork](Manual/Elements.md#localize-artwork-and-item-lists) | [Inspect a grid](https://polyspecs.dev/elements/#inspect-the-grid) · [Compare filters](https://polyspecs.dev/toolkit/#compare-panel-filters) |
 | 2D gameplay | [Gem Hunter Match](Manual/Projects.md#gem-hunter-match) · [Sprites](Manual/Sprites.md) | [Pinball](https://polyspecs.dev/physics-core-2d/#compare-pinball) · [Tilemap games](https://polyspecs.dev/projects/#compare-a-game-input) |
 | 3D animation | [Animator](Manual/Animation.md) · [Timeline](Manual/Playables.md#inspect-a-timeline) | [Compare a jump](https://polyspecs.dev/animation/#compare-a-jump) |
-| URP | [Renderer features](Manual/RendererFeatures.md) | [Compare camera passes](https://polyspecs.dev/renderer-features/#compare-camera-passes) |
+| URP | [Renderer features](Manual/RendererFeatures.md) | [Split a camera image](https://polyspecs.dev/renderer-features/#split-a-camera-image) · [Camera passes](https://polyspecs.dev/renderer-features/#compare-camera-passes) |
+| Compute shaders | [Dispatch a kernel](Manual/GPU.md) | [Compare heatmaps](https://polyspecs.dev/gpu/#inspect-a-compute-heatmap) |
 | Jobs and navigation | [AI Navigation](Manual/Navigation.md) | [Find the nearest target](https://polyspecs.dev/jobs/#find-the-nearest-target) |
 
 For a larger project, [check scene transitions](Manual/Projects.md#test-a-large-3d-project), [bundle local assets](Manual/LocalAssets.md) and [declare the servers your game contacts](Manual/Requests.md).

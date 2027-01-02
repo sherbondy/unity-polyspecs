@@ -103,6 +103,214 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.DynamicCoefficientsCanBeSharedAcrossSeparateOutputs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.InheritedPassStateAndQuotedNamesHaveIndependentScopes",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.LegacyImageEffectInheritsSourceSampling(\"CGPROGRAM\",\"ENDCG\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.LegacyImageEffectInheritsSourceSampling(\"HLSLPROGRAM\",\"ENDHLSL\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.MixedSwizzlesBroadcastsAndConstantsAreAffine",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(CustomSampler)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(DefaultDepth)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(DepthCondition)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(DuplicateUniform)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(ForeignBuffer)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(SampleDependentMix)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(SampleProduct)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(TextureOffset)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(TimeDependency)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonAffineAndUnprovenCasesLeaveTheParametricPath(ZeroDivisor)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(CullFront)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(CustomInclude)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(CustomVertex)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(DifferentSource)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(ExplicitLevel)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(MissingSource)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(SwizzledCoordinates)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(TextureScale)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(VolumeSampler)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.NonstandardImageEffectsUseTheMaterialProbe(WrongTerminator)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.OtherMaterialsKeepTheirNormalCompilationPath",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.QuotedTextCannotEnableAPass(\"Cull Off\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.QuotedTextCannotEnableAPass(\"ZTest Always\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.QuotedTextCannotEnableAPass(\"ZWrite Off\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(Blend)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(DepthWrite)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(Preprocessor)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(TargetIndex)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(TextureCoordinates)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsIncompatibleStatesAndVariants(VertexEntry)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(ClipInstruction)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(InvalidSwizzle)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(OtherAttachment)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(Overflow)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(PixelOffset)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(PixelProduct)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(TimeDependency)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(TooManyComponents)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(VaryingDivisor)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(VectorWidth)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RejectsUnsupportedDataFlow(ZeroDivisor)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RequiredOverridesMustApplyToEachPass(\"Cull Off\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RequiredOverridesMustApplyToEachPass(\"ZWrite Off Cull Off\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.RequiredOverridesMustApplyToEachPass(\"ZWrite Off\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.ScalarSwizzlesCanSupplyTheWholeOutput",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.ScreenPassLinksOnlyMaterialInputsAndProducesAnOrderedProgram",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AttachmentProgramChecks.SparseOutputsKeepTheirSemanticsIndependentOfAssignmentOrder",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.BlendSpaceChecks.RecordWeightsAndTransforms",
       "result": "Passed"
     },
@@ -563,6 +771,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.LogicalDensityIsExplicit(0.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.LogicalDensityIsExplicit(221.75f)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.LogicalWidthOverridesAutomaticCanvasSize(ScreenSpaceCamera)",
       "result": "Passed"
     },
@@ -612,6 +828,18 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ProjectActionsIncludeIndirectReferencesButExcludeCopies",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.RejectsInvalidLogicalDensity(-1.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.RejectsInvalidLogicalDensity(float.NaN)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.RejectsInvalidLogicalDensity(float.PositiveInfinity)",
       "result": "Passed"
     },
     {
@@ -1140,6 +1368,26 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ManagedFrameChecks.UsesPlayerLocationsAndNoHostStack(\"WithFilter\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedLaneChecks.ExplicitAliasesUseOneCheckedBackingRegion",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedLaneChecks.ManagedIntrinsicsKeepTheInstalledProbeAndCompactLanes",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedLaneChecks.RuntimeReferencesShareTheIlAddressModel",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedMenuChecks.ContextEventRetainsPostDispatchAndUxmlCastTargets",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ManagedMenuChecks.ManagedGenericMenuLinksTheInputAndLayoutItUses",
       "result": "Passed"
     },
     {
@@ -1827,6 +2075,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.PanelAndMeshVariantsUseTheSameUnlitCameraAndTangentSpace",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.RejectExternalFunctionsMalformedPortsAndUnsupportedLighting",
       "result": "Passed"
     },
@@ -1864,6 +2116,162 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.UnlitNormalUsesTangentFrameAndInversePlacementWithoutBrightnessScaling",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ConnectsDirectFieldsBySemanticAcrossDifferentParameterOrders",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ObjectAndWorldConversionsDistinguishDirectionsAndNormals",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsInvalidDirectOutputs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(DuplicateName)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(DuplicateUV)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(MissingComponent)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(MissingPosition)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(MissingVarying)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsMismatchedParameters(ScreenCoordinates)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnrepresentableSpaceConversions(\"TransformObjectToWorldDir(v.p.xyz,v.p.x)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnrepresentableSpaceConversions(\"mul(UNITY_MATRIX_VP,v.p)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnrepresentableSpaceConversions(\"mul(unity_ObjectToWorld,v.p.xyz)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnrepresentableSpaceConversions(\"mul(unity_WorldToObject,v.p.xyz)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(ConditionalOutput)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(ConditionalSetup)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(DestinationBlend)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(DirectionAsPosition)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(ExtraPass)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(FogVariant)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(MaterialCull)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(MissingChannel)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(OtherSampler)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(RedeclaredInput)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(RedeclaredOutput)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(ScreenInput)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(Stencil)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(UninitializedOutput)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(UnknownUniform)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(UnreachableCode)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.RejectsUnsupportedOrAmbiguousPrograms(VertexDerivative)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ReturnsClipPositionAndShadesWithoutVaryings(\"UnityObjectToClipPos(p)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ReturnsClipPositionAndShadesWithoutVaryings(\"mul(UNITY_MATRIX_MVP,p)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ReturnsClipPositionAndShadesWithoutVaryings(Scaled)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.ScreenTextureDeclarationsDoNotImplyTwoDimensionalSampling",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.SharesMaterialParametersAndInterpolatesBetweenStages",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.StructInputCanReturnOnlyPosition",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.SupportsCgTextureSamplingAndPositionInput",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.VertexFieldsCarryTypedWorldData(\"TransformObjectToWorld(v.p.xyz)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SurfaceProgramChecks.VertexFieldsCarryTypedWorldData(\"mul(unity_ObjectToWorld,v.p).xyz\")",
       "result": "Passed"
     },
     {

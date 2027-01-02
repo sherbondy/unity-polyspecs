@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tactile",
-  "packageSha256": "b3168d99db43554dd1b3b32c1a0b7566bf29529b1e8f8ac2f40600802e061822",
-  "scriptSha256": "95439ce8060fc3942a81d6d5fcd93ccf29fc5d56e042681b91fa9d8ae1387ddc",
-  "packageBytes": 3571051,
+  "packageSha256": "9bc605771bda08368dcb3541be201d27f6614f3e9035b09f902788904e386715",
+  "scriptSha256": "2a51ca0277639d7dd2a6040067abe5499dfcc25d10d075e2888bc1d2d6669e23",
+  "packageBytes": 3676311,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -14,7 +14,7 @@
   "nativeBytes": 2318824,
   "objects": 7,
   "scripts": 4,
-  "methods": 1215,
+  "methods": 1228,
   "diagnostics": [
     "PS405",
     "PS499"
@@ -22,21 +22,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "tactile ready | 7 objects | 0 meshes | 1215 methods | NDK | PhysX 4.1.2 | 4 runtime objects",
+    "tactile ready | 7 objects | 0 meshes | 1228 methods | NDK | PhysX 4.1.2 | 4 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 11 objects",
     "Tactile | 15 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "fe9419b9ee946a9fbb9792ddfd2509928e4a080ab1433030c7d069f7acfa14c7",
-    "slots": 937,
-    "methods": 1215,
-    "bits": "////////M+hnQwMLCz8CIQAsJJ77//d/F2YAPNz/8Q9QFDkAA2j52/8peFeAYLEOAEgAEAePI0RAMwCAAAAAAGBwPQAAvQAGAIQHDPg6AyABAGIABnAFAAAAH///f/8PAgYAAAD4/7+AKAngJgBABBgAAAAAfr+IAOj6C+DgPvD/v/N/gAIA/gEoDwDyAAAAAHD0uf83Dv/HH4cI+H+AInjfAAALMAIAAECQsPdJ8n9LBPpRAwAAQI5Jk3wAAADAB2D8fwIAAAAAANg5GcAAASgMzQAgAAAAvEwfBDwAgAMEAAD4z4c/AAAAAAAADvz/P/5BAHABgAEAABL+/y8AAADYBwAAAAAAAAAAAAA=",
-    "siteDeclarations": 937,
-    "reached": 357,
-    "emittedMethods": 1215,
-    "entered": 392,
-    "enteredPublicDeclarations": 105
+    "id": "4b8571df939b51df867695eda5e0d315ccd567a6026b1a48dabf8742daaca40f",
+    "slots": 953,
+    "methods": 1228,
+    "bits": "////////M+h/RwMLC/8CIQAsJB5AImD///7vzAAe7v/4ByiKPIABtPwN6/8UvCtAsDoAIAFAHB5PiIAGBAAQAAAAAAyuDwCghwEA4QEDga8/AAKAGIAB+CoAAAAf//9//w8CBgAAAPj/v4AoCeAmAEAEGAAAAAB+v4gA6PoLIA7uA///O/8HKADgH4DyACAPAAAAAEcffN7/jcP/+Dgk4P8BiuB9AwAswAgAAABBwgfwniT/t0SgnwEAACDHpEk+AAAA4AMA+P8EAAAAAACwc/7/AUIwNAOAAAAA8Gb64M8DABwgAADA/3z4XwAAAAAA4IH//8c/CAAuADAAAEDC//8FAAAA+wAAAAAAAAAAAAAA",
+    "siteDeclarations": 953,
+    "reached": 370,
+    "emittedMethods": 1228,
+    "entered": 416,
+    "enteredPublicDeclarations": 114
   },
   "comparison": {
     "sources": {

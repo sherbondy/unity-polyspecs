@@ -5,7 +5,7 @@ function polyPanelViews(M,S,panels,findAt){
     function scale(settings,w,h){
         let units=1;
         if((settings.scaleMode??1)===1){
-            const dpi=S.adapter.dpi||settings.fallbackDpi||96;
+            const dpi=S.displayDpi()||settings.fallbackDpi||96;
             units=dpi/(settings.referenceDpi||96);
         }else if(settings.scaleMode===2){
             const ref=settings.resolution;

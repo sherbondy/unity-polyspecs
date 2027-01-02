@@ -33,6 +33,8 @@ function polyNativeTables(M,S){
             {parallel,multi,set:type.includes('HashSet'),keyKind,val,valSize,
                 keys:keyKind?.custom?S.comparisons.index(keyKind.custom,null):null,
                 index:new Map(),entries:[],free:[],size:0,revision:0};
+        try{block.arena?.table(dynamic)}
+        catch(e){B.dispose(out);throw e}
         return out;
     }
     function dispose(x){
@@ -82,7 +84,9 @@ function polyNativeTables(M,S){
         const t=b.data;
         B.length(n);
         if(t.parallel&&n<b.capacity)bad('parallel capacity cannot shrink');
-        if(b.capacity!==Math.max(n,t.size))b.generation++;
+        if(b.capacity!==Math.max(n,t.size)){
+            b.arena?.capacity(Math.max(n,t.size));b.generation++;
+        }
         b.capacity=Math.max(n,t.size);
         b.version++;
     }
@@ -98,8 +102,9 @@ function polyNativeTables(M,S){
         if(t.size>=1000000)bad('entry limit exceeded');
         if(t.size===b.capacity){
             if(x.writer)bad('reserve capacity before scheduling a parallel writer');
-            b.generation++;
-            b.capacity=t.parallel?Math.max(1,b.capacity*2):ceiling(b.capacity+256);
+            const next=t.parallel?Math.max(1,b.capacity*2):ceiling(b.capacity+256);
+            b.arena?.capacity(next);
+            b.generation++;b.capacity=next;
         }
         if(t.keys&&id===null)id=t.keys.locate(key,true);
         const slot=t.free.length?t.free.pop():t.entries.length;
@@ -132,6 +137,7 @@ function polyNativeTables(M,S){
     function clear(x){
         const b=B.check(x,true),t=b.data;
         if(t.queue){
+            b.arena?.clear();
             t.items.length=t.head=t.base=0;
         }else{
             t.index.clear();t.keys?.clear();
@@ -171,6 +177,7 @@ function polyNativeTables(M,S){
                 if(name==='TryEnqueue')return 0;
                 bad('queue capacity exceeded');
             }
+            b.arena?.push();
             t.items.push(copy(a));b.version++;
             return 1;
         }
@@ -181,6 +188,7 @@ function polyNativeTables(M,S){
         const result=t.items[t.head];
         if(!t.page)t.items[t.head]=null;
         t.head++;
+        b.arena?.pop(t.head===t.items.length);
         if(t.head===t.items.length){t.items.length=t.head=t.base=0}
         else if(t.page&&t.head-t.base===t.page){
             // Release a completed page. Until then the 2.5.7 read-only
@@ -238,7 +246,12 @@ function polyNativeTables(M,S){
         if(name==='get_Key')return copy(entry.key);
         if(name==='get_Value'){
             if(x.readOnly)return S.ref([copy(entry.value)],0);
-            return S.ref(entry,'value');
+            const generation=b.generation;
+            const live=()=>{
+                if(B.check(x).generation!==generation||find(b,x)!==entry)bad('stale table entry');
+                return entry;
+            };
+            return S.ref({get value(){return live().value},set value(v){live().value=v}},'value');
         }
         bad('unknown pair operation');
     }

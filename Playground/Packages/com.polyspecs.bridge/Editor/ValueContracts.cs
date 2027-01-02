@@ -16,6 +16,16 @@ namespace PolySpecs.Editor
         readonly HashSet<Type> runtimeTargets=new HashSet<Type>();
         readonly HashSet<Type> runtimeSources=new HashSet<Type>();
         internal bool UsesValueContracts {get;private set;}
+        // Asset references cross the same object boundary as factory
+        // results. The concrete type may appear only in the scene (a
+        // Texture2D assigned to a Texture field, for example).
+        internal void AssetType(Type type)
+        {
+            if(typeof(UnityEngine.Object).IsAssignableFrom(type)&&
+               !typeof(UnityEngine.Component).IsAssignableFrom(type)&&
+               !type.Assembly.GetName().Name.StartsWith("UnityEditor",StringComparison.Ordinal))
+                runtimeSources.Add(PlayerType(type));
+        }
         static string RuntimeKey(Type t)=>t.IsByRef?RuntimeKey(t.GetElementType()):t.IsArray?RuntimeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]":
             t.IsGenericType&&!t.ContainsGenericParameters&&TypeKey(t)==TypeKey(t.GetGenericTypeDefinition())?
                 TypeKey(t.GetGenericTypeDefinition())+"<"+string.Join(",",t.GetGenericArguments().Select(RuntimeKey))+">":TypeKey(t);
@@ -177,7 +187,7 @@ namespace PolySpecs.Editor
         }
         void ContractCall(MethodBase method,Type owner,string name)
         {
-            if(owner==typeof(UnityEngine.Object)&&(name=="Equals"||name=="GetHashCode"))
+            if(owner==typeof(UnityEngine.Object)&&(name=="Equals"||name=="GetHashCode"||name=="ToString"))
                 ObjectSlot(name);
             if(owner==typeof(string)&&name=="GetHashCode")UsesValueContracts=true;
             if(owner==typeof(object)||owner==typeof(ValueType)){
@@ -265,14 +275,32 @@ namespace PolySpecs.Editor
                     types["$elements"][RuntimeKey(list)]=ValueShape(list.GetGenericArguments()[0]);
                 }
             }
+            // A UXML element, built-in control part or dispatched input
+            // event can reach isinst/castclass without ever passing through
+            // a newobj instruction in the retained managed call graph.
+            // Retain only the assignments with an actual cast target.
+            if(UsesToolkit){
+                var ve=typeof(UnityEngine.UIElements.VisualElement);
+                var evt=typeof(UnityEngine.UIElements.EventBase);
+                foreach(var type in ve.Assembly.GetTypes()){
+                    if(type.IsAbstract||type.ContainsGenericParameters||!type.IsVisible)continue;
+                    if(ve.IsAssignableFrom(type)||evt.IsAssignableFrom(type))runtimeSources.Add(type);
+                }
+            }
             var links=new JObject();
             var names=new JObject();
+            // The wire key loses UnityEngine's prefix. Keep the actual type
+            // for objects that can reach string conversion, including
+            // user components and assets from other namespaces.
+            var labels=types["$objectSlots"]?["ToString"]==null?null:new JObject();
             var delegates=runtimeTargets.Where(t=>typeof(Delegate).IsAssignableFrom(t)).Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
             if(delegates.Length>0)types["$delegates"]=new JArray(delegates);
             var tests=new ContractIndex(ContractForms(runtimeTargets).Where(t=>t!=typeof(object)));
             foreach(var type in runtimeSources.Concat(receivers).Concat(sceneTypes).Append(typeof(string)).Distinct().OrderBy(RuntimeKey,StringComparer.Ordinal)){
                 var id=RuntimeKey(type);
                 if(TypeKey(type)!=id)names[id]=TypeKey(type);
+                if(labels!=null&&!type.ContainsGenericParameters&&typeof(UnityEngine.Object).IsAssignableFrom(type))
+                    labels[id]=PublicName(type.FullName);
                 var targets=tests.Matches(type)
                     .Select(RuntimeKey).Where(target=>target!=id)
                     .Concat(links[id]?.Values<string>()??Enumerable.Empty<string>())
@@ -282,6 +310,7 @@ namespace PolySpecs.Editor
             PanelEnumTables();
             if(links.Count!=0)types["$assign"]=links;
             if(names.Count!=0)types["$aliases"]=names;
+            if(labels?.Count>0)types["$objectNames"]=labels;
         }
     }
 }

@@ -5,6 +5,10 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
     const {v,v2,copy}=M,api='UIElements.';
     const captures=new Map(),delivered=new Map(),held=new Map(),repeat=new Map(),primaryPress=new Map();
     const releasing=new Set();
+    let dispatching=null;
+    function preventMouse(panel,id){
+        if(dispatching?.pointerId===id&&same(dispatching.target?.panel,panel))dispatching.suppressMouse=true;
+    }
     let trackedOwner=-1;
     function forget(id){
         held.delete(id);primaryPress.delete(id);
@@ -30,9 +34,17 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             const e=this.selection;
             return e&&!e.released&&e.panel?.focus===this?e:null;
         },
-        set focusedElement(e){this.selection=e}
+        set focusedElement(e){
+            this.selection=e;
+            // Keep the focus chain from the transition. A child button can
+            // leave a field without transferring keyboard focus. The field
+            // stays visible to callers while it belongs to this controller.
+            let outer=e;
+            for(let el=e?.parent;el;el=el.parent)if(el.fieldLabel)outer=el;
+            this.outer=outer;
+        }
     }));
-    const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',MinMaxSlider:'Vector2',DropdownField:'System.String',EnumField:'System.Enum',
+    const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Foldout:'System.Boolean',RadioButton:'System.Boolean',RadioButtonGroup:'System.Int32',Slider:'System.Single',SliderInt:'System.Int32',MinMaxSlider:'Vector2',DropdownField:'System.String',EnumField:'System.Enum',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
         UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
     const navigation=S.doc.panelNavigation||S.doc.moduleInput?
@@ -73,12 +85,52 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         }
         return data;
     }
+    // SendEvent during delivery enters Unity's dispatcher queue. Acquire
+    // the pooled event until its own dispatch has completed, including
+    // when the caller uses a C# using statement. A new queue forms on
+    // each nested dispatch, ahead of the remaining siblings.
+    let gates=0,draining=false;
+    const pending=[],waiting=new Set();
+    function release(event){
+        if(event.retained)event.retained--;
+        else event.released=true;
+    }
+    function unlock(){
+        if(--gates||draining||!pending.length)return;
+        draining=true;
+        const stack=[];
+        try{
+            while(stack.length||pending.length){
+                S.step();
+                while(pending.length)stack.push(pending.pop());
+                const {panel,event}=stack.pop();
+                waiting.delete(event);
+                try{post(panel,event)}
+                finally{release(event)}
+            }
+        }finally{
+            for(const event of waiting)release(event);
+            waiting.clear();pending.length=0;draining=false;
+        }
+    }
     function send(source,event){
         if(event==null)throw S.exception('Missing UI event','System.ArgumentNullException');
-        if(event.dispatch)throw S.exception('Cannot redispatch a UI event','System.InvalidOperationException');
+        if(event.dispatch||waiting.has(event))throw S.exception('Cannot redispatch a UI event','System.InvalidOperationException');
         if(!source?.panel)return;
         const panel=source.panel;
-        if(synthetic&&event.$event!=='Click'&&(event.position||event.mousePosition))
+        if(gates){
+            S.step();
+            event.retained=(event.retained||0)+1;
+            waiting.add(event);pending.push({panel,event});
+            return;
+        }
+        gates++;
+        try{return post(panel,event)}
+        finally{unlock()}
+    }
+    function post(panel,event){
+        const end=S.doc.types?.$eventEnd?.[event.$type];
+        if(end===undefined&&synthetic&&event.$event!=='Click'&&(event.position||event.mousePosition))
             return synthetic.post(panel,event);
         const target=event.target||controller(panel)?.focusedElement||panel.root;
         if(!target||!same(target.panel,panel))return;
@@ -88,6 +140,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         const child=event.$event?.startsWith('Navigation')&&target.fieldBody;
         event.target=child||target;
         emit(event.target,event.$event,event,event.bubbles,!event.bubbles&&!event.tricklesDown,event);
+        if(end!==undefined)S.run(end,[event,display(panel)]);
     }
     function emit(e,event,detail={},bubble=false,direct=false,posted=null,mouse=null){
         const data=posted||{$type:api+event+'Event',target:e,timestamp:now(),...detail};
@@ -134,24 +187,30 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
                 S.toolkit.scrollers.wheel(p,data);
             }
             dispatch(p,trickle,event,data);
-            if(mouse&&!data.immediate){
+            if(mouse&&!data.immediate&&!data.suppressMouse){
                 dispatch(p,trickle,mouse.$event,mouse);
                 if(mouse.stopped)data.stopped=true;
                 if(mouse.immediate)data.immediate=true;
                 if(mouse.focusIgnored)data.focusIgnored=true;
             }
         }
+        const previous=dispatching;dispatching=data;gates++;
         try{
             for(let i=path.length-1;i>0;i--){
                 invoke(path[i],true);if(data.stopped)return data;
             }
             invoke(e,true);
+            // Unity checks propagation after the complete trickle list,
+            // including the target. Bubble listeners are a later phase.
+            if(data.stopped)return data;
             // The built-in Button's Clickable is registered before user
             // bubble callbacks. It takes the pointer after the trickle pass.
             if(detail.nativeButton&&!data.immediate&&!data.defaultPrevented&&enabled(e)){
                 capture(detail.pointerId,e);
                 data.immediate=data.stopped=true;
             }
+            if((e.divider||e.helpLink)&&!data.stopped)S.toolkit.panes.pointer(e,event,data,capture);
+            if((e.tabHit||e.tabStep)&&!data.stopped)S.toolkit.tabs.pointer(e,event,data,capture);
             if(!data.immediate)invoke(e,false);
             const owner=e.parent?.fieldBody===e?e.parent:e;
             if(navigation&&(event==='NavigationMove'||event==='NavigationSubmit')&&owner===e)navigation.target(e,data,event);
@@ -164,10 +223,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
                 if(navigation&&path[i]===owner&&(event==='NavigationMove'||event==='NavigationSubmit'))navigation.target(owner,data,event);
             }
             if(event==='NavigationMove'&&navigation)navigation.move(owner,data);
+            if(S.doc.listDrag&&event.startsWith('Pointer'))S.toolkit.lists.drag.pointer(e,event,data,capture);
             return data;
         }finally{
+            dispatching=previous;
             data.currentTarget=null;data.dispatch=false;data.propagationPhase=0;
             if(mouse){mouse.currentTarget=null;mouse.dispatch=false;mouse.propagationPhase=0}
+            unlock();
         }
     }
     function focus(e,on){
@@ -244,7 +306,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         if(e.panel?.focus?.focusedElement===e){
             // A disabled or hidden element blurs. Tree detach by itself
             // only hides the selection. Always close an editing session.
-            if(!leavingPanel||!e.panel.display||e.entry)focus(e,false);
+            if(!leavingPanel||!e.panel.display&&e.panel.focus.outer===e||e.entry)focus(e,false);
             else if(navigation)navigation.changed(e,null);
         }
         for(const [id,owner] of captures)if(owner===e)capture(id,null);
@@ -254,9 +316,17 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         e.clickEvent=null;
     }
     function info(e,data){
-        const point=data.$world,panel=e.panel,id=pointerId(data);
+        let point=data.$world;
+        const panel=e.panel,id=pointerId(data),viewport=data.$viewport;
         let position;
-        if(point&&panel?.draw){
+        // A flat overlay already has exact screen coordinates. Going
+        // through a perspective ray and an inverse transform perturbs a
+        // stationary finger and can put it on the wrong side of a drag
+        // threshold. Mapped, world and tracked panels keep their own hit.
+        if(viewport&&panel?.draw&&!panel.document?.space&&!panel.output&&!panel.document?.settings?.mapToPanel){
+            position=v(Math.fround(viewport.x*panel.width),Math.fround((1-viewport.y)*panel.height),0);
+            point=null;
+        }else if(point&&panel?.draw){
             const p=S.project(panel.draw,point,true);
             position=v(panel.width*.5+p.x,panel.height*.5-p.y,p.z);
         }else position=data.$last||v();
@@ -330,6 +400,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         data.$canceled=true;
     }
     function end(id){
+        if(S.doc.listDrag)S.toolkit.lists.drag.cancel(id);
         forget(id);
         for(const [item,r] of repeat)if(r.id===id)repeat.delete(item);
         capture(id,null);
@@ -351,6 +422,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         const evt=e.clickEvent;
         e.clickEvent=null;
         if(evt?.defaultPrevented)return;
+        if(e.row)S.toolkit.lists.activate(e);
         for(const item of clickables(e))if(!item.delay&&!item.interval)invokeClick(item,evt);
     }
     function tick(){
@@ -368,7 +440,12 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         const event=names[hook];
         if(!event||!data||data.$canceled&&event==='PointerUp')return;
         const id=pointerId(data);
-        if(event==='PointerUp'||event==='PointerDown')e=captures.get(id)||e;
+        if(event==='PointerUp'||event==='PointerDown'){
+            // uGUI remembers the press target. Within a panel a release
+            // follows the current pick, unless the pointer was captured.
+            const under=data.pointerEnter?.$node?.element;
+            e=captures.get(id)||(event==='PointerUp'&&under&&under.panel===e?.panel?under:e);
+        }
         if(!e?.panel||!enabled(e))return;
         const detail=info(e,data);
         {
@@ -479,8 +556,12 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         finally{releasing.delete(id)}
     }
     function deliver(e,name,detail,bubble,posted=null){
+        gates++;
         try{return propagate(e,name,detail,bubble,posted)}
-        finally{processCapture(detail.pointerId)}
+        finally{
+            try{processCapture(detail.pointerId)}
+            finally{unlock()}
+        }
     }
     function propagate(e,name,detail,bubble,posted){
         if(!detail.isPrimary||name==='Click')return emit(e,name,detail,bubble,false,posted);
@@ -499,7 +580,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
     function call(kind,name,x,args,param){
         const [a,b,c]=args,k=name.slice(4);
         if(name==='set_target'){x.target=a;return}
-        if(name==='Dispose'){x.released=true;return}
+        if(name==='Dispose'){release(x);return}
         if(kind==='MouseCaptureController'){
             const owner=captures.get(0);
             if(name==='HasMouseCapture')return +(!!a&&owner===a);
@@ -516,7 +597,10 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
         }
         if(kind==='FocusController'){
             if(name==='IgnoreEvent'){a.focusIgnored=true;return}
-            return x.focusedElement;
+            // The controller keeps the leaf for navigation and keyboard
+            // dispatch, but exposes the outermost composite field to callers.
+            const exposed=x.outer;
+            return exposed&&!exposed.released&&exposed.panel?.focus===x?exposed:null;
         }
         if(kind==='Focusable'||kind==='VisualElement'){
             if(name==='Focus'){
@@ -570,5 +654,5 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }
     }
-    return {navigation,controller,call,emit,send,pooled,detach,activate,hover,wheel,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
+    return {releaseButtons:id=>synthetic?.releaseButtons(id),preventMouse,navigation,controller,call,emit,send,pooled,detach,activate,hover,wheel,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
 }

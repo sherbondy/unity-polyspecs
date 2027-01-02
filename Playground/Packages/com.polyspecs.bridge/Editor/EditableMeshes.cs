@@ -25,10 +25,30 @@ namespace PolySpecs.Editor
             // before filters have appended their source geometry.
             data["mutableMeshes"]??=editableMeshes;
             SkinSources(nodes);
-            if(!scripts.ReadsFilters)return;
+            if(!scripts.ReadsFilters&&!scripts.ReadsDetailFootprints)return;
+            var footprints=new Dictionary<Mesh,float>();
             for(int i=0;i<nodes.Count;i++){
                 if(nodes[i]["filter"]==null||!objects[i].TryGetComponent<MeshFilter>(out var filter))continue;
-                if(filter.sharedMesh)nodes[i]["filterMesh"]=EditableId(filter.sharedMesh,objects[i].name);
+                var mesh=filter.sharedMesh;
+                if(!mesh)continue;
+                if(scripts.ReadsFilters)nodes[i]["filterMesh"]=EditableId(mesh,objects[i].name);
+                else if(nodes[i]["filterMesh"]==null){
+                    // An arbitrary MeshFilter can become a detail prototype.
+                    // Preserve just its two widths if scripts never read its vertices.
+                    if(!footprints.TryGetValue(mesh,out float width)){
+                        using var data=MeshUtility.AcquireReadOnlyMeshData(mesh);
+                        var m=data[0];
+                        if(m.vertexCount>0&&m.HasVertexAttribute(VertexAttribute.Position)){
+                            using var xyz=new NativeArray<Vector3>(m.vertexCount,Allocator.Temp);
+                            m.GetVertices(xyz);
+                            float r2=0;
+                            foreach(var v in xyz)r2=Mathf.Max(r2,v.x*v.x+v.z*v.z);
+                            width=2*Mathf.Sqrt(r2);
+                        }
+                        footprints.Add(mesh,width);
+                    }
+                    nodes[i]["detailFootprint"]=new JArray(width,mesh.bounds.size.x);
+                }
             }
         }
 

@@ -115,7 +115,7 @@ function polyBuffers(M,S){
             values,source:block,first:start,length:end-start};
     }
     function drop(b){
-        b.free?.();b.live=false;b.data=null;
+        b.free?.();b.arena?.release();b.live=false;b.data=null;b.refs=null;
         temporary.delete(b);
     }
     function endFrame(){
@@ -151,17 +151,20 @@ function polyBuffers(M,S){
         if(x?.$type===list||x?.deferred&&S.executingJob)return check(x).data.length;
         return x?.size||0;
     }
-    function make(type,capacity,allocator,zero,stride){
-        if(allocator!==2&&allocator!==3&&allocator!==4)bad('expected a built-in allocator');
+    function make(type,capacity,allocator,zero,stride,borrowed=false){
+        const arena=S.arenas?.has(allocator);
+        if(allocator!==2&&allocator!==3&&allocator!==4&&!arena)bad('expected a built-in allocator or a registered arena');
         length(capacity);
         const dynamic=type===list;
         // The allocation record is a reference. Never deep-copy it when the
         // compiler copies a value, including values stored inside game structs.
         const block={$type:'$storage',live:true,zero,stride,allocator,version:0,generation:0,
-            capacity:dynamic?reserve(capacity,stride):capacity,
-            data:dynamic?[]:S.array(capacity,zero)};
+            capacity:dynamic&&!borrowed?reserve(capacity,stride):capacity};
+        if(arena)block.arena=S.arenas.storage(block,dynamic,borrowed);
+        try{block.data=dynamic?[]:S.array(capacity,zero)}
+        catch(e){block.arena?.release();throw e}
         if(allocator===2)temporary.add(block);
-        return {$type:type,$struct:true,$buffer:true,block,start:0,size:dynamic?0:capacity,owns:true};
+        return {$type:type,$struct:true,$buffer:true,block,start:0,size:dynamic?0:capacity,owns:!borrowed};
     }
     function view(type,x,start=0,n=count(x)-start){
         const block=check(x);
@@ -198,6 +201,11 @@ function polyBuffers(M,S){
         if(count(src)!==count(dst))bad('source and destination lengths differ');
         transfer(src,0,dst,0,count(src));
     }
+    // A block is storage, not necessarily a sequence. NativeReference and
+    // raw memory handles must not become enumerable merely by sharing it.
+    function iterable(x){
+        return x?.$buffer&&(x.$type===array||x.$type===reader||x.$type===list||x.$type===slice);
+    }
     function toArray(x){
         if(x?.$type===array&&!x.block&&x.size===0)return [];
         const arr=new Array(count(x));
@@ -231,10 +239,32 @@ function polyBuffers(M,S){
         }
         return a.block===b.block&&(a.start||0)===(b.start||0)&&count(a)===count(b);
     }
+    // ElementAt returns a reference, not a copied element. Keep the
+    // generation with the reference so dereferencing it performs the same
+    // liveness check as a NativeList pointer, including after a rewind.
+    function atRef(x,i){
+        const block=check(x,true),at=index(x,i);
+        if(block.refs?.generation!==block.generation){
+            const value={...x,generation:block.generation};
+            const data=new Proxy(block.data,{
+                get(t,k){check(value);return t[k]},
+                set(t,k,v){check(value,true);t[k]=v;return true}
+            });
+            block.refs={generation:block.generation,data,value};
+        }
+        const ref=S.ref(block.refs.data,at);
+        ref.nativeList=block.refs.value;
+        return ref;
+    }
+    function setCapacity(block,capacity){
+        if(block.capacity===capacity)return;
+        block.arena?.resize(capacity);
+        block.capacity=capacity;block.generation++;
+    }
     function resize(b,n,noResize=false){
         if(length(n)>b.capacity){
             if(noResize)bad('list capacity exceeded');
-            b.capacity=reserve(n,b.stride);b.generation++;
+            setCapacity(b,reserve(n,b.stride));
         }
         b.version++;
         const arr=b.data;
@@ -247,12 +277,12 @@ function polyBuffers(M,S){
             case 'get_Capacity':return block.capacity;
             case 'set_Capacity':case 'SetCapacity':
                 if(length(a)<n)bad('capacity below length');
-                if(block.capacity!==reserve(a,block.stride)){block.capacity=reserve(a,block.stride);block.generation++}
+                setCapacity(block,reserve(a,block.stride));
                 block.version++;return;
-            case 'TrimExcess':if(block.capacity!==n){block.capacity=n;block.generation++}block.version++;return;
+            case 'TrimExcess':setCapacity(block,n);block.version++;return;
             case 'set_Count':case 'set_Length':case 'Resize':case 'ResizeUninitialized':return resize(block,a);
             case 'Clear':return resize(block,0);
-            case 'ElementAt':return S.ref(items,index(x,a));
+            case 'ElementAt':return atRef(x,a);
             case 'Add':case 'AddNoResize':case 'AddReplicate':{
                 const take=name==='AddReplicate'?length(b):1;
                 resize(block,n+take,name==='AddNoResize');
@@ -310,23 +340,34 @@ function polyBuffers(M,S){
         for(let i=0;i<n;i++)if(equal(get(a,i),b))return name==='Contains'?1:i;
         return name==='Contains'?0:-1;
     }
+    // AllocatorHandle is a packed uint. ldflda must still be able to
+    // write one of its public ushort fields without losing the other.
+    function half(target,shift){
+        return S.ref({get word(){return (S.get(target)>>>shift)&65535},
+            set word(v){S.write(target,(S.get(target)&~(65535<<shift))|((v&65535)<<shift))}},'word');
+    }
     function call(type,name,target,args,zero,stride,first){
         const x=S.get(target);
         const a=S.get(args[0]),b=S.get(args[1]),c=S.get(args[2]);
         if(type===ns+'AllocatorManager+AllocatorHandle'){
+            const id=x&65535,l=a&65535,r=b&65535;
             switch(name){
-                case 'op_Implicit':return a&65535;
-                case 'get_IsCustomAllocator':case 'get_IsAutoDispose':return 0;
-                case 'get_Value':case 'get_Handle':case 'get_ToAllocator':case 'GetHashCode':return x;
+                case 'op_Implicit':return l;
+                case 'get_IsCustomAllocator':return +(id>=64);
+                case 'get_IsAutoDispose':return +!!S.arenas?.automatic(id);
+                case 'get_Function':return null;
+                case 'get_Value':case 'GetHashCode':return id;
+                case 'get_Handle':case 'get_ToAllocator':return x|0;
                 case 'set_Handle':return S.write(target,a);
-                case 'Equals':return +(x===a);
-                case 'CompareTo':return x-a;
-                case 'op_Equality':return +(a===b);
-                case 'op_Inequality':return +(a!==b);
-                case 'op_LessThan':return +(a<b);
-                case 'op_GreaterThan':return +(a>b);
-                case 'op_LessThanOrEqual':return +(a<=b);
-                case 'op_GreaterThanOrEqual':return +(a>=b);
+                case 'EqualsAllocator':return +(x===a);
+                case 'Equals':return +(Number.isInteger(a)&&id===l);
+                case 'CompareTo':return id-l;
+                case 'op_Equality':return +(l===r);
+                case 'op_Inequality':return +(l!==r);
+                case 'op_LessThan':return +(l<r);
+                case 'op_GreaterThan':return +(l>r);
+                case 'op_LessThanOrEqual':return +(l<=r);
+                case 'op_GreaterThanOrEqual':return +(l>=r);
                 default:throw S.exception('Unsupported allocator operation '+name,'System.NotSupportedException');
             }
         }
@@ -442,5 +483,5 @@ function polyBuffers(M,S){
         }
         throw Error(type+'.'+name);
     }
-    return {safety,typedSpan,fromValues,fixed,call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
+    return {half,safety,iterable,typedSpan,fromValues,fixed,call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
 }

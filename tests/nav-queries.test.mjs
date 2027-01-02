@@ -50,6 +50,83 @@ function world({legacy=false,linked=false,rows}={}){
     return {w,make,q,call,run,z,s,map,path,nav,tick,equals,join};
 }
 
+test('Remaining distance covers three segments, becoming unknown only outside the local corridor',()=>{
+    // A three-segment path on the stairs in Unity 6.7 reports the sum
+    // of all three lengths. Longer corridors become finite after a turn.
+    const {s,tick,call}=world({rows:[[-6,-2,0],[-2,2,0,.5,2],[2,6,0],[6,10,0,-2,-1.5],[10,14,0]]});
+    const actor=s.find('Agent').components['AI.NavMeshAgent'];
+    const run=(name,...args)=>call(actor,name,...args);
+    function follow(end){
+        assert.equal(run('Warp',point(-5,0,-1)),1);
+        assert.equal(run('SetDestination',end),1);
+        tick(1);
+        assert.equal(run('get_pathPending'),0);
+        const path=run('get_path');
+        return call(path,'get_corners');
+    }
+    const length=points=>points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(
+        p.x-points[i].x,p.y-points[i].y,p.z-points[i].z),0);
+    const first=follow(point(5,0,-1));
+    assert.equal(first.length,4);
+    assert.ok(Math.abs(run('get_remainingDistance')-length(first))<1e-5);
+    const second=follow(point(13,0,1));
+    assert.ok(second.length>4);
+    assert.equal(run('get_remainingDistance'),Infinity);
+    for(let i=0;i<600&&!Number.isFinite(run('get_remainingDistance'));i++)tick(1);
+    const next=call(run('get_path'),'get_corners');
+    assert.equal(next.length,4);
+    assert.ok(Math.abs(run('get_remainingDistance')-length(next))<1e-5);
+});
+
+test('The far wall beyond a turn does not slow the approach to a clear corner',()=>{
+    function walk(width){
+        const {s,tick,call}=world({rows:[[-6,-1,0,-1,1],[-1,width,0,-1,8]]});
+        const actor=s.find('Agent').components['AI.NavMeshAgent'];
+        const run=(name,...args)=>call(actor,name,...args);
+        run('set_speed',3.5);
+        run('set_radius',.5);
+        run('set_obstacleAvoidanceType',4);
+        assert.equal(run('Warp',point(-5)),1);
+        assert.equal(run('SetDestination',point(0,0,7)),1);
+        const approach=[];
+        for(let i=0;i<180;i++){
+            tick(1,1/30);
+            const p=run('get_nextPosition');
+            assert.ok(p.x<=width+1e-5&&p.z>=-1.00001);
+            if(i<40){
+                const {x,z}=run('get_desiredVelocity');
+                approach.push(x,z,p.x,p.z);
+            }
+        }
+        const {x,z}=run('get_nextPosition');
+        assert.ok(Math.hypot(x,z-7)<.01);
+        return approach;
+    }
+    const a=walk(1),b=walk(7);
+    assert.ok(a.every((value,i)=>Math.abs(value-b[i])<1e-5));
+});
+
+test('Wide links retain the approach coordinate when ranking two separate landing polygons',()=>{
+    // Unity 6.7 NavQueryBuffer, one node per ContinueFindPath call. All
+    // routes cross the same link. A second landing can be visited first.
+    const {path,map,nav,run,equals}=world({rows:[[-5.85,-2.15,0,-1.85,-.35],[-5.85,-2.15,0,.4,1.9],
+        [2.15,5.9,0,-1.85,1.9]]});
+    for(const dir of [-1,1])for(const cost of [1,2,4,10]){
+        const link=nav('AddLink',{startPosition:point(-3*dir),endPosition:point(3*dir),
+            area:2,agentTypeID:0,width:4,bidirectional:true,costModifier:cost});
+        const node=run('GetLinkNode',link);
+        for(const z of [-1,1])for(const target of [-1,1])for(const x of [-3,-5.5]){
+            const a=map(3,z),d=map(x,target),result=path(a,d);
+            const visits=cost===10?(z===target?3:4):x===-3?3:4;
+            assert.equal(result.visits,visits,JSON.stringify({dir,cost,z,target,x}));
+            assert.equal(result.status,success);
+            assert.equal(result.ids.length,3);
+            assert(equals(result.ids[0],a.node)&&equals(result.ids[1],node)&&equals(result.ids[2],d.node));
+        }
+        nav('RemoveLink',link);
+    }
+});
+
 for(const legacy of [false,true]){
     const type=legacy?'NavMeshQuery':'NavWorld';
     test(type+' maps a route across two seams without exposing the triangles of a fan',()=>{

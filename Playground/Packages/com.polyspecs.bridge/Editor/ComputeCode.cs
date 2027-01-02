@@ -12,10 +12,16 @@ namespace PolySpecs.Editor
         bool arrayStorage;
         internal bool UsesReadback {get;private set;}
         internal bool UsesTextureReadback {get;private set;}
+        static bool ComputeCommands(string type)=>type is
+            "Rendering.CommandBuffer" or "Rendering.IBaseCommandBuffer" or
+            "Rendering.RasterCommandBuffer" or "Rendering.IRasterCommandBuffer" or
+            "Rendering.ComputeCommandBuffer" or "Rendering.IComputeCommandBuffer" or
+            "Rendering.UnsafeCommandBuffer" or "Rendering.IUnsafeCommandBuffer";
+
         static bool ReadbackAPI(string type,string name)
         {
             return type=="Rendering.AsyncGPUReadback"||type=="Rendering.AsyncGPUReadbackRequest"||
-                type=="Rendering.CommandBuffer"&&(name.StartsWith("RequestAsyncReadback",StringComparison.Ordinal)||
+                ComputeCommands(type)&&(name.StartsWith("RequestAsyncReadback",StringComparison.Ordinal)||
                 name=="WaitAllAsyncReadbackRequests");
         }
 
@@ -45,11 +51,11 @@ namespace PolySpecs.Editor
         static bool ComputeAPI(string type,string name)
         {
             return ReadbackAPI(type,name)||type=="ComputeBuffer"||type=="GraphicsBuffer"||type=="ComputeShader"||
-                (type=="Graphics"||type=="Rendering.CommandBuffer")&&name=="CopyBuffer"||
+                (type=="Graphics"||ComputeCommands(type))&&name=="CopyBuffer"||
                 type=="GraphicsBufferHandle"||type=="Texture3D"||type=="Texture2DArray"||
                 (type=="Material"||type=="MaterialPropertyBlock"||type=="Shader")&&
                     (name.EndsWith("Buffer",StringComparison.Ordinal)||name.EndsWith("BufferProperty",StringComparison.Ordinal))||
-                type=="Rendering.CommandBuffer"&&(name.StartsWith("SetCompute",StringComparison.Ordinal)||
+                ComputeCommands(type)&&(name.StartsWith("SetCompute",StringComparison.Ordinal)||
                     name=="DispatchCompute"||name=="SetBufferData"||name=="SetBufferCounterValue"||
                     name=="CopyCounterValue"||name=="SetGlobalBuffer"||name=="SetGlobalConstantBuffer");
         }
@@ -60,7 +66,7 @@ namespace PolySpecs.Editor
             UsesCompute=UsesValues=UsesBuffers=true;
             if(ReadbackAPI(type,name))return ReadbackOverload(method,type,pars);
             if(type=="ComputeShader"||type=="Texture3D"||type=="Texture2DArray"||
-                type=="Rendering.CommandBuffer"&&name.Contains("Compute"))UsesPixels=UsesTargets=true;
+                ComputeCommands(type)&&name.Contains("Compute"))UsesPixels=UsesTargets=true;
             if(method.IsGenericMethod)return ","+StorageLayout(method.GetGenericArguments()[0]);
             if(pars.Any(p=>p.ParameterType==typeof(Array)))arrayStorage=true;
             if(name==".ctor"&&pars.Any(p=>p.ParameterType==typeof(IntPtr)))

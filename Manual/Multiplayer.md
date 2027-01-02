@@ -69,11 +69,11 @@ The [sky check](../Validation/simulator/sky.json) compares 250 RGB samples acros
 
 The test samples frames 2, 30 and 60 without gameplay input. A camera counts as selected if its name, Cinemachine channel mask, active virtual camera and projection type agree. A matching view also needs position within 1 cm, rotation and field of view within 0.25°, orthographic size and clip distances within 0.01 Unity units and aspect and viewport coordinates within 0.0001. An image readback checks for visible content. It cannot establish identical lighting, materials or motion between frames.
 
-**Independent scenes.** The Simulator selected the same camera as the Unity Editor in all 69 checks. Only 46 views met every tolerance. Both tests step at 30 Hz, but the elapsed time at scene load can differ. This matters for effects that start from `Time.time`. For example, [Cutscene](../Validation/simulator/cameras05.json) selected the right camera at all three frames and differed by up to 2.77° in rotation.
+**Independent scenes.** Camera selection agreed with the Unity Editor in 69 of 69 views. 46 views met every tolerance. Both tests step at 30 Hz, but the elapsed time at scene load can differ. This matters for effects that start from `Time.time`. For example, [Cutscene](../Validation/simulator/cameras05.json) selected the same camera in 3 of 3 views. The largest rotation difference was 2.77°.
 
 **Continuous player run.** The [20-level comparison](../Validation/simulator/relay.json) loads all 20 scenes in order. It uses the frame schedule from a Unity 6.7 macOS player and records enabled cameras in `Camera.allCameras` order. This matters when two cameras have the same depth.
 
-All 69 views matched camera selection and stayed within the pose, lens and viewport limits. The largest position and rotation differences were 3.91 mm and 0.035°. All 60 image samples contained visible content. Check the update phase and Rigidbody interpolation when following a moving target.
+Camera selection agreed in 69 of 69 views. 69 views stayed within all pose, lens and viewport limits. The largest position and rotation differences were 4.64 mm and 0.216°. All 60 image samples contained visible content. Check the update phase and Rigidbody interpolation when following a moving target.
 
 For a motion test, open **CameraMagnets**. Close the help panel and toggle each of the four controls. The character should stay put. Leave all four on. Drag right from the lower left part of the game while pressing the lower right to jump. Check the camera as the character passes through the colored regions. See the [control and movement replay](../Validation/simulator/magnets.json).
 

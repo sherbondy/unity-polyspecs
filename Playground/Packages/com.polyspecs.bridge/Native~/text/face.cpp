@@ -82,11 +82,13 @@ class Face::State {
         if(out.size()<bitmap)return badBuffer;
         // Only public GlyphLoadFlags. Do not accept driver-specific flags or
         // internal transformation flags from the caller.
-        // Unity 6.2 honors NO_HINTING and NO_AUTOHINT but does not ask
+        // Unity honors NO_HINTING and NO_AUTOHINT but does not ask
         // the auto-hinter to override a font's own hinting instructions.
         flags&=0x70900f;
         if(render){
-            flags=(render&8)?0:FT_LOAD_NO_HINTING;
+            // Keep glyph coverage and bearings in the same grid as the
+            // texture allocator. Explicit load-only callers keep their flags.
+            flags=(render&8)?FT_LOAD_NO_AUTOHINT:FT_LOAD_NO_HINTING;
             if(render&65536)flags|=FT_LOAD_COLOR;
         }
         if(auto e=FT_Load_Glyph(face,index,flags))return e;

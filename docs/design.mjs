@@ -94,7 +94,7 @@ export function home(version,block,example,parity){
     <section class="hero"><div class="space"></div><div class="hero-copy">
     <div class="release-row">
     <a class="eyebrow release" href="/releases/"><b></b><span class="edition">Developer preview</span> v${version}</a>
-    <a class="release-feature" href="/build/#trace-a-keyboard-edit" aria-label="Compare submit and cancel in a TextMesh Pro input field">Text input ${icon('arrow')}</a>
+    <a class="release-feature" href="/renderer-features/#split-a-camera-image" aria-label="Render Graph · Compare three color outputs in Unity and Lens Studio">Render Graph ${icon('arrow')}</a>
     </div>
     <h1>PolySpecs</h1><p>Build games for <strong>Snap SPECS</strong> in Unity 6.7 LTS. Bring your C# gameplay, 3D scenes and hand interactions to the glasses.</p>
     <div class="actions">${pill('/start/','Get started','primary')}${pill('/api/',icon('code')+'API reference')}</div>

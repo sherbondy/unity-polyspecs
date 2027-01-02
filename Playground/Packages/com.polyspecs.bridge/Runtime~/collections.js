@@ -49,7 +49,8 @@ function polyCollections(M,S) {
         if(multiple)while(next<required)next*=2;
         return Math.max(next,required);
     }
-    const enumerable=source=>source?.$sequence||typeof source==='string'||typeof source?.stack==='boolean';
+    const nativeValues=x=>S.buffers?.iterable(x?.$box?x.value:x);
+    const enumerable=source=>source?.$sequence||typeof source==='string'||typeof source?.stack==='boolean'||nativeValues(source);
     const compare=(a,b)=>a===b?0:a==null||a<b?-1:1;
     // Use the managed enumerator only for consumers that require items.
     // Keep the original object when the receiver uses a native collection.
@@ -72,6 +73,9 @@ function polyCollections(M,S) {
         if(S.ar&&(x.$box?x.value:x)?.$type?.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList'))
             return S.ar.lists.items(x.$box?x.value:x);
         const unboxed=x.$box?x.value:x;
+        // Materialize at the consumer, while a borrowed view is live.
+        // The buffer layer checks safety handles, versions and slice bounds.
+        if(S.buffers?.iterable(unboxed))return S.buffers.toArray(unboxed);
         if(unboxed?.$type==='InputSystem.LowLevel.IMECompositionString')
             return (unboxed.text||'').split('').map(ch=>ch.charCodeAt(0));
         // Read-only array structs passed through IEnumerable<T> are boxed.
@@ -321,7 +325,7 @@ function polyCollections(M,S) {
             // ICollection<T>, and a growing builder for a plain enumerable.
             let capacity=typeof source==='number'?source:input.length;
             if(capacity&&source!=null&&typeof source!=='number'&&!isData&&
-                (source.$sequence||typeof source==='string'||typeof source.stack==='boolean')){
+                enumerable(source)){
                 capacity=4;
                 while(capacity<input.length)capacity*=2;
             }
@@ -800,6 +804,12 @@ function polyCollections(M,S) {
         // value type. Copies have independent indices. An interface
         // reference shares the one cursor stored inside its box.
         if(name==='GetEnumerator'){
+            if(S.buffers?.iterable(receiver)){
+                const it=S.buffers.call(receiver.$type,name,receiver,[]);
+                it.shape=defaultValue?.shape;
+                it.objects=type==='System.Collections.IEnumerable';
+                return it;
+            }
             // An IEnumerable<T> call loses the declaring collection type.
             // Queue and Stack share this storage, including the end state
             // set by Dispose. Arrays share the strict Current contract only.
@@ -814,6 +824,9 @@ function polyCollections(M,S) {
         if(name==='get_Current')return S.currentItem(x,type==='System.Collections.IEnumerator');
         if(name==='Reset'){
             const cursor=x?.$box?x.value:x;
+            if(cursor.$enumerator&&cursor.items?.$buffer){
+                cursor.index=-1;delete cursor.current;return;
+            }
             if(cursor.$reset>=0)return S.run(cursor.$reset,[S.receiver(x)]);
             if(cursor.$next>=0)throw S.exception('Compiled C# iterators cannot be reset','System.NotSupportedException');
             if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');

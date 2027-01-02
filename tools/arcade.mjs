@@ -6,8 +6,35 @@ import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {fromProject} from './runtime.mjs';
+import {hand} from './hands.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
 import {openDriver} from './compare-native.mjs';
+
+// Exercise both halves of a tracked UI callback. The interactor supplies
+// Unity's managed model, then the bridge projects the fingertip onto the
+// moving graphic. At zero separation, dropping either half loses the press.
+function checkHandLab({state,script,tick}){
+    const game=script('HandLab');
+    tick(2);
+    for(const slot of [1,2]){
+        const move=depth=>{
+            const {x,y,z}=state.world(game.pad.$node).p;
+            state.spatial.update(hand(slot,x,y,z-depth,false,{ray:[0,0,-2,0,1,0]}));
+            tick(3);
+        };
+        for(const z of [.22,.12,.08,.05,.02])move(z);
+        assert.equal(game.entered,slot,'Expected one hover entry per hand');
+        assert.equal(game.taps,slot-1,'Hover must not press the button');
+        move(0);
+        assert.equal(game.taps,slot,'Expected a click on contact with the graphic plane');
+        assert.equal(game.exited,slot-1,'Contact must keep the original hover');
+        for(const z of [-.01,.05,.2])move(z);
+        assert.equal(game.taps,slot,'Release must not repeat the click');
+        assert.equal(game.exited,slot,'Expected one hover exit per hand');
+    }
+    tick(4);
+}
+
 const folder=readFileSync('Playground/Builds/latest-arcade.txt','utf8').trim();
 const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas','port-shift','dusk-rally','glasswing','sky-dial','ferry-desk','pocket-rail','glowbrook','field-notes','updraft','breakwater','stride-sync','wind-chimes','echo-keys','lightwell'];
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex');
@@ -29,6 +56,7 @@ for(const slug of samples){
         assert.equal(assets[index].type,'XR.Interaction.Toolkit.XRInteractionRuntimeSettings',slug);
     }
     assert(!report.issues.some(issue=>issue.code==='PS325'),slug+' requested an open Resources search');
+    assert(!report.issues.some(issue=>issue.code==='PS171'),slug+' contains a fallback material');
     if(fabric){
         const driver=resolve(process.env.POLYSPECS_CLOTH_DRIVER||'.work/cloth-sdk/host/cloth_driver.node');
         adapter.openCloth=createRequire(import.meta.url)(driver).openCloth;
@@ -36,7 +64,8 @@ for(const slug of samples){
     }
     const runtime=fromProject(join(path,'Project'),adapter);
     try{
-        runtime.tick(60);
+        if(slug==='hand-lab')checkHandLab(runtime);
+        else runtime.tick(60);
         assert.equal(runtime.state.exceptionCount,0,slug);
         if(report.physX)assert.ok(runtime.state.physics.world3D);
         if(fabric)assert.ok(runtime.state.fabric);

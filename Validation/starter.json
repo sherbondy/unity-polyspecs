@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.73.0.zip",
-  "sha256": "7d9d9f9a0a11b81639a0a6c1a9e1ced3b3cdb991c0064ecc20d6d6ad736dbe55",
-  "bytes": 17702792,
+  "file": "polyspecs-arcade-0.74.0.zip",
+  "sha256": "d13f977806c14ffc01bcd688ba1c7e6da450ed3627e5e22f0abcec668cfb4d22",
+  "bytes": 17885823,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.73.0",
+      "version": "0.74.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.73.0",
+      "version": "0.74.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.73.0",
+      "version": "0.74.0",
       "source": "Embedded"
     }
   ],
@@ -52,7 +52,7 @@
     {
       "scene": "Cloud Post",
       "objects": 138,
-      "methods": 915,
+      "methods": 919,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -106,7 +106,7 @@
     {
       "scene": "Hand Lab",
       "objects": 247,
-      "methods": 1095,
+      "methods": 1099,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -120,7 +120,7 @@
     {
       "scene": "Beacon Atlas",
       "objects": 170,
-      "methods": 914,
+      "methods": 918,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -185,7 +185,7 @@
     {
       "scene": "Pocket Rail",
       "objects": 74,
-      "methods": 913,
+      "methods": 917,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -197,7 +197,7 @@
     {
       "scene": "Glowbrook",
       "objects": 90,
-      "methods": 921,
+      "methods": 925,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -209,7 +209,7 @@
     {
       "scene": "Field Notes",
       "objects": 125,
-      "methods": 918,
+      "methods": 922,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -314,6 +314,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 3001682,
-  "packageSha256": "dd02b027fcbc78e6acf5d7f0c532976905db9d27acfb69329f64eb310e9760a1"
+  "packageBytes": 3021261,
+  "packageSha256": "8735e4b6994d059d4df24f7a7eda873a473ac86074c8e9c96d49f3efe12d3521"
 }

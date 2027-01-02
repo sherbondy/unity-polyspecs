@@ -1,0 +1,91 @@
+{
+  "label": "colophon",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.colophon",
+  "packageSha256": "a7e3b51c656e417284f5d54b580630554fdd901c67052fff033bb5ecebac73f6",
+  "scriptSha256": "4e80a7717c7b5fb2cc6aee2693971cc727384d5b78bc128a287194dd23f9a81f",
+  "packageBytes": 1858275,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 126,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ColophonClient ready | 2 objects | 0 meshes | 126 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Colophon | 24 checks, 24 measurements PASS"
+  ],
+  "usage": {
+    "id": "e57b85bd859a5291f87f4c1e28365b5d03c65f11ee34e2e871a6edd4f2818a7a",
+    "slots": 156,
+    "methods": 126,
+    "bits": "//////////9r/P8f9DkD+99/Pvb//7XQIsL547f88c9ngBEA",
+    "siteDeclarations": 156,
+    "reached": 127,
+    "emittedMethods": 126,
+    "entered": 75,
+    "enteredPublicDeclarations": 8
+  },
+  "colophon": {
+    "source": [
+      "50a6eac5c1137a663b585daaf8e7092925f0b4f3de41606a1405ee050f1bc8a2",
+      "8ffa9ead3db6768baa169c1d366a854b5a77fb724902febca9047a9f12530b44",
+      "6178d6ec6f3851e79a47e81dbea737749c27dfbb79a50f156f5f29c33b552477",
+      "8f58d7fe15a565d2eee1189a9f16bea93f8d16575b93f1f0a518c38741802d8b",
+      "e563556942186ec97f4f08698d35e829d8b6910ef5282b6049b7189395bd6a31",
+      "b30ac3f9e1de2c0df7f1564fe05434d9637dd9f92d3f445fabb09e990e13be9b"
+    ],
+    "desktop": "BQAAABgAAAAIAAAADgAAABEAAAAUAAAAGAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "desktopSha256": "0e284d1edd9d3d306ff1f67438ab471b64c8271ba6ff80785f43f41bc9550824",
+    "lens": "BQAAABgAAAAIAAAADgAAABEAAAAUAAAAGAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "lensSha256": "0e284d1edd9d3d306ff1f67438ab471b64c8271ba6ff80785f43f41bc9550824",
+    "summary": [
+      {
+        "stage": "Attribute data",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Text conversion",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Stack frames",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Exception details",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Log callback",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

@@ -256,24 +256,15 @@ function polyPrimitives(M,S){
     const identity=()=>matrix('get_identity',null);
     const mul=(a,b)=>matrix('op_Multiply',null,a,b);
     function projection(view,object,into){
-        const info=view.projection;
-        const screen=S.cameras.pixels(info);
-        const gpu=m=>S.targets.call('GL','GetGPUProjectionMatrix',null,[m,into]);
-        const projection=gpu(S.cameras.projection(info)),basis=S.cameras.view(view);
         const transform=object||identity(),inv=matrix('Inverse',null,transform);
         const t=S.time.time,dt=S.time.deltaTime,stable=S.time.smoothDeltaTime||dt;
         const phase=fn=>M.q(fn(t/8),fn(t/4),fn(t/2),fn(t));
-        const remap=gpu(identity()),ratio=info.near?info.far/info.near:0;
-        const invFar=info.far?1/info.far:0,depth=remap.m22<0?ratio-1:1-ratio,bias=remap.m22<0?1:ratio;
-        const vp=mul(projection,basis),inverse=m=>matrix('Inverse',null,m);
-        const values={unity_ObjectToWorld:transform,unity_WorldToObject:inv,UNITY_MATRIX_VP:vp,
-            UNITY_MATRIX_V:basis,UNITY_MATRIX_P:projection,_WorldSpaceCameraPos:S.cameras.motion(view).p,
-            unity_MatrixInvV:inverse(basis),unity_MatrixInvP:inverse(projection),unity_MatrixInvVP:inverse(vp),
+        const {vectors,matrices,remap}=S.cameras.cameraConstants(view,into);
+        const {unity_MatrixVP:vp,unity_MatrixV:basis,glstate_matrix_projection:projection}=matrices;
+        const values={...vectors,...matrices,unity_ObjectToWorld:transform,unity_WorldToObject:inv,UNITY_MATRIX_VP:vp,
+            UNITY_MATRIX_V:basis,UNITY_MATRIX_P:projection,
+            unity_MatrixInvP:matrix('Inverse',null,projection),unity_MatrixInvVP:matrix('Inverse',null,vp),
             unity_WorldTransformParams:M.q(0,0,0,matrix('get_determinant',transform)<0?-1:1),
-            _ProjectionParams:M.q(remap.m11,info.near,info.far,invFar),
-            _ZBufferParams:M.q(depth,bias,depth*invFar,bias*invFar),
-            unity_OrthoParams:M.q(info.size*info.aspect,info.size,0,+!!info.ortho),
-            _ScreenParams:M.q(screen.width,screen.height,1+1/screen.width,1+1/screen.height),
             _Time:M.q(t/20,t,2*t,3*t),unity_DeltaTime:M.q(dt,dt?1/dt:0,stable,stable?1/stable:0),
             _SinTime:phase(Math.sin),_CosTime:phase(Math.cos)};
         return {values,gpu:remap};

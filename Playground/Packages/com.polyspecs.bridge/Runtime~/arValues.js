@@ -77,6 +77,7 @@ function polyARValues(M,S){
         return a;
     }
     function zero(type,arg){
+        if(S.ar?.camera?.handles(type))return S.ar.camera.zero(type);
         if(S.ar?.records?.handles(type))return S.ar.records.initial(type);
         if(S.ar?.images?.handles(type))return S.ar.images.zero(type)??null;
         if(type===track)return id();

@@ -438,6 +438,14 @@ function polyTextInput(S,usable){
         if(session===entry)connect(c,entry);
     }
     function connect(c,entry){
+        // uGUI caches the effective keyboard policy on activation.
+        // On mobile and WebGL, hardware editing suppresses the software
+        // keyboard. UI Toolkit makes its own decision via hideSoftKeyboard.
+        const platform=S.doc.host?.platform;
+        if(!c.edit.panel){
+            entry.inPlace=!!S.softInput?.inPlace();
+            if(entry.inPlace&&(platform===11||platform===17))return;
+        }
         if(c.edit.hideKeyboard||!S.adapter.keyboard)return;
         const enqueue=(kind,value,start,end)=>{
             if(session!==entry)return;
@@ -463,6 +471,10 @@ function polyTextInput(S,usable){
         const entry=session;
         if(!entry)return;
         const c=entry.owner;
+        if(entry.inPlace!==undefined&&entry.inPlace!==!!S.softInput?.inPlace()){
+            close(c);
+            return;
+        }
         if(c.dragging&&c.outside&&S.time.unscaledTime>=(c.nextDrag||0)){
             process(c,{keyCode:c.outside,modifiers:1});
             c.nextDrag=S.time.unscaledTime+(c.edit.line==='SingleLine'?.05:.1);

@@ -15,8 +15,13 @@ namespace PolySpecs.Editor
     {
         // NativeArray<T> over a byte buffer is a view. Use the installed
         // player's real layout, including padding and nested value fields.
+        // Raw views of an explicit union operate on bytes. A field access
+        // supplies its own offset and codec, so there is no reason to repeat
+        // all overlapping views (and their nested aliases) in every instruction.
+        readonly System.Collections.Generic.Dictionary<Type,string> aliasLayouts=new();
         string StorageLayout(Type type,bool raw=false)
         {
+            if(raw&&aliasLayouts.TryGetValue(type,out var shared))return shared;
             if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type),raw);
             if(type.FullName=="UnityEngine.InputSystem.Utilities.FourCC")
                 return "[4,"+Quote(TypeKey(type))+",[[\"code\",0,\"Int32\"]]]";
@@ -79,6 +84,8 @@ namespace PolySpecs.Editor
             }
             // A CLR fixed buffer declares one field for its first element and
             // reserves the remaining bytes via StructLayout.Size.
+            if(raw&&overlap&&type.IsExplicitLayout&&Compiles(type))
+                return aliasLayouts[type]="["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+",[],true]";
             bool inline=overlap||type.IsDefined(typeof(System.Runtime.CompilerServices.UnsafeValueTypeAttribute),false)||
                 items.Count==0&&type.StructLayoutAttribute?.Size>0;
             return "["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+",["+string.Join(",",items)+"]"+(inline?",true":"")+"]";

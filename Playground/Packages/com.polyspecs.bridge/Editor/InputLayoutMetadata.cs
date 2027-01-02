@@ -171,7 +171,7 @@ namespace PolySpecs.Editor
         {
             for(var owner=derived.BaseType;owner!=null&&owner!=typeof(InputDevice);owner=owner.BaseType){
                 if(ScriptBody(owner)||!deviceRoots.Add(owner))continue;
-                if(TypeKey(owner) is not ("InputSystem.TrackedDevice" or "InputSystem.XR.XRHMD" or "InputSystem.XR.XRController"))continue;
+                if(TypeKey(owner) is not ("InputSystem.TrackedDevice" or "InputSystem.XR.XRHMD" or "InputSystem.XR.XRController" or "InputSystem.Gamepad"))continue;
                 // The caller and its parent can live in separately loaded
                 // player images. Register lifecycle bodies on both sides of
                 // that boundary, keeping the native public lookup intact.
@@ -233,6 +233,37 @@ namespace PolySpecs.Editor
                 var hook=type.GetMethod(method,Instance,null,Type.EmptyTypes,null);
                 if(hook!=null&&hook.IsVirtual&&!hook.IsAbstract&&(ScriptBody(hook.DeclaringType)||providerBodies.Contains((hook.DeclaringType,hook.Name))))
                     spec[method]=Id(hook);
+            }
+            // InputDevice first offers a command to global observers, then
+            // dispatches its protected pointer overload to the concrete device.
+            // The input assembly loaded for player IL can be distinct
+            // from the Editor's assembly. Match the parameter in that
+            // method's own image, just as we do for the receiver contract.
+            for(var owner=type;owner!=null&&ScriptBody(owner);owner=owner.BaseType){
+                var command=owner.GetMethods(Instance|BindingFlags.DeclaredOnly).FirstOrDefault(candidate=>
+                    candidate.Name=="ExecuteCommand"&&candidate.IsVirtual&&!candidate.IsAbstract&&
+                    TypeKey(candidate.GetBaseDefinition().DeclaringType)=="InputSystem.InputDevice"&&
+                    candidate.GetParameters() is {Length:1} args&&args[0].ParameterType.IsPointer&&
+                    TypeKey(args[0].ParameterType.GetElementType())=="InputSystem.LowLevel.InputDeviceCommand");
+                if(command==null)continue;
+                EnableAddresses();
+                spec["ExecuteCommand"]=Id(command);
+                break;
+            }
+            // Use the interface map for explicit implementations as well as
+            // inherited or overridden methods. Built-in Pointer and Touchscreen
+            // behavior is handled by the device backends, not recompiled here.
+            foreach(var definition in new[]{
+                typeof(UnityEngine.InputSystem.LowLevel.IInputUpdateCallbackReceiver),
+                typeof(UnityEngine.InputSystem.LowLevel.IInputStateCallbackReceiver)}){
+                var contract=ResolveContract(type,definition);
+                if(contract==null)continue;
+                var map=type.GetInterfaceMap(contract);
+                for(int i=0;i<map.TargetMethods.Length;i++){
+                    var target=map.TargetMethods[i];
+                    if(target.IsAbstract||!ScriptBody(target.DeclaringType))continue;
+                    spec[map.InterfaceMethods[i].Name]=Id(target);
+                }
             }
             var attr=EditorType(type).GetCustomAttribute<InputControlLayoutAttribute>(true);
             var state=PlayerType(attr?.stateType);

@@ -39,9 +39,9 @@ for name in tools['LOCAL']:
             ('AgentScripts','Editor',reader+'Export.cs'),
             ('Inputs','Interop',reader+'Trace.js'),
             ('Assets','Runtime',reader+'Capture.cs')]:
-            if name in tools['PROBES'] and source in ('Runtime','Interop'):
+            if name in tools['PROBES'] and (source in ('Runtime','Interop') or tools['PROBES'][name].get('recordClock')):
                 expected = tools['probe_source'](name, file)
-                assert name.encode() in expected and b'@Name@' not in expected
+                assert name.encode() in expected and b'@Name@' not in expected and b'@RecordClock@' not in expected
             else:
                 expected = (check/source/file).read_bytes()
             assert (dest/folder/file).read_bytes() == expected
@@ -157,5 +157,153 @@ for label, labs in [('MobileFirst', names), ('MobileLast', list(reversed(names))
         line = next(s.strip() for s in settings.splitlines() if s.strip().startswith(target + ': DOTWEEN'))
         assert set(line.split(': ')[1].split(';')) == {'DOTWEEN','DOTWEEN_UITOOLKIT','UNITASK_DOTWEEN_SUPPORT'}
 assert 'Android:' not in tools['settings']('DesktopOnly', {'tweens': True})
+`);
+});
+
+test('Unity sample staging verifies package identity, all bytes and contained paths before copying',()=>{
+    run(`
+helpers = runpy.run_path('tools/stage-engine-samples.py')
+materialize = helpers['materialize']
+origin, out = parent/'Sample Source', parent/'Scratch'
+origin.mkdir()
+out.mkdir()
+key = 'Samples~/Draw/Pass.cs'
+path = origin/key
+path.parent.mkdir(parents=True)
+data = b'public sealed class Pass {}'
+path.write_bytes(data)
+package = {'name':'com.example.samples', 'version':'1.0.0'}
+meta = origin/'package.json'
+meta.write_text(json.dumps(package))
+target = 'Assets/Test/Pass.cs'
+digest = hashlib.sha256(data).hexdigest()
+row = [key,target,digest]
+pin = dict(package=package['name'],version=package['version'],files=[row])
+
+def refuse(spec):
+    try:
+        materialize(origin,out,spec)
+    except ValueError:
+        return
+    raise AssertionError('Unexpected source accepted')
+
+refuse(dict(pin,files=[row,row]))
+refuse(dict(pin,version='1.0.1'))
+refuse(dict(pin,package='com.other.samples'))
+refuse(dict(pin,files=[[key,'Assets/../Pass.cs',digest]]))
+refuse(dict(pin,files=[[key,'ProjectSettings/TagManager.asset',digest]]))
+refuse(dict(pin,files=[['/tmp/input.cs',target,digest]]))
+payload = materialize(origin,out,pin)
+assert payload == {out/target:data}
+path.write_bytes(data + b' ')
+refuse(pin)
+path.unlink()
+real = parent/'Pass.cs'
+real.write_bytes(data)
+path.symlink_to(real)
+refuse(pin)
+path.unlink()
+path.write_bytes(data)
+(out/'Assets').symlink_to(parent, target_is_directory=True)
+refuse(pin)
+(out/'Assets').unlink()
+assert list(out.iterdir()) == []
+helpers['write'](payload)
+assert (out/target).read_bytes() == data
+try:
+    helpers['write'](payload)
+except FileExistsError:
+    pass
+else:
+    raise AssertionError('Existing file overwritten')
+assert path.read_bytes() == real.read_bytes() == data
+`);
+});
+
+test('each package control requires a pinned sample root before producing a player project',()=>{
+    run(`
+pins = runpy.run_path('tools/stage-engine-samples.py')
+upstream = [n for n,stage in tools['UPSTREAM'].items() if stage=='engine-samples']
+assert len(upstream) >= 11
+assert set(upstream) == {s.parent.parent.name for s in Path('Validation/Players').glob('*/Fixtures/sources.json')}
+for name in upstream:
+    spec = pins['fixture'](name)
+    assert len(spec['files']) > 0
+    assert len({t for _,t,_ in spec['files']}) == len(spec['files'])
+    assert all(len(d)==64 and int(d,16)>=0 for _,_,d in spec['files'])
+    profile = tools['PROBES'][name]
+    if spec.get('package'):
+        assert 'com.unity.' + spec['package'][len('com.unity.'):] == spec['package']
+        assert profile['packages'][spec['package'][len('com.unity.'):]] == spec['version']
+    rejects(ValueError,name,parent)
+    rejects(ValueError,name,parent,parent)
+    assert not (parent/name).exists()
+for group in ('GlazeTrials','HandsetTrials','Surveyor'):
+    rejects(ValueError,group,parent)
+    assert not (parent/group).exists()
+`);
+});
+
+test('Each Unity player build enables its own recorder and accepts an empty serialized failure string',()=>{
+    run(`
+import re
+for name,profile in tools['PROBES'].items():
+    export = tools['input_bytes'](name, 'Editor', name+'Export.cs').decode()
+    capture = tools['probe_source'](name, name+'Capture.cs').decode()
+    runtime = tools['input_bytes'](name, 'Runtime', name+'Trial.cs').decode()
+    symbol = 'POLYSPECS_' + name.upper() + '_PLAYER'
+    assert '#if ' + symbol + ' ' in capture, name
+    assert re.findall('POLYSPECS_[A-Z0-9_]+_PLAYER',export)==[symbol], name
+    assert 'Assets/'+name+'Client.unity' in export and 'Inputs/'+name+'Trace.js' in export, name
+    # Public strings round-trip as "" on deserializing a saved scene.
+    assert not re.search(r'\\bfailure\\s*[=!]=\\s*null(?!\\s*&&\\s*failure\\.Length\\s*>\\s*0)',runtime), name
+    if profile.get('renderCamera'):
+        assert 'camera.Render();' in capture and 'camera.targetTexture' in capture
+        for incompatible in [{'foreground':True}, {'offscreen':True}, {'packages':{}}, {'renderCamera':False}]:
+            tools['PROBES'][name] = dict(profile, **incompatible)
+            try:
+                tools['probe_source'](name,name+'Capture.cs')
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Invalid camera profile accepted: '+name)
+            finally:
+                tools['PROBES'][name] = profile
+`);
+});
+
+test('AR Foundation reference projects declare why the player contains camera and microphone APIs',()=>{
+    run(`
+for flags in ({'usesARFoundation':True}, {'packages':{'xr.arfoundation':'6.7.1'}}):
+    text = tools['settings']('Probe', flags)
+    assert 'cameraUsageDescription: This Unity AR Foundation test' in text
+    assert 'microphoneUsageDescription: This AR Foundation player' in text
+text = tools['settings']('Probe', {'inputBackend':'InputSystem'})
+assert 'cameraUsageDescription' not in text and 'microphoneUsageDescription' not in text
+`);
+});
+
+test('recorded reference intervals flow from the batch player into the signed extension only',()=>{
+    run(`
+for name, profile in tools['PROBES'].items():
+    if not profile.get('recordClock'):
+        continue
+    export = tools['input_bytes'](name, 'Editor', name+'Export.cs').decode()
+    capture = tools['probe_source'](name,name+'Capture.cs').decode()
+    trace = tools['probe_source'](name,name+'Trace.js').decode()
+    assert 'Time.unscaledTimeAsDouble' in capture and 'frames.bin' in capture
+    assert 'const timestamps=null;' in trace and 'set_captureFramerate' in trace
+    assert export.index('BuildPipeline.BuildPlayer') < export.index('frames.bin') < export.index('LensBuild.Build')
+    assert '.values' not in export and 'ReadDouble()' in export
+    if profile.get('recordDisplay'):
+        assert 'display.bin' in capture and 'display.bin' in export and 'viewportDpi' in export
+    for bad in [{'foreground':True}, {'realtime':True}, {'offscreen':True}, {'recordClock':1}, {'window':[0,320]}]:
+        tools['PROBES'][name] = dict(profile, **bad)
+        try:
+            tools['probe_source'](name,name+'Export.cs')
+            raise AssertionError('Expected invalid reference settings')
+        except ValueError:
+            pass
+    tools['PROBES'][name] = profile
 `);
 });

@@ -66,7 +66,7 @@ function polyTextFaces(S){
     }
     function invalidate(f){
         f.api?.('UnloadFontFace',[]);
-        f.api=null;f.ready=false;f.table=null;
+        f.api=null;f.ready=false;f.table=null;f.outlineMetrics=null;
         revision++;
     }
     function index(f){
@@ -100,12 +100,40 @@ function polyTextFaces(S){
         if(!f.ids.has(cp))f.ids.set(cp,face(f)?.('GetGlyphIndex',[cp])||0);
         return f.ids.get(cp);
     }
+    // FontAsset metrics for scalable distance fields use unscaled outline
+    // coordinates. Rasterized atlas glyphs keep the font driver's grid.
+    // Quantize the two extents separately at 1/64 px precision and only
+    // round the advance to the nearest grid point.
+    function outlineBounds(raw,point,units){
+        const scale=Math.fround(point*64/units);
+        const unit=px=>Math.fround(px*64*scale);
+        const x=unit(raw.m_HorizontalBearingX),y=unit(raw.m_HorizontalBearingY);
+        const left=Math.floor(x),top=Math.floor(y);
+        const right=Math.ceil(Math.fround(x+unit(raw.m_Width)));
+        const bottom=Math.ceil(Math.fround(y-unit(raw.m_Height)));
+        return {...raw,m_Width:(right-left)/64,m_Height:(top-bottom)/64,
+            m_HorizontalBearingX:left/64,m_HorizontalBearingY:top/64,
+            m_HorizontalAdvance:Math.round(unit(raw.m_HorizontalAdvance))/64};
+    }
+    function assetMetrics(f,id){
+        if(!f.owner?.m_AtlasPopulationMode||!(f.renderMode&96)||f.renderMode&8)return glyph(f,id)?.m_Metrics;
+        const cache=f.outlineMetrics??=new Map();
+        if(cache.has(id))return cache.get(id);
+        const run=face(f),out={},point=f.info.m_PointSize,units=f.info.m_UnitsPerEM;
+        if(!run||!point||!units||!run('TryGetGlyphWithIndexValue',[id,1,ref(out,'glyph',null)]))
+            return glyph(f,id)?.m_Metrics;
+        const result=outlineBounds(out.glyph.m_Metrics,point,units);
+        cache.set(id,result);
+        return result;
+    }
     function glyph(f,id){
         let g=f.glyphs.get(id);
         if(!g){
             const run=face(f),out={};
             if(!run)return null;
-            const flags=f.renderMode&8?0:2;
+            // Hinted atlas modes honor the font's own instructions. They
+            // do not synthesize hints for outlines without a hint program.
+            const flags=f.renderMode&8?32768:2;
             if(run('TryGetGlyphWithIndexValue',[id,flags,ref(out,'glyph',null)])){
                 g=out.glyph;
                 f.glyphs.set(id,g);
@@ -209,7 +237,7 @@ function polyTextFaces(S){
             case 'TryGetGlyphMetrics':{
                 const f=byPointer.get(a);
                 if(f)index(f);
-                const metrics=f&&glyph(f,b)?.m_Metrics;
+                const metrics=f&&assetMetrics(f,b);
                 S.write(args[2],metrics?{...metrics}:S.zero('TextCore.GlyphMetrics'));
                 return +!!metrics;
             }

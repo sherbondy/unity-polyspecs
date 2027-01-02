@@ -48,6 +48,42 @@ function polyCameras(M,S){
         const m=matrix('TRS',null,w.p,w.q,v(1,1,-1));
         return toWorld?m:inverse(m);
     }
+    // The logical projection and the GPU projection differ in Y direction
+    // and depth range. Both are visible to shaders, including on offscreen
+    // cameras. Only a pipeline can choose to set the URP-specific inverses.
+    function cameraConstants(n,into){
+        const info=n.projection,rect=pixels(info),logical=projection(info),basis=view(n);
+        const remap=S.targets.gpu(matrix('get_identity',null),into);
+        const project=S.targets.gpu(logical,into);
+        const invView=inverse(basis),worldToCamera=copy(basis),cameraToWorld=copy(invView);
+        for(let i=0;i<4;i++){
+            worldToCamera['m2'+i]*=-1;
+            cameraToWorld['m'+i+'2']*=-1;
+        }
+        let {near,far,ortho}=info;
+        // An oblique clip plane is not a new scalar near/far range.
+        if(info.customProjection&&!logical.m20&&!logical.m21){
+            const {zNear,zFar}=matrixCall('get_decomposeProjection',logical,[]);
+            if(Number.isFinite(zNear)&&Number.isFinite(zFar)&&zNear&&zFar){near=zNear;far=zFar}
+            ortho=logical.m33!==0;
+        }
+        const invFar=far?1/far:0,ratio=near?far/near:0;
+        const depth=remap.m22<0?ratio-1:1-ratio,bias=remap.m22<0?1:ratio;
+        const p=motion(n).p;
+        const vectors={
+            _WorldSpaceCameraPos:q(p.x,p.y,p.z,0),
+            _ScreenParams:q(rect.width,rect.height,1+1/rect.width,1+1/rect.height),
+            _ProjectionParams:q(remap.m11,near,far,invFar),
+            _ZBufferParams:q(depth,bias,depth*invFar,bias*invFar),
+            unity_OrthoParams:q(info.size*info.aspect,info.size,0,+!!ortho)
+        };
+        const matrices={
+            unity_MatrixV:basis,unity_MatrixInvV:invView,unity_MatrixVP:product(project,basis),
+            glstate_matrix_projection:project,unity_CameraProjection:logical,unity_CameraInvProjection:inverse(logical),
+            unity_WorldToCamera:worldToCamera,unity_CameraToWorld:cameraToWorld
+        };
+        return {vectors,matrices,remap};
+    }
     function motion(n){
         const m=n.projection.customView;
         if(!m){
@@ -121,7 +157,11 @@ function polyCameras(M,S){
                 for(let i=0;i<6;i++){
                     const k='m'+(i>>1),sign=i%2?-1:1;
                     const axis=v(m.m30+sign*m[k+0],m.m31+sign*m[k+1],m.m32+sign*m[k+2]),d=len(axis);
-                    out[i]={$type:'Plane',normal:d?scale(axis,1/d):axis,distance:d?(m.m33+sign*m[k+3])/d:0};
+                    // Plane fields are Singles. Keep ref reads and loads through
+                    // a copied Plane identical under Single.Equals.
+                    const u=d?scale(axis,1/d):axis;
+                    out[i]={$type:'Plane',normal:v(Math.fround(u.x),Math.fround(u.y),Math.fround(u.z)),
+                        distance:d?Math.fround((m.m33+sign*m[k+3])/d):0};
                 }
                 if(!b)return out;
                 return;
@@ -885,5 +925,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {sorting,includesScene,activate,commit,grid,attachGrid,gridCall,spriteOffset,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
+    return {sorting,includesScene,activate,commit,grid,attachGrid,gridCall,spriteOffset,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,cameraConstants,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
 }

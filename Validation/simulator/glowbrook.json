@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.brook",
-  "packageSha256": "daba53a528b5d4427705c5cff4f60c3b6ca4a4e944f70bcb0b3f5979c093e93f",
-  "scriptSha256": "84e83faaf4bfa0b4ac7e2890de253251124d85213c5ad2ba8d51e4293b1b2dac",
-  "packageBytes": 3308603,
+  "packageSha256": "b292964deb440d4ec20759afe6c648f5da7dd151c1fdc2993f6b7adf9afcd166",
+  "scriptSha256": "6d498cabc4d2cb77510ee7c5a42bada6d58ebacba8673fc0c8b231ea18a92b0b",
+  "packageBytes": 3353854,
   "signatureVerified": true,
   "meshCount": 51,
   "triangles": 16786,
@@ -14,14 +14,14 @@
   "nativeBytes": 2318824,
   "objects": 90,
   "scripts": 15,
-  "methods": 921,
+  "methods": 925,
   "diagnostics": [
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Glowbrook ready | 90 objects | 30 meshes | 921 methods | NDK | PhysX 4.1.2",
+    "Glowbrook ready | 90 objects | 30 meshes | 925 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 90 objects"
   ]

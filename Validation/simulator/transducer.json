@@ -1,0 +1,96 @@
+{
+  "label": "transducer",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.transducer",
+  "packageSha256": "d6697306ed46b37c6b2957598d8f52080f9c7110436758630395fbae32c05420",
+  "scriptSha256": "d179958ee948f2864ae1c55f9eb5c5dc8bfb9deb15b4ec9b4ce347f7e2eb3708",
+  "packageBytes": 1365607,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 13,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TransducerClient ready | 2 objects | 0 meshes | 13 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Transducer | 6 checks, 63 measurements PASS"
+  ],
+  "usage": {
+    "id": "71ca071ae35e32d27197e3a36f4c3349e5d12ef4921421ff7ed908e465773878",
+    "slots": 35,
+    "methods": 13,
+    "bits": "////n///",
+    "siteDeclarations": 35,
+    "reached": 33,
+    "emittedMethods": 13,
+    "entered": 13,
+    "enteredPublicDeclarations": 6
+  },
+  "transducer": {
+    "source": [
+      "4e89e25cd323cc5c0b81006dfa0fcc4da2aa9fda0990303580434d4eac6c2932",
+      "e07a5fc1a86813d8d71274438646c362b46fae5f55f3565ec565d78474f6c2d6",
+      "968cba586bbfee3edc941e920d5bdc21a278ab3e92b272c3f3dea0bab8aefaa6",
+      "0fd366ed497e4f8584eb937e55e88184473255c527b5d7532968f4e5c88a7f06",
+      "1531e3b7000731d5c247938152c81ece71b2978a7de70dff096ae1af4afc0bdb",
+      "3f96a6267fa50ea65254624108c6f343708873c733f33e733c5cca55439be206"
+    ],
+    "desktop": "BgAAAAYAAAAPAAAAGAAAACUAAAA1AAAAPQAAAD8AAAAAAIA/AAAQQQAAAEAAAABBAACAPwAAgD8AAABAAAAAQQAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEEAAIA/AACAPwAAQEAAAAAAAAAAAAAAAAAAAEBAAAAAQQAAAAAAAIBAAAAAQQAAAEAAAABBAACAPwAAgD8AAIBAAACAPwAAgD8AAAAAAABAQAAAAEEAAIBAAAAAQQAAAEAAAABBAACgQAAAAEEAAABAAAAAQQAAgD8AAIA/AADAQAAAAEAAAABAAACAPwAAoEAAAABBAACAPwAAgD8AAMBAAAAAQAAAAEAAAABAAACAPwAAgD8=",
+    "desktopSha256": "1d98b924ac3b4fdd52f747616b07690fd0f19dc7a145db0682e9fd944091bd0a",
+    "lens": "BgAAAAYAAAAPAAAAGAAAACUAAAA1AAAAPQAAAD8AAAAAAIA/AAAQQQAAAEAAAABBAACAPwAAgD8AAABAAAAAQQAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEEAAIA/AACAPwAAQEAAAAAAAAAAAAAAAAAAAEBAAAAAQQAAAAAAAIBAAAAAQQAAAEAAAABBAACAPwAAgD8AAIBAAACAPwAAgD8AAAAAAABAQAAAAEEAAIBAAAAAQQAAAEAAAABBAACgQAAAAEEAAABAAAAAQQAAgD8AAIA/AADAQAAAAEAAAABAAACAPwAAoEAAAABBAACAPwAAgD8AAMBAAAAAQAAAAEAAAABAAACAPwAAgD8=",
+    "lensSha256": "1d98b924ac3b4fdd52f747616b07690fd0f19dc7a145db0682e9fd944091bd0a",
+    "summary": [
+      {
+        "stage": "Discovery",
+        "count": 15,
+        "equal": 15,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Frontend only",
+        "count": 9,
+        "equal": 9,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Full restart",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Declined sync",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Hard reset",
+        "count": 8,
+        "equal": 8,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Invalid sync",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

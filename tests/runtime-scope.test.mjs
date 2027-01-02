@@ -54,7 +54,7 @@ test('runtime names resolve to an SDK declaration, JavaScript built-in or Lens g
         'Int16Array Int32Array Int8Array Intl JSON Map Math NaN Number Object Promise Proxy RangeError RegExp Set String Symbol TypeError '+
         'Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakRef WeakSet decodeURI decodeURIComponent '+
         'encodeURIComponent globalThis parseFloat parseInt undefined';
-    const lens='AnchorModule Audio Base64 BlendMode Camera ClearColorOption CullMode DepthClearOption '+
+    const lens='AnchorModule Audio Base64 BlendMode Camera CameraModule ClearColorOption CullMode DepthClearOption '+
         'DeviceTrackingMode DynamicResource FilteringMode GameControllerModule GeoLocation GeoLocationAccuracy '+
         'GestureModule HorizontalAlignment HorizontalOverflow LayerSet LightType LoadStatus MeshBuilder MeshIndexType '+
         'MeshShadowMode MeshTopology NativeARTrackingState NativePlaneTrackingType ObjectTracking3D ProceduralTextureProvider '+

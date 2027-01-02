@@ -92,7 +92,9 @@ export function indexComparisons(data,profiles){
             for(const source of extra){
                 assert.equal(typeof source,'string');
                 assert(/^[a-z][a-z0-9-]*\.json$/.test(source)||
-                    source.startsWith('Players/'+title+'/')&&/^Players\/[A-Za-z0-9]+\/(?:Editor|Runtime)\/[A-Za-z0-9]+\.cs(?:\.meta)?$/.test(source),
+                    source.startsWith('Players/'+title+'/')&&(
+                        /^Players\/[A-Za-z0-9]+\/(?:Editor|Runtime)\/[A-Za-z0-9]+\.cs(?:\.meta)?$/.test(source)||
+                        /^Players\/[A-Za-z0-9]+\/Fixtures\/(?:sources\.json|[A-Za-z0-9]+\.shader)$/.test(source)),
                     'Invalid extra input');
                 assert(!sources.includes(source),'Repeated input');
                 sources.push(source);

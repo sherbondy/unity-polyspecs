@@ -15,6 +15,7 @@ function polySounds(M,S,mixers){
     const channels=space?clamp(config.realVoices||32,1,32):32;
     const maxVoices=space?clamp(config.virtualVoices||512,channels,512):channels;
     const memory=config.sampleData?polyClipData(S,config):null;
+    const microphone=config.microphone?polyMicrophone(S,memory,config.microphone):null;
     const analysis=config.analysis?polyAudioAnalysis(S):null;
     let now=0,voiceCount=0,warned=false;
     const defaults={playOnAwake:true,volume:1,mute:false,pitch:1,loop:false,minDistance:1,maxDistance:500,
@@ -204,6 +205,7 @@ function polySounds(M,S,mixers){
         allocated=true;
     }
     function tick(dt,defer=false){
+        microphone?.tick();
         if(space)space.step(dt);
         S.generators?.tick();
         if(!listener.pause)now+=dt;
@@ -352,6 +354,7 @@ function polySounds(M,S,mixers){
         throw S.exception('Unsupported AudioSource call '+name);
     }
     function releaseClip(clip){
+        microphone?.stop(clip);
         for(const c of Array.from(active)){
             for(const voice of c.sound.voices.slice())if(voice.clip===clip)end(c,voice);
             if(c.sound.clip===clip)c.sound.clip=null;
@@ -373,8 +376,8 @@ function polySounds(M,S,mixers){
             if(clip.track)S.adapter.unloadClip?.(clip.track);
         }
     }
-    function close(){for(const c of active)stop(c);S.generators?.close()}
-    return {play,end,close,memory,analysis,space,filters,allocate,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    function close(){microphone?.close();for(const c of active)stop(c);S.generators?.close()}
+    return {play,end,close,memory,microphone,analysis,space,filters,allocate,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Output reuse never changes the host-independent voice clock or source

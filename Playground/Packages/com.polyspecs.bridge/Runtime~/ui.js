@@ -944,18 +944,24 @@ function polyUI(M,S){
             // Switching a projected hand from a ray to a poke must keep
             // its tracked ID and cannot take the first touchscreen ID.
             const hand=index===1||index===2;
+            data.$viewport=!hand&&!input.$trackedPanel&&!p.owner&&!tip&&input.Viewport||null;
             if(input.$trackedPanel){data.$panelId=input.$trackedPanel;data.$trackedPanel=true}
             else if(module&&!p.owner&&(module.pointerBehavior===1||!hand||!S.panel))
                 data.$panelId=module.pointerBehavior===1?0:data.uiToolkitPointerId;
             else if(hand)data.$panelId=22+index;
             else data.$panelId=input.screenDirect?1+(input.touchIndex??Math.max(0,index-3)):0;
-            const cap=toolkit.capture(data.$panelId);
+            const collection=S.toolkit.lists?.drag;
+            const cap=toolkit.capture(data.$panelId)||collection?.owner(data.$panelId);
             const receiver=cap||hit?.n?.element;
             data.$world=cap&&(!hit?.panelPoint||cap.panel!==hit.n.element?.panel)?
                 project(cap.node,ray,tip)?.point:hit?.panelPoint||hit?.layoutPoint||hit?.point;
             data.$direct=p.direct;data.$pressure=input.Strength??(p.held?1:0);
             data.$preventClick=false;
             if(receiver)toolkit.move(receiver,data);
+            if(collection?.active(data.$panelId)){
+                data.eligibleForClick=0;data.$preventClick=true;p.capture=null;
+                if(p.scroll)scrolling.end(p,true);
+            }
         }
         if(button){
             // All buttons use one hover path, but Unity gives each button
@@ -1005,7 +1011,7 @@ function polyUI(M,S){
             route(p.drag,'OnInitializePotentialDrag',data);
         }
         if(p.scroll&&p.scroll.c.$node!==p.drag)scrolling.end(p,true);
-        if(p.drag&&!down&&!up&&!(input.pointerType===1&&S.screen.lockState===1)&&(data.delta.x||data.delta.y||p.scroll)){
+        if(p.drag&&!down&&!up&&!S.toolkit?.lists?.drag?.owner(data.$panelId)&&!(input.pointerType===1&&S.screen.lockState===1)&&(data.delta.x||data.delta.y||p.scroll)){
             if(!data.dragging&&(!data.useDragThreshold||(p.scroll?.chain?
                 scrolling.panelThreshold(p,ray,tip):M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold(data)??5)))){
                 route(p.drag,'OnBeginDrag',data);

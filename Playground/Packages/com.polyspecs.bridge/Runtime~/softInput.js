@@ -7,6 +7,15 @@ function polySoftInput(M,S){
     const fail=(message,type='ArgumentOutOfRangeException')=>{throw S.exception(message,'System.'+type)};
     let owner=null,field=null,hide=false,ime=0,cursor=M.v2(),composition='',input='',queued='';
     const supported=()=>typeof S.adapter.keyboard==='function';
+    // Auto consults the host each time. The policy governs whether an
+    // input field requests the system keyboard, not an explicit Open().
+    let policy=0;
+    const serving=()=>(field||owner)?.driver?.keyboardKind;
+    // A physical keyboard supplied by TextInputSystem still needs its
+    // request to stay alive. Only an independent input source can replace
+    // that request. Explicit policy overrides each source in both paths.
+    const inPlace=()=>policy===1||policy!==2&&!!S.adapter.inPlaceEditing;
+    const allowed=()=>inPlace()||policy!==1&&policy!==2&&serving()==='Physical';
     function index(text,k){
         k=Math.max(0,Math.min(k|0,text.length));
         return k>0&&k<text.length&&/[\uD800-\uDBFF]/.test(text[k-1])&&/[\uDC00-\uDFFF]/.test(text[k])?k-1:k;
@@ -94,6 +103,7 @@ function polySoftInput(M,S){
     }
     function requestField(spec){
         if(owner)finish(owner,lost);
+        hide=!!spec.hidePreview;
         const entry=field={$type:kind,state:visible,type:spec.type??0,secure:!!spec.secure,
             limit:Math.max(0,spec.limit|0),multiline:!!spec.multiline,value:spec.text,targetDisplay:0};
         selection(entry,spec.anchor,spec.focus);
@@ -228,11 +238,13 @@ function polySoftInput(M,S){
             case 'set_active':
                 if(field===x){if(!a)x.deactivate();return}
                 if(a)start(x);else finish(x,done);return;
-            case 'get_visible':return +!!(field||owner);
+            case 'get_visible':return +(!!(field||owner)&&serving()!=='None'&&serving()!=='Physical');
             case 'get_isSupported':return +supported();
             // TextInputSystem sends complete text and selection updates. It
             // does not deliver per-keystroke hardware events for this session.
-            case 'get_isInPlaceEditingAllowed':return +!!S.adapter.inPlaceEditing;
+            case 'get_inPlaceEditingBehavior':return policy;
+            case 'set_inPlaceEditingBehavior':policy=a|0;return;
+            case 'get_isInPlaceEditingAllowed':return +allowed();
             case 'get_hideInput':return +hide;
             case 'set_hideInput':hide=!!a;return;
             case 'get_inputFieldAppearance':return 0;
@@ -262,5 +274,5 @@ function polySoftInput(M,S){
         if(owner)finish(owner,lost);
         input=queued=composition='';field=null;events.length=0;
     }
-    return {requestField,tick,call,reset,receive,get editing(){return !!field},imeSelected:()=>ime!==2&&composition.length>0};
+    return {requestField,inPlace,tick,call,reset,receive,get editing(){return !!field},imeSelected:()=>ime!==2&&composition.length>0};
 }

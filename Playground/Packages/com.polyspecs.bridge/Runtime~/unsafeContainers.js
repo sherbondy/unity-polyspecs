@@ -3,7 +3,7 @@
 // records. The list header is a value. Its payload is an allocation.
 function polyUnsafeContainers(S){
     const P=S.pointers,B=S.buffers;
-    const ns='Unity.Collections.LowLevel.Unsafe.',list=ns+'UnsafeList`1',ring=ns+'UnsafeRingQueue`1';
+    const ns='Unity.Collections.LowLevel.Unsafe.',list=ns+'UnsafeList`1',addressList=ns+'UnsafePtrList`1',ring=ns+'UnsafeRingQueue`1';
     const fail=(message,type='InvalidOperationException')=>{throw S.exception(message,'System.'+type)};
     const obj=(type,fields)=>({$type:type,$struct:true,...fields});
     function count(n){
@@ -128,24 +128,28 @@ function polyUnsafeContainers(S){
     function call(type,name,target,args,shape,zero,header){
         const stride=P.width(shape);
         const a=S.get(args[0]),b=S.get(args[1]);
-        const item=type===list||type===ring;
+        const address=type===addressList||type.startsWith(addressList+'+');
+        const item=type===list||type===ring||type===addressList;
         const receiver=target?.$ptr?P.receiver(target,header):S.get(target);
         const x=receiver?.ownerList?.value||receiver||a;
-        if(name==='.ctor'||name==='Borrow'||name==='Create'){
-            const borrowed=name==='Borrow';
+        if(name==='.ctor'||name==='Borrow'||name==='Create'||name==='CreateBorrowed'){
+            const borrowed=name==='Borrow'||name==='CreateBorrowed';
             const n=count(borrowed?b:a),cap=type===ring||borrowed?n:ceiling(n,stride);
             if(borrowed&&n)P.check(a,n*stride);
             const data=borrowed?a:memory(cap,stride,b);
-            const value=obj(type,{Ptr:data,m_length:borrowed&&type===list?n:0,m_capacity:cap,Allocator:borrowed?1:b});
+            const value=obj(type,{Ptr:data,m_length:borrowed&&type!==ring?n:0,m_capacity:cap,Allocator:borrowed?1:b});
             if(type===ring)value.head=0;
-            if(name==='Create'){
+            if(name==='Create'||name==='CreateBorrowed'){
+                // A wrapped pointer array belongs to its caller. Only its
+                // separately allocated header uses Persistent storage.
+                const allocator=borrowed?4:b;
                 let at;
                 try{
-                    at=memory(1,P.width(header),b);
+                    at=memory(1,P.width(header),allocator);
                     P.store(at,header,value);
                     return at;
                 }catch(error){
-                    if(at)P.utility('Free',[at,b]);
+                    if(at)P.utility('Free',[at,allocator]);
                     release(value);throw error;
                 }
             }
@@ -156,7 +160,7 @@ function polyUnsafeContainers(S){
         if(name==='Destroy'){
             const stored=P.load(a,header);
             release(stored);
-            P.utility('Free',[a,stored.Allocator]);
+            P.utility('Free',[a,stored.Allocator===1?4:stored.Allocator]);
             return;
         }
         if(name==='Dispose'){
@@ -173,6 +177,13 @@ function polyUnsafeContainers(S){
             case 'Enqueue':case 'Dequeue':case 'TryEnqueue':case 'TryDequeue':return enqueue(x,name,args[0],shape,zero);
             case 'get_Ptr':case 'GetUnsafePtr':return x.Ptr;
             case 'GetUnsafeReadOnlyPtr':return readOnly(x.Ptr,n*stride);
+            case 'IndexOf':case 'Contains':{
+                let found=-1;
+                for(let i=0;i<n;i++)if(P.compare('===',P.load(P.add(x.Ptr,i*stride),shape),a)){
+                    found=i;break;
+                }
+                return name==='Contains'?+(found>=0):found;
+            }
             case 'get_Item':return P.load(index(x,a,stride),shape);
             case 'set_Item':return P.store(index(x,a,stride),shape,b);
             case 'ElementAt':return P.reference(index(x,a,stride),shape);
@@ -216,10 +227,11 @@ function polyUnsafeContainers(S){
                 return;
             }
             case 'AsReadOnly':case 'AsParallelReader':
-                return obj(list+(name==='AsReadOnly'?'+ReadOnly':'+ParallelReader'),{Ptr:x.Ptr,Length:n});
+                return obj((address?addressList:list)+(name==='AsReadOnly'?'+ReadOnly':'+ParallelReader'),{Ptr:x.Ptr,Length:n});
             case 'AsParallelWriter':{
                 const box={value:x};
                 const address=target?.$ptr?target:P.local(S.ref(box,'value'),header);
+                if(type===addressList)return obj(addressList+'+ParallelWriter',{Ptr:x.Ptr,ListData:address,ownerList:box});
                 return obj(list+'+ParallelWriter',{ListData:address,ownerList:box});
             }
             case 'AsSpan':case 'AsReadOnlySpan':{

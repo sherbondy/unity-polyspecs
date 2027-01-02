@@ -86,6 +86,23 @@ The [Gauge comparison](../Validation/simulator/gauge.json) runs 129 checks in a 
 
 Always include a fallback language in your game. If a user chooses a language in the game, save that choice separately and prefer it on the next launch.
 
+### Set the display density
+
+Leave **Viewport DPI** at **0** for automatic density. Enter a positive value if you need to reproduce a particular touch display. For example, `-polyViewportDpi 255` sets the logical density used by `Screen.dpi`, physical UI units and touch gestures. Test a drag at two densities. A gesture defined in inches needs more pixels to start at higher DPI. **Screen width (m)** still controls how wide the panel looks in the room.
+
+### Choose camera and microphone access
+
+Both inputs are off by default. In a **Standalone** build, open **Screen and input** and enable only the input your game uses.
+
+| For this feature | Enable | BuildOptions field | Batch argument |
+| --- | --- | --- | --- |
+| [Read world camera pixels](Tabletop.md#read-the-world-camera) | Camera Frames | `cameraFrames` | `-polyCameraFrames true` |
+| [Record a short clip](Audio.md#record-a-short-clip) | Microphone Input | `microphoneInput` | `-polyMicrophoneInput true` |
+
+Room passthrough and ordinary audio playback need neither switch. With a switch off, the corresponding device list is empty. Check **PS526** through **PS530** in the build report. If the Lens also has network access, review [Snap’s Transparent Permission requirements](https://developers.snap.com/spectacles/permission-privacy/transparent-permission) before distribution.
+
+`Application.RequestUserAuthorization` completes asynchronously and rechecks provider access. SnapOS controls permission prompts. Check `Application.HasUserAuthorization` and the actual device or stream before using it. A completed request alone does not mean that a frame or audio sample is available. Provide a way to continue if access is unavailable.
+
 ### Include package source and launch arguments
 
 Use **Additional source packages** for [Unity package player code](Packages.md#choose-additional-source-packages). Use **Launch arguments** for public game settings, one argument per line. `System.Environment.GetCommandLineArgs()` returns the package ID at index zero, followed by those strings. Anyone with the Lens can read the values. Keep keys and credentials out of the export.

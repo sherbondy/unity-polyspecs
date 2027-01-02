@@ -186,13 +186,61 @@ Use the installed XR Management package. The standalone build supplies a PolySpe
 
 The local tests use controlled geometry and point data. The Simulator session exposed the mesh provider without a room scan and reported no point tracking. Both paths still need a physical SPECS test.
 
+## Read the world camera
+
+Use **Camera Frames** for a game mechanic that needs pixels, such as reading a colored token. For ordinary placement on a desk, keep using raycasts. The player sees the real room through the glasses.
+
+1. Enable [Camera Frames](Build.md#choose-camera-and-microphone-access) and export a standalone Lens.
+2. In Preview, try the empty-device path. [Snap’s Camera Module](https://developers.snap.com/spectacles/about-spectacles-features/apis/camera-module) reports no cameras in Lens Studio Preview. Check stream startup, image orientation and interruption on physical SPECS.
+3. For an existing [WebCamTexture](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/WebCamTexture.html) component, check `WebCamTexture.devices`, select a device, then call `Play()`. Wait for `didUpdateThisFrame` before reading pixels. Use the actual width and height when reusing a `Color32[]` with `GetPixels32`. Stop and destroy the texture when finished.
+4. For an AR Foundation project, add [ARCameraManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARCameraManager.html) to the tracked camera. Subscribe to `frameReceived` while the activity is visible. Disable the manager when you no longer need frames.
+
+### Read one pixel without copying the frame
+
+Call this helper when a new frame arrives. The first plane holds brightness for both grayscale and supported YUV streams. A value of zero can be a valid dark pixel, so use the return value to distinguish missing data.
+
+```csharp
+using UnityEngine.XR.ARFoundation;
+
+public static class TokenReader
+{
+    public static bool TryCenter(ARCameraManager camera, out byte brightness)
+    {
+        brightness = 0;
+        if (!camera.TryAcquireLatestCpuImage(out var image)) return false;
+        try
+        {
+            if (image.planeCount == 0) return false;
+            var plane = image.GetPlane(0);
+            int x = image.width / 2;
+            int y = image.height / 2;
+            brightness = plane.data[y * plane.rowStride + x * plane.pixelStride];
+            return true;
+        }
+        finally
+        {
+            image.Dispose();
+        }
+    }
+}
+```
+
+Treat planes as borrowed data. Copies of an `XRCpuImage` share the same lifetime. Finish reading before disposal. To keep a smaller image, crop or downsample with `Convert` or `ConvertAsync`. Dispose a polling request once you have used its result. The bridge limits retained image storage to 16 MiB. Prefer the lowest resolution that works.
+
+### Check the camera limits
+
+- PolySpecs uses world-facing color or grayscale streaming modes up to 4,194,304 pixels. Query configurations on the target. A request can fail or a stream can be interrupted.
+- Use the timestamp to identify new frames. Exposure duration depends on metadata. Check each optional property before use.
+- The provider does not supply calibrated intrinsics, a depth image, a light estimate, an autofocus actuator or a camera projection matrix. Setting a request on the manager cannot guarantee that hardware feature.
+- The [camera tests](../tests/ar-camera.test.mjs) exercise controlled input. A successful replay with no sensor does not certify live capture on the glasses.
+
 ## What crosses the bridge
 
 The compiler reads scene components and translates reachable game methods. At runtime the Lens reports [tracked planes](https://developers.snap.com/lens-studio/features/ar-tracking/world/world-templates/world-tracking-planes) and [world anchors](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.AnchorModule.html). PolySpecs converts the measurements to Unity metres, maps IDs to trackables, and delivers manager events and subsystem changes. Check the [AR Foundation bindings](https://polyspecs.dev/bindings/unityengine-xr-arfoundation/) and [XR subsystem bindings](https://polyspecs.dev/bindings/unityengine-xr-arsubsystems/) against the members your game uses.
 
 | Unity path | Available in a standalone Lens | Check before relying on it |
 | --- | --- | --- |
-| [ARSession](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARSession.html) | Session state, tracking reason, pause and reset | The host controls installation, display timing and camera access. Camera image data and camera frame events are unavailable. |
+| [ARSession](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARSession.html) | Session state, tracking reason, pause and reset | The host controls installation and display timing. Enable [Camera Frames](#read-the-world-camera) separately for opt-in image access. |
 | [ARPlaneManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARPlaneManager.html) | Horizontal and vertical planes, transforms, bounds, boundary events, removal and plane mesh updates | Detection and classification depend on the host. A convex outline can include unmeasured gaps. Arbitrary alignment and plane subsumption are unavailable. |
 | [ARRaycastManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARRaycastManager.html) | World rays, screen points, sorted plane hits and tracked raycasts | Require a tracked polygon hit for the final placement. An estimated distance does not establish a physical surface. |
 | [ARAnchorManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARAnchorManager.html) | Asynchronous world anchors, tracking updates, save, load, enumerate and erase, including batch operations | Test status codes and tracking state separately. Synchronous creation, attachment to plane trackables and cross-device sharing are unavailable. |

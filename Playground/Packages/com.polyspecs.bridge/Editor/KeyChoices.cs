@@ -55,9 +55,9 @@ namespace PolySpecs.Editor
                 !code.Any(i=>i.code is "jmp" or "calli" or "arglist" or "localloc" or "cpblk" or "initblk");
 
             readonly Frame root;
-            internal KeyChoices(MethodBase owner,MethodBody body,List<Instruction> code)
+            internal KeyChoices(MethodBase owner,MethodBody body,List<Instruction> code,object[][] args=null)
             {
-                if(Simple(body,code))root=new Frame(owner,code,null);
+                if(Simple(body,code))root=new Frame(owner,code,args);
             }
 
             internal T[] Choices<T>(int site,int below) where T:class
@@ -216,7 +216,56 @@ namespace PolySpecs.Editor
         }
         // Keep the untyped main-asset choice for "Load(path) as T". A
         // castclass must still throw, and a stored value may escape.
+        // A provider can be installed before or after a Resources call is
+        // discovered. Replay only the reachable (path,type) inputs through its
+        // original IL. This retains e.g. base.Load("Icons/"+key,type) without
+        // embedding every Texture2D in the project or running user code.
+        readonly Dictionary<(string,Type),HashSet<string>> providerInputs=new();
+        readonly List<(string,Action<Type,string>)> providerLookups=new();
+        static bool ResourceProviderMethod(MethodBase m)=>m is MethodInfo info&&info.IsVirtual&&
+            typeof(UnityEngine.ResourcesAPI).IsAssignableFrom(info.DeclaringType)&&
+            info.GetBaseDefinition().DeclaringType==typeof(UnityEngine.ResourcesAPI);
+
+        void ProviderInputs(string name,Type type,string[] keys)
+        {
+            if(!providerInputs.TryGetValue((name,type),out var seen))
+                providerInputs.Add((name,type),seen=new HashSet<string>(StringComparer.Ordinal));
+            foreach(string path in keys??new string[]{null}){
+                if(seen.Contains(null)||seen.Contains(path))continue;
+                // Recursive aliases and large fan-outs widen to the ordinary
+                // computed-path lookup for this type, never to an empty set.
+                string key=seen.Count>=64?null:path;
+                seen.Add(key);
+                foreach(var (entry,visit) in providerLookups.ToArray())
+                    if(name==entry)visit(type,key);
+            }
+        }
+
+        void RetainResource(Type type,string[] keys,bool all,Type test)
+        {
+            CaptureResource(type,keys,all,test);
+            ProviderInputs(all?"LoadAll":"Load",type,keys);
+        }
+
         void ResourceCall(MethodBase owner,MethodBody body,List<Instruction> il,int index,HashSet<int> targets,MethodBase call)
+        {
+            if(call.Name=="LoadAsync")UsesFiles=true;
+            if(ResourceProviderMethod(owner)&&owner.Name is ("Load" or "LoadAll" or "LoadAsync")){
+                void Visit(Type type,string path)
+                {
+                    var args=new object[][]{null,path==null?null:new object[]{path},new object[]{type}};
+                    SelectResources(owner,body,il,index,targets,call,args);
+                }
+                providerLookups.Add((owner.Name,Visit));
+                foreach(var item in providerInputs.Where(p=>p.Key.Item1==owner.Name)
+                    .OrderBy(p=>p.Key.Item2.FullName,StringComparer.Ordinal).ToArray())
+                    foreach(var path in item.Value.OrderBy(s=>s,StringComparer.Ordinal).ToArray())
+                        Visit(item.Key.Item2,path);
+            }else SelectResources(owner,body,il,index,targets,call,null);
+        }
+
+        void SelectResources(MethodBase owner,MethodBody body,List<Instruction> il,int index,
+            HashSet<int> targets,MethodBase call,object[][] args)
         {
             int below=call.GetParameters().Length-1;
             int path=index-1-2*below;
@@ -224,7 +273,7 @@ namespace PolySpecs.Editor
             bool literalType=below==1&&straight&&il[path+1].code=="ldtoken"&&il[path+1].operand is Type&&
                 il[path+2].operand is MethodInfo m&&m.DeclaringType==typeof(Type)&&m.Name=="GetTypeFromHandle";
             KeyChoices choices=null;
-            KeyChoices Inputs()=>choices??=new KeyChoices(owner,body,il);
+            KeyChoices Inputs()=>choices??=new KeyChoices(owner,body,il,args);
             Type[] types=below==0?new[]{call.IsGenericMethod?call.GetGenericArguments()[0]:typeof(UnityEngine.Object)}:
                 literalType?new[]{LiteralType(il,index)}:Inputs().Choices<Type>(index,0);
             if(types==null)throw new NotSupportedException(
@@ -236,11 +285,18 @@ namespace PolySpecs.Editor
                 il[index+1].operand is Type checkedType&&!checkedType.ContainsGenericParameters&&
                 typeof(UnityEngine.Object).IsAssignableFrom(checkedType)&&checkedType!=typeof(UnityEngine.Object))
                 test=EditorType(checkedType);
-            if(call.Name=="LoadAsync")UsesFiles=true;
             foreach(Type type in types.Select(EditorType).Distinct().OrderBy(t=>t.FullName,StringComparer.Ordinal)){
                 if(type.ContainsGenericParameters)
                     throw new NotSupportedException("Use a closed type for Resources.");
+#if UNITY_6000_7_OR_NEWER
+                if(keys==null&&test==null&&LocaleLookup(owner,type,call.Name=="LoadAll"))continue;
+#endif
+                // The native base consumes this lookup. Async requests
+                // also re-enter public Load from ResourceRequest.GetResult.
                 CaptureResource(type,keys,call.Name=="LoadAll",test);
+                if(call.DeclaringType!=typeof(UnityEngine.ResourcesAPI))
+                    ProviderInputs(call.Name,type,keys);
+                if(call.Name=="LoadAsync")ProviderInputs("Load",type,keys);
             }
         }
     }

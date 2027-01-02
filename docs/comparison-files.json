@@ -47,6 +47,8 @@
   ["Validation/Packages/Runtime/SlopeTrial.cs","examples/SlopeTrial.cs.txt"],
   ["Validation/PlayMode/ContactChecks.cs","examples/ContactChecks.cs.txt"],
   ["Validation/Fixtures/dispatch.txt","reports/dispatch.txt"],
+  ["tests/ar-camera.test.mjs","examples/ar-camera.test.mjs.txt"],
+  ["tests/microphone.test.mjs","examples/microphone.test.mjs.txt"],
   ["tests/contact-lifetime.test.mjs","examples/contact-lifetime.test.mjs.txt"],
   ["tests/kinematic-contacts.test.mjs","examples/kinematic-contacts.test.mjs.txt"],
   ["tests/contact-receivers.test.mjs","examples/contact-receivers.test.mjs.txt"],

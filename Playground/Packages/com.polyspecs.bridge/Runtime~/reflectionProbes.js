@@ -242,5 +242,5 @@ function polyReflectionProbes(M,S){
         if(key==='importance')h[key]=Math.max(0,a<<16>>16);
         else h[key]=typeof h[key]==='boolean'?!!a:copy(a);
     }
-    return {prepare,binding,attach,snapshot,activate,release,closest,bounds,tick,setting,call,sky,current};
+    return {prepare,binding,attach,snapshot,activate,release,closest,bounds,tick,setting,call,sky,current,all};
 }

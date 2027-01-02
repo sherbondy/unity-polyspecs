@@ -1,0 +1,11 @@
+{
+  "repository": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+  "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+  "files": [
+    [
+      "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/XRPokeFollowAffordance.cs",
+      "Assets/Spinet/XRPokeFollowAffordance.cs",
+      "4b7b5dcfe495af799737082644181ba252122226e1e2ac3d89d826145cd34f85"
+    ]
+  ]
+}

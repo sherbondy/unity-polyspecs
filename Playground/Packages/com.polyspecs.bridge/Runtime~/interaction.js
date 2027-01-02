@@ -5,7 +5,16 @@ function polyInteraction(M,S){
     const base='XR.Interaction.Toolkit.', targets=[],pointers=[],gestures=[],trackers=[],skeletons=[],meshes=[];
     const managers=polyXRManagers(S,live,deactivate);
     const haptics=typeof polyHaptics==='function'&&S.doc.xr?.haptics?polyHaptics(S):null;
-    const grabs=typeof polyXRGrabs==='function'&&S.doc.xr?.grabs?polyXRGrabs(M,S):null;
+    // An XRI movement mode changes the actual physics actor. Use the same
+    // transitions as Rigidbody so pending moves, wake state and automatic
+    // mass properties survive grabs, socket transfers and tracking loss.
+    function setKinematic(node,value){
+        const body=node.body;
+        if(!body||!!body.kinematic===!!value)return;
+        const type=body.d2?'Rigidbody2D':'Rigidbody';
+        S.call(type,'set_isKinematic',S.component(node,type),[!!value]);
+    }
+    const grabs=typeof polyXRGrabs==='function'&&S.doc.xr?.grabs?polyXRGrabs(M,S,setKinematic):null;
     const pipeline=grabs&&S.doc.xr?.grabTransformer?polyXRTransformers(M,S,grabs,transformCall,custom,transformHook):null;
     function nodeOf(c){return c&&c.$node}
     // XRI's HashSetList exposes one List<T> for the lifetime of each
@@ -74,6 +83,7 @@ function polyInteraction(M,S){
         return sourceAllows(p,x,kind)&&targetAllows(x,p,kind);
     }
     function component(n,type){
+        if(type===base+'Interactors.Visuals.IXRReticleDirectionProvider'&&n.target?.config.teleport)return n.target;
         if(type===base+'Interactors.Visuals.IXRCustomReticleProvider'&&n.interactorVisual)return n.interactorVisual;
         if(type===base+'Filtering.IXRTargetFilter'||type===base+'Filtering.XRBaseTargetFilter')return n.targetFilter||null;
         if(type===base+'Interactors.IXRScaleValueProvider')return n.pointer?.config.mode===2?n.pointer:null;
@@ -436,7 +446,7 @@ function polyInteraction(M,S){
         if(!x.restore){
             x.restore=n.body?{kinematic:n.body.kinematic,gravity:n.body.gravity}:{};x.velocity=v();
             if(x.motion)grabs.begin(x);
-            else if(n.body){n.body.kinematic=true;n.body.velocity=v();n.body.angular=v()}
+            else if(n.body){setKinematic(n,true);n.body.velocity=v();n.body.angular=v()}
             x.originalScale=copy(n.s);
             if(x.pipeline){pipeline.changed(x,true);return}
             if(x.transformers){
@@ -585,7 +595,7 @@ function polyInteraction(M,S){
                 const body=old.$node.body;
                 if(old.motion)grabs.detach(old,canceled);
                 else if(body){
-                    body.kinematic=old.restore.kinematic;
+                    setKinematic(old.$node,old.restore.kinematic);
                     body.gravity=old.config.forceGravity?1:old.restore.gravity;
                     if(!canceled&&!body.kinematic&&old.config.throw)body.velocity=scale(old.velocity,old.config.velocityScale||1);
                 }
@@ -1969,6 +1979,7 @@ function polyInteraction(M,S){
         if(name==='get_IsDirect')return +!!x.near;
         if(name==='get_Target')return S.component(nodeOf(x.hovered),'GameObject');
         if(name==='get_transform')return S.component(x.$node,'Transform');
+        if(name==='GetReticleDirection'&&x.config?.teleport)return S.locomotion.call(type,name,x,args);
         if(name==='GetAttachTransform'&&x.config?.teleport)return x.teleportAnchorTransform||x.destinationAnchor||S.component(x.$node,'Transform');
         if(name==='GetAttachTransform')return S.component(S.map[x.attach]||x.$node,'Transform');
         if(name.startsWith('get_')&&x.events)return {signals:x.events,key:name.slice(4)};

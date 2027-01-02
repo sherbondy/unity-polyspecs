@@ -45,13 +45,49 @@ namespace PolySpecs.Editor
 
         // Translate size and alignment at the Unity boundary. Handle identity
         // and allocation lifetime stay in the checked, Lens-local arena.
+        internal bool UsesArenas {get;private set;}
+
+        void EnableArenas()
+        {
+            UsesArenas=UsesBuffers=true;
+            EnableAddresses();
+        }
+
+        string ArenaCall(MethodBase method,string self,string args)
+        {
+            var owner=method.DeclaringType;
+            var key=TypeKey(owner);
+            if(key=="Unity.Collections.AllocatorHelper`1"){
+                var alloc=owner.GetGenericArguments().Single();
+                if(TypeKey(alloc)!="Unity.Collections.RewindableAllocator"||!CollectionsModule(alloc))
+                    throw new NotSupportedException("AllocatorHelper requires a supported Unity allocator. Native allocator callbacks are unavailable.");
+            }
+            EnableArenas();
+            var spec="";
+            if(method.IsGenericMethod&&key!="Unity.Collections.AllocatorManager"){
+                var element=method.GetGenericArguments().Single();
+                CheckNativeElement(element);
+                spec=","+Default(element)+","+UnsafeUtility.SizeOf(element);
+            }
+            return "R.arenas.call("+Quote(key)+","+Quote(method.Name)+","+self+","+args+spec+")";
+        }
+
         string AllocatorCall(MethodBase method,string[] args)
         {
             var pars=method.GetParameters();
             if(method.Name=="ConvertToAllocatorHandle"&&pars.Length==1)
-                return "("+args[0]+"&65535)";
+                return "("+args[0]+"|0)";
+            if(method.Name is "Register" or "Unregister"&&method.IsGenericMethod&&
+                TypeKey(method.GetGenericArguments().Single())=="Unity.Collections.RewindableAllocator"&&
+                CollectionsModule(method.GetGenericArguments().Single()))
+                return ArenaCall(method,"null","["+string.Join(",",args)+"]");
+            if(method.Name=="Try"&&pars.Length==1&&pars[0].ParameterType.IsByRef)
+                return ArenaCall(method,"null","["+args[0]+"]");
+            if(pars.Length==4&&method.Name=="Allocate"&&pars[0].ParameterType.IsByRef&&
+                TypeKey(pars[0].ParameterType.GetElementType()) is "Unity.Collections.RewindableAllocator" or "Unity.Collections.AllocatorManager+AllocatorHandle")
+                return ArenaCall(method,"null","["+string.Join(",",args)+"]");
             if(pars.Length==0||TypeKey(pars[0].ParameterType)!="Unity.Collections.AllocatorManager+AllocatorHandle")
-                throw new NotSupportedException("Use the built-in Temp, TempJob or Persistent allocator.");
+                throw new NotSupportedException("This allocator operation requires a built-in or registered Lens allocator handle.");
             EnableAddresses();
             if(method.Name=="Free"&&pars.Length>=2&&pars[1].ParameterType.IsPointer)
                 return "R.pointers.utility('Free',["+args[1]+","+args[0]+"])";
@@ -77,7 +113,7 @@ namespace PolySpecs.Editor
                 EnableAddresses();
                 return "R.pointers.utility("+Quote(method.Name=="Allocate"?"Malloc":"Free")+","+args+")";
             }
-            throw new NotSupportedException("Use a built-in allocator for managed kernel storage.");
+            throw new NotSupportedException("Use a supported allocator handle for managed kernel storage.");
         }
 
         // Resolve player references back to the installed Editor before
@@ -223,6 +259,7 @@ namespace PolySpecs.Editor
         static bool BufferElement(Type t)
         {
             if(t==typeof(Unity.Profiling.ProfilerCategory)||t==typeof(Unity.Profiling.ProfilerRecorderSample))return true;
+            if(t==typeof(UnityEngine.Animations.GenericBinding)||t==typeof(UnityEngine.Animations.BoundProperty))return true;
             if(t.Namespace=="UnityEngine.Animations"&&t.Name is "TransformStreamHandle" or "PropertyStreamHandle" or
                 "TransformSceneHandle" or "PropertySceneHandle" or "MuscleHandle")return true;
             if(TypeKey(t) is "Unity.AI.Navigation.LowLevel.NavNode" or "Unity.AI.Navigation.LowLevel.NavLocation" or
@@ -265,6 +302,13 @@ namespace PolySpecs.Editor
             if(name=="CopyToNativeArray"&&TypeKey(owner)=="ContactPair"&&key=="ContactPairPoint"){
                 RequireContactEvents();
                 return "R.get("+value+")";
+            }
+            if(owner==typeof(UnityEngine.Animations.GenericBindingUtility)){
+                // BindProperties assigns fresh output arrays. GetValues writes
+                // through the existing caller-owned buffers, including slices.
+                CheckNativeElement(element);
+                UsesBuffers=true;
+                return p.ParameterType.IsByRef?value:"R.get("+value+")";
             }
             if(name=="GenerateContacts"&&TypeKey(owner)=="LowLevelPhysics.ImmediatePhysics"&&
                 key is "LowLevelPhysics.GeometryHolder" or "LowLevelPhysics.ImmediateTransform" or
@@ -309,6 +353,7 @@ namespace PolySpecs.Editor
                owner==typeof(UnityEngine.Rendering.ScriptableRenderContext)&&name=="DrawRenderers"&&
                     (element==typeof(UnityEngine.Rendering.ShaderTagId)||element==typeof(UnityEngine.Rendering.RenderStateBlock))||
                owner==typeof(UnityEngine.Profiling.Profiler)&&name=="GetAllCategories"&&element==typeof(Unity.Profiling.ProfilerCategory)||
+               TypeKey(owner)=="Rendering.CullingResults"&&name is ("SetLightIndexMap" or "SetReflectionProbeIndexMap")&&element==typeof(int)||
                owner==typeof(UnityEngine.U2D.SpriteDataAccessExtensions)||
                owner==typeof(Sprite)&&(name=="GetBlendShapeFrame"||name=="UpdateBlendShapeFrame"||name=="AddBlendShapeFrame")||
                TypeKey(owner)=="ImageConversion"&&name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal)||

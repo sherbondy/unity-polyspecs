@@ -115,8 +115,9 @@ namespace PolySpecs.Editor
                 case "ARPointCloudManager":case "ARPointCloud":
                 case "ARTrackedImageManager":case "ARTrackedImage":
                 case "ARPlane":case "ARRaycast":case "ARAnchor":break;
-                case "ARCameraBackground":case "ARCameraManager":case "ARInputManager":
-                    report.Warn("PS474",path,type.Name+" uses the SPECS display and device tracking. Camera images, native camera configuration and AR camera events are unavailable.");
+                case "ARCameraManager":break;
+                case "ARCameraBackground":case "ARInputManager":
+                    report.Warn("PS474",path,type.Name+" uses optical passthrough and device tracking. Enable Camera Frames on ARCameraManager projects that require a world camera stream.");
                     return true;
                 default:return false;
             }
@@ -125,7 +126,14 @@ namespace PolySpecs.Editor
             var item=new JObject{{"type",TypeKey(type)},{"enabled",((Behaviour)c).enabled}};
             int Number(string name,int fallback)=>fields.FindProperty(name)?.intValue??fallback;
             bool Flag(string name,bool fallback)=>fields.FindProperty(name)?.boolValue??fallback;
-            if(type.Name=="ARSession"){
+            if(type.Name=="ARCameraManager"){
+                item["autoFocusRequested"]=Flag("m_AutoFocus",true);
+                item["imageStabilizationRequested"]=Flag("m_ImageStabilization",false);
+                item["requestedFacingDirection"]=Number("m_FacingDirection",1);
+                item["requestedLightEstimation"]=Number("m_LightEstimation",0);
+                item["requestedBackgroundRenderingMode"]=Number("m_RenderMode",0);
+                item["requestedCameraTorchMode"]=Number("m_TorchMode",0);
+            }else if(type.Name=="ARSession"){
                 item["attemptUpdate"]=Flag("m_AttemptUpdate",true);
                 item["matchFrameRateRequested"]=Flag("m_MatchFrameRate",true);
                 item["requestedTrackingMode"]=Number("m_TrackingMode",2);
@@ -157,6 +165,8 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesARRecords {get;private set;}
+        internal bool UsesARCamera {get;private set;}
+        internal bool UsesWebCam {get;private set;}
         internal JObject ARLayouts {get;private set;}
 
         // Reflected offsets keep raw TrackableChanges and NativeArray views
@@ -240,6 +250,10 @@ namespace PolySpecs.Editor
         }
         internal bool ARType(Type type)
         {
+            if(type==typeof(WebCamTexture)||type==typeof(WebCamDevice)){
+                UsesWebCam=UsesAR=UsesARCamera=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=UsesValues=true;
+                return true;
+            }
             if(type.Namespace=="UnityEngine.XR"&&ModuleName(type.Assembly)=="UnityEngine.XRModule"&&
                 type.Name is ("XRMeshSubsystem" or "XRMeshSubsystemDescriptor")){
                 UsesAR=UsesARMeshes=UsesMeshCooking=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=UsesMeshes=true;
@@ -248,6 +262,15 @@ namespace PolySpecs.Editor
             if(type.Namespace=="Unity.XR.CoreUtils.Collections"&&type.Name.StartsWith("ReadOnlyList",StringComparison.Ordinal)){
                 UsesAR=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=true;
                 return false;
+            }
+            if(ARNamespace(type)&&!type.IsEnum&&
+                (type.Name is "ARCameraManager" or "ARCameraFrameEventArgs" or "ARLightEstimationData" or
+                    "XRCameraSubsystem" or "XRCameraSubsystemDescriptor" or "XRCameraConfiguration" or "XRCameraFrame" or
+                    "XRCameraParams" or "XRCameraIntrinsics" or "XRShaderKeywords" or "XRCpuImage"||
+                    type.DeclaringType?.Name=="XRCpuImage"&&type.Name is ("Plane" or "ConversionParams" or "AsyncConversion"))){
+                UsesAR=UsesARCamera=UsesGuid=UsesInt64=UsesCollections=UsesBuffers=UsesValueContracts=UsesValues=true;
+                UsesAwaitables=UsesScheduling=true;
+                return true;
             }
             if(ARNamespace(type)&&!type.IsEnum&&type.Name is
                 "XRImageTrackingSubsystem" or "XRImageTrackingSubsystemDescriptor" or "XRReferenceImageLibrary" or

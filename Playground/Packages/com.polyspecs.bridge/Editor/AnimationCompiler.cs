@@ -529,6 +529,78 @@ namespace PolySpecs.Editor
                 return "rect:"+name+":"+property.Last();
             }
 
+            internal string PropertyRoute(EditorCurveBinding channel,Transform t,string key=null)
+            {
+                string p=channel.propertyName;
+                if(channel.type.FullName=="UnityEngine.UIElements.PanelRenderer")key=scene.PanelKey(p);
+                if(channel.type==typeof(RectTransform))key=RectKey(p);
+                if(typeof(Transform).IsAssignableFrom(channel.type))
+                {
+                    if(p.StartsWith("m_LocalPosition."))key="p."+p.Last();
+                    if(p.StartsWith("m_LocalScale."))key="s."+p.Last();
+                    if(p.StartsWith("m_LocalRotation."))key="q."+p.Last();
+                    if(p.StartsWith("localEulerAngles"))key="e."+p.Last();
+                }
+                if(typeof(Renderer).IsAssignableFrom(channel.type)||typeof(UnityEngine.UI.Graphic).IsAssignableFrom(channel.type))
+                {
+                    if(p=="m_Enabled")key="visible";
+                    if(p=="m_SortingOrder")key="order";
+                    if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&(!target||channel.type==typeof(SpriteRenderer)))
+                        key="blendName:"+p.Substring(11);
+                    if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&t&&
+                        t.TryGetComponent<SkinnedMeshRenderer>(out var skinned)&&skinned.sharedMesh){
+                        var blend=skinned.sharedMesh.GetBlendShapeIndex(p.Substring(11));
+                        if(blend>=0)key="blend:"+blend;
+                    }
+                    if(p=="m_FlipX"||p=="m_FlipY")key=p=="m_FlipX"?"flipX":"flipY";
+                    if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
+                }
+                if(channel.type==typeof(UnityEngine.UI.Image)&&p=="m_FillAmount")key="imageFill";
+                if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material.",StringComparison.Ordinal))
+                    key=BlockKey(p.Substring(9));
+                if(channel.type==typeof(CanvasGroup)&&p=="m_Alpha")key="canvas:alpha";
+                if(channel.type==typeof(ParticleSystem))key=ParticleKey(p);
+                if(key==null)key=ColliderKey(channel.type,p);
+                if(channel.type==typeof(Light)){
+                    if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="lampColor."+p.Last();
+                    if(p=="m_Intensity")key="lampPower";
+                    if(p=="m_Range")key="lampRange";
+                    if(p=="m_SpotAngle")key="lampAngle";
+                    if(p=="m_InnerSpotAngle")key="lampInner";
+                    if(p=="m_ColorTemperature")key="lampKelvin";
+                    if(p=="m_Enabled")key="lampEnabled";
+                }
+                if(channel.type==typeof(UnityEngine.Rendering.SortingGroup)){
+                    if(p=="m_SortingOrder")key="groupOrder";
+                    if(p=="m_Enabled")key="groupEnabled";
+                    if(p=="m_SortAtRoot")key="groupRoot";
+                }
+                if(channel.type.FullName=="Unity.Cinemachine.CinemachineCamera"&&!scene.scripts.Compiles(channel.type)){
+                    if(p=="Lens.OrthographicSize")key="cineSize";
+                    if(p=="Lens.FieldOfView")key="cineFov";
+                    if(p=="Lens.Dutch")key="cineDutch";
+                }
+                if(channel.type.FullName=="UnityEngine.Rendering.Universal.Light2D"){
+                    if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="planarColor."+p.Last();
+                    if(p=="m_Intensity")key="planarIntensity";
+                    if(p=="m_PointLightInnerRadius")key="planarInner";
+                    if(p=="m_PointLightOuterRadius")key="planarOuter";
+                    if(p=="m_FalloffIntensity")key="planarFalloff";
+                    if(p=="m_ShadowIntensity")key="planarShadow";
+                    if(p=="m_ShadowSoftness")key="planarSoftness";
+                    if(p=="m_Enabled")key="planarEnabled";
+                }
+                if(channel.type.FullName==ResolverType&&(p=="m_SpriteHash"||p=="m_SpriteKey"))key="spriteHash";
+                if(typeof(UnityEngine.Animations.IConstraint).IsAssignableFrom(channel.type)&&p=="m_Weight")
+                    key="cw:"+channel.type.Name;
+                if(channel.type.Namespace==IKNamespace&&p=="m_Flip")key="ikFlip";
+                if(channel.type.Namespace==IKNamespace&&p=="m_Weight")
+                    key=channel.type.Name=="IKManager2D"?"ikManagerWeight":"ikSolverWeight";
+                if(channel.type==typeof(GameObject)&&p=="m_IsActive")key="active";
+                if(key==null&&typeof(MonoBehaviour).IsAssignableFrom(channel.type)&&(!target||t&&t.GetComponent(channel.type)))key=ScriptKey(channel.type,p);
+                return key;
+            }
+
             int Clip(AnimationClip source)
             {
                 var clip=overrides.TryGetValue(source,out var substitute)?substitute:source;
@@ -581,72 +653,7 @@ namespace PolySpecs.Editor
                     if(channel.type==typeof(Animator)&&!clip.legacy&&string.IsNullOrEmpty(channel.path)&&
                         !string.IsNullOrEmpty(p)&&!MuscleChannel(p)&&!GenericRoot(channel))
                         key="param:"+p;
-                    if(channel.type.FullName=="UnityEngine.UIElements.PanelRenderer")key=scene.PanelKey(p);
-                    if(channel.type==typeof(RectTransform))key=RectKey(p);
-                    if(typeof(Transform).IsAssignableFrom(channel.type))
-                    {
-                        if(p.StartsWith("m_LocalPosition."))key="p."+p.Last();
-                        if(p.StartsWith("m_LocalScale."))key="s."+p.Last();
-                        if(p.StartsWith("m_LocalRotation."))key="q."+p.Last();
-                        if(p.StartsWith("localEulerAngles"))key="e."+p.Last();
-                    }
-                    if(typeof(Renderer).IsAssignableFrom(channel.type)||typeof(UnityEngine.UI.Graphic).IsAssignableFrom(channel.type))
-                    {
-                        if(p=="m_Enabled")key="visible";
-                        if(p=="m_SortingOrder")key="order";
-                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&(!target||channel.type==typeof(SpriteRenderer)))
-                            key="blendName:"+p.Substring(11);
-                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&t&&
-                            t.TryGetComponent<SkinnedMeshRenderer>(out var skinned)&&skinned.sharedMesh){
-                            var blend=skinned.sharedMesh.GetBlendShapeIndex(p.Substring(11));
-                            if(blend>=0)key="blend:"+blend;
-                        }
-                        if(p=="m_FlipX"||p=="m_FlipY")key=p=="m_FlipX"?"flipX":"flipY";
-                        if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
-                    }
-                    if(channel.type==typeof(UnityEngine.UI.Image)&&p=="m_FillAmount")key="imageFill";
-                    if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material.",StringComparison.Ordinal))
-                        key=BlockKey(p.Substring(9));
-                    if(channel.type==typeof(CanvasGroup)&&p=="m_Alpha")key="canvas:alpha";
-                    if(channel.type==typeof(ParticleSystem))key=ParticleKey(p);
-                    if(key==null)key=ColliderKey(channel.type,p);
-                    if(channel.type==typeof(Light)){
-                        if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="lampColor."+p.Last();
-                        if(p=="m_Intensity")key="lampPower";
-                        if(p=="m_Range")key="lampRange";
-                        if(p=="m_SpotAngle")key="lampAngle";
-                        if(p=="m_InnerSpotAngle")key="lampInner";
-                        if(p=="m_ColorTemperature")key="lampKelvin";
-                        if(p=="m_Enabled")key="lampEnabled";
-                    }
-                    if(channel.type==typeof(UnityEngine.Rendering.SortingGroup)){
-                        if(p=="m_SortingOrder")key="groupOrder";
-                        if(p=="m_Enabled")key="groupEnabled";
-                        if(p=="m_SortAtRoot")key="groupRoot";
-                    }
-                    if(channel.type.FullName=="Unity.Cinemachine.CinemachineCamera"&&!scene.scripts.Compiles(channel.type)){
-                        if(p=="Lens.OrthographicSize")key="cineSize";
-                        if(p=="Lens.FieldOfView")key="cineFov";
-                        if(p=="Lens.Dutch")key="cineDutch";
-                    }
-                    if(channel.type.FullName=="UnityEngine.Rendering.Universal.Light2D"){
-                        if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="planarColor."+p.Last();
-                        if(p=="m_Intensity")key="planarIntensity";
-                        if(p=="m_PointLightInnerRadius")key="planarInner";
-                        if(p=="m_PointLightOuterRadius")key="planarOuter";
-                        if(p=="m_FalloffIntensity")key="planarFalloff";
-                        if(p=="m_ShadowIntensity")key="planarShadow";
-                        if(p=="m_ShadowSoftness")key="planarSoftness";
-                        if(p=="m_Enabled")key="planarEnabled";
-                    }
-                    if(channel.type.FullName==ResolverType&&(p=="m_SpriteHash"||p=="m_SpriteKey"))key="spriteHash";
-                    if(typeof(UnityEngine.Animations.IConstraint).IsAssignableFrom(channel.type)&&p=="m_Weight")
-                        key="cw:"+channel.type.Name;
-                    if(channel.type.Namespace==IKNamespace&&p=="m_Flip")key="ikFlip";
-                    if(channel.type.Namespace==IKNamespace&&p=="m_Weight")
-                        key=channel.type.Name=="IKManager2D"?"ikManagerWeight":"ikSolverWeight";
-                    if(channel.type==typeof(GameObject)&&p=="m_IsActive")key="active";
-                    if(key==null&&typeof(MonoBehaviour).IsAssignableFrom(channel.type)&&(!target||t&&t.GetComponent(channel.type)))key=ScriptKey(channel.type,p);
+                    key=PropertyRoute(channel,t,key);
                     if(key==null||target&&(!t||scene.Id(t)==0)){omitted++;example=p;continue;}
                     var curve=AnimationUtility.GetEditorCurve(clip,channel);
                     if(curve==null||curve.length==0)continue;
@@ -735,6 +742,7 @@ namespace PolySpecs.Editor
                 if(human<0&&!clip.legacy&&settings.loopBlend)record["loopPose"]=true;
                 if(human>=0)record["human"]=human;
                 else if(generic)record["motionRoot"]=scene.GenericMotion(clip);
+                scene.propertyClips.Add((clip,record));
                 clips.Add(record);
                 return index;
             }

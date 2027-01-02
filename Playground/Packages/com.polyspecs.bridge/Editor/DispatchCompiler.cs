@@ -44,10 +44,33 @@ namespace PolySpecs.Editor
             if(!type.ContainsGenericParameters&&(type.IsInterface||typeof(UnityEngine.Object).IsAssignableFrom(type)))
                 contracts.Add(type);
         }
+        bool namedComponents;
+        // GetComponent(string) distinguishes native class names from managed
+        // script names. A typed interface or managed base can still match
+        // through a Type or generic query. Names only match the script itself
+        // and native ancestors, with case preserved.
+        static JArray ComponentNames(Type t)
+        {
+            var names=new List<string>();
+            if(typeof(MonoBehaviour).IsAssignableFrom(t)&&t!=typeof(MonoBehaviour)){
+                names.Add(t.Name);
+                if(t.FullName!=null&&t.FullName!=t.Name)names.Add(t.FullName);
+                t=typeof(MonoBehaviour);
+            }
+            for(;t!=null&&typeof(Component).IsAssignableFrom(t);t=t.BaseType)
+                names.Add(t.Name);
+            return new JArray(names.Distinct());
+        }
         void CompileContracts()
         {
             // A DSP callback and a built-in filter share the component list.
             if(FiltersSound||sceneTypes.Any(t=>AudioFilters.Contains(TypeKey(t))))RequestQuery(typeof(Component));
+            if(namedComponents){
+                RequestQuery(typeof(Component));
+                types["$componentNames"]=new JObject(sceneTypes.Where(t=>typeof(Component).IsAssignableFrom(t))
+                    .GroupBy(TypeKey).OrderBy(g=>g.Key,StringComparer.Ordinal)
+                    .Select(g=>new JProperty(g.Key,ComponentNames(g.First()))));
+            }
             var links=new JObject();
             foreach(var group in ContractForms(contracts).GroupBy(TypeKey).OrderBy(g=>g.Key,StringComparer.Ordinal)){
                 var names=sceneTypes.Where(type=>!receivers.Contains(type)&&group.Any(query=>query.IsAssignableFrom(type)))
@@ -214,6 +237,9 @@ namespace PolySpecs.Editor
             if((!Compiles(t)&&!(NumericData(t)&&runtimeSources.Contains(t)))||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
                 typeof(Delegate).IsAssignableFrom(t)||t.ContainsGenericParameters)return false;
             if(!receivers.Add(t))return true;
+#if UNITY_6000_7_OR_NEWER
+            if(AssetReference(t))ObserveAssetReference(t);
+#endif
             ObserveSubsystem(t);
             if(t.IsClass&&!PipelinePackage(t)){
                 if(PipelineType(t,"VolumeParameter")){RequireVolumeStack();RegisterParameter(t);}
@@ -484,19 +510,34 @@ namespace PolySpecs.Editor
         // Calls through a bound Unity base must still dispatch to overrides
         // in managed components. A non-virtual base call always stays native.
         // Emit a table even if a prefab is discovered later in the work list.
+        // A callback table tells the host how to invoke managed code. It
+        // does not imply a virtual override of a host binding. For example,
+        // a tracked UI interactor must update the contact model before
+        // forwarding to its managed provider. Use the same rule for calls
+        // and method groups, including mixed native/managed interfaces.
+        bool ManagedCallback(MethodInfo method)
+        {
+            var owner=TypeKey(method.DeclaringType);
+            return callbackContracts.Contains(owner)&&
+                (!bindings.TryGetValue(owner,out var native)||!native.Split(' ').Contains(method.Name));
+        }
+
         string NativeVirtual(MethodInfo method,string receiver,string[] args,string fallback)
         {
             if(!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed||Compiles(method.DeclaringType)||
+                managedInterfaces.Contains(method)||
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(System.Text.Encoding).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(System.Text.Decoder).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(System.Text.Encoder).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(System.Text.DecoderFallback).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(System.Text.EncoderFallback).IsAssignableFrom(method.DeclaringType)&&
+                method.DeclaringType!=typeof(UnityEngine.ResourcesAPI)&&method.DeclaringType!=typeof(UnityEngine.ResourceRequest)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.UIElements.VisualElement).IsAssignableFrom(method.DeclaringType)&&
                 TypeKey(method.DeclaringType)!="UIElements.INotifyValueChanged`1"&&
-                !(method.DeclaringType.IsInterface&&(ImageIdentity(method.DeclaringType.Assembly)==ImageIdentity(typeof(UnityEngine.UI.Graphic).Assembly)||
+                !(method.DeclaringType.IsInterface&&(ManagedCallback(method)||
+                    ImageIdentity(method.DeclaringType.Assembly)==ImageIdentity(typeof(UnityEngine.UI.Graphic).Assembly)||
                     method.DeclaringType==typeof(IFormattable)||method.DeclaringType==typeof(IConvertible)||
                     method.DeclaringType==typeof(IFormatProvider)||method.DeclaringType==typeof(ICustomFormatter)||
                     method.DeclaringType==typeof(IComparable)||ClosedFamily(method.DeclaringType,typeof(IEquatable<>))||
@@ -514,6 +555,15 @@ namespace PolySpecs.Editor
             if(NativeImport(method)&&Compiles(method.DeclaringType)){
                 forwarded.Add(method);
                 return Id(method).ToString();
+            }
+            // Registered player contracts can be invoked from managed code
+            // and converted to delegates as well as called by the host. A
+            // native binding may share the same name. Only route a method
+            // group directly to a slot when there is no native fallback.
+            if(dispatch&&method.IsAbstract&&method.DeclaringType.IsInterface&&!method.ContainsGenericParameters&&
+               ManagedCallback(method)){
+                managedInterfaces.Add(method);
+                return "R.method("+VirtualSlot(method)+","+receiver+")";
             }
             if(!Compiles(method.DeclaringType)&&!providerBodies.Contains((method.DeclaringType,method.Name))){
                 // A method group can refer to a public, allow-listed Unity

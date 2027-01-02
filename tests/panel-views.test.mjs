@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const U='UIElements.',PS=U+'PanelSettings',IP=U+'IPanel',VE=U+'VisualElement';
 const M=polyMath();
-function fixture(count=1,settings={},adapter={}){
+function fixture(count=1,settings={},adapter={},viewportDpi=0){
     const methods=[],nodes=[];
     for(let i=0;i<count;i++){
         const root={name:'page'+i,rect:[0,0,360,240],children:[{
@@ -14,7 +14,7 @@ function fixture(count=1,settings={},adapter={}){
         nodes.push({id:i+1,name:'Billboard'+i,document:{enabled:true,settings:{$type:PS,...settings},layout:{width:360,height:240,root}}});
     }
     const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],aspect:1.5,ortho:1,ui:true,
-        toolkit:{graphic:{mesh:'unit'}},panelViews:true,targets:{},nodes},methods,adapter);
+        toolkit:{graphic:{mesh:'unit'}},panelViews:true,targets:{},nodes,viewportDpi},methods,adapter);
     const doc=(n=1)=>s.map[n].document;
     const tick=()=>s.tick(1/60);
     const rt=(width,height)=>s.call('RenderTexture','.ctor',null,[width,height,16,0]);
@@ -161,4 +161,30 @@ test('texture projection is opt-in and accepts a 3D hit for the same hand or mou
     assert.equal(s.ui.hit(ray,null,12,-1),null);
     s.call(PS,'SetScreenToPanelSpaceFunction',doc().settings,[null]);
     assert.equal(s.ui.hit(ray,null,12,-1),null);
+});
+
+test('a calibrated viewport supplies one DPI to Screen, DisplayInfo and physical panels',()=>{
+    for(const viewportDpi of [96,221.75,255]){
+        const {s,doc,tick,prop,rt,map}=fixture(1,{scaleMode:1,referenceDpi:100,fallbackDpi:180},{dpi:310},viewportDpi);
+        prop('targetTexture',rt(600,360));
+        for(const reported of [310,0,NaN]){
+            s.adapter.dpi=reported;tick();
+            assert.equal(s.call('Screen','get_dpi',null,[]),viewportDpi);
+            near(s.call('Screen','get_mainWindowDisplayInfo',null,[]).physicalDpi,viewportDpi);
+            const panel=doc().panel;
+            near(panel.density,viewportDpi/100);
+            near(map(panel,viewportDpi,0).x,100);
+            near(rect(s,panel).width,60000/viewportDpi);
+        }
+    }
+});
+
+test('missing or invalid physical densities use Unity component fallbacks',()=>{
+    const {s,doc,tick,prop,rt}=fixture(1,{scaleMode:1,referenceDpi:100,fallbackDpi:180});
+    prop('targetTexture',rt(600,360));
+    for(const reported of [0,undefined,-10,Infinity,NaN]){
+        s.adapter.dpi=reported;tick();
+        assert.equal(s.call('Screen','get_dpi',null,[]),0);
+        near(doc().panel.density,1.8);
+    }
 });

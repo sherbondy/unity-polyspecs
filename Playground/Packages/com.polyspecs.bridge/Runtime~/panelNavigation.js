@@ -93,6 +93,7 @@ function polyPanelNavigation(M,S,bounds,canFocus,focus,change,pooled,send){
     }
     function target(e,evt,kind){
         if(evt.immediate||evt.defaultPrevented||!e.panel||!canFocus(e))return;
+        if(S.toolkit.groups?.navigation(e,evt,kind))return;
         const range=e.kind==='Slider'||e.kind==='SliderInt';
         if(kind==='NavigationSubmit'){
             if(e.kind==='Toggle'){

@@ -485,3 +485,43 @@ test('Style scalars separate an inline keyword from its backing value, including
     const none=s.call(type,'op_Implicit',null,[1],null,keyword);
     assert.equal(s.call(type,'op_Inequality',null,[shown,none]),0);
 });
+
+test('nested SendEvent retains pooled pointers and drains after the current propagation path',()=>{
+    const {s,go,on,pointer,send,touch}=simulated(),order=[];
+    let cancel;
+    on(go,'PointerMove',e=>{
+        order.push('first');
+        cancel=pointer('Cancel',e);cancel.target=go;
+        send(cancel);
+        s.call('UIElements.EventBase','Dispose',cancel,[]);
+    },true);
+    on(go,'PointerMove',e=>{
+        order.push('last');
+        s.call('UIElements.EventBase','StopPropagation',e,[]);
+    },true);
+    on(go,'PointerMove',()=>order.push('same target bubble'));
+    on(go,'PointerCancel',e=>{
+        assert.equal(e,cancel);
+        assert(!e.released);
+        order.push('cancel');
+    },true);
+    send(pointer('Move',touch(0,1),0));
+    assert.deepEqual(order,['first','last','cancel']);
+    assert(cancel.released);
+});
+test('screen contacts preserve pixel coordinates and release at the current uncaptured pick',()=>{
+    const {s,go,stop,on,inner}=setup(),seen=[];
+    const d={$panelId:1,$viewport:M.v2(118/480,1-53/300),$world:M.v(10,10,10),button:0};
+    on(go,'PointerDown',e=>seen.push(['down',e.position.x,e.position.y]));
+    on(go,'PointerUp',()=>seen.push(['old']));
+    on(stop,'PointerUp',e=>seen.push(['up',e.position.x,e.position.y]));
+    s.toolkit.input.pointer(go,'OnPointerDown',d);
+    d.$viewport=M.v2(251/480,1-42/300);
+    d.pointerEnter={$node:stop.node};
+    s.toolkit.input.pointer(go,'OnPointerUp',d);
+    assert.deepEqual(seen,[['down',118,53],['up',251,42]]);
+    s.call(capture,'CapturePointer',null,[inner,1]);
+    on(inner,'PointerUp',e=>seen.push(['captured',e.target===inner]));
+    s.toolkit.input.pointer(go,'OnPointerUp',d);
+    assert.deepEqual(seen.at(-1),['captured',true]);
+});

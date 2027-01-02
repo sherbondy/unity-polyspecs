@@ -192,7 +192,66 @@ function polyMemberInfo(S){
         }
         return item;
     }
+    const attrType='System.Reflection.CustomAttributeData';
+    const typedArg='System.Reflection.CustomAttributeTypedArgument',namedArg='System.Reflection.CustomAttributeNamedArgument';
+    const signatures=new Map(),constantLists=new WeakMap();
+    function frozenList(list,element){
+        const source=array(list,element);
+        return S.boxes.tag({$readOnly:true,source,$items:source},'System.Collections.ObjectModel.ReadOnlyCollection`1<'+element+'>');
+    }
+    function typedValue(arg){
+        const value=arg.items?frozenList(arg.items.map(typedValue),typedArg):
+            arg.type==='System.Type'&&arg.value!=null?S.boxes.typeObject(arg.value):
+            arg.value==null?null:S.boxes.toObject(constant(arg.value),arg.shape);
+        return {$type:typedArg,$struct:true,argumentType:arg.type,value};
+    }
+    // Reuse a retained member whenever possible. A data-only read still
+    // has a real metadata token without retaining executable game code.
+    function declared(owner,entry,kind){
+        if(!entry)unavailable(owner);
+        const key=owner+'#'+entry.token;
+        if(!signatures.has(key)){
+            const pool=kind===ctorType?constructors(owner,60):kind===fieldType?
+                lookup(owner,undefined,60):propertyList(owner,[60],false);
+            const value=pool.find(m=>m.token===entry.token&&m.owner===owner)||
+                {...entry,$type:kind,owner,reflected:owner};
+            if(kind===ctorType){value.name='.ctor';knownCtors.add(value)}
+            else (kind===fieldType?fields:properties).add(value);
+            signatures.set(key,value);
+        }
+        return signatures.get(key);
+    }
+    function describe(spec){
+        return {$type:attrType,spec};
+    }
+    function description(name,x){
+        if(x==null)S.nullCall();
+        const spec=x.spec;
+        switch(name){
+            case 'get_AttributeType':return spec.type;
+            case 'get_Constructor':return declared(spec.type,spec.constructor,ctorType);
+            case 'get_ConstructorArguments':case 'get_NamedArguments':{
+                let lists=constantLists.get(x);
+                if(!lists)constantLists.set(x,lists={});
+                if(name==='get_ConstructorArguments')
+                    return lists.args??=frozenList((spec.arguments||[]).map(typedValue),typedArg);
+                return lists.named??=frozenList((spec.named||[]).map(({member,argument})=>({
+                    $type:namedArg,$struct:true,typed:typedValue(argument),
+                    member:declared(member.owner,member,member.fieldType?fieldType:propertyType)
+                })),namedArg);
+            }
+            case 'get_Value':return x.value;
+            case 'get_ArgumentType':return x.argumentType;
+            case 'get_TypedValue':return x.typed;
+            case 'get_MemberName':return x.member.name;
+            case 'get_MemberInfo':return x.member;
+            case 'get_IsField':return +(x.member.$type===fieldType);
+        }
+        unavailable(name);
+    }
     function attributes(type,name,obj,args,generic){
+        const data=type===attrType||name==='GetCustomAttributesData'||name==='get_CustomAttributes';
+        if(type===attrType){obj=S.boxes.typeKey(args[0]);args=[]}
         const extension=type==='System.Attribute'||type==='System.Reflection.CustomAttributeExtensions';
         if(extension){obj=S.boxes.typeKey(args[0]);args=args.slice(1)}
         if(obj==null)missing();
@@ -204,6 +263,7 @@ function polyMemberInfo(S){
         let entry=typeof obj==='string'?row(obj):obj,inherited=false;
         if(obj.$type==='System.Reflection.Assembly')entry=S.doc.types.$assemblyAttributes?.[obj.name];
         if(obj.$type==='System.Reflection.Module')entry=S.doc.types.$assemblyAttributes?.[obj.assembly.name]?.module;
+        if(data)return frozenList((entry?.custom||[]).map(describe),attrType);
         while(entry){
             const block=[];
             for(const spec of entry.custom||[]){
@@ -483,7 +543,9 @@ function polyMemberInfo(S){
     return function(type,name,x,args,generic){
         const [a,b]=args;
         if(name==='op_Equality'||name==='op_Inequality')return +((a===b)===(name==='op_Equality'));
-        if(name==='GetCustomAttributes'||name==='GetCustomAttribute'||name==='IsDefined')
+        if((type===attrType&&name!=='GetCustomAttributes')||type===typedArg||type===namedArg)
+            return description(name,x);
+        if(name==='GetCustomAttributesData'||name==='get_CustomAttributes'||name==='GetCustomAttributes'||name==='GetCustomAttribute'||name==='IsDefined')
             return attributes(type,name,x,args,generic);
         if(type==='System.Type'&&['GetConstructor','GetConstructors','GetEvent','GetEvents','GetMembers','GetMethod','GetMethods','GetMember'].includes(name))
             return getMembers(name,x,args);

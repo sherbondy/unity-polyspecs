@@ -166,14 +166,14 @@ namespace PolySpecs.Editor
             if((vertexChannels|pixelChannels)!=0)info["panelUV"]=vertexChannels|pixelChannels;
             if(mesh){
                 info["mesh"]=true;info["forward"]=forward;
-                if(tangent)info["tangent"]=true;
                 if(colors)info["colors"]=true;
-                if(axes&&!forward)info["axes"]=true;
-                if(viewDirection&&!forward)info["viewDirection"]=true;
                 if(indirect)info["indirect"]=true;
-                if(mainLight)info["mainLight"]=true;
-                if(sunRadiance)info["sunRadiance"]=true;
             }
+            if(tangent)info["tangent"]=true;
+            if(axes&&!forward)info["axes"]=true;
+            if(viewDirection&&!forward)info["viewDirection"]=true;
+            if(mainLight)info["mainLight"]=true;
+            if(sunRadiance)info["sunRadiance"]=true;
             return info;
         }
         internal static string Key(string id,int slot)=>id+":"+slot;
@@ -379,10 +379,10 @@ namespace PolySpecs.Editor
                 if(kind.StartsWith("Texture2D",StringComparison.Ordinal))
                     return ConstantTexture(pin["m_Texture"]??pin["m_DefaultTexture"]);
                 if(kind=="PositionMaterialSlot")return Position((int?)pin["m_Space"]??0);
-                if(graph.mesh&&kind=="NormalMaterialSlot")return Normal((int?)pin["m_Space"]??0);
-                if(graph.mesh&&kind=="TangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,false);
-                if(graph.mesh&&kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
-                if(graph.mesh&&kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
+                if(kind=="NormalMaterialSlot")return Normal((int?)pin["m_Space"]??0);
+                if(kind=="TangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,false);
+                if(kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
+                if(kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
                 if(kind=="GradientInputMaterialSlot")return new Expr("",-1,pin["m_Gradient"] as JObject??pin["m_Value"] as JObject);
                 // An unwired dynamic slot still owns a whole vector of
                 // defaults. Resolve its dimension from connected numeric
@@ -665,6 +665,13 @@ namespace PolySpecs.Editor
             }
             internal void Finish(JArray styles)
             {
+                // Both unlit mesh and panel variants can read normals, the
+                // camera or the main light. Forward-lit passes bind their
+                // own basis in ShadeForward.
+                if(graph.axes){
+                    Uniform("axisX",4);Uniform("axisY",4);Uniform("axisZ",4);
+                    if(graph.viewDirection)Uniform("viewAxis",4);
+                }
                 if(graph.lit&&styles!=null){
                     bool normals=styles.Any(s=>s.Count()>3&&(bool)s[3]);
                     if(normals)LightingCode.Normal(Emit,normal.code);

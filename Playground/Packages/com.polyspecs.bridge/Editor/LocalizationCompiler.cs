@@ -22,10 +22,14 @@ namespace PolySpecs.Editor
         {
             var t=m.DeclaringType;
             if(t.Assembly.GetName().Name!="UnityEngine.LocalizationRuntimeModule")return false;
+            if(t.FullName is "Unity.Localization.SharedTableData" or "Unity.Localization.ResourceTable")return true;
             if(t.FullName=="Unity.Localization.ResourceDatabase")
                 return m.Name is "Format" or "FormatEntry" or "FormatString" or "PostProcess" or "EntryValue" or
                     "GetEntry" or "GetLocalizedString" or "ResolveEntry" or "ResolveFromReference" or
-                    "ResolveFallback" or "Resolve" or "IsSmart" or "CurrentVariantKey" or "IsUsable" or "EntryHasAsset";
+                    "ResolveFallback" or "Resolve" or "IsSmart" or "CurrentVariantKey" or "IsUsable" or "EntryHasAsset" or
+                    "GetLocalizedAsset" or "GetLocalizedAssetAsync" or "LoadLocalizedAsset" or "LoadLocalizedAssetAsync" or
+                    "get_Cache" or "AssetCacheId" or "TableAddress" or "OnLocaleChanged" or "ReleaseLocaleAssetsNextFrame" or
+                    "ReleaseAssets" or "ReleaseAllAssets" or "get_ContentVersion" or "ResolveEntryAsync" or "EntryLoader" or "VariantEntryLoader";
             return t.FullName=="Unity.Localization.LocalizationSettings"&&m.Name=="GetLocale";
         }
         internal void RequireLocalization(Type t)
@@ -45,6 +49,7 @@ namespace PolySpecs.Editor
             Localization["stop"]=Id(evt.RemoveMethod);
             Localization["default"]=Id(typeof(Unity.SmartStrings.Smart).GetProperty("Default").GetMethod);
             Localization["entry"]=Id(typeof(ResourceDatabase).GetMethod("ResolveEntry",BindingFlags.Instance|BindingFlags.NonPublic));
+            Localization["localeChanged"]=Id(typeof(ResourceDatabase).GetMethod("OnLocaleChanged",BindingFlags.Instance|BindingFlags.NonPublic));
             Localization["format"]=Id(typeof(ResourceDatabase).GetMethod("GetLocalizedString"));
 #endif
             var entry=assembly.GetType("Unity.Localization.StringEntry",true);
@@ -82,14 +87,13 @@ namespace PolySpecs.Editor
                 var payload=new JObject();
                 variables.Add(payload);
                 if(item is LocalizedString reference){
-                    var table=reference.TableReference;
-                    var entry=reference.TableEntryReference;
-                    payload["table"]=table.TableCollectionName;
-                    payload["guid"]=table.TableCollectionNameGuid.ToString();
-                    payload["key"]=entry.Key;
-                    payload["id"]=Words(entry.KeyId);
-                    payload["locale"]=reference.LocaleOverride.Code;
-                    payload["fallback"]=reference.EnableFallback;
+                    ReferenceFields(reference,reference.TableEntryReference,payload);
+                    if(reference is LocalizedStringList list){
+                        var t=PlayerType(list.GetType());
+                        Observe(t);
+                        payload["list"]=Id(t.GetConstructor(Type.EmptyTypes));
+                        payload["separator"]=list.Separator;
+                    }
                     if(reference.LocalVariables?.Count>0){
                         var group=reference.LocalVariables.GetType();
                         Localization["add"]=Id(group.GetMethod("Add"));
@@ -121,6 +125,98 @@ namespace PolySpecs.Editor
                 }
             }
             return new JObject{{"$localized",variables}};
+        }
+
+        static void ReferenceFields(LocalizedReference reference,TableEntryReference entry,JObject payload)
+        {
+            var table=reference.TableReference;
+            payload["table"]=table.TableCollectionName;
+            payload["guid"]=table.TableCollectionNameGuid.ToString();
+            payload["key"]=entry.Key;
+            payload["id"]=Words(entry.KeyId);
+            payload["locale"]=reference.LocaleOverride.Code;
+            payload["fallback"]=reference.EnableFallback;
+        }
+
+        internal static bool AssetReference(Type t)=>t.IsGenericType&&t.GetGenericTypeDefinition().FullName=="Unity.Localization.LocalizedAsset`1"&&
+            t.Assembly.GetName().Name=="UnityEngine.LocalizationRuntimeModule";
+
+        void ObserveAssetReference(Type type)
+        {
+            RequireLocalization(type);
+            // Retain the event delegates for the exact closed asset type.
+            var bindings=Localization["assetBindings"] as JObject;
+            if(bindings==null)Localization["assetBindings"]=bindings=new JObject();
+            var changed=type.GetEvent("AssetChanged");
+            bindings[TypeKey(type)]=new JObject{
+                {"type",TypeKey(type.GetGenericArguments()[0])},{"handler",RuntimeKey(changed.EventHandlerType)},
+                {"start",Id(changed.AddMethod)},{"stop",Id(changed.RemoveMethod)}};
+        }
+
+        internal JObject LocalizedAssetValue(LocalizedReference reference)
+        {
+            RequireLocalization(typeof(LocalizedReference));
+            var source=reference.GetType();
+            var type=PlayerType(source);
+            Observe(type);
+            var entry=(TableEntryReference)source.GetProperty(nameof(LocalizedString.TableEntryReference)).GetValue(reference);
+            var payload=new JObject{{"type",TypeKey(type)},{"ctor",Id(type.GetConstructor(Type.EmptyTypes))}};
+            ReferenceFields(reference,entry,payload);
+            return new JObject{{"$localizedAsset",payload}};
+        }
+
+        internal Func<UnityEngine.Object,string,JToken> CaptureLocaleAsset;
+        // Use the ordinary SerializeReference graph for each table. Selector
+        // implementations and other IMetadata records can refer to each other.
+        internal Func<UnityEngine.Object,IReadOnlyList<MetadataCollection>,JObject> CaptureMetadata;
+        void SaveMetadata(JObject record,UnityEngine.Object owner,List<MetadataCollection> values)
+        {
+            if(!values.Any(v=>v!=null&&v.Entries.Count!=0))return;
+            if(CaptureMetadata==null)throw new NotSupportedException("Export table metadata from a scene.");
+            record["metadata"]=CaptureMetadata(owner,values);
+        }
+
+        // The module resolves a stored path with Load<Object> and optionally
+        // LoadAll<Object> for a [subasset]. Link only authored paths if this
+        // player has no way to change the stores. A reachable writer, custom
+        // data, reflection or deserialization restores ordinary dynamic lookup.
+        readonly SortedSet<string> localeStores=new SortedSet<string>(StringComparer.Ordinal);
+        bool readStore,readSubassets,liveStores;
+        int capturedStores=-1;
+        int captureKinds;
+        internal void LocaleStore(string address)
+        {
+            if(!string.IsNullOrEmpty(address))localeStores.Add(address);
+        }
+
+        bool LocaleLookup(MethodBase owner,Type type,bool all)
+        {
+            if(type!=typeof(UnityEngine.Object)||owner.Name!="LoadFromResources"||
+               owner.DeclaringType.FullName!="Unity.Localization.SubAssetAddress"||
+               owner.DeclaringType.Assembly.GetName().Name!="UnityEngine.LocalizationRuntimeModule")return false;
+            if(all)readSubassets=true;
+            else readStore=true;
+            return true;
+        }
+
+        void LinkLocaleStores()
+        {
+            if(!readStore&&!readSubassets)return;
+            int kinds=(readStore?1:0)|(readSubassets?2:0);
+            bool dynamic=localeStores.Count==0||reflectFields||UsesJson||
+                methods.Any(m=>m.Name=="set_Default"&&m.DeclaringType.IsConstructedGenericType&&
+                    m.DeclaringType.GetGenericTypeDefinition().FullName=="Unity.Localization.AssetEntryBase`1"&&
+                    m.DeclaringType.GetGenericArguments()[0]==typeof(string));
+            if(captureKinds==kinds&&(liveStores||!dynamic&&capturedStores==localeStores.Count))return;
+            captureKinds=kinds;
+            capturedStores=localeStores.Count;
+            liveStores|=dynamic;
+            var addresses=liveStores?null:localeStores.ToArray();
+            if(readStore)RetainResource(typeof(UnityEngine.Object),addresses,false,null);
+            if(!readSubassets)return;
+            var paths=addresses?.Where(s=>s.EndsWith("]",StringComparison.Ordinal)&&s.LastIndexOf('[')>0)
+                .Select(s=>s.Substring(0,s.LastIndexOf('['))).Distinct(StringComparer.Ordinal).ToArray();
+            if(paths==null||paths.Length>0)RetainResource(typeof(UnityEngine.Object),paths,true,null);
         }
 
         void LocalizationAssets()
@@ -170,8 +266,28 @@ namespace PolySpecs.Editor
                     if(folder.TryLoadAsset<ResourceTable>(new AssetKey(address,typeof(ResourceTable),null),out var table)&&table)
                         assets.Add(address,table);
             }else{
-                report.Error("PS581",settings.name,"Use a referenced asset or Resources provider to bundle offline localization tables.");
+                report.Error("PS581",settings.name,provider==null?
+                    "No localization provider is selected. Register it with settings.Database.AssetProvider.AddProvider(provider) before assigning settings.SelectedProvider.":
+                    "Use a referenced asset or Resources provider to bundle offline localization tables. Found "+provider.GetType().FullName+".");
                 return;
+            }
+            // The variant entry classes are internal to the player module.
+            var module=typeof(ResourceTable).Assembly;
+            var variantString=module.GetType("Unity.Localization.VariantStringEntry");
+            var variantAsset=module.GetType("Unity.Localization.VariantAssetEntry");
+            JArray Variants(object entry,string assetPath=null)
+            {
+                var values=entry.GetType().GetField("m_Variants",fields)?.GetValue(entry) as System.Collections.IEnumerable;
+                if(values==null)throw new NotSupportedException("The localization variants could not be read.");
+                var choices=new JArray();
+                foreach(var choice in values){
+                    var t=choice.GetType();
+                    var label=(string)t.GetField("m_Key",fields).GetValue(choice);
+                    var item=t.GetField("m_Value",fields).GetValue(choice);
+                    JToken token=assetPath==null?new JValue((string)item):CaptureLocaleAsset((UnityEngine.Object)item,assetPath+"/"+label);
+                    choices.Add(new JArray(label,token));
+                }
+                return choices;
             }
             var collections=new Dictionary<SharedTableData,int>();
             foreach(var group in assets.GroupBy(pair=>pair.Value)){
@@ -186,37 +302,52 @@ namespace PolySpecs.Editor
                     collections.Add(data,index);
                     var keys=new JArray();
                     foreach(var row in data.Entries)
-                        if(row!=null)keys.Add(new JArray(Words(row.Id),row.Key,(int)row.Flags,row.IsSmart));
-                    shared.Add(new JObject{{"name",data.name},{"title",data.TableCollectionName},
-                        {"guid",data.TableCollectionNameGuid.ToString()},{"keys",keys}});
+                        if(row!=null)keys.Add(new JArray(Words(row.Id),row.Key,(int)row.Flags));
+                    var description=new JObject{{"name",data.name},{"title",data.TableCollectionName},
+                        {"guid",data.TableCollectionNameGuid.ToString()},{"keys",keys}};
+                    var annotations=new List<MetadataCollection>{data.Metadata};
+                    annotations.AddRange(data.Entries.Where(row=>row!=null).Select(row=>row.Metadata));
+                    SaveMetadata(description,data,annotations);
+                    shared.Add(description);
                 }
                 var entries=new JArray();
+                var metadata=new List<MetadataCollection>{table.Metadata};
                 foreach(var value in table.Entries){
                     if(value==null)continue;
-                    if(value is not StringEntry text){
-                        report.Error("PS581",table.name,"Use a string table. Asset entries require an offline asset provider.");
+                    var type=value.GetType();
+                    var row=new JArray{Words(value.KeyId)};
+                    if(value is StringEntry text&&(type==typeof(StringEntry)||type==variantString)){
+                        row.Add(text.Value);
+                        if(type==variantString)row.Add(Variants(text));
+                    }else if(value is AssetEntry asset&&(type==typeof(AssetEntry)||type==variantAsset)){
+                        if(CaptureLocaleAsset==null)throw new NotSupportedException("Export localized assets from a scene.");
+                        var path=table.name+"/"+value.KeyId;
+                        row.Add(CaptureLocaleAsset(asset.DirectAsset,path));
+                        row.Add(type==variantAsset?(JToken)Variants(asset,path):JValue.CreateNull());
+                        row.Add(type.Name);
+                    }else if(type==typeof(ResourceAssetEntry)){
+                        // Its managed loader uses Resources.Load and LoadAll
+                        // including Unity's sub-asset address selection.
+                        Observe(type);
+                        var address=((ResourceAssetEntry)value).Default;
+                        LocaleStore(address);
+                        row.Add(address);
+                        row.Add(JValue.CreateNull());
+                        row.Add(type.Name);
+                    }else{
+                        report.Error("PS581",table.name,"Unsupported offline localization entry "+type.FullName+
+                            ". Use string, direct asset, variant or Resources entries.");
                         continue;
                     }
-                    var row=new JArray(Words(text.KeyId),text.Value);
-                    if(text.GetType().Name=="VariantStringEntry"){
-                        var choices=new JArray();
-                        var values=text.GetType().GetField("m_Variants",fields)?.GetValue(text) as System.Collections.IEnumerable;
-                        if(values==null)report.Error("PS581",table.name,"The string variants could not be read.");
-                        else foreach(var choice in values){
-                            var t=choice.GetType();
-                            choices.Add(new JArray(t.GetField("m_Key",fields).GetValue(choice),
-                                t.GetField("m_Value",fields).GetValue(choice)));
-                        }
-                        row.Add(choices);
-                        var selector=typeof(SharedTableData).GetMethod("GetVariantSelector",fields)?.Invoke(data,new object[]{text.KeyId});
-                        if(selector!=null)report.Error("PS581",table.name,"Runtime variant selectors require an explicit device key. Select a variant with GetValue in script.");
-                    }
                     entries.Add(row);
+                    metadata.Add(value.Metadata);
                 }
                 var code=table.LocaleIdentifier.Code;
                 literalNames.Add(code);
-                tables.Add(new JObject{{"name",table.name},{"locale",code},{"shared",index},{"entries",entries},
-                    {"addresses",new JArray(group.Select(g=>g.Key))}});
+                var resource=new JObject{{"name",table.name},{"locale",code},{"shared",index},{"entries",entries},
+                    {"addresses",new JArray(group.Select(g=>g.Key))}};
+                SaveMetadata(resource,table,metadata);
+                tables.Add(resource);
             }
         }
 #endif

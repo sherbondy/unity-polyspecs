@@ -14,6 +14,8 @@ namespace PolySpecs.Checks.Editor
         sealed class World {}
         sealed class Score {}
         sealed class Streak {}
+        sealed class SignedHandle {}
+        sealed class UnsignedHandle {}
         struct Pair
         {
             public int x;
@@ -61,6 +63,27 @@ namespace PolySpecs.Checks.Editor
             alias.y^=42;
             return unchecked(p[0]*13+alias.y+snapshot.y*23);
         }
+        static unsafe int HandleStep(int value)
+        {
+            // Force address-aware IL and use both the original and an aliased
+            // reference. The same ldind.i would read a pointer in a T** loop.
+            int* scratch=stackalloc int[2];
+            var left=SharedStatic<IntPtr>.GetOrCreate<World,SignedHandle>();
+            var right=SharedStatic<UIntPtr>.GetOrCreate<World,UnsignedHandle>();
+            ref IntPtr alias=ref left.Data;
+            alias=new IntPtr(value);
+            right.Data=new UIntPtr(unchecked((uint)~value));
+            IntPtr signed=left.Data;
+            UIntPtr unsigned=right.Data;
+            if(alias.ToInt64()!=value||unsigned.ToUInt64()!=unchecked((uint)~value))
+                throw new InvalidOperationException();
+            scratch[0]=signed.ToInt32();
+            scratch[1]=unchecked((int)unsigned.ToUInt32());
+            if(scratch[0]!=value||scratch[1]!=~value)throw new InvalidOperationException();
+            left.Data=IntPtr.Zero;
+            return alias==IntPtr.Zero?scratch[1]:scratch[0];
+        }
+
         static int HashStep(int value)
         {
             var t=(value&1)==0?typeof(Score):typeof(World);
@@ -77,7 +100,7 @@ namespace PolySpecs.Checks.Editor
             var compilerReport=new BuildReport();
             var compiler=new ScriptCompiler(compilerReport);
             compiler.Register(typeof(SharedStorageChecks));
-            var list=new Func<int,int>[] {Initialize,ScoreStep,PairStep,HashStep};
+            var list=new Func<int,int>[] {Initialize,ScoreStep,PairStep,HashStep,HandleStep};
             var callbacks=list.Select(f=>new{id=compiler.RegisterCallback(f.Method),name=f.Method.Name}).ToArray();
             var random=new Random(73);
             var inputs=Enumerable.Range(0,128).Select(i=>i switch{
@@ -92,7 +115,8 @@ namespace PolySpecs.Checks.Editor
             File.WriteAllText(dir+"/methods.js",program);
             File.WriteAllText(dir+"/scene.json",JsonConvert.SerializeObject(new{
                 v=1,types=compiler.types,symbols=compiler.symbols,nodes=Array.Empty<int>(),i64=true,
-                pointers=compiler.AddressLayouts(),valueContracts=true
+                pointers=compiler.AddressLayouts(),valueContracts=true,
+                plugins=new{calls=compiler.imports.calls,native=compiler.imports.required}
             }));
             File.WriteAllText(dir+"/expected.json",JsonConvert.SerializeObject(new{callbacks,inputs,results}));
         }

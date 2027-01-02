@@ -24,6 +24,19 @@ namespace PolySpecs.XR.Editor
             scripts.IncludeImplementation(typeof(XRHandJoint),common,Value("XRCommonHandGesturesState"),
                 Value("XRCommonHandGesturesFlagsExtensions"),typeof(XRHandAimState),typeof(MetaAimHandState),Value("HashCodeUtil"),Value("XRHand"),
                 Value("Processing.XRHandProcessingUtility"),Value("ProviderImplementation.XRHandProviderUtility"));
+            // Use the installed package's device description, state struct,
+            // thresholds and QueueStateEvent code. The provider owns live
+            // tracked controls, which are external to the managed device.
+            var aim=api.GetType(common.Namespace+".MetaAimHand");
+            var state=api.GetType(common.Namespace+".MetaAimHandDeviceState");
+            if(aim!=null&&state!=null){
+                scripts.IncludeImplementation(state,typeof(UnityEngine.InputSystem.XR.XRDeviceDescriptor),
+                    typeof(UnityEngine.InputSystem.XR.XRFeatureDescriptor),typeof(UnityEngine.InputSystem.XR.UsageHint));
+                var names=aim.GetMethods(System.Reflection.BindingFlags.DeclaredOnly|System.Reflection.BindingFlags.Public|
+                    System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Static)
+                    .Where(m=>m.Name is "CreateHand" or "UpdateHand").Select(m=>m.Name).Distinct().ToArray();
+                if(names.Length!=0)scripts.IncludeProviderMethods(aim,names);
+            }
             var system=typeof(XRHandSubsystem);
             scripts.IncludePackageData(common);
             var math=Value("Gestures.XRFingerShapeMath");

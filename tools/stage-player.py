@@ -41,6 +41,9 @@ UPSTREAM.update(dict.fromkeys(('Revive', 'Ribbon', 'Podium', 'Keynote', 'Zenith'
                                'Watermark', 'Magazine', 'Scenery', 'Lexicon', 'Typecase', 'Footbridge', 'Orchard',
                                'Gyrostat'), 'package-control'))
 UPSTREAM.update(dict.fromkeys(('Amber', 'Beryl', 'Citrine', 'Cobalt', 'Flint', 'Graphite', 'Heliodor', 'Jade', 'Lazuli', 'Obsidian', 'Palmtop', 'Peridot', 'Spinel', 'Topaz',), 'package-control'))
+UPSTREAM.update(dict.fromkeys(('Calico', 'Diptych', 'Furnace', 'Groundglass', 'Matte',
+                               'Silkscreen', 'Specimen', 'Spinet', 'Tessera', 'Treadle',
+                               'Trichrome'), 'engine-samples'))
 LEGACY = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Alloy')
 
 
@@ -62,6 +65,13 @@ def probe_source(name, filename):
             type(count) is not int or type(rate) is not int or
             not 0 < count <= 4096 or not 0 < rate <= 240):
         raise ValueError('Invalid probe configuration')
+    clock = profile.get('recordClock', False)
+    display = profile.get('recordDisplay', False)
+    if type(display) is not bool or display and not clock:
+        raise ValueError('Recorded displays require a reference clock')
+    if type(clock) is not bool or clock and any(profile.get(key) for key in
+                                              ('realtime', 'offscreen', 'foreground', 'renderCamera')):
+        raise ValueError('Recorded clocks use a local batch reference player')
     if filename == name + 'Capture.cs':
         base = (PLAYERS / 'Capture.cs.in').read_text()
         # A headless Player can otherwise finish all 900 frames before
@@ -69,6 +79,11 @@ def probe_source(name, filename):
         group = profile.get('project')
         match = '&&!dest.Contains("/' + group + '/Builds/' + name + '-")' if group else ''
         pace = '\n        System.Threading.Thread.Sleep(2);' if profile.get('realtime') else ''
+        if 'renderCamera' in profile:
+            if (profile['renderCamera'] is not True or profile.get('offscreen') or profile.get('foreground') or
+                    not profile.get('packages', {}).get('render-pipelines.universal')):
+                raise ValueError('Camera rendering requires a batch URP player with its own target')
+            pace += '\n' + (PLAYERS / 'CameraStep.cs.in').read_text().rstrip()
         surface = ''
         if profile.get('offscreen'):
             if profile.get('foreground') or not profile.get('packages', {}).get('render-pipelines.universal'):
@@ -77,6 +92,16 @@ def probe_source(name, filename):
             if not all(type(v) is int and 0 < v <= 4096 for v in (w, h)):
                 raise ValueError('Invalid URP reference extent')
             surface = (PLAYERS / 'Offscreen.cs.in').read_text().replace('@Width@', str(w)).replace('@Height@', str(h)) + '\n'
+        if clock:
+            surface = '    readonly System.Collections.Generic.List<double> frames = new System.Collections.Generic.List<double>();\n'
+            pace = '\n        frames.Add(Time.unscaledTimeAsDouble);'
+            writer = '        using(var file=new BinaryWriter(File.Open(Path.Combine(dest,"@label@.values")'
+            if base.count(writer) != 1:
+                raise ValueError('Missing reference writer')
+            base = base.replace(writer, '        using(var output=new BinaryWriter(File.Open(Path.Combine(dest,"frames.bin"),FileMode.CreateNew)))\n'
+                                        '            foreach(var stamp in frames)output.Write(stamp);\n' + writer)
+            if display:
+                base = base.replace(writer, "        using(var displayFile=new BinaryWriter(File.Open(Path.Combine(dest,\"display.bin\"),FileMode.CreateNew))) {\n            displayFile.Write(Screen.width);displayFile.Write(Screen.height);displayFile.Write(Screen.dpi);\n        }\n" + writer)
         base = base.replace('@Surface@', surface).replace('@OtherProject@', match).replace('@Pacing@', pace)
     elif filename == name + 'Trace.js':
         keys, before = 'const keys=null;', ''
@@ -91,6 +116,36 @@ def probe_source(name, filename):
             keys = (PLAYERS / name / 'Interop/Controls.js').read_text().strip()
         base = (PLAYERS / 'Trace.js.in').read_text()
         base = base.replace('@BeforeFrame@', before).replace('@Controls@', keys)
+        if clock:
+            # Expected values never enter this extension. The fresh editor
+            # export fills its timestamp slot from the local binary stream.
+            interval = 'return {frameDelta:1/@Hz@};'
+            if base.count(interval) != 1 or base.count('        frame++;') != 1:
+                raise ValueError('Missing replay step')
+            base = base.replace('    let frame=0,', '    const timestamps=null;\n    let frame=0,')
+            base = base.replace('        frame++;', """        if(!frame)s.call('Time','set_captureFramerate',null,[@Hz@]);
+        if(!timestamps||frame>=timestamps.length&&!t?.complete)
+            throw Error('Reference intervals exhausted for @Name@');
+        const step=frame<timestamps.length?timestamps[frame]-(frame?timestamps[frame-1]:0):1/@Hz@;
+        frame++;""").replace(interval, 'return {frameDelta:step};')
+    elif filename == name + 'Export.cs' and clock:
+        width, height = profile['window']
+        if not all(type(v) is int and 100 <= v <= 2048 for v in (width, height)):
+            raise ValueError('Invalid reference dimensions')
+        base = (PLAYERS / name / 'Editor' / filename).read_text()
+        marker = '    // @RecordClock@\n'
+        if base.count(marker) != 1:
+            raise ValueError('Expected a single reference build')
+        step = (PLAYERS / 'RecordedClock.cs.in').read_text()
+        config = 'gameView = false'
+        if display:
+            config = ('gameView = true, displayAspect = (float)pixelWidth / pixelHeight,\n'
+                      '        viewportWidth = pixelWidth, viewportDpi = density')
+        if profile.get('scriptTarget') == 'Android':
+            config += ',\n        scriptTarget = PolySpecs.Editor.ScriptTarget.Android, playerProfile = PolySpecs.Editor.PlayerProfile.Mobile'
+        display_reader = "    // Headless Unity can choose a drawable size and DPI different from\n    // its command line request. Reproduce the actual logical display.\n    int pixelWidth, pixelHeight;\n    float density;\n    using (var display = new BinaryReader(File.OpenRead(Path.Combine(dir,\"display.bin\")))) {\n        if (display.BaseStream.Length != 12) throw new InvalidDataException(\"Invalid display record.\");\n        pixelWidth = display.ReadInt32();\n        pixelHeight = display.ReadInt32();\n        density = display.ReadSingle();\n        if (pixelWidth < 1 || pixelWidth > 32768 || pixelHeight < 1 || pixelHeight > 32768 ||\n            density < 0 || !float.IsFinite(density)) throw new InvalidDataException(\"Invalid display dimensions.\");\n    }\n" if display else ''
+        step = step.replace('@Display@', display_reader).replace('@Configuration@', config)
+        base = base.replace(marker, step.replace('@Width@',str(width)).replace('@Height@',str(height)))
     else:
         raise ValueError('Expected a player recorder or a trace')
     return (base.replace('@Name@', name).replace('@SYMBOL@', name.upper())
@@ -102,7 +157,8 @@ def probe_source(name, filename):
 def input_bytes(name, folder, file):
     if file == 'ScoreCases.cs':
         return runpy.run_path(str(ROOT / 'tools/score-cases.py'))['source']()
-    if name in PROBES and file in (name + 'Capture.cs', name + 'Trace.js'):
+    if name in PROBES and (file in (name + 'Capture.cs', name + 'Trace.js') or
+                           file == name + 'Export.cs' and PROBES[name].get('recordClock')):
         return probe_source(name, file)
     shared = ('OpticsProbe.cs', 'LinqTrial.cs', 'NumericTrial.cs')
     return ((ROOT / 'Validation' if file in shared else input_root(name)) / folder / file).read_bytes()
@@ -162,6 +218,13 @@ def settings(name, flags=None):
             '  serializedVersion: 32\n  productGUID: ' + guid + '\n'
             '  companyName: PolySpecsValidation\n  productName: ' + name + '\n'
             '  scriptingRuntimeVersion: 1\n  apiCompatibilityLevel: 6\n')
+    # Player validation scans package assemblies even when a test runs
+    # exclusively from recorded input. This adds the macOS Info.plist
+    # descriptions. No permission request or tracking session is started.
+    ar = flags.get('usesARFoundation') or 'xr.arfoundation' in flags.get('packages', {})
+    if ar:
+        text += '  cameraUsageDescription: This Unity AR Foundation test uses the camera only when an AR tracking session is running.\n'
+        text += '  microphoneUsageDescription: This AR Foundation player includes optional microphone support. Recorded tests do not activate the microphone.\n'
     if flags.get('framework'):
         text += '  apiCompatibilityLevelPerPlatform:\n    Standalone: 3\n'
     if flags.get('linear'):
@@ -178,7 +241,7 @@ def settings(name, flags=None):
         text += f'  scriptingDefineSymbols:\n    Standalone: {defines}\n'
         if flags.get('scriptTarget') == 'Android':
             text += f'    Android: {defines}\n'
-    return text if any(flags.get(k) for k in ('framework', 'linear', 'tweens', 'inputBackend')) else None
+    return text if ar or any(flags.get(k) for k in ('framework', 'linear', 'tweens', 'inputBackend')) else None
 
 
 def inputs(name):
@@ -198,6 +261,12 @@ def inputs(name):
         yield 'Runtime', reader + 'Capture.cs', root
         yield 'Editor', reader + 'Export.cs', 'AgentScripts'
         yield 'Interop', reader + 'Trace.js', 'Inputs'
+    if name == 'Impasto':
+        yield 'Runtime', 'ImpastoFeature.cs', root
+    if name == 'Indigo':
+        yield 'Fixtures', 'Indigo.shader', root
+    if name == 'Verdigris':
+        yield 'Fixtures', 'ColorStudy.shader', root
     if name == 'Marquee':
         yield 'Runtime', 'MarqueeSource.cs', root
     if name == 'Atrium':
@@ -252,7 +321,7 @@ def stage_cohort(name, parent, source=None, sdk=None):
         raise ValueError('Expected paired comparisons')
     dependencies, flags = {}, {}
     upstream = {UPSTREAM[lab] for lab in clients if lab in UPSTREAM}
-    if not upstream <= {'package-control', 'bagel-express'} or len(upstream) > 1:
+    if not upstream <= {'package-control', 'bagel-express', 'engine-samples'} or len(upstream) > 1:
         raise ValueError('One source root per shared project')
     if bool(upstream) != (source is not None):
         raise ValueError('Check --source for ' + name)
@@ -291,8 +360,14 @@ def stage_cohort(name, parent, source=None, sdk=None):
                 if not entry.is_file():
                     continue
                 rel = entry.relative_to(temp)
-                if rel.parts[0] in ('Packages', 'ProjectSettings'):
+                if rel.parts[0] == 'Packages':
                     continue
+                if rel.parts[0] == 'ProjectSettings':
+                    # Use shared Player settings, but keep the pinned graphics
+                    # settings of any controls that supply a render pipeline.
+                    if (UPSTREAM.get(lab) != 'engine-samples' or rel.name not in
+                            ('GraphicsSettings.asset', 'QualitySettings.asset', 'TagManager.asset')):
+                        continue
                 if entry.resolve() != entry:
                     raise ValueError('Unexpected linked input')
                 dest = project / move.get(rel, rel)
@@ -303,8 +378,9 @@ def stage_cohort(name, parent, source=None, sdk=None):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 entry.rename(dest)
         conf = project / 'ProjectSettings'
-        conf.mkdir()
+        conf.mkdir(exist_ok=True)
         (conf / 'ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1\n')
+        flags['usesARFoundation'] = 'com.unity.xr.arfoundation' in dependencies
         options = settings(name, flags)
         if options:
             (conf / 'ProjectSettings.asset').write_text(options)

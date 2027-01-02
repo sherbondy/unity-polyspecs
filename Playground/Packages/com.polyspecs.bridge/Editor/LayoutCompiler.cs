@@ -13,6 +13,10 @@ namespace PolySpecs.Editor
         // which may be a slice or stack storage, not a detached JS array.
         static bool RectBody(System.Reflection.MethodBase method)
         {
+            // The one-argument overload resolves Camera.main each call.
+            // Unity projects all four corners unless the canvas is an
+            // overlay or no camera was supplied. Keep both player bodies.
+            if(method.DeclaringType==typeof(RectTransformUtility)&&method.Name=="GetScreenRect")return true;
             if(method.DeclaringType!=typeof(RectTransform))return false;
             return method.Name is "GetRectInParentSpace" or "GetParentSize" or
                 "GetLocalLeft" or "GetLocalRight" or "GetLocalTop" or "GetLocalBottom" or

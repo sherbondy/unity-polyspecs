@@ -185,7 +185,6 @@ namespace PolySpecs.Editor
                     }
                     case "ViewDirection":return View((int?)node["m_Space"]??2);
                     case "MainLightDirection":{
-                        if(!graph.mesh)throw Gap("main directional light outside mesh pass");
                         SunUniform("sunDirection");
                         return new Expr("sunDirectionInput.xyz",3);
                     }
@@ -268,7 +267,7 @@ namespace PolySpecs.Editor
                         return Swizzle(clock,Math.Min(port,3));
                     }
                     case "Position":return Position((int?)node["m_Space"]??0);
-                    case "NormalVector":return graph.mesh?Normal((int?)node["m_Space"]??0):new Expr("system.getSurfaceNormalObjectSpace() * vec3(1.0,1.0,-1.0)",3);
+                    case "NormalVector":return Normal((int?)node["m_Space"]??0);
                     case "Transform":{
                         var conversion=node["m_Conversion"];
                         return Transform(At(0),(int)conversion["from"],(int)conversion["to"],(int?)node["m_ConversionType"]??0,
@@ -414,7 +413,7 @@ namespace PolySpecs.Editor
                 if(from==4)from=2;
                 if(to==4)to=2;
                 if(from==to)return expr.Cast(3);
-                if(graph.mesh&&(kind==1||kind==2)){
+                if(kind==1||kind==2){
                     if(from==3&&(to==2||to==0)){
                         var world=OutOfTangent(expr,normalize);
                         return to==0?Transform(world,2,0,kind,normalize):world;
@@ -425,7 +424,7 @@ namespace PolySpecs.Editor
                         return normalize?new Expr("normalize("+tangent+")",3):tangent;
                     }
                 }
-                if(graph.mesh&&kind==2&&(from==0&&to==2||from==2&&to==0)){
+                if(kind==2&&(from==0&&to==2||from==2&&to==0)){
                     library.Add("rotation");
                     string factor=Binding("scale","scale",3).code;
                     string turn=Binding("rotation","rotation",4).code;

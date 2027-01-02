@@ -409,5 +409,5 @@ function polyValues(M,S) {
         }
         throw Error('Missing value binding '+type+'.'+name);
     }
-    return {decode,zero,call,has,isGrid,gridHash};
+    return {decode,zero,call,has,isGrid,gridHash,box};
 }

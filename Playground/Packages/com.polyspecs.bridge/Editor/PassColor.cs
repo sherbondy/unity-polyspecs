@@ -38,6 +38,12 @@ namespace PolySpecs.Editor
             var file=new FileInfo(source);
             if(file.Length>1024*1024)return;
             string body=File.ReadAllText(source);
+            try{
+                if(RegisterAttachments(mat.shader,body)){BindParameters(mat,surface,path);return;}
+            }catch(Exception ex){
+                report.Error("PS194",path,"Cannot map the attachment pass "+mat.name+". "+ex.Message);
+                return;
+            }
             var inputSlot=SampleInput(body);
             if(inputSlot==null)return;
             try{
@@ -109,6 +115,17 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Enable Fetch Color Buffer to use the blit source.");
             if(ReadMember(feature,"bindDepthStencilAttachment",false))
                 throw new NotSupportedException("Use a color-only Full Screen Pass. A bound depth or stencil attachment cannot be measured as a color transform.");
+            if(!graph&&fetch&&pass==0&&RegisterAttachments(material.shader,body)&&
+                (bool?)data["attachmentPasses"][material.shader.name][0]?["blit"]==true&&
+                (string)data["attachmentPasses"][material.shader.name][0]?["input"]=="_BlitTexture"){
+                assets.panelMaterials.Add(material);
+                var mapped=assets.Surface(material,path);
+                BindParameters(material,mapped,path);
+                return new JObject{
+                    {"screenPass",feature.name},{"pass",pass},{"material",mapped},{"uniformPass",material.shader.name},
+                    {"event",Convert.ToInt32(PropertyOrField(feature,"injectionPoint")??600)}
+                };
+            }
             if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat)||
                 !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
                 throw new NotSupportedException("Export with floating-point texture support.");

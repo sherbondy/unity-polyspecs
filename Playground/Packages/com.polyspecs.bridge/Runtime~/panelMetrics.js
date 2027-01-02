@@ -3,8 +3,15 @@
 // fractional positions, not advances rounded separately for every glyph.
 function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     const {v2}=M;
-    const faces=S.typography.fonts;
-    const glyphs=S.typography.lookup;
+    const faces=S.typography?.fonts||[];
+    const glyphs=S.typography?.lookup||{};
+    const theme=S.doc.panelDefaultMetrics;
+    const base=theme?{panelMetrics:theme}:null;
+    const letters=Object.create(null),pairs=new Map();
+    if(theme){
+        for(let i=0;i<theme.characters.length;i++)letters[theme.characters[i]]=i;
+        for(let i=0;i<theme.pairs?.length;i+=2)pairs.set(theme.pairs[i],theme.pairs[i+1]);
+    }
     const cache=new WeakMap();
     function font(e){
         const d=e.style.unityFontDefinition;
@@ -15,8 +22,9 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     }
     function advance(ch,metrics,em){
         if(ch==='\n'||ch==='\r'||ch==='\u200b'||ch==='\u00ad')return 0;
-        const w=metrics.advances,i=ch==='…'?w.length-2:glyphs[ch];
-        const n=w[i]>=0?w[i]:w[w.length-1]>=0?w[w.length-1]:w[glyphs['?']];
+        const map=metrics===theme?letters:glyphs;
+        const w=metrics.advances,i=ch==='…'?w.length-2:map[ch];
+        const n=w[i]>=0?w[i]:w[w.length-1]>=0?w[w.length-1]:w[map['?']];
         return Math.max(0,n||0)*em*metrics.scale/metrics.sample;
     }
     const ceil=(n,dpi)=>Math.ceil(n*dpi)/dpi;
@@ -26,7 +34,7 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
         let style={size,style:e.style.unityFontStyleAndWeight??e.raw.fontStyle??0};
         for(let i=0;i<text.length;){
             if(rich&&text[i]==='<'){
-                const tag=S.worldText.rich(text,i,style,stack);
+                const tag=S.worldText?.rich(text,i,style,stack);
                 if(tag){style=tag.style;i+=tag.length;continue}
                 if(/^<br\s*\/?>/i.test(text.slice(i,i+8))){
                     out.push({ch:'\n',width:0,extra:0,start:i,...style});
@@ -37,6 +45,12 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
             const space=ch===' '||ch==='\t'||ch==='\u00a0';
             const width=ch==='\t'?advance(' ',metrics,style.size)*10:
                 advance(ch,metrics,style.size)+(space?word:0);
+            if(metrics===theme&&out.length&&cp<=65535){
+                const prior=out[out.length-1];
+                const shift=pairs.get(prior.ch.codePointAt(0)*65536+cp);
+                if(shift&&prior.size===style.size&&prior.style===style.style)
+                    prior.width+=shift*style.size*metrics.scale/metrics.sample;
+            }
             out.push({ch,width,start:i,extra:letter,...style});
             i+=ch.length;
         }
@@ -174,16 +188,20 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     }
     function measure(e,text,width,wm,height,hm,size){
         const explicit=font(e);
-        const f=explicit||(!e.panel&&faces[S.doc.legacyFont]),metrics=f?.panelMetrics;
+        const f=explicit||(!e.panel&&faces[S.doc.legacyFont])||base,metrics=f?.panelMetrics;
         if(!metrics)return v2(NaN,NaN);
         const dpi=e.panel?.density??1;
         if(dpi<=0)return v2();
         const em=size?.value??size??(!e.panel&&e.style.fontSize==null?14:dimension(e,'fontSize',true));
         const exact=wm===1&&hm===1;
-        const limit=Math.floor(width*dpi)/dpi,{wrap,gap}=style(e);
-        const data=exact?null:advanced(e)?
-            shaped(e,f,text||'',em,selection.rich(e),{width:wm?limit:-1,height:hm?height:-1},style(e),true):
-            lines(parse(e,text||'',f,em,selection.rich(e)),metrics,em,limit,wrap&&limit>0,gap);
+        const limit=Math.floor(width*dpi)/dpi,{wrap,gap,collapse}=style(e);
+        const rich=selection?selection.rich(e):e.enableRichText!==false;
+        let caption=text||'';
+        if(f===base&&collapse)caption=caption.replace(/[ \t\n\r]+/g,' ').replace(/^ | $/g,'');
+        const data=exact?null:f!==base&&advanced(e)?
+            shaped(e,f,caption,em,rich,{width:wm?limit:-1,height:hm?height:-1},style(e),true):
+            f===base&&!caption?{width:0,height:em*theme.height*theme.scale/theme.sample}:
+            lines(parse(e,caption,f,em,rich),metrics,em,limit,wrap&&limit>0,gap);
         function axis(value,bound,mode){
             const natural=advanced(e)?ceil(value,dpi):value;
             const limited=mode===1?bound:mode===2?Math.min(natural,bound):natural;
@@ -272,7 +290,7 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
         return cursor(e,index);
     }
     function intrinsic(e,pw,ph,w,h,flow=false){
-        if(!e.dynamic||e.raw.rect||!font(e)?.panelMetrics||e.row||e.slot&&!flow||e.iconPart)return null;
+        if(!e.dynamic||e.raw.rect||!(font(e)||base)?.panelMetrics||e.row||e.slot&&!flow||e.iconPart)return null;
         const align=e.style.alignSelf??e.raw.self??0;
         const row=(e.parent?.style.flexDirection??e.parent?.raw.direction??0)>=2;
         const stretch=(align||e.parent?.style.alignItems||e.parent?.raw.alignItems||4)===4;
@@ -281,7 +299,7 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
         if(!autoWidth&&!autoHeight)return null;
         const [l,t,r,b]=contentInsets(e,pw);
         const max=Math.max(0,(autoWidth?pw:w)-l-r);
-        const preferred=measure(e,selection.caption(e),max,autoWidth?2:1,ph,0);
+        const preferred=measure(e,selection?.caption(e)??e.text??'',max,autoWidth?2:1,ph,0);
         return [autoWidth?preferred.x+l+r:w,autoHeight?preferred.y+t+b:h];
     }
     function draw(e,label,w,h){
@@ -291,8 +309,60 @@ function polyPanelMetrics(M,S,selection,dimension,contentInsets){
     }
     // The exported glyph texture is shared with TextMesh. Only pen
     // positions differ. Keep missing glyph fallback on the native label.
+    // TextCore records glyph bearings in atlas pixels. Keep the line layout
+    // and hit testing in panel units. Every layer uses the same glyph origin,
+    // even when an underlay sits well outside the bounds of its face.
+    function styledMesh(label,w,h,ink,field,paint){
+        const {rects,padding:pad,size,width,height}=field;
+        if(!rects||!(pad>0&&size>0&&width>0&&height>0))return null;
+        const items=label.panelLayout.paint||label.panelLayout.items;
+        const glyphsToDraw=[];
+        for(const it of items){
+            if(/[\s\u200b\u00ad]/.test(it.ch))continue;
+            const rect=rects[glyphs[it.ch]];
+            if(!rect)return null;
+            if(it.size>0&&rect[2]>0&&rect[3]>0)glyphsToDraw.push([it,rect]);
+        }
+        const outline=paint[1]>0&&paint[5]>0,shadow=paint[11]>0;
+        if(glyphsToDraw.length*(1+outline+shadow)>16383)return null;
+        const vertices=[],indices=[];
+        function layer(dx,dy,c,stroke,blur){
+            for(const [it,g]of glyphsToDraw){
+                const k=it.size/size;
+                const x=it.line.left+it.x+dx-w*.5,y=h*.5-it.line.baseline-dy;
+                const weight=it.style&1?field.bold||0:0,slant=it.style&2?field.italic||0:0;
+                const tint=c||it.color||ink;
+                // The outer atlas texel can already interpolate a neighbouring
+                // glyph. Keep the requested contour and its half transition
+                // inside this glyph's own measured distance range.
+                const spread=field.spread||2*(pad+1),gradient=k*spread;
+                const available=Math.max(0,pad-1)/spread;
+                const bias=Math.min(available,weight+stroke/gradient);
+                const softness=Math.min(2*(available-bias),blur/gradient);
+                const start=vertices.length/14;
+                function corner(a,b){
+                    const top=b+g[5]-g[3];
+                    vertices.push(x+(a+g[4]+top*slant)*k,y+top*k,0,0,0,1,(g[0]+a)/width,(g[1]+b)/height,
+                        tint.r,tint.g,tint.b,tint.a,bias,softness);
+                }
+                corner(-pad,-pad);corner(-pad,g[3]+pad);
+                corner(g[2]+pad,g[3]+pad);corner(g[2]+pad,-pad);
+                indices.push(start,start+1,start+2,start+2,start+3,start);
+            }
+        }
+        // Finish a layer across the complete run before the next. Otherwise a
+        // following letter's shadow would cover the preceding letter's face.
+        if(shadow)layer(paint[6],paint[7],M.color(...paint.slice(8,12)),0,Math.max(0,paint[12]));
+        if(outline)layer(0,0,M.color(...paint.slice(2,6)),paint[1],0);
+        layer(0,0,null,0,0);
+        return {vertices,indices,stride:14,renderType:3,texture:field.texture,glyphField:true};
+    }
     function mesh(label,w,h,ink){
         const face=label.face,vertices=[],indices=[];
+        if(face.world.field&&label.glyphPaint){
+            const batch=styledMesh(label,w,h,ink,face.world.field,label.glyphPaint);
+            if(batch)return batch;
+        }
         for(const it of label.panelLayout.paint||label.panelLayout.items){
             if(/[\s\u200b\u00ad]/.test(it.ch))continue;
             const glyph=S.worldText.glyph(face,it.ch,it.size,it.style);

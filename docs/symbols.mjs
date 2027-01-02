@@ -33,6 +33,10 @@ export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+ver
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
+    ResourcesAPIInternal:['Runtime/Export/Resources/Resources.bindings.cs',45,
+        {FindObjectsOfTypeAll:50,FindShaderByName:53,Load:57,LoadAll:60,LoadAsyncInternal:66,UnloadAsset:69}],
+    'UIElements.IDragAndDropData':['Modules/UIElements/Core/DragAndDrop/IDragAndDrop.cs',19,
+        {GetGenericData:21,userData:22,unityObjectReferences:23,entityIds:24,paths:25}],
     'Animations.AnimationPlayableExtensions':['Modules/Animation/ScriptBindings/AnimationPlayableExtensions.bindings.cs',17,{SetAnimatedProperties:20}],
     'IntegratedSubsystemDescriptor\x601':['Modules/Subsystems/IntegratedSubsystemDescriptor.bindings.cs',43,{Create:53}],
     'InputForUI.PointerEvent':['Modules/InputForUI/Events/PointerEvent.cs',14,{eventSource:227}],

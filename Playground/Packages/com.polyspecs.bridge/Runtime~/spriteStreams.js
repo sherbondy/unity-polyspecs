@@ -99,9 +99,9 @@ function polySpriteStreams(M,S){
     }
     function uv(s,d){
         const tex=S.visual.texture(s.texture);
-        if(!tex||tex.$dead)fail('A sprite texture is required','UnityException');
-        const [rx,ry]=s.rect,w=tex.sourceWidth??tex.width,h=tex.sourceHeight??tex.height;
-        d.channels[4]=d.channels[0].map(p=>M.v2(f((f(p.x*s.ppu)+s.pivot[0]+rx)/w),
+        if(tex?.$dead||!tex&&(!s.geometrySprite||s.texture))fail('A sprite texture is required','UnityException');
+        const [rx,ry,rw,rh]=s.rect,w=tex?.sourceWidth??tex?.width??(rw||1),h=tex?.sourceHeight??tex?.height??(rh||1);
+        d.channels[4]=d.channels[0].map(p=>!tex?M.v2():M.v2(f((f(p.x*s.ppu)+s.pivot[0]+rx)/w),
             f((f(p.y*s.ppu)+s.pivot[1]+ry)/h)));
         d.pending=true;
     }

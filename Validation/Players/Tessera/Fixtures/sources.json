@@ -1,0 +1,16 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/Compute/ComputeRendererFeature.cs",
+      "Assets/Tessera/ComputeRendererFeature.cs",
+      "bdf62401058054a2a22a4146b04ebb429f0feceffdf175554861c664815bf4ce"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/Compute/ComputeShaderExample.compute",
+      "Assets/Tessera/ComputeShaderExample.compute",
+      "a7bedb3eaddeb93f6955b4b1b5e7101f1f4444dbdd349b6b7895655f4ec8ed64"
+    ]
+  ]
+}

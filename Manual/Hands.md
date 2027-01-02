@@ -49,6 +49,8 @@ SPECS provides camera-relative attachments. Each ObjectTracking3D owner is a chi
 
 A full hand exposes 26 XR Hands pose slots. The palm and four non-thumb metacarpals are estimates derived from neighboring points. Check `SpecsHands.TryGetPose` and the estimated mask when a feature needs measurements. Orientation and provider calibration can differ between XR systems. No joint radius is supplied. Missing joints remove only their incident bones. A ray is insufficient to infer a skeleton.
 
+To check the visuals, [compare the two XRI line types and the reticle](Rig.md#check-a-line-and-reticle). If both hands point at the same target, lower one hand. Only its beam and joint markers should disappear. Then hold a pinch and rotate the remaining wrist while watching the hit ring.
+
 ## Read joint motion
 
 For a swipe or throw, check the return value on each frame. A stationary finger has a valid velocity of zero. A newly tracked finger has no previous pose to compare.

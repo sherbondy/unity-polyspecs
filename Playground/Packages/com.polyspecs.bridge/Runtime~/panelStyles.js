@@ -76,6 +76,7 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             case ':inactive':return !hasState(e,':active',scope);
             case ':hover':case ':active':{
                 if(key===':active'&&e.activeState!==undefined)return e.activeState;
+                if(key===':hover'&&e.hoverState!==undefined)return e.hoverState;
                 const states=e.panel?.pointerStyles||[];
                 for(let i=key===':hover'?0:1;i<states.length;i+=2)
                     for(let p=states[i];p;p=p.parent)if(p===e)return true;
@@ -522,13 +523,15 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         // Runtime controls inherit the panel theme on attach. UXML already
         // includes these measurements, and must not receive a second inset.
         const defaults=e.dynamic&&!e.raw.rect?e.panel?.defaults?.[e.kind]:null;
-        if(defaults){
+        function applyDefaults(defaults){
             for(const k of Object.keys(defaults))if(k[0]!==':')skin[k]=value(k,defaults[k]);
             for(const key of [':focus',':hover',':active',':disabled']){
                 const row=defaults[key];
                 if(row&&observed(e,key,null))for(const k of Object.keys(row))skin[k]=value(k,row[k]);
             }
         }
+        if(defaults)applyDefaults(defaults);
+        if(e.dynamic&&!e.raw.rect&&S.doc.panelMenus)S.toolkit.menuHost.theme(e,applyDefaults);
         const base=e.raw.styleBase;
         if(base)for(const k of Object.keys(base))skin[k]=value(k,base[k]);
         let inline=e.raw.inline;
@@ -636,6 +639,7 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         if(pointers)for(let i=0;i<pointers.length;i++){
             for(let n=pointers[i];n;n=n.parent)if(n===e){bits|=8<<(i&1);break}
         }
+        if(e.hoverState!==undefined)bits=e.hoverState?bits|8:bits&~8;
         if(e.activeState!==undefined)bits=e.activeState?bits|16:bits&~16;
         return bits;
     }
@@ -678,5 +682,5 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         }
         for(const child of e.children.slice())if(child.parent===e)tree(child);
     }
-    return {init,call,pointers,tree,custom,hasState,apply};
+    return {init,call,pointers,tree,custom,hasState,observed,apply};
 }

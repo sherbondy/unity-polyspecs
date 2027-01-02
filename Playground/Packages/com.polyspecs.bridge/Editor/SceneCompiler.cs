@@ -53,6 +53,7 @@ namespace PolySpecs.Editor
             live=opts.mode==BuildMode.Live;
             report=result;
             if(Standalone&&opts.viewportWidth>0)data["viewportWidth"]=opts.viewportWidth;
+            if(Standalone&&opts.viewportDpi>0)data["viewportDpi"]=opts.viewportDpi;
             if(opts.apiUsageFrame!=0&&opts.mode==BuildMode.Standalone){
                 report.apiUsageSlots=new List<string>();
                 report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
@@ -64,6 +65,12 @@ namespace PolySpecs.Editor
                 FixedPlatform=live?(int?)null:(int)(opts.playerProfile==PlayerProfile.Mobile?
                     RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64)
             };
+#if UNITY_6000_7_OR_NEWER
+            if(Standalone){
+                scripts.CaptureMetadata=TableMetadata;
+                scripts.CaptureLocaleAsset=Reference;
+            }
+#endif
             if(!live)scripts.BundleManifestPath=opts.assetBundleManifestPath;
             inputs=new ActionCatalog(report);
             if(Standalone){
@@ -83,6 +90,7 @@ namespace PolySpecs.Editor
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
                 .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
             assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets,encoding=opts.audioEncoding,canStream=opts.native,variants=opts.audioVariants};
+            if(Standalone)assets.AssetType=scripts.AssetType;
             if(Standalone)assets.collectCustom=CollectTexture;
         }
         // XRI pools attach transforms while users select, release and switch
@@ -447,12 +455,20 @@ namespace PolySpecs.Editor
                 if(scripts.UsesPanelIcons)data["panelIcons"]=true;
                 if(scripts.UsesPanelMetrics)data["panelMetrics"]=true;
                 if(scripts.UsesLists)EnableLists();
+                if(scripts.UsesListDrag)data["listDrag"]=true;
                 if(scripts.UsesTrees)data["trees"]=true;
                 if(scripts.UsesColumns)data["columns"]=true;
                 if(scripts.UsesScrollers)data["scrollers"]=true;
                 if(scripts.UsesVoices)EnableVoices();
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
+                if(scripts.UsesPanelTabs)data["panelTabs"]=true;
+                if(scripts.UsesPanelPanes)data["panelPanes"]=true;
+                if(scripts.UsesPanelGroups)data["panelGroups"]=true;
+                if(scripts.UsesPanelMenus)data["panelMenus"]=true;
+#if UNITY_6000_7_OR_NEWER
+                else foreach(var defaults in pendingMenuStyles)defaults.Remove("$menu");
+#endif
                 if(scripts.UsesPanelPointers)data["panelPointers"]=true;
                 if(scripts.UsesPanelWorld)data["panelWorld"]=true;
                 if(scripts.UsesPanelNavigation)data["panelNavigation"]=true;
@@ -490,6 +506,7 @@ namespace PolySpecs.Editor
                 if(scripts.ReadsStreamingAssets)CaptureStreamingAssets();
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
+                if(scripts.UsesArenas)data["arenas"]=true;
                 if(scripts.UsesMeshBuffers)data["meshBuffers"]=true;
                 if(scripts.UsesMeshData)data["meshData"]=true;
                 if(scripts.UsesMeshAssembly)data["meshAssembly"]=true;
@@ -520,6 +537,7 @@ namespace PolySpecs.Editor
                     data["canvasOrder"]=true;
                 if(scripts.Creates("EventSystems.Physics2DRaycaster")||scripts.RaycasterEditsBlocking)data["queries2D"]=true;
                 AddFallbackFonts();
+                CaptureThemeMetrics();
                 CaptureTypography(nodes);
                 if(scripts.UsesRaycasters||program.Contains("\"UI.GraphicRaycaster\"")||program.Contains("\"EventSystems.BaseRaycaster\"")||
                    program.Contains("\"EventSystems.PhysicsRaycaster\"")||program.Contains("\"EventSystems.Physics2DRaycaster\""))
@@ -618,6 +636,9 @@ namespace PolySpecs.Editor
                 CompleteVolumes();
                 if(scripts.UsesFeatures){
                     data["features"]=true;
+                    if(scripts.UsesCullingResults)data["cullingResults"]=new JObject{
+                        ["lightStride"]=System.Runtime.InteropServices.Marshal.SizeOf<UnityEngine.Rendering.VisibleLight>(),
+                        ["probeStride"]=System.Runtime.InteropServices.Marshal.SizeOf<UnityEngine.Rendering.VisibleReflectionProbe>()};
                     if(scripts.Compatibility)data["renderCompatibility"]=true;
                     if(scripts.UsesRendererLists&&scripts.UsesMotionFilters)data["filterMotion"]=true;
                 }
@@ -798,8 +819,10 @@ namespace PolySpecs.Editor
                 }
                 if(controlLookup)CollectControlPaths(scripts.UsesInputEvents);
                 if(scripts.UsesInputEvents)data["inputEvents"]=new JObject{
+                    ["history"]=scripts.UsesInputHistory,
                     ["streams"]=scripts.EventStreamSlots,
                     ["payloads"]=scripts.EventPayloads.Count==0?null:scripts.EventPayloads,
+                    ["commands"]=scripts.InputCommands.Count==0?null:scripts.InputCommands,
                     ["observer"]=scripts.EventObserverSlot,
                     ["monitors"]=scripts.EventMonitorSlots,
                     ["platform"]=(int)(options.playerProfile==PlayerProfile.Mobile?RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64)
@@ -823,9 +846,17 @@ namespace PolySpecs.Editor
                     finally{UnityEngine.Object.DestroyImmediate(blank);}
                 }
                 if(scripts.UsesPreferences)data["preferences"]=true;
+                if(scripts.UsesMediaAccess)data["mediaAccess"]=true;
                 if(scripts.UsesAR){
                     data["ar"]=new JObject{{"planes",scripts.UsesARPlanes},{"anchors",scripts.UsesARAnchors}};
                     if(scripts.UsesARRecords)data["ar"]["records"]=true;
+                    if(scripts.UsesARCamera){
+                        bool frames=Standalone&&options.cameraFrames;
+                        if(scripts.UsesWebCam)data["ar"]["webcam"]=true;
+                        data["ar"]["camera"]=frames?"local":"off";
+                        if(frames)report.Warn("PS527",scene.name,"This build can request the world camera. Review sensor permissions and data handling. Preview can report no cameras. Test on SPECS.");
+                        else report.Warn("PS526",scene.name,"Camera Frames is off. Camera APIs report no available sensor. Enable it in standalone settings only if this Lens needs camera data.");
+                    }
                     if(scripts.UsesARPoints){
                         data["ar"]["points"]=true;
                         if(options.pointCloudConfidence){
@@ -859,6 +890,8 @@ namespace PolySpecs.Editor
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
+                if((scripts.UsesAimDevice||inputs.aimDevice)&&data["xr"] is JObject handSettings)
+                    handSettings["aimDevice"]=true;
                 if(scripts.UsesXRDevices){
                     var tracking=(JObject)data["xr"];
                     tracking["devices"]=true;
@@ -879,6 +912,7 @@ namespace PolySpecs.Editor
                     report.Warn("PS334","Software keyboard","SPECS provides text, selection and edit callbacks. The floating keyboard has no screen rectangle. Appearance, correction and IME placement are host controlled."+targetNote);
                 }
                 if(scripts.UsesIMGUI){
+                    data["guiSkin"]=ImmediateSkin();
                     data["imgui"]=assets.Quad(new Rect(-.5f,-.5f,1f,1f),Color.white)[0];
                     data["ui"]=true;data["values"]=true;
                     if(scripts.UsesGUIText)data["keyboard"]=true;
@@ -908,6 +942,7 @@ namespace PolySpecs.Editor
                 // already reduced to one weight cannot reconstruct the others.
                 if(scripts.ChangesSkinBudget&&nodes.Any(n=>(string)n["kind"]=="SkinnedMeshRenderer"&&
                     n["skin"]!=null&&n["skinQuality"]==null&&n["cloth"]==null))scripts.RetainSkinBudgets();
+                if(scripts.UsesPropertyBindings)CapturePropertyBindings(nodes);
                 if(scripts.UsesMeshes||editableMeshes.Count>0||data["terrainData"]!=null)EditableFilters(nodes);
                 if(scripts.types["$primitive"]!=null)
                 {
@@ -988,11 +1023,11 @@ namespace PolySpecs.Editor
                 assets.IncludeKeywordSpace=true;
                 data["keywordSpace"]=true;
             }
-            if(Standalone&&(scripts.UsesKeywordSpace||scripts.ReplacesShader||scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
+            if(Standalone&&(data["passMaterials"]!=null||scripts.UsesKeywordSpace||scripts.ReplacesShader||scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
                 bool switches=scripts.UsesKeywordSpace||scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
                 bool info=scripts.UsesShaderInfo;
-                if(scripts.ShaderPassTags){
+                if(scripts.ShaderPassTags||scripts.UsesRendererLists&&scripts.UsesRenderState){
                     assets.IncludePassTags=true;
                     assets.CaptureReplacementTags(scripts.ReplacementTags);
                 }
@@ -1002,7 +1037,7 @@ namespace PolySpecs.Editor
                 bool values=matching||data["primitives"]!=null||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
                 bool textures=matching||data["primitives"]!=null||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.GetTexture(",StringComparison.Ordinal));
                 bool checksum=program.Contains("\"ComputeCRC\"");
-                if(scripts.ShaderNames.Count!=0||values||checksum||info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
+                if(data["passMaterials"]!=null||scripts.ShaderNames.Count!=0||values||checksum||info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
                     program.Contains("HasProperty")||program.Contains("IsKeywordEnabled")||
                     program.Contains("HasTexture")||program.Contains("HasColor")||program.Contains("HasFloat")||
                     program.Contains("HasVector")||program.Contains("HasInt")||program.Contains("\"Lerp\"")){
@@ -1888,6 +1923,7 @@ namespace PolySpecs.Editor
         internal JToken Reference(Object o,string path)
         {
             if(!o)return JValue.CreateNull();
+            if(Standalone)scripts.AssetType(o.GetType());
             if(Standalone&&o is ScriptableObject imageLibrary&&o.GetType().FullName=="UnityEngine.XR.ARSubsystems.XRReferenceImageLibrary")
                 return ImageLibrary(imageLibrary,path);
             if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
@@ -1967,12 +2003,33 @@ namespace PolySpecs.Editor
             }
             return token;
         }
+#if UNITY_6000_7_OR_NEWER
+        JObject TableMetadata(Object owner,IReadOnlyList<Unity.Localization.MetadataCollection> values)
+        {
+            using var serialized=new SerializedObject(owner);
+            var graph=new ManagedGraph(serialized);
+            var rows=new JArray();
+            for(int i=0;i<values.Count;i++){
+                var references=values[i]?.Entries;
+                string path=owner.name+".metadata["+i+"]";
+                rows.Add(references==null?new JArray():
+                    Value(references.ToArray(),path,0,owner,"",graph,true));
+            }
+            var fields=new JObject{{"slots",rows}};
+            WriteReferences(graph,fields,owner);
+            return fields;
+        }
+#endif
         JToken Value(object value,string path,int depth,Object serializedOwner=null,string property=null,
             ManagedGraph graph=null,bool byReference=false)
         {
             if(value==null)return graph?.NullField(property)??JValue.CreateNull();
 #if UNITY_6000_7_OR_NEWER
-            if(Standalone&&value is Unity.Localization.LocalizedString textRef)return scripts.LocalizedValue(textRef,v=>Value(v,path,depth+1));
+            if(Standalone&&(!byReference||graph==null)){
+                if(value is Unity.Localization.ResourceAssetEntry resource)scripts.LocaleStore(resource.Default);
+                if(value is Unity.Localization.LocalizedReference ar&&ScriptCompiler.AssetReference(ar.GetType()))return scripts.LocalizedAssetValue(ar);
+                if(value is Unity.Localization.LocalizedString textRef)return scripts.LocalizedValue(textRef,v=>Value(v,path,depth+1));
+            }
             if(Standalone&&value is UnityEngine.UIElements.VisualElementReference elementRef){
                 Toolkit()["authoring"]=true;
                 var t=elementRef.GetType();

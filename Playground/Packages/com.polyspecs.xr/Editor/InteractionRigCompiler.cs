@@ -13,6 +13,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Gaze;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
+using UnityEngine.XR.Interaction.Toolkit.Interactables.Visuals;
 using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.XR.Editor
@@ -30,6 +31,16 @@ namespace PolySpecs.XR.Editor
                 typeof(InteractionAttachController));
             c.RequireCallbacks(typeof(IInteractionAttachController));
             c.RequireCallbacks(typeof(ICurveInteractionDataProvider));
+            // Keep the installed visual behaviours and their serializable
+            // profiles in the player graph. Providers may be user scripts.
+            c.IncludeImplementation(typeof(XRInteractorLineVisual),typeof(CurveVisualController),
+                typeof(XRInteractorReticleVisual),typeof(XRTintInteractableVisual),
+                typeof(LineProperties),X("Utilities.GradientUtility"),X("Utilities.BurstLerpUtility"));
+            c.RequireCallbacks(typeof(ILineRenderable));
+            c.RequireCallbacks(typeof(IAdvancedLineRenderable));
+            c.RequireCallbacks(typeof(IXRReticleDirectionProvider));
+            c.IncludeImplementation(typeof(XRHoverInteractorExtensions),typeof(XRSelectInteractorExtensions));
+            c.RequireCallbacks(typeof(IXRCustomReticleProvider));
             c.RequireCallbacks(typeof(IXRRayProvider));
             c.RequireCallbacks(typeof(IXRScaleValueProvider));
             c.IncludeImplementation(X("Utilities.Curves.CurveUtility"));
@@ -318,8 +329,52 @@ namespace PolySpecs.XR.Editor
             return value;
         }
 
+        // Keep XRI's screen drivers as ordinary managed components. The
+        // gesture loader, device and state layout are conditionally built by
+        // the package when AR Foundation is present. Resolve them from the
+        // installed assembly without adding an AR dependency to XR projects.
+        static bool CaptureScreenDriver(Component component,JObject node,SceneCompiler scene,string path)
+        {
+            if(!scene.Standalone||component is not MonoBehaviour script)return false;
+            var toolkit=typeof(XRRayInteractor).Assembly;
+            var driver=component.GetType();
+            while(driver!=null&&driver.Assembly!=toolkit)driver=driver.BaseType;
+            if(driver==null||
+                (driver.Namespace!="UnityEngine.XR.Interaction.Toolkit.AR.Inputs"&&
+                driver.FullName!="UnityEngine.XR.Interaction.Toolkit.Filtering.TouchscreenHoverFilter"))return false;
+            const string root="UnityEngine.XR.Interaction.Toolkit.";
+            Type Find(string key)=>toolkit.GetType(root+key,false);
+            var c=scene.scripts;
+            Rig(scene);
+            c.IncludeImplementation(driver,Find("Utilities.DisplayUtility"),Find("Inputs.Readers.XRInputReaderUtility"));
+            c.IncludePackageData(Find("Utilities.DisplayUtility"));
+            c.IncludeProviderStartup(Find("Utilities.DisplayUtility"));
+            if(driver.Name=="TouchscreenHoverFilter")c.RequireCallbacks(Find("Filtering.IXRHoverFilter"));
+            if(driver.Name=="TouchscreenGestureInputLoader"){
+                var controller=Find("AR.Inputs.TouchscreenGestureInputController");
+                if(controller!=null){
+                    var loader=Find("AR.Inputs.TouchscreenGestureInputLayoutLoader");
+                    c.IncludeImplementation(controller,Find("AR.Inputs.TouchscreenGestureInputControllerState"),
+                        Find("AR.GestureTouchesUtility"),Find("AR.CommonTouch"),loader);
+                    // Preserve closed recognizer bases and dispatch their own
+                    // gesture lifecycle through the Input System update queue.
+                    foreach(var name in new[]{"Tap","Drag","Pinch","Twist","TwoFingerDrag"}){
+                        var gesture=Find("AR."+name+"Gesture");
+                        var recognizer=Find("AR."+name+"GestureRecognizer");
+                        c.IncludeImplementation(gesture,gesture.BaseType,recognizer,recognizer.BaseType);
+                    }
+                    c.IncludePackageData(Find("AR.GestureTouchesUtility"));
+                    c.IncludeProviderStartup(Find("AR.GestureTouchesUtility"));
+                    c.IncludeProviderStartup(loader);
+                }
+            }
+            scene.CaptureScript(script,typeof(MonoBehaviour),node,path);
+            return true;
+        }
+
         bool CaptureRig(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(CaptureScreenDriver(component,node,scene,path))return true;
             if(CaptureSimulation(component,node,scene,path)||CaptureFollow(component,node,scene,path))return true;
             if(component is XRGazeAssistance gaze){
                 Rig(scene);
@@ -392,6 +447,15 @@ namespace PolySpecs.XR.Editor
                 string key=caster is ICurveInteractionCaster?"curveCaster":"sphereCaster";
                 node[key]=new JObject{{"type",TypeKey(caster.GetType())},{"enabled",caster.enabled},
                     {"managed",scene.Standalone}};
+                return true;
+            }
+            if(scene.Standalone&&(component is XRInteractorLineVisual||component is CurveVisualController||
+                component is XRInteractorReticleVisual||component is XRTintInteractableVisual)){
+                Rig(scene);
+                // The installed visual behaviours consume the same interactor
+                // state and events as the game, including before-render line
+                // updates, custom reticles and material property blocks.
+                scene.CaptureScript((MonoBehaviour)component,typeof(MonoBehaviour),node,path);
                 return true;
             }
             if(component is XRInteractorReticleVisual reticle){

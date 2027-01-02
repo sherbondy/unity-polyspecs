@@ -39,6 +39,23 @@ function polyStorageViews(S){
                 const bytes=new Uint8Array(view.buffer,view.byteOffset+pos,size);
                 if(v?.$inline)bytes.set(v.$inline);else bytes.fill(0);
             }};
+            // The VM represents Nullable<T> as null or T, even in a method
+            // that also uses unsafe addresses. Its byte layout is different.
+            // Read the tag before decoding a possibly uninitialized payload.
+            if(type==='System.Nullable`1'){
+                const tag=fields.find(f=>f[0]==='hasValue'),value=fields.find(f=>f[0]==='value');
+                if(!tag||!value)throw S.exception('Invalid nullable layout','System.ArgumentException');
+                const present=codec(tag[2]),payload=codec(value[2]);
+                return {size,read(view,pos){
+                    return present.read(view,pos+tag[1])?payload.read(view,pos+value[1]):null;
+                },write(view,pos,item){
+                    new Uint8Array(view.buffer,view.byteOffset+pos,size).fill(0);
+                    if(item!=null){
+                        payload.write(view,pos+value[1],item);
+                        present.write(view,pos+tag[1],1);
+                    }
+                }};
+            }
             const members=fields.map(([k,at,kind])=>[k,at,codec(kind)]);
             return {size,read(view,pos){
                 const result={$type:type,$struct:true};
@@ -62,6 +79,7 @@ function polyStorageViews(S){
             if(!Number.isSafeInteger(n))throw S.exception('Only numeric handles can use shared handle storage');
             d.setUint32(o,n,true);d.setInt32(o+4,Math.floor(n/4294967296),true);
         }};
+        if(layout==='ManagedAddress')return {size:8,read:S.pointers.readAddress,write:S.pointers.writeAddress};
         if(layout==='Allocation')return {size:8,read:S.pointers.decode,write:S.pointers.encode};
         if(layout==='XRNativePtr')return {size:8,read(d,o){
             if(d.getUint32(o,true)||d.getUint32(o+4,true))throw S.exception('Native XR pointers cannot cross the Lens boundary','System.NotSupportedException');

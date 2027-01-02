@@ -1,0 +1,116 @@
+{
+  "label": "feeder",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.feeder",
+  "packageSha256": "91ee4fdba07c3ef67a27ee44e9c1be511fbc6152d6543c926770ab77a67ef1ea",
+  "scriptSha256": "bf259a29c1b76b034b6a746fb033e19dc40a3bcae348589113fe8da894ac11f7",
+  "packageBytes": 1451112,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 59,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FeederClient ready | 2 objects | 0 meshes | 59 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Feeder | 17 checks, 100 measurements PASS"
+  ],
+  "usage": {
+    "id": "c7f6eadd97d538abb905a4718db7830f689d056569eaf63e6a0a30228d53d6bc",
+    "slots": 137,
+    "methods": 59,
+    "bits": "/////8////8fAMD//wDA////HwAwAPj/Dw==",
+    "siteDeclarations": 137,
+    "reached": 104,
+    "emittedMethods": 59,
+    "entered": 31,
+    "enteredPublicDeclarations": 13
+  },
+  "feeder": {
+    "source": [
+      "66f74fc489ac7c29d12cb529fbc16e071699556cc9f5fb7b90b48a6bfd3478f3",
+      "152b24e7d2f58afe6cccff03ae2cd4481310b31ce9bd57c453b0b80685c12e90",
+      "910eae841b441564a23a4daa7e3a858c0a3299a8659689cbf99844ac2f1c2ff5",
+      "627fdf96e11a76b033573a31755ccaf4cc37bd3d518a2c835465d3e98bfb370a",
+      "2a411d5e717bccbb97338f87ea302b38e68bb702624296cf651fc7a348926486"
+    ],
+    "desktop": "CQAAABEAAAAHAAAAFAAAACEAAAAuAAAAOwAAAEgAAABVAAAAYgAAAGQAAAAAAIA/AACAPwAAgD8AAIA/AAAAQgAAQEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgLuAgIC7AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD/+/X0/gICAu7++Hj+goCC7AAAAQAAAgD8AAEBAAACAvwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAv/79fT8AACC/v74ePwAAAEAAAIA/AACAQAAAAAAAAIC/AAAAAAAAgD8AAAAAAAAAAICAgLsAAIC/AAAAgAAAAIAAAABAAACAPwAA4EAAAIA/AACAvwAAAAAAAIA/AAAAAAAAgD/+/X0/AACAv7++Hj8AACC/AAAAQAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAu4CAgLsAAACAAAAAgAAAAEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgLuAgIC7AAAAgAAAAIAAAABAAACAPwAAgD8AAAAA",
+    "desktopSha256": "9cede2eb4712cc817ee45d980b824301936cd2b0e4fa07fe7d02a5788adb6277",
+    "lens": "CQAAABEAAAAHAAAAFAAAACEAAAAuAAAAOwAAAEgAAABVAAAAYgAAAGQAAAAAAIA/AACAPwAAgD8AAIA/AAAAQgAAQEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgLuAgIC7AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD/+/X0/gICAu7++Hj+goCC7AAAAQAAAgD8AAEBAAACAvwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAv/79fT8AACC/v74ePwAAAEAAAIA/AACAQAAAAAAAAIC/AAAAAAAAgD8AAAAAAAAAAICAgLsAAIC/AAAAgAAAAIAAAABAAACAPwAA4EAAAIA/AACAvwAAAAAAAIA/AAAAAAAAgD/+/X0/AACAv7++Hj8AACC/AAAAQAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAu4CAgLsAAACAAAAAgAAAAEAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgLuAgIC7AAAAgAAAAIAAAABAAACAPwAAgD8AAAAA",
+    "lensSha256": "9cede2eb4712cc817ee45d980b824301936cd2b0e4fa07fe7d02a5788adb6277",
+    "summary": [
+      {
+        "stage": "Device update 1",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 2",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 3",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 4",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 5",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 6",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 7",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 8",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Device update 9",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

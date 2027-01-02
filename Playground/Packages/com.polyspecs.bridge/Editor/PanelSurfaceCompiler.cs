@@ -20,6 +20,7 @@ namespace PolySpecs.Editor
             data["panelSurfaces"]=true;
             data["painter"]=true;
             data["panelMetrics"]=data["panelSelection"]=true;
+            panelTypefaces.Add(font);
             worldFaces.Add(font);
             return Face(font);
         }

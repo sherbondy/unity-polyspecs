@@ -54,7 +54,13 @@ function polyScene(doc,program,adapter={},native=null) {
             throw Error('Scene instance exceeds the loaded object limit ('+(resident+incoming)+' > '+maxNodes+')');
     }
     const toSingle=Math.fround;
-    const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,realtime,native,doc,adapter,
+    // The logical display can be calibrated independently of the
+    // headset optics. Keep the provider live when no override is set.
+    function displayDpi(){
+        const n=doc.viewportDpi||adapter.dpi;
+        return Number.isFinite(n)&&n>0?n:0;
+    }
+    const S={displayDpi,nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,realtime,native,doc,adapter,
         settingsValue:(profile,source)=>{
             if(!profile||!source)return null;
             const record=S.run(profile.read,[source]);
@@ -372,7 +378,18 @@ function polyScene(doc,program,adapter={},native=null) {
         const id=doc.init?.[type];
         if(!Number.isInteger(id))return;
         initialized.set(type,null);
-        try{run(id,[])}
+        try{
+            run(id,[]);
+            // The pipeline sets these properties on its initial registry
+            // only. Replacements belong to the script that installed them.
+            if(type==='Rendering.SupportedRenderingFeatures'&&doc.urp){
+                const features=S.statics[type+'.s_Active'];
+                if(features){
+                    features['<supportsHDR>k__BackingField']=+!!doc.urp.supportsHDR;
+                    features['<rendersUIOverlay>k__BackingField']=1;
+                }
+            }
+        }
         catch(error){initialized.set(type,error);throw error}
     }
     S.initialize=initialize;
@@ -613,13 +630,14 @@ function polyScene(doc,program,adapter={},native=null) {
             type==='System.RuntimeFieldHandle'||type==='System.ModuleHandle')return {$type:type,$struct:true,owner:null};
         if(type==='TransformHandle'||type==='Unity.Loading.LoadableSceneId')return {$type:type,$struct:true,key:0};
         if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
-        if(type==='RenderingLayerMask'||type==='LayerMask')return 0;
+        if(type==='RenderingLayerMask'||type==='LayerMask'||type==='Unity.Collections.AllocatorManager+AllocatorHandle')return 0;
         if(S.xrDevices?.supports(type))return S.xrDevices.zero(type);
         if(S.contactEvents&&(type==='ContactPairHeader'||type==='ContactPair'||type==='ContactPairPoint'||
             type==='ModifiableContactPair'||type==='ModifiableMassProperties'))
             return S.contactEvents.zero(type);
         if(S.immediatePhysics&&type.startsWith('LowLevelPhysics.'))return S.immediatePhysics.zero(type);
         if(S.physicsCommands?.supports(type))return S.physicsCommands.zero(type);
+        if(S.propertyBindings?.value(type))return S.propertyBindings.empty(type);
         if(type==='TagHandle')return {$type:type,$struct:true,m_TagIndex:0};
         if(S.terrain?.foliage&&(type==='TreeInstance'||type==='DetailInstanceTransform'))return S.terrain.foliage.initial(type);
         if(type==='CombineInstance')return {$type:type,$struct:true};
@@ -665,6 +683,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return {$type:type,$struct:true,owner:null,held:0};
         if(type==='Networking.DownloadedTextureParams')return {$type:type,$struct:true,flags:0,mipmapCount:0};
         if(type==='RefreshRate')return {$type:type,$struct:true,numerator:0,denominator:0};
+        if(type==='WebCamDevice'&&S.ar?.camera)return S.ar.camera.zero(type);
         if(type==='Resolution')return {$type:type,$struct:true,width:0,height:0,refreshRateRatio:zero('RefreshRate')};
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
         if(type==='PenData')return {$type:type,$struct:true,position:v2(),tilt:v2(),deltaPos:v2(),
@@ -867,6 +886,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x?.$type==='VFX.VFXSpawnerState')return S.graphs.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='PhysicsSceneLoadScope')return S.scenePhysics.scope('Dispose',x,[]);
         if(x?.$guiScope)return S.imgui.call('GUI+Scope','Dispose',x,[]);
+        if(x?.$type==='XR.ARSubsystems.XRCpuImage'||x?.$type==='XR.ARSubsystems.XRCpuImage+AsyncConversion')
+            return S.ar.camera.call(x.$type,'Dispose',target,[]);
         if(x?.$type==='XR.ARSubsystems.TrackableChanges`1')return S.ar.records.call(x.$type,'Dispose',target,[]);
         if(x?.$type==='HumanPoseHandler')return S.muscles.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||x?.$type==='Unity.Profiling.ProfilerRecorder')return S.host.profile(x.$type,'Dispose',x,[]);
@@ -910,9 +931,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(obj instanceof Error&&catches(obj,type))return true;
         if(S.addresses&&S.addresses.referenceMatches(obj,type))return true;
         if(S.panelData&&(obj.$member||obj.collection)&&S.panelData.collectionMatches(obj,type))return true;
+        if(obj.$type==='WebCamTexture'&&type==='Texture')return true;
         if(obj.$type==='CustomRenderTexture'&&(type==='RenderTexture'||type==='Texture'))return true;
         if(type==='System.IDisposable'&&(obj.$type==='HumanPoseHandler'||S.tasks?.owns(obj)||S.scheduling?.owns(obj.$type)))return true;
-        return type==='AsyncOperation'&&(obj.$type==='ResourceRequest'||obj.$bundleRequest||obj.$instantiation)||
+        return type==='ResourceRequest'&&obj.$type==='AssetBundleRequest'||
+            type==='AsyncOperation'&&(obj.$type==='ResourceRequest'||obj.$bundleRequest||obj.$instantiation)||
             type==='Profiling.Sampler'&&obj.$type==='Profiling.CustomSampler'||type==='AsyncInstantiateOperation'&&obj.$instantiation||S.requests?.matches(obj,type)||S.actions?.matches(obj,type)||obj.$guiScope&&(type==='GUI+Scope'||type==='System.IDisposable')||type==='System.IDisposable'&&(obj.$type==='PhysicsSceneLoadScope'||obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Unity.Profiling.ProfilerRecorder'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray'||obj.$type==='Mesh+MeshDataArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return obj==null?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
@@ -989,6 +1012,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.compute)S.compute=polyCompute(M,S);
     if(doc.primitives)S.primitives=polyPrimitives(M,S);
     if(doc.pointers)S.pointers=polyPointers(S);
+    if(doc.arenas)S.arenas=polyArenas(S);
     if(doc.bucketViews)S.bucketViews=polyBucketViews(M,S);
     if(doc.bitStorage)S.bitStorage=polyBitStorage(S);
     if(doc.collectionOps)S.collectionOps=polyCollectionOps(M,S);
@@ -1024,6 +1048,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.avatars)S.muscles=polyMuscles(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(doc.clipPlayables)S.clipPlayer=polyClipPlayables(M,S);
+    if(doc.propertyBindings)S.propertyBindings=polyPropertyBindings(M,S);
     if(doc.animationJobs)S.animationJobs=polyAnimationJobs(M,S);
     if(doc.fabric)S.fabric=polyCloth(M,S);
     if(doc.navMesh)S.nav=polyNavMesh(M,S);
@@ -1066,6 +1091,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.awaitables)S.awaits=polyAwaitables(S);
     if(doc.localization)S.localization=polyLocalization(S);
     if(doc.ar)S.ar=polyARTracking(M,S);
+    if(doc.mediaAccess)S.mediaAccess=polyMediaAccess(S);
     if(doc.readback)S.readbacks=polyReadback(M,S);
     if(doc.spawn)S.spawn=polySpawn(M,S);
     if(doc.voices?.generators)S.generators=polyGenerators(M,S,doc.voices);
@@ -1084,14 +1110,22 @@ function polyScene(doc,program,adapter={},native=null) {
             return;
         }
         const refs=records.map(record=>{
+            if(record.$localized||record.$localizedAsset){
+                const entry=decode(record,remap);
+                managedRefs.add(entry);
+                return entry;
+            }
             const entry=Object.assign(allocate(record.$type),{$type:record.$type});
             const schema=hooks.$data?.[entry.$type];
             managedRefs.add(entry);
             if(schema?.ctor!=null)run(schema.ctor,[entry]);
             return entry;
         });
-        for(let i=0;i<records.length;i++)for(const key of Object.keys(records[i]))
-            if(key!=='$type')refs[i][key]=decode(records[i][key],remap,refs,refs[i][key]);
+        for(let i=0;i<records.length;i++){
+            if(records[i].$localized||records[i].$localizedAsset)continue;
+            for(const key of Object.keys(records[i]))
+                if(key!=='$type')refs[i][key]=decode(records[i][key],remap,refs,refs[i][key]);
+        }
         for(const key of Object.keys(fields))if(key!=='$references')host[key]=decode(fields[key],remap,refs,host[key]);
         afterHost.set(host,refs);
     }
@@ -1276,6 +1310,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(value.$textAsset!==undefined)return S.files.files[value.$textAsset];
         if(value.$address!==undefined)return S.addresses.reference(value);
+        if(value.$localizedAsset)return S.localization.reference(value.$localizedAsset);
         if(value.$localized)return S.localization.localized(value.$localized,v=>decode(v,remap,refs));
         if(value.$runtimeDefault)return zero(value.$runtimeDefault);
         if(value.$dimensions)return S.rectArrays.decode(value,remap);
@@ -1611,18 +1646,54 @@ function polyScene(doc,program,adapter={},native=null) {
         }
     }
     function find(path,root=null) {
-        if(root&&path&&typeof path==='string'&&!path.includes('/')){
-            const siblings=children.get(root.id);
-            if(siblings)for(const child of siblings)if(child.name===path)return child;
+        if(path==null){
+            if(root)throw exception('Value cannot be null.','System.ArgumentNullException');
             return null;
         }
-        const parts=path.split('/').filter(Boolean);
-        for(const part of parts) {
-            const pool=root?childNodes(root):nodes.filter(active);
-            root=pool.find(n=>n.name===part);
-            if(!root)return null;
+        if(!path)return root;
+        if(root&&!path.includes('/')){
+            if(path==='..')return map[root.parent]||null;
+            const siblings=children.get(root.id);
+            if(siblings)for(const child of siblings)if(!child.dead&&child.name===path)return child;
+            return null;
         }
-        return root;
+        // A leading slash starts a global search at active scene roots,
+        // even on Transform.Find. A relative transform path may traverse an
+        // inactive subtree. Keep alternate matches until the whole path fits.
+        const rooted=path[0]==='/',local=!!root&&!rooted;
+        if(rooted)path=path.slice(1);
+        if(path.endsWith('/'))path=path.slice(0,-1);
+        if(!path)return null;
+        const parts=path.split('/');
+        let branches=local?[root]:null;
+        for(let i=0;i<parts.length;i++){
+            const key=parts[i],last=i===parts.length-1;
+            if(!key)return null;
+            const found=[];
+            if(!branches){
+                for(const node of nodes)if(node.name===key&&(!rooted||!node.parent)&&active(node)){
+                    if(last)return node;
+                    found.push(node);
+                }
+            }else if(key==='..'){
+                for(const node of branches){
+                    const parent=map[node.parent];
+                    if(!parent||parent.dead||found.includes(parent))continue;
+                    if(last)return parent;
+                    found.push(parent);
+                }
+            }else for(const parent of branches){
+                const siblings=children.get(parent.id);
+                if(!siblings)continue;
+                for(const child of siblings)if(!child.dead&&child.name===key&&(local||active(child))){
+                    if(last)return child;
+                    found.push(child);
+                }
+            }
+            if(!found.length)return null;
+            branches=found;
+        }
+        return null;
     }
     // Native adapters, siblings of the same script, and collider shapes
     // occupy separate stores. A component can have several interface keys.
@@ -2013,6 +2084,17 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.toolkitManager)S.panelSpace?.watch(n);
         if(raw.document)S.toolkit.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts)addBehaviour(n,record);
+        if(raw.ownerFlags)n.components.GameObject.hideFlags=raw.ownerFlags;
+        if(raw.partFlags){
+            n.partFlags=true;
+            const seen=Object.create(null);
+            for(const c of candidates(n,'Component',true)||[]){
+                const index=seen[c.$type]||0;
+                seen[c.$type]=index+1;
+                const value=raw.partFlags[c.$type]?.[index];
+                if(value!=null)c.hideFlags=value;
+            }
+        }
         if(S.reserveIdentities)S.reserveIdentities(n);
         if(!loading&&!deferVisibility)indexVisibility(n,active(n));
         return n;
@@ -2118,6 +2200,24 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const key of ['lightmapST','realLightmapST','lightmapIndex','realtimeLightmapIndex'])
             if(n[key]!==undefined)raw[key]=Array.isArray(n[key])?n[key].slice():n[key];
         if(n.fx?.graph)raw.graph=S.graphs.snapshot(n.fx);
+        // A component may override its owner with zero. Keep each occurrence
+        // separate and take the snapshot before an async instantiate yields.
+        delete raw.partFlags;
+        raw.ownerFlags=n.components.GameObject.hideFlags||0;
+        if(n.partFlags){
+            const seen=Object.create(null);
+            for(const c of candidates(n,'Component',true)||[]){
+                const index=seen[c.$type]||0;
+                seen[c.$type]=index+1;
+                if(c.hideFlags==null||c.hideFlags===raw.ownerFlags)continue;
+                const flags=raw.partFlags||(raw.partFlags=Object.create(null));
+                (flags[c.$type]||(flags[c.$type]=[]))[index]=c.hideFlags;
+            }
+        }
+        if(n.terrain){
+            if(n.renderFlags)raw.renderFlags=n.renderFlags.slice();
+            raw.renderingLayerMask=n.renderingLayerMask;
+        }
         if(n.componentSlots)raw.componentOrder=(candidates(n,'Component')||[]).map(c=>c.$type);
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
@@ -2419,6 +2519,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(keep)restorePose(n,w);
         if(S.libraries&&!n.library)S.libraries.refresh(n);
         if(wasActive!==active(n))refreshTree(n);
+        if(S.toolkit)S.toolkit.refreshDocuments(n,old||null);
         if(notify){
             for(const item of notify)changed(item,'OnTransformParentChanged');
             changed(old);changed(parent);
@@ -2734,7 +2835,8 @@ function polyScene(doc,program,adapter={},native=null) {
         const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
         const sprite=n&&item.$type==='SpriteRenderer'&&n.components.SpriteRenderer===item;
         const layout=item.$type==='Grid'&&item===n?.grid;
-        if(!backdrop&&!layout&&!sprite&&!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!field&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        const panelDocument=n&&item===n.document;
+        if(!panelDocument&&!backdrop&&!layout&&!sprite&&!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!field&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
@@ -2747,6 +2849,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return;
         }
         destruction.delete(item);
+        if(panelDocument)return S.toolkit.destroyDocument(item);
         if(layout)return S.grid.detach(item);
         if(physicalPart){
             if(item.$joint3D)return physics.joints3D.remove(item);
@@ -3108,7 +3211,9 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const track of clip.tracks)if(map[track.id]&&track.key.startsWith('m_LocalRotation'))map[track.id].q=qnorm(map[track.id].q);
     }
     function pause(value,keepBudget=false){
+        if(value)S.sounds?.microphone?.stop();
         if(pendingLoad){
+            if(value)S.ar?.camera?.pause(true);
             // Pause the transition itself. Deliver focus changes only once
             // the incoming scene is complete, without resetting its budget.
             S.paused=pendingLoad.paused=value;
@@ -3389,6 +3494,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.bundles)S.bundles.tick();
         if(S.addresses)S.addresses.tick();
         if(S.sounds)S.sounds.tick(realDelta,true);
+        S.mediaAccess?.tick();
         interpolating=false;
         if(S.scenes&&routines.size)yield* resume('scene');
         if(S.scheduling)yield* scheduled('EarlyUpdate','ScriptRunDelayedStartupFrame',startScripts);
@@ -3668,6 +3774,7 @@ function polyScene(doc,program,adapter={},native=null) {
         invoke(assets[i],'$init');
         assignFields(assets[i],a.fields);
     });
+    if(S.localization)S.localization.hydrate(assignFields,afterFields,decode);
     if(S.post)S.post.initialize(assets);
     for(const asset of assets)afterFields(asset);
     for(const n of initialNodes)if(!n.dead)hydrate(n);

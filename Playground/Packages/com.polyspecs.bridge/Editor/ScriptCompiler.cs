@@ -113,11 +113,15 @@ namespace PolySpecs.Editor
         internal bool UsesPanelSelection {get;private set;}
         internal bool UsesPanelIcons {get;private set;}
         internal bool UsesPanelMetrics {get;private set;}
+        internal bool StylesPanelText {get;private set;}
         internal bool UsesColumns {get;private set;}
         internal bool UsesTrees {get;private set;}
         internal bool UsesLists {get;private set;}
+        internal bool UsesListDrag {get;private set;}
         internal bool UsesScrollers {get;private set;}
         internal bool UsesVoices {get;private set;}
+        internal bool UsesMicrophone {get;private set;}
+        internal bool UsesMediaAccess {get;private set;}
         internal bool UsesAudioPlugins {get;private set;}
         internal bool UsesVoiceEffects {get;private set;}
         internal bool PlaysOneShots {get;private set;}
@@ -126,6 +130,10 @@ namespace PolySpecs.Editor
         internal bool ReadsAudioData {get;private set;}
         internal bool UsesWebAudio {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
+        internal bool UsesPanelTabs {get;private set;}
+        internal bool UsesPanelPanes {get;private set;}
+        internal bool UsesPanelGroups {get;private set;}
+        internal bool UsesPanelMenus {get;private set;}
         internal bool UsesPanelWorld {get;private set;}
         internal bool UsesPanelPointers {get;private set;}
         internal bool UsesPanelNavigation {get;private set;}
@@ -162,6 +170,7 @@ namespace PolySpecs.Editor
         internal bool ReadsAlphaPages {get;private set;}
         internal bool PaintsTerrain {get;private set;}
         internal bool UsesFoliage {get;private set;}
+        internal bool ReadsDetailFootprints {get;private set;}
         internal bool UsesTerrainTargets {get;private set;}
         internal bool UsesAnimatorVisibility {get;private set;}
         internal bool UsesParticleVisibility {get;private set;}
@@ -181,11 +190,13 @@ namespace PolySpecs.Editor
         internal bool UsesBindingDetails {get;private set;}
         internal bool UsesRebinding {get;private set;}
         internal bool UsesInputEvents {get;private set;}
+        internal bool UsesInputHistory {get;private set;}
         internal JArray EventStreamSlots {get;private set;}
         internal int? EventObserverSlot {get;private set;}
         internal JArray EventMonitorSlots {get;private set;}
 
         internal readonly JObject EventPayloads=new JObject();
+        internal readonly JObject InputCommands=new JObject();
         void EventPayload(MethodBase method,string type,string member)
         {
             if(method is MethodInfo eventMethod&&eventMethod.ReturnType.IsPointer||
@@ -196,7 +207,8 @@ namespace PolySpecs.Editor
                     TypeKey(method.GetGenericArguments()[0]) is not
                     ("InputSystem.Keyboard" or "InputSystem.Gamepad" or "InputSystem.Mouse" or
                      "InputSystem.Pen" or "InputSystem.Touchscreen" or "InputSystem.Joystick" or
-                     "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand" or "InputSystem.XR.XRController" or "InputSystem.XR.XRHMD"))
+                     "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand" or "InputSystem.XR.XRController" or "InputSystem.XR.XRHMD")&&
+                    !RetainInstalledDevice(method.GetGenericArguments()[0]))
                     throw new NotSupportedException("No standalone event layout for "+TypeKey(method.GetGenericArguments()[0]));
                 return;
             }
@@ -275,6 +287,27 @@ namespace PolySpecs.Editor
 
         void InputEventCall(MethodBase method,string type,string member)
         {
+            if(type=="InputSystem.InputControl`1"&&member=="ReadValueFromPreviousFrame"){
+                UsesInputHistory=true;
+                RequireEventQueue();
+                return;
+            }
+            if(type=="InputSystem.InputSystem"&&member is "add_onDeviceCommand" or "remove_onDeviceCommand"||
+                type=="InputSystem.InputDevice"&&member=="ExecuteCommand"){
+                RequireEventQueue();
+                EnableAddresses();
+                if(method.IsGenericMethod){
+                    // The payload can be a game's own struct. Use the same
+                    // raw layout as UnsafeUtility.AddressOf, including padding.
+                    var item=method.GetGenericArguments().Single();
+                    var key=TypeKey(item);
+                    var shape=JToken.Parse(RawLayout(item));
+                    if(InputCommands[key]!=null&&!JToken.DeepEquals(InputCommands[key],shape))
+                        throw new NotSupportedException("Conflicting device command layouts for "+key);
+                    InputCommands[key]=shape;
+                }
+                return;
+            }
             if(!(type=="InputSystem.InputSettings"&&member is "set_updateMode" or "set_backgroundBehavior"||
                 type.StartsWith("InputSystem.LowLevel.InputEventTrace",StringComparison.Ordinal)||
                 EventStream(method.DeclaringType)||
@@ -292,7 +325,7 @@ namespace PolySpecs.Editor
                 type=="InputSystem.LowLevel.TouchState"&&member is "get_Format" or "get_format"||
                 type=="InputSystem.LowLevel.InputEventPtr"&&member is not ("get_valid" or "get_id" or "get_time" or "get_deviceId" or "get_handled" or "set_handled")||
                 type=="InputSystem.InputSystem"&&member is "AddDevice" or "RemoveDevice" or "EnableDevice" or
-                    "DisableDevice" or "ResetDevice" or "IsDeviceEnabled" or "QueueEvent" or "QueueStateEvent" or
+                    "DisableDevice" or "ResetDevice" or "TrySyncDevice" or "TryResetDevice" or "IsDeviceEnabled" or "QueueEvent" or "QueueStateEvent" or
                     "QueueDeltaStateEvent" or "QueueTextEvent" or "QueueConfigChangeEvent" or "Update" or
                     "get_onEvent" or "set_onEvent" or "add_onBeforeUpdate" or "remove_onBeforeUpdate" or
                     "add_onAfterUpdate" or "remove_onAfterUpdate"||
@@ -300,6 +333,7 @@ namespace PolySpecs.Editor
                     member is "CopyState" or "CheckStateIsAtDefault" or "CheckStateIsAtDefaultIgnoringNoise" or "ReadDefaultValueAsObject" or
                     "ReadValueIntoBuffer" or "QueueValueChange" or "HasValueChangeInState" or "CompareState" or
                     "CompareStateIgnoringNoise" or "WriteValueIntoState")||
+                type=="InputSystem.InputControl"&&member=="get_stateBlock"||
                 type=="InputSystem.InputControl`1"&&member=="ReadDefaultValue"||
                 (type is "InputSystem.InputControl" or "InputSystem.InputControl`1"||
                     type.StartsWith("InputSystem.Controls.",StringComparison.Ordinal))&&
@@ -392,11 +426,13 @@ namespace PolySpecs.Editor
             "XR.Bone";
         void RequireDevices(){UsesXRDevices=UsesHands=true;}
         internal bool UsesHands {get;private set;}
+        internal bool UsesAimDevice {get;private set;}
         internal bool UsesLines {get;private set;}
         internal bool UsesTrails {get;private set;}
         internal bool BakesRibbons {get;private set;}
         internal bool UsesCurves {get;private set;}
         internal bool UsesAnimator {get;private set;}
+        internal bool UsesPropertyBindings {get;private set;}
         internal bool UsesAnimationHistory {get;private set;}
         internal bool UsesMotionTargets {get;private set;}
         internal bool SeeksMotion {get;private set;}
@@ -464,6 +500,38 @@ namespace PolySpecs.Editor
             this.report=report;
             DiscoverPlayerCode(managedPackages);
         }
+        // Application.onBeforeRender uses the method's own order, independent
+        // of MonoBehaviour execution order. Read the player metadata without
+        // constructing game attributes or retaining unrelated reflection data.
+        void RenderOrder(MethodInfo callback,int id)
+        {
+            if(callback==null||callback.ReturnType!=typeof(void)||callback.GetParameters().Length>1)return;
+            MethodInfo root=null;
+            for(var current=callback;current!=null;){
+                foreach(var attribute in CustomAttributeData.GetCustomAttributes(current)){
+                    if(attribute.AttributeType.FullName!=typeof(BeforeRenderOrderAttribute).FullName||
+                        attribute.ConstructorArguments.Count!=1||!(attribute.ConstructorArguments[0].Value is int order))continue;
+                    if(order!=0){
+                        if(types["$beforeRender"]==null)types["$beforeRender"]=new JObject();
+                        types["$beforeRender"][id.ToString(CultureInfo.InvariantCulture)]=order;
+                    }
+                    return;
+                }
+                if(!current.IsVirtual||current.DeclaringType.IsInterface||
+                    (current.Attributes&MethodAttributes.NewSlot)!=0)return;
+                root??=current.GetBaseDefinition();
+                MethodInfo parent=null;
+                for(var t=current.DeclaringType.BaseType;t!=null&&parent==null;t=t.BaseType){
+                    foreach(var candidate in t.GetMethods(Instance|BindingFlags.DeclaredOnly)){
+                        if(candidate.IsVirtual&&candidate.Name==callback.Name&&SameSlot(candidate.GetBaseDefinition(),root)){
+                            parent=candidate;
+                            break;
+                        }
+                    }
+                }
+                current=parent;
+            }
+        }
         bool programSealed;
         int Id(MethodBase m)
         {
@@ -482,6 +550,7 @@ namespace PolySpecs.Editor
             }
             report.managedMethods.TryGetValue(owner,out int count);
             report.managedMethods[owner]=count+1;
+            RenderOrder(m as MethodInfo,methods.Count);
             ids.Add(m,methods.Count);
             methods.Add(m);
             symbols.Add(TypeKey(m.DeclaringType)+"."+m.Name);
@@ -510,24 +579,35 @@ namespace PolySpecs.Editor
                 RegisterParameter(t);
                 return true;
             }
-            if(!Observe(t))return false;
+            // A provider can implement only selected player methods. In
+            // that case Observe cannot claim the entire type, but fields
+            // such as an interaction mask still need their managed
+            // deserialization hook to reconstruct the transient state.
+            var observed=Observe(t);
+            var callback=SerializationCallback(t);
+            if(!observed&&callback==null)return false;
             string name=TypeKey(t);
             if(types["$data"]==null)types["$data"]=new JObject();
             if(types["$data"][name]!=null)return true;
             var hooks=new JObject();
             types["$data"][name]=hooks;
             var ctor=t.GetConstructor(Instance,null,Type.EmptyTypes,null);
-            if(NeedsInitializer(ctor))hooks["ctor"]=Id(ctor);
-            AfterDeserialize(t,hooks);
+            if(observed&&NeedsInitializer(ctor))hooks["ctor"]=Id(ctor);
+            if(callback!=null)hooks["$after"]=Id(callback);
             return true;
         }
-        void AfterDeserialize(Type t,JObject hooks)
+        MethodInfo SerializationCallback(Type t)
         {
-            if(!typeof(ISerializationCallbackReceiver).IsAssignableFrom(t))return;
+            if(t.IsInterface||t.IsAbstract||t.ContainsGenericParameters||
+                !typeof(ISerializationCallbackReceiver).IsAssignableFrom(t))return null;
             var map=t.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
-            for(int i=0;i<map.InterfaceMethods.Length;i++)
-                if(map.InterfaceMethods[i].Name=="OnAfterDeserialize"&&Compiles(map.TargetMethods[i].DeclaringType))
-                    hooks["$after"]=Id(map.TargetMethods[i]);
+            for(int i=0;i<map.InterfaceMethods.Length;i++){
+                if(map.InterfaceMethods[i].Name!="OnAfterDeserialize")continue;
+                var method=map.TargetMethods[i];
+                if(Compiles(method.DeclaringType)||providerBodies.Contains((method.DeclaringType,method.Name)))
+                    return method;
+            }
+            return null;
         }
 
         // Some object graphs begin at a provider callback, not an ordinary
@@ -601,6 +681,11 @@ namespace PolySpecs.Editor
                     hooks["$trackedCaster"]=true;
                 }
             }
+            // Package types retained individually use the same event/reader
+            // dispatch as game assemblies. Check the actual implementation,
+            // not the assembly or the interface type (which can be native).
+            bool ManagedCallback(MethodInfo method)=>!method.IsAbstract&&
+                (ScriptBody(method.DeclaringType)||ARManaged(method.DeclaringType));
             // Explicit interface implementations can have private or qualified
             // method names. Resolve each through the player's own interface map.
             if(!t.IsInterface)foreach(var contract in new[]{typeof(UnityEngine.UI.IClippable),typeof(UnityEngine.UI.IClipper),typeof(UnityEngine.UI.IMaskable)}){
@@ -610,7 +695,7 @@ namespace PolySpecs.Editor
                 for(int j=0;j<callbacks.InterfaceMethods.Length;j++){
                     var callback=callbacks.InterfaceMethods[j];
                     var body=callbacks.TargetMethods[j];
-                    if(!callback.IsSpecialName&&scripts.Contains(body.DeclaringType.Assembly)){
+                    if(!callback.IsSpecialName&&ManagedCallback(body)){
                         hooks["$"+callback.Name]=Id(body);
                         UsesCanvasClipping=UsesGraphicMeshes=UsesMeshes=true;
                     }
@@ -621,7 +706,7 @@ namespace PolySpecs.Editor
                 for(int j=0;j<callbacks.InterfaceMethods.Length;j++){
                     var callback=callbacks.InterfaceMethods[j].Name;
                     if((callback=="Rebuild"||callback=="LayoutComplete"||callback=="GraphicUpdateComplete")&&
-                        scripts.Contains(callbacks.TargetMethods[j].DeclaringType.Assembly))
+                        ManagedCallback(callbacks.TargetMethods[j]))
                         hooks["$"+callback]=Id(callbacks.TargetMethods[j]);
                 }
             }
@@ -655,7 +740,7 @@ namespace PolySpecs.Editor
                            m.Name=="OnPostRender"||m.Name=="OnRenderImage"||m.Name=="OnBecameVisible"||m.Name=="OnBecameInvisible")
                             UsesValues=UsesTargets=RenderHooks=true;
                     }
-            AfterDeserialize(t,hooks);
+            if(SerializationCallback(t) is MethodInfo deserialize)hooks["$after"]=Id(deserialize);
             if(typeof(UnityEngine.Tilemaps.TileBase).IsAssignableFrom(t)){
                 foreach(var m in t.GetMethods(Instance)){
                     if((m.Name is "GetTileData" or "GetTileAnimationData" or "RefreshTile" or "StartUp")&&m.GetBaseDefinition().DeclaringType==typeof(UnityEngine.Tilemaps.TileBase)&&
@@ -669,7 +754,7 @@ namespace PolySpecs.Editor
                 if(TypeKey(contract).StartsWith("XR.Interaction.Toolkit.Inputs.Readers.IXRInput",StringComparison.Ordinal)){
                     var reader=t.GetInterfaceMap(contract);
                     for(int j=0;j<reader.InterfaceMethods.Length;j++)
-                        if(scripts.Contains(reader.TargetMethods[j].DeclaringType.Assembly))
+                        if(ManagedCallback(reader.TargetMethods[j]))
                             hooks["$reader"+reader.InterfaceMethods[j].Name]=Id(reader.TargetMethods[j]);
                 }
                 if(contract.Namespace!="UnityEngine.EventSystems")continue;
@@ -680,7 +765,7 @@ namespace PolySpecs.Editor
                     if(args.Length==1&&(SameClosedType(args[0].ParameterType,typeof(UnityEngine.EventSystems.PointerEventData))||
                         SameClosedType(args[0].ParameterType,typeof(UnityEngine.EventSystems.BaseEventData))||
                         SameClosedType(args[0].ParameterType,typeof(UnityEngine.EventSystems.AxisEventData))))
-                        if(scripts.Contains(map.TargetMethods[i].DeclaringType.Assembly))hooks[method.Name]=Id(map.TargetMethods[i]);
+                        if(ManagedCallback(map.TargetMethods[i]))hooks[method.Name]=Id(map.TargetMethods[i]);
                 }
             }
             EnsureInitializer(t);
@@ -757,6 +842,14 @@ namespace PolySpecs.Editor
         void EnsureInitializer(Type t)
         {
             t=PlayerType(t);
+            // The per-player Resources service owns its default instance
+            // and override. Unity's static initializer registers Editor
+            // domain cleanup that cannot outlive this Lens.
+            // Object's native instance-id offset has no JS storage.
+            // The Lens owns Application's exit token and teardown. The
+            // player constructor also registers Editor lifecycle scopes
+            // that cannot run here. Legacy log state starts at null.
+            if(t==typeof(Application)||t==typeof(ResourcesAPI)||t==typeof(UnityEngine.Object))return;
             if(t==typeof(TimeSpan))return; // Zero and both limits lower directly to ticks.
             // Built-in vector, rotation and transform constants are loaded
             // directly by the ldsfld/ldsflda lowering below. Their managed
@@ -792,6 +885,9 @@ namespace PolySpecs.Editor
                     LinkMissingOverrides();
                     LinkFrameMethods();
                     LinkMemberFacts();
+#if UNITY_6000_7_OR_NEWER
+                    if(i==methods.Count)LinkLocaleStores();
+#endif
                     if(i==methods.Count)discoverAssets?.Invoke();
                     if(i==methods.Count)FinishFunctionPointers();
                     if(i==methods.Count)LinkSerializers();
@@ -1110,7 +1206,8 @@ namespace PolySpecs.Editor
             // The QualitySettings helper bodies enumerate the player profile.
             // Callbacks and pipeline caches are owned by this Lens instance.
             if(method.DeclaringType!=typeof(UnityEngine.Debug)&&method.DeclaringType!=typeof(QualitySettings)&&
-               method.DeclaringType!=typeof(Input)&&
+               method.DeclaringType!=typeof(Input)&&method.DeclaringType!=typeof(Application)&&method.DeclaringType!=typeof(ResourcesAPI)&&
+                method.DeclaringType!=typeof(UnityEngine.Object)&&
                 !LayoutAccessor(method)&&!SameClosedType(method.DeclaringType,typeof(UnityEngine.InputSystem.InputSystem))&&!NativeReferenceValue(method)&&!EngineValueBody(method)&&
                 method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
                 (method.IsStatic||method.IsConstructor||method.DeclaringType.IsValueType)){
@@ -1351,12 +1448,12 @@ namespace PolySpecs.Editor
                 if(op.StartsWith("stelem",StringComparison.Ordinal)){Emit("z="+(op=="stelem.r4"||v is Type element&&element==typeof(float)?NumericSlot(Pop(),typeof(float)):Pop())+";y="+Pop()+";R.put("+Pop()+",y,z);");continue;}
                 if(op.StartsWith("ldind",StringComparison.Ordinal)||op=="ldobj"){
                     var from=Pop();
-                    Push(NumericLoad(memory?"R.pointers.load("+from+","+AccessLayout(op,v)+")":"R.val(R.get("+from+"))",op));continue;
+                    Push(NumericLoad(memory?"R.pointers.load("+from+","+AccessLayout(op,v,i.input)+")":"R.val(R.get("+from+"))",op));continue;
                 }
                 if(op.StartsWith("stind",StringComparison.Ordinal)||op=="stobj"){
                     var value=op=="stind.r4"||v is Type target&&target==typeof(float)?NumericSlot(Pop(),typeof(float)):Pop();
                     var to=Pop();
-                    Emit(memory?"R.pointers.store("+to+","+AccessLayout(op,v)+","+value+");":"y="+value+";R.write("+to+",y);");
+                    Emit(memory?"R.pointers.store("+to+","+AccessLayout(op,v,i.input)+","+value+");":"y="+value+";R.write("+to+",y);");
                     continue;
                 }
                 if(op.StartsWith("conv.",StringComparison.Ordinal))
@@ -1439,6 +1536,7 @@ namespace PolySpecs.Editor
                         // diagnostics, without rewriting game string literals.
                         if(text.Length>0&&CallerPath(il,index)&&Path.IsPathRooted(text))
                             text=Path.GetFileName(text);
+                        if(text.IndexOf("<MetaAimHand>",StringComparison.OrdinalIgnoreCase)>=0)UsesAimDevice=true;
                         if(!LiteralStyles&&(text.IndexOf("<b>",StringComparison.OrdinalIgnoreCase)>=0||
                             text.IndexOf("<i>",StringComparison.OrdinalIgnoreCase)>=0))LiteralStyles=true;
                         if(LiteralLetters.Count<1024)
@@ -1657,9 +1755,15 @@ namespace PolySpecs.Editor
                             Push(op=="ldsflda"?"("+options+",R.ref(R,'burstOptions'))":options);
                             break;
                         }
-                        if(field.DeclaringType==typeof(Uri)&&field.IsStatic&&field.IsPublic&&field.IsInitOnly&&
-                            field.FieldType==typeof(string)&&op=="ldsfld"){
-                            Push(Quote((string)field.GetValue(null)));break;
+                        // UI Toolkit exposes USS selectors, element names and
+                        // related constants as static readonly strings. Resolve
+                        // the public engine fields, never a game initializer.
+                        if(field.IsStatic&&field.IsPublic&&field.IsInitOnly&&field.FieldType==typeof(string)&&
+                            (op=="ldsfld"||op=="ldsflda")&&(field.DeclaringType==typeof(Uri)||
+                            field.DeclaringType.Namespace=="UnityEngine.UIElements"&&
+                            ModuleName(field.DeclaringType.Assembly)=="UnityEngine.UIElementsModule")){
+                            var value=JsonConvert.SerializeObject(field.GetValue(null));
+                            Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
                         }
                         if(field.DeclaringType==typeof(GUIContent)&&field.Name=="k_ZeroWidthSpace"&&field.IsStatic&&op=="ldsfld"){
                             Push(Quote("\u200b"));break;
@@ -1693,9 +1797,36 @@ namespace PolySpecs.Editor
                         // safe C#. Use the same checked, byte-backed receiver
                         // as NativeArray and ref access for these values.
                         var declaring=field.DeclaringType;
+                        if(!field.IsStatic&&TypeKey(declaring)=="Unity.Collections.AllocatorManager+AllocatorHandle"&&CollectionsModule(declaring)&&
+                            field.Name is "Index" or "Version"){
+                            UsesBuffers=true;
+                            string half=field.Name=="Index"?"0":"16";
+                            if(op=="ldfld")Push("((R.get("+owner+")>>>"+half+")&65535)");
+                            else{
+                                string addr="R.buffers.half("+owner+","+half+")";
+                                if(storing)Emit("R.write("+addr+","+assigned+");");
+                                else Push(addr);
+                            }
+                            break;
+                        }
                         var explicitValue=!field.IsStatic&&declaring.IsValueType&&declaring.IsExplicitLayout&&Compiles(declaring);
                         var raw=explicitValue?RawLayout(declaring):memory&&!field.IsStatic&&declaring.IsValueType?RawLayout(declaring,false):null;
-                        if(explicitValue)EnableAddresses();
+                        if(explicitValue){
+                            EnableAddresses();
+                            if(aliasLayouts.ContainsKey(declaring)){
+                                // CLR field tokens, rather than a synthesized object
+                                // with every possible view, select the active lane.
+                                TrackValue(field.FieldType);
+                                Observe(field.FieldType);
+                                var offset=Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset(field);
+                                var address="R.pointers.alias("+owner+","+raw+","+offset+")";
+                                var layout=RawLayout(field.FieldType);
+                                if(storing)Emit("R.pointers.store("+address+","+layout+","+NumericSlot(assigned,field.FieldType)+");");
+                                else if(op=="ldflda")Push("R.pointers.reference("+address+","+layout+")");
+                                else Push("R.pointers.load("+address+","+layout+")");
+                                break;
+                            }
+                        }
                         bool localStatic=field.IsStatic&&field.IsDefined(typeof(ThreadStaticAttribute),false);
                         if(localStatic)UsesScheduling=true;
                         string receiver=localStatic?"R.scheduling.thread.fields":field.IsStatic?"R.statics":raw!=null?"R.pointers.receiver("+owner+","+raw+(op=="ldflda"?",true":"")+")":
@@ -1778,7 +1909,8 @@ namespace PolySpecs.Editor
                         int count=callee.GetParameters().Length;
                         InputCall(callee,index>0&&!targets.Contains(i.offset)?il[index-1]:null);
                         FactoryCall(il,index,callee,method,body,targets);
-                        if(index>0&&callee.DeclaringType==typeof(Shader)&&callee.Name=="Find")
+                        if(index>0&&(callee.DeclaringType==typeof(Shader)&&callee.Name=="Find"||
+                           callee.DeclaringType==typeof(ResourcesAPI)&&callee.Name=="FindShaderByName"))
                             ShaderLookup(il[index-1]);
                         if(index>0&&callee.DeclaringType==typeof(Camera)&&
                             (callee.Name=="RenderWithShader"||callee.Name=="SetReplacementShader")&&
@@ -1804,7 +1936,9 @@ namespace PolySpecs.Editor
                                 throw new NotSupportedException("Use Resources.GetBuiltinResource<Font>(\"LegacyRuntime.ttf\") or a serialized Font reference.");
                             LegacyFont=true;
                         }
-                        if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"||callee.Name=="LoadAsync"))
+                        if((callee.Name=="Load"||callee.Name=="LoadAll"||callee.Name=="LoadAsync")&&
+                            (callee.DeclaringType==typeof(Resources)||ResourceProviderMethod(callee))&&
+                            method.DeclaringType!=typeof(Resources)&&method.DeclaringType!=typeof(ResourceRequest))
                         {
                             ResourceCall(method,body,il,index,targets,callee);
                         }
@@ -2102,6 +2236,11 @@ namespace PolySpecs.Editor
             var type=TypeKey(t);
             var name=m.Name;
             LinkXRManagement(t,m);
+            if(t==typeof(UnityEngine.Object)&&m.IsStatic&&name=="FindObjectFromInstanceID"&&args.Length==1&&
+                TypeKey(m.GetParameters()[0].ParameterType)=="EntityId"){
+                UsesResourceIndex=UsesFiles=true;
+                return "R.resources.call('EntityIdToObject',"+args[0]+")";
+            }
             if(type=="TextCore.Text.FontAsset"&&FaceEntry(m) is string faceEntry){
                 RequireTextCore();
                 return "R.call("+Quote(type)+","+Quote(faceEntry)+",null,"+arguments+")";
@@ -2221,7 +2360,7 @@ namespace PolySpecs.Editor
             if(BurstCall(m,t,name,self,args) is string sharedOp)return sharedOp;
             if(MemoryViewCall(m,t,name,self,arguments,ctor) is string viewOp)return viewOp;
             if(AddressOperation(m,t,name,self,args) is string raw)return raw;
-            if(NativeMemoryCall(m,t,name,self,arguments,ctor) is string pointerOp)return pointerOp;
+            if(NativeMemoryCall(m,t,name,self,args,ctor) is string pointerOp)return pointerOp;
             if(TaskCall(m,t,type,name,self,args) is string taskCode)return taskCode;
             if(ARType(t)){
                 if(type=="XR.ARSubsystems.XRReferenceImageLibrary"&&name=="get_dataStore")ReadsImageData=true;
@@ -2295,6 +2434,9 @@ namespace PolySpecs.Editor
                     name.Contains("Detail")||name.Contains("detail")||name.Contains("wavingGrass")||name=="GetSupportedLayers")){
                 UsesTerrain=UsesMeshes=UsesMeshCooking=UsesValues=UsesFoliage=true;
                 if(name=="GetDetailLayer"||name=="SetDetailLayer")UsesRectArrays=true;
+                if(type=="DetailPrototype"||name=="set_detailPrototypes"||name=="SetDetailScatterMode"||
+                    name=="RefreshPrototypes"||name=="ComputeDetailCoverage"||name=="SetDetailResolution")
+                    ReadsDetailFootprints=true;
             }
             if(type=="Terrain"||type=="TerrainData"||type=="TerrainCollider"||type=="TerrainLayer"||type=="TerrainCallbacks"){
                 UsesTerrain=UsesMeshes=UsesMeshCooking=UsesValues=true;
@@ -2359,7 +2501,7 @@ namespace PolySpecs.Editor
             TrackValue(t);
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
             if(type=="Application"){
-                if(name=="CanStreamedLevelBeLoaded")UsesScenes=true;
+                if(name is "CanStreamedLevelBeLoaded" or "get_isLoadingLevel")UsesScenes=true;
                 if(name=="get_streamingAssetsPath")ReadsStreamingAssets=true;
                 if(name=="get_streamingAssetsPath"||name=="get_persistentDataPath"||name=="get_temporaryCachePath")
                     UsesLocalPaths=true;
@@ -2466,7 +2608,8 @@ namespace PolySpecs.Editor
                 type=="Material"&&name=="SetPass"){
                 UsesCommands=UsesTargets=UsesValues=true;
                 if(type!="Rendering.RenderPipelineManager"&&name!="get_commandBufferCount")ReviewCommands=true;
-                if(type=="Camera"||type=="Light")RenderHooks=true;
+                if(type=="Camera"||type=="Light"||type=="Rendering.ScriptableRenderContext"&&
+                    name is ("HasInvokeOnRenderObjectCallbacks" or "InvokeOnRenderObjectCallback"))RenderHooks=true;
                 if(name.StartsWith("Draw",StringComparison.Ordinal)||name=="RenderMesh"||name=="RenderMeshInstanced")UsesMeshes=true;
                 if(type=="SpriteParams"||name is "RenderSprite" or "RenderSpriteInstanced")UsesSpriteApi=true;
                 if(name=="RenderSpriteInstanced")UsesSpriteInstances=true;
@@ -2586,7 +2729,10 @@ namespace PolySpecs.Editor
                type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
                 UsesLocomotion=true;UsesHands=true;
             }
-            if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput"&&!StreamType(type))UsesConstraints=true;
+            if(type is "Animations.GenericBinding" or "Animations.GenericBindingUtility" or "Animations.BoundProperty"){
+                UsesPropertyBindings=UsesAnimator=UsesResourceIndex=UsesFiles=UsesBuffers=true;
+            }
+            else if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput"&&!StreamType(type))UsesConstraints=true;
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
             if(type.StartsWith("Tilemaps.",StringComparison.Ordinal)){
                 UsesTiles=true;
@@ -2613,6 +2759,8 @@ namespace PolySpecs.Editor
                 if(name is "get_hierarchyCount" or "get_hierarchyCapacity" or "set_hierarchyCapacity")
                     QueriesHierarchyStorage=UsesHierarchy=true;
             }
+            if((type is "GameObject" or "Component")&&name=="GetComponent"&&!m.IsGenericMethod&&
+                m.GetParameters().FirstOrDefault()?.ParameterType==typeof(string))namedComponents=true;
             if((type is "GameObject" or "Component")&&(name is "GetComponentCount" or "GetComponentAtIndex" or "GetComponentIndex"))
                 RequestQuery(typeof(Component));
             if(type=="GameObject"&&(name is "GetScene" or "InstantiateGameObjects")||type=="Unity.Loading.LoadableSceneId")
@@ -2734,6 +2882,8 @@ namespace PolySpecs.Editor
                 (name.StartsWith("get_grid",StringComparison.Ordinal)||name.StartsWith("set_grid",StringComparison.Ordinal)||
                  name is "set_display" or "get_justifyItems" or "get_justifySelf" or "set_justifyItems" or "set_justifySelf"))
                 UsesPanelGrid=true;
+            if(type=="UIElements.IStyle"&&name is ("set_textShadow" or "set_unityTextOutlineWidth" or "set_unityTextOutlineColor"))
+                StylesPanelText=true;
             if(type is "UIElements.BackgroundGradient" or "UIElements.BackgroundGradientStop" or
                 "UIElements.BoxShadow" or "UIElements.StyleBoxShadow" or
                 "UIElements.StyleFontDefinition" or "UIElements.FontDefinition" or "UIElements.Background" or
@@ -2793,6 +2943,15 @@ namespace PolySpecs.Editor
             }
             if(type=="UIElements.UQueryBuilder`1"&&name is "Hovered" or "NotHovered" or "Active" or "NotActive")
                 UsesStyleSheets=true;
+            if(type is "UIElements.Tab" or "UIElements.TabView" or "UIElements.ToggleButtonGroup")UsesPanelTabs=true;
+            if(type=="UIElements.ToggleButtonGroup")UsesInt64=true;
+            if(type is "UIElements.TwoPaneSplitView" or "UIElements.HelpBox")UsesPanelPanes=true;
+            if(type is "UIElements.Foldout" or "UIElements.GroupBox" or "UIElements.RadioButton" or "UIElements.RadioButtonGroup"||
+                type=="UIElements.BaseBoolField"&&name.EndsWith("_toggleOnLabelClick",StringComparison.Ordinal)){
+                UsesPanelGroups=true;
+                UsesPanelNavigation=true;
+            }
+            if(type=="UIElements.HelpBox"&&name=="set_linkHref")HostCall("Application","OpenURL");
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
             if(AudioProcessorAPI(type)||type=="AudioSource"&&name.Contains("generator",StringComparison.Ordinal)){
@@ -2800,6 +2959,14 @@ namespace PolySpecs.Editor
                 if(type=="Audio.ControlContext"&&name is "Destroy" or "Update"&&
                     TypeKey(m.GetParameters()[0].ParameterType)!="Audio.GeneratorInstance")
                     throw new NotSupportedException("Only generator processors can be processed here.");
+            }
+            if(type=="Microphone"){
+                UsesMicrophone=UsesVoices=true;
+                if(name=="Start")CreatesAudioClips=true;
+            }
+            if((type is "Application" or "Device.Application")&&(name is "HasUserAuthorization" or "RequestUserAuthorization")){
+                UsesMediaAccess=true;
+                if(name=="RequestUserAuthorization")UsesScenes=true;
             }
             if(AudioFilters.Contains(type))UseFilter();
             if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer" or "Audio.AudioMixerSnapshot")UsesVoices=true;
@@ -2827,6 +2994,14 @@ namespace PolySpecs.Editor
             if(type is "UIElements.BaseTreeView" or "UIElements.TreeView" or "UIElements.MultiColumnTreeView" or "UIElements.MultiColumnTreeViewController" or "UIElements.TreeViewItemData`1" or
                 "UIElements.BaseTreeViewController" or "UIElements.TreeViewExpansionChangedArgs")
                 UsesTrees=UsesLists=UsesToolkit=true;
+            if(type is "UIElements.StartDragArgs" or "UIElements.HandleDragAndDropArgs" or "UIElements.DragAndDropData" or "UIElements.IDragAndDropData"||
+                type is "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView"&&
+                name is "get_reorderable" or "set_reorderable" or "get_reorderMode" or "set_reorderMode" or
+                    "add_canStartDrag" or "remove_canStartDrag" or "add_setupDragAndDrop" or "remove_setupDragAndDrop" or
+                    "add_dragAndDropUpdate" or "remove_dragAndDropUpdate" or "add_handleDrop" or "remove_handleDrop")
+                UsesListDrag=UsesLists=UsesToolkit=true;
+            if(type is "UIElements.IDragAndDropData" or "UIElements.DragAndDropData"&&name=="get_unityObjectReferences")
+                UsesResourceIndex=UsesFiles=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
                 "UIElements.CollectionViewController" or "UIElements.BaseListViewController" or "UIElements.ListViewController"){
                 UsesLists=true;
@@ -2882,6 +3057,9 @@ namespace PolySpecs.Editor
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorTransitionInfo"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type is "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            if(type=="XR.Hands.MetaAimHand"||type=="InputSystem.InputSystem"&&m.IsGenericMethod&&
+                m.GetGenericArguments().Any(arg=>TypeKey(arg)=="XR.Hands.MetaAimHand"))
+                UsesAimDevice=UsesHands=UsesInputPaths=UsesInputLayouts=UsesValueContracts=UsesCollections=true;
             ControlPathCall(type,name);
             InputEventCall(m,type,name);
             if(type=="InputSystem.InputSystem"&&name=="get_remoting")RequireInputRemoting((MethodInfo)m);
@@ -3037,7 +3215,16 @@ namespace PolySpecs.Editor
             // Resolve the actual method through Target, never a string name.
             if(type=="UI.InputField"&&name is "get_caretPositionInternal" or "get_caretSelectPositionInternal")
                 return "R.ui.text.caret("+self+","+(name=="get_caretPositionInternal"?"true":"false")+")";
-            if(type=="Unity.Collections.AllocatorManager"&&CollectionsModule(t))return AllocatorCall(m,args);
+            if(CollectionsModule(t)&&t.Namespace=="Unity.Collections"){
+                if(type=="Unity.Collections.AllocatorManager")return AllocatorCall(m,args);
+                if(type is "Unity.Collections.RewindableAllocator" or "Unity.Collections.AllocatorHelper`1" or "Unity.Collections.AllocatorManager+Range"||
+                    type=="Unity.Collections.AllocatorManager+AllocatorHandle"&&name is "TryAllocateBlock" or "AllocateBlock" or "Try" or "Dispose")
+                    return ArenaCall(m,self,arguments);
+                if(type=="Unity.Collections.AllocatorManager+AllocatorHandle"&&name=="Equals"&&m.GetParameters()[0].ParameterType==typeof(Unity.Collections.Allocator)){
+                    UsesBuffers=true;
+                    return "R.buffers.call("+Quote(type)+",\"EqualsAllocator\","+self+","+arguments+")";
+                }
+            }
             if(type=="Unity.Collections.Memory+Unmanaged"&&CollectionsModule(t))return KernelAllocation(m,arguments);
             if(OwnedSubstring(m,args) is string slice)return slice;
             // A retained managed constructor invoked via newobj needs a
@@ -3051,6 +3238,11 @@ namespace PolySpecs.Editor
                 Observe(t);
                 return "R.make("+Quote(type)+","+Id(m)+","+arguments+",-1)";
             }
+            // AssetBundleRequest has a native GetResult override, including
+            // when accessed through a reference to its ResourceRequest base.
+            // User overrides still get first refusal in NativeVirtual.
+            if(dispatch&&t==typeof(ResourceRequest)&&name=="GetResult")
+                return "("+self+".$type==='AssetBundleRequest'?R.files.call('get_asset',"+self+"):R.run("+Id(m)+",["+self+"]))";
             if(EngineBody(m)&&m.IsStatic)return "R.run("+Id(m)+","+arguments+")";
             if(EngineBody(m))return "R.run("+Id(m)+",["+self+(args.Length>0?","+string.Join(",",args):"")+"])";
             // The common base classes are shared with the platform-backed
@@ -3097,6 +3289,43 @@ namespace PolySpecs.Editor
                     return "R.subsystem("+target+","+Quote(name)+","+all+")";
                 return "R.run("+target+","+all+")";
             }
+            if(ModuleName(t.Assembly)=="UnityEngine.UIElementsModule"&&
+                ((type is "UIElements.EventBase`1" or "UIElements.MouseEventBase`1")&&
+                    TypeKey(t.GetGenericArguments()[0])=="UIElements.ContextualMenuPopulateEvent"&&
+                    name is "SetCreateFunction" or "GetPooled" or "set_modifiers" or "set_mousePosition" or "set_localMousePosition" or
+                        "set_mouseDelta" or "set_button" or "set_clickCount" or ".ctor" or "PostDispatch"||
+                (type,name) is ("UIElements.EventBase","Acquire" or "set_elementTarget") or
+                    ("UIElements.PointerDeviceState","ReleaseAllButtons"))){
+                UsesPanelMenus=UsesStyleSheets=UsesPanelPointers=UsesToolkit=true;
+                var kind=t.IsGenericType?t.GetGenericArguments()[0]:null;
+                if(kind!=null&&name is "SetCreateFunction" or "GetPooled" or ".ctor"){
+                    if(types["$eventEnd"]==null)types["$eventEnd"]=new JObject();
+                    var end=kind.GetMethod("PostDispatch",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
+                    if(end!=null)types["$eventEnd"][TypeKey(kind)]=Id(end);
+                }
+                return "R.toolkit.menuHost("+Quote(name)+","+self+","+arguments+","+
+                    (kind==null?"null":Quote(TypeKey(kind)))+")";
+            }
+            // The public menu API runs as player IL. These internal panel
+            // operations supply only the host state read by those methods.
+            if(type.StartsWith("UIElements.",StringComparison.Ordinal)&&ModuleName(t.Assembly)=="UnityEngine.UIElementsModule"&&
+                (type,name) is ("UIElements.VisualElement","GetRoot" or "get_pseudoStates" or "set_pseudoStates" or "get_layoutSize" or "get_computedStyle") or
+                    ("UIElements.VisualElementExtensions","FindRootPanelComponent") or
+                    ("UIElements.IPanelComponent","get_panelSettings") or
+                    ("UIElements.PointerCaptureHelper","PreventCompatibilityMouseEvents") or
+                    ("UIElements.UITKAccessibilityBridge","OnDropdownMenuOpened" or "OnDropdownMenuClosed") or
+                    ("UIElements.ScrollView","get_isVerticalScrollDisplayed") or
+                    ("UIElements.EventBase","get_elementTarget") or
+                    ("UIElements.VisualElement","get_elementPanel") or
+                    ("UIElements.BaseVisualElementPanel","get_contextualMenuManager") or
+                    ("UIElements.UIElementsUtility","get_isOSXContextualMenuPlatform") or
+                    ("UIElements.PointerMoveEvent","get_isPointerUp" or "get_isPointerDown") or
+                    ("UIElements.FontDefinition","From") or
+                    ("UIElements.ComputedStyle","get_width" or "get_unityFont" or "get_unityFontDefinition" or "get_fontSize")){
+                UsesPanelMenus=UsesStyleSheets=UsesPanelSurfaces=UsesPanelNavigation=UsesToolkit=true;
+                UsesFiles=UsesResourceIndex=true;
+                return "R.toolkit.menuHost("+Quote(name)+","+self+","+arguments+")";
+            }
             // Internal tracker calls are reachable from the installed
             // player struct. Keep these out of the public API inventory.
             if(t==typeof(RectTransform)&&!m.IsPublic&&name is "set_drivenByObject" or "get_drivenProperties" or "set_drivenProperties")
@@ -3126,7 +3355,8 @@ namespace PolySpecs.Editor
                 // implementations use the same closed dispatch table as a
                 // player-defined interface, including explicit methods.
                 if(dispatch&&t.IsInterface&&m is MethodInfo contract&&contract.IsAbstract&&
-                    (t.Assembly==typeof(object).Assembly||t.Namespace?.StartsWith("System.",StringComparison.Ordinal)==true)&&
+                    (t.Assembly==typeof(object).Assembly||t.Namespace?.StartsWith("System.",StringComparison.Ordinal)==true||
+                     callbackContracts.Contains(type))&&
                     !m.ContainsGenericParameters&&!m.IsStatic){
                     managedInterfaces.Add(contract);
                     var all="[R.receiver("+self+")"+(args.Length>0?","+string.Join(",",args):"")+"]";
@@ -3229,7 +3459,7 @@ namespace PolySpecs.Editor
                 name is "OnBeforeTransformParentChanged" or "OnTransformParentChanged")UsesGraphicMeshes=true;
             if(type is "UI.ICanvasElement" or "UI.CanvasUpdateRegistry")usesCanvasElements=UsesGraphicMeshes=UsesMeshes=true;
             if(type=="CanvasRenderer"||type=="UI.GraphicRegistry"||
-                type=="Canvas"&&(name.Contains("RenderCanvases")||name is "GetDefaultCanvasMaterial" or "GetETC1SupportedCanvasMaterial"))
+                type=="Canvas"&&(name.Contains("RenderCanvases")||name is "GetDefaultCanvasMaterial" or "GetDefaultCanvasTextMaterial" or "GetETC1SupportedCanvasMaterial"))
                 UsesGraphicMeshes=UsesMeshes=true;
             if(type=="UI.Graphic"&&name=="OnPopulateMesh"){
                 if(pars.Length!=1||!SameClosedType(pars[0].ParameterType,typeof(UnityEngine.UI.VertexHelper))&&pars[0].ParameterType!=typeof(UnityEngine.Mesh))
@@ -3249,6 +3479,14 @@ namespace PolySpecs.Editor
                 // the declared parameter layout, preserving write-through.
                 for(int i=0;i<pars.Length;i++){
                     var p=pars[i].ParameterType;
+                    if(p.IsPointer){
+                        // &local can arrive as a managed byref even without a
+                        // conv.u instruction. Preserve its storage at the
+                        // pointer boundary instead of unboxing its value.
+                        EnableAddresses();
+                        args[i]="R.pointers.convert("+args[i]+")";
+                        continue;
+                    }
                     if(!p.IsByRef||RawLayout(p.GetElementType(),false) is not string shape)continue;
                     EnableAddresses();
                     args[i]="R.pointers.argument("+args[i]+","+shape+")";
@@ -3272,10 +3510,6 @@ namespace PolySpecs.Editor
                     UsesCanvasClipping=true;
                 if(typeof(GUI.Scope).IsAssignableFrom(t))UsesCanvasClipping=true;
             }
-            if(type=="Rendering.RenderGraphModule.RenderGraph"&&
-               (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
-                   !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal)))
-                throw new NotSupportedException("Use color texture imports and RendererListParams.");
             if((type=="Rendering.LocalKeyword"||name.EndsWith("Keyword",StringComparison.Ordinal))&&
                 pars.Any(p=>p.ParameterType.Name=="RayTracingShader"))
                 throw new NotSupportedException("Ray tracing shader variants are unavailable on this target.");
@@ -3563,9 +3797,19 @@ namespace PolySpecs.Editor
             if(collection)second=CollectionComparison(m,t,name,pars)??second;
             if(t==typeof(TimeZoneInfo)&&name=="CreateCustomTimeZone"&&pars.Length!=4)
                 throw new NotSupportedException("Use UTC, the local zone, or a fixed offset without custom adjustment rules.");
-            if((t==typeof(string)||t==typeof(StringBuilder))&&pars.Any(p=>p.ParameterType.IsPointer))
-                throw new NotSupportedException("Use a managed string, character or character array.");
+            if((t==typeof(string)||t==typeof(StringBuilder))&&pars.Any(p=>p.ParameterType.IsPointer)){
+                EnableAddresses();
+                if(t==typeof(string)&&name==".ctor"&&pars[0].ParameterType==typeof(sbyte).MakePointerType()){
+                    UsesTextConversion=UsesValueContracts=true;
+                    return "R.textConversion.readString("+string.Join(",",args)+")";
+                }
+                if(t==typeof(StringBuilder)&&name=="Append"&&pars.Length==2&&pars[0].ParameterType==typeof(char).MakePointerType())
+                    return "R.call('System.Text.StringBuilder','Append',"+self+",[R.pointers.readString("+args[0]+",0,"+args[1]+")],null,'System.String')";
+                throw new NotSupportedException("Unsupported pointer text operation "+m);
+            }
             if((web||t==typeof(Math)||t==typeof(System.MathF)||ARNamespace(t)||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
+            if(type=="XR.ARSubsystems.XRCpuImage+AsyncConversion"&&name=="GetData"&&m.IsGenericMethod)
+                second=",{layout:"+StorageLayout(m.GetGenericArguments()[0])+"}";
             if((type=="System.Threading.AsyncLocal`1"||type=="System.Threading.ThreadLocal`1")&&name==".ctor")second=","+Default(t.GetGenericArguments()[0]);
             // callvirt should reach an authored uGUI event override. An
             // explicit base.OnSubmit/OnSelect is a direct call and must stop
@@ -3840,6 +4084,18 @@ namespace PolySpecs.Editor
                     if(reset==null||item.IsAbstract||!scripts.Contains(item.Assembly)||!scripts.Contains(reset.DeclaringType.Assembly)||!Serialized(item))
                         throw new NotSupportedException("Use a concrete authored ContextItem with a Reset method.");
                     types["$data"][TypeKey(item)]["$reset"]=Id(reset);
+                }
+                if(type=="Rendering.RenderGraphModule.RenderGraph"&&name=="CreateRendererList"){
+                    var description=pars[0].ParameterType;
+                    if(description.IsByRef)description=description.GetElementType();
+                    if(description.FullName=="UnityEngine.Rendering.RendererUtils.RendererListDesc"){
+                        var convert=description.GetMethod("ConvertToParameters",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
+                        var release=convert?.ReturnType.GetMethod("Dispose",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+                        if(convert==null||release==null)throw new NotSupportedException("Missing the player renderer list conversion.");
+                        Observe(description);
+                        second=",["+Id(convert)+","+Id(release)+"]";
+                    }else if(description.FullName!="UnityEngine.Rendering.RendererListParams")
+                        throw new NotSupportedException("Use RendererListParams or RendererListDesc.");
                 }
                 if(type=="Rendering.RenderGraphModule.RenderGraph"&&name.StartsWith("Add",StringComparison.Ordinal)&&m.IsGenericMethod){
                     var payload=m.GetGenericArguments()[0];

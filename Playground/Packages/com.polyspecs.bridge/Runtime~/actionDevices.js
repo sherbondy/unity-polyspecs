@@ -128,6 +128,13 @@ function polyActionDevices(M,S,settings,onScreen){
         if(!S.spatial||!S.spatial.common(side,method,S.ref(value,'result')))return null;
         return value.result;
     }
+    const fingers={middle:15,ring:20,little:25};
+    const pinchField=/^(?:(middle|ring|little)pressed|pinchstrength(middle|ring|little))$/;
+    function finger(side,tip){
+        const {pose}=S.spatial;
+        return M.pinchStrength(pose(side,5)?.position,pose(side,tip)?.position,
+            pose(side,7)?.position,pose(side,22)?.position);
+    }
     function hand(side,k,layout){
         const slot=S.spatial?.slots[side],channels=controllers.get(side);
         const legacy=layout==='xrhanddevice'&&S.spatial?.subsystem.handSubsystemConfiguration?.xrHandDevicePoseSource===0;
@@ -151,6 +158,26 @@ function polyActionDevices(M,S,settings,onScreen){
             return +!!pose;
         }
         if(!slot?.Tracked)return 0;
+        // A projected panel contact must not latch a hand action. The index
+        // signal comes from SPECS. Separate fingertips can pinch at once,
+        // and incomplete landmarks cannot imply a pressed button.
+        if(layout==='metaaimhand'){
+            if(k==='aimflags'){
+                if(slot.screenDirect)return 3;
+                let flags=3|(slot.Held?4:0);
+                if(finger(side,15)>.8)flags|=8;
+                if(finger(side,20)>.8)flags|=16;
+                if(finger(side,25)>.8)flags|=32;
+                return flags;
+            }
+            if(slot.screenDirect)return 0;
+            if(k==='indexpressed')return +(Math.fround(slot.Strength)>Math.fround(.8));
+            const field=pinchField.exec(k);
+            if(field){
+                const strength=Math.fround(finger(side,fingers[field[1]||field[2]])||0);
+                return field[1]?+(strength>Math.fround(.8)):strength;
+            }
+        }
         if(slot.screenDirect&&/^(pinchvalue|pinchstrengthindex|pinchtouched|indexpressed)$/.test(k))return 0;
         switch(k){
             case 'aimflags':return 3|(slot.Held?4:0);
@@ -176,6 +203,10 @@ function polyActionDevices(M,S,settings,onScreen){
     function present(layout,side,k){
         if(axes.has(k)||/^(primary|secondary|menu)/.test(k))return !!controllers.get(side)||!!S.spatial?.slots[side].Tracked;
         if(!S.spatial?.slots[side].Tracked)return false;
+        if(layout==='metaaimhand'){
+            const field=pinchField.exec(k);
+            if(field)return !S.spatial.slots[side].screenDirect&&finger(side,fingers[field[1]||field[2]])!==null;
+        }
         if(k.endsWith('position')||k.endsWith('rotation')){
             if(k.startsWith('aim')||k.startsWith('pointer')||layout==='metaaimhand')return true;
             if(k.startsWith('poke'))return !!S.spatial.pose(side,10);

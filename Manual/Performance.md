@@ -144,12 +144,17 @@ These signed runs have at least one value outside the comparison limits. They ar
 | [Painter2D paths, rounded corners and vector image output](../Validation/observations/sodalite.json) | 403 / 8,848 | Coverage and color differ on some vector image edges and gradients. |
 | [Idle touch frames, mouse and key releases, IME settings and invalid indices](../Validation/observations/telltale.json) | 4 / 225 | The two players report different touch capabilities with no fingers down. |
 | [TextCore font creation, glyph metrics and adjustment records](../Validation/observations/topaz.json) | 1 / 85 | One glyph metric differs by a single 1/64-pixel step. |
+| [Line and curve visuals with a custom interaction data provider](../Validation/observations/raylight.json) | 2 / 431 | The initial curve’s midpoint and endpoint each differ by one float step. Both line renderers and the selection reticles complete the nine phases. |
+| [Ray and near-far interactors, hit points and line geometry](../Validation/observations/sunbow.json) | 1 / 834 | The near-far curve’s endpoint differs when the target is hidden. Hover, selection and release events agree. |
+| [Imported and runtime vector fills, gradients and textures](../Validation/observations/cartouche.json) | 364 / 7,072 | Gradient and texture channels differ by up to two byte values in the saved and imported vector images. |
+| [Parsed SVG paths, clipping and gradient sampling](../Validation/observations/stained.json) | 187 / 5,832 | Curved SVG stroke bounds, edge coverage and gradient colors can differ in vector image readback. |
+| [Compute shader heatmap sampled from a render texture](../Validation/observations/furnace.json) | 52 / 1,548 | The heatmap renderer produces a one-level difference in some 8-bit color channels. |
 
 Run `node tools/check-differences.mjs` from the repository root to see the first mismatch in each affected section. The command exits with status 1 while differences remain.
 
 ### Check individual systems
 
-Across 285 numeric tests, 447,054 of 491,350 values were equal. The remaining values met each test’s limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce the tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).
+Across 342 numeric tests, 485,852 of 530,821 values were equal. The remaining values met each test’s limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce the tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).
 
 The following checks measure behavior. For timing, use the game runs above.
 
@@ -584,6 +589,140 @@ Trace complete call paths through installed packages, font data and event handle
 | [Text round trips with unpaired UTF-16 surrogates](../Validation/simulator/feldspar.json) | 1.09 MB | 27 values | None |
 | [TextMesh Pro keyboard editing with player-specific compilation](../Validation/simulator/palmtop.json) | 3.43 MB | 36 values | [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
 
+#### Input devices and events
+
+Trace a control from raw state to a gameplay command. These recordings use virtual devices. No controller vibrates.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Bit ranges, signed samples and offsets inside an input event](../Validation/simulator/vernier.json) | 1.57 MB | 159 values | None |
+| [Device discovery, suspension, synchronization and reset](../Validation/simulator/transducer.json) | 1.37 MB | 63 values | None |
+| [Keyboard text composition and sensor sampling commands](../Validation/simulator/conductor.json) | 1.69 MB | 27 values | [PS510](https://polyspecs.dev/diagnostics/#PS510), [PS334](https://polyspecs.dev/diagnostics/#PS334) |
+| [Command handlers and rumble across two virtual controllers](../Validation/simulator/dynamo.json) | 1.45 MB | 109 values | None |
+| [UI button listeners and DualShock motor commands](../Validation/simulator/amplifier.json) | 1.48 MB | 53 values | [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS370](https://polyspecs.dev/diagnostics/#PS370) |
+| [A registered device layout, composite actions and previous input values](../Validation/simulator/feeder.json) | 1.45 MB | 100 values | None |
+| [Player pairing, independent actions and device reconnection](../Validation/simulator/troupe.json) | 1.42 MB | 70 values | None |
+| [Custom device callbacks and remapped state events](../Validation/simulator/rotor.json) | 1.41 MB | 32 values | None |
+
+#### XR hands and locomotion
+
+Follow a press, a ray or a change of movement mode through XRI. The input is recorded or generated and does not measure optical hand tracking.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Left and right XR hand devices, pressure thresholds and tracking loss](../Validation/simulator/glissade.json) | 1.47 MB | 245 values | None |
+| [XRI button and value readers, action ownership and overrides](../Validation/simulator/arpeggio.json) | 1.39 MB | 105 values | None |
+| [Two-hand rotation, vector projection and scale ratios](../Validation/simulator/protractor.json) | 1.04 MB | 314 values | None |
+| [Hover, selection, reticle transforms and renderer emission](../Validation/simulator/chromatic.json) | 3.54 MB | 372 values | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Button travel and release using the XR Examples poke affordance](../Validation/simulator/spinet.json) | 3.43 MB | 1,730 values | None |
+| [Focus meshes and teleport affordances from XR Examples](../Validation/simulator/diptych.json) | 3.57 MB | 640 values | [PS405](https://polyspecs.dev/diagnostics/#PS405) ×2 |
+| [Locomotion and action ownership from XR Examples](../Validation/simulator/treadle.json) | 3.47 MB | 1,248 values | [PS405](https://polyspecs.dev/diagnostics/#PS405) ×2 |
+
+#### Touch and AR input
+
+Compare gestures and display coordinates. Camera data stays off during these checks. Live camera access needs a separate device test.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Page swipes, child taps, vertical scrolling and pointer capture](../Validation/simulator/slideway.json) | 1.92 MB | 828 values | None |
+| [XRI touchscreen gestures, controller reconnection and ray pose](../Validation/simulator/lodestar.json) | 3.99 MB | 2,532 values | [PS405](https://polyspecs.dev/diagnostics/#PS405), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS476](https://polyspecs.dev/diagnostics/#PS476), [PS475](https://polyspecs.dev/diagnostics/#PS475), [PS329](https://polyspecs.dev/diagnostics/#PS329) |
+| [AR Starter Assets plane shader, texture tiling and edge fade](../Validation/simulator/calico.json) | 1.23 MB | 696 values | [PS170](https://polyspecs.dev/diagnostics/#PS170), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS329](https://polyspecs.dev/diagnostics/#PS329) |
+| [AR camera settings, frame data and CPU image parameters](../Validation/simulator/silverplate.json) | 1.19 MB | 67 values | [PS526](https://polyspecs.dev/diagnostics/#PS526) |
+| [WebCamTexture constructors and camera preferences before playback](../Validation/simulator/sunplate.json) | 1.17 MB | 63 values | [PS526](https://polyspecs.dev/diagnostics/#PS526) |
+
+#### UI Toolkit navigation
+
+Try the menus and controls used in settings panels and inventories. Inspect the active control, layout and event order separately.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Tab selection, keyboard focus and button group changes](../Validation/simulator/cabinet.json) | 1.79 MB | 970 values | None |
+| [List drag thresholds, drop targets and selection](../Validation/simulator/rucksack.json) | 1.60 MB | 263 values | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Split panes, collapsible controls and help links](../Validation/simulator/jointer.json) | 1.45 MB | 244 values | None |
+| [Nested documents, reparenting and panel order](../Validation/simulator/marquetry.json) | 1.42 MB | 710 values | None |
+| [Grouped controls and foldout state in a loadout menu](../Validation/simulator/fanlight.json) | 1.45 MB | 319 values | None |
+| [Panel menu actions, navigation, disabled items and cancellation](../Validation/simulator/dovetail.json) | 3.63 MB | 85 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+
+#### Localization and assets
+
+Inspect how a language change reaches text, images and custom metadata. The fixtures use local tables.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Locale selection, row and column variants and metadata](../Validation/simulator/dialect.json) | 2.29 MB | 121 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Localized assets, async loads and change notifications](../Validation/simulator/swatchbook.json) | 2.32 MB | 94 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Shared keys, entry IDs and live table edits](../Validation/simulator/glossary.json) | 2.30 MB | 62 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+| [Text, textures, sprites and collection bindings in UI Toolkit](../Validation/simulator/bookplate.json) | 2.40 MB | 69 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) ×4, [PS337](https://polyspecs.dev/diagnostics/#PS337) |
+
+#### Canvas and type
+
+Compare a projected UI rectangle, the vertices behind a button and the geometry of text across scales.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Screen rectangles, canvas vertices, material slots and UV channels](../Validation/simulator/platen.json) | 1.32 MB | 299 values | None |
+| [Immediate mode layout, text measurements and control edges](../Validation/simulator/broadsheet.json) | 1.25 MB | 790 values | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [TextCore font loading, glyph metrics and atlas pages](../Validation/simulator/specimen.json) | 2.33 MB | 1,190 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+
+#### Vectors and images
+
+Compare geometry and sampled pixels separately. Image reads cover specific points in each shape.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Vector paths, tessellation, sprite geometry and mesh UVs](../Validation/simulator/brass.json) | 1.90 MB | 4,040 values | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Custom material properties, texture sampling and blit output](../Validation/simulator/indigo.json) | 1.25 MB | 96 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS193](https://polyspecs.dev/diagnostics/#PS193) ×2, [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+
+#### Universal Render Pipeline
+
+Compare pass order and read back rendered buffers. The Render Graph cases use Unity sample features and shaders.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Camera render callbacks and pass lifetime](../Validation/simulator/impasto.json) | 1.22 MB | 35 values | [PS499](https://polyspecs.dev/diagnostics/#PS499) |
+| [Full Screen Pass material and exposure changes](../Validation/simulator/verdigris.json) | 1.30 MB | 582 values | [PS193](https://polyspecs.dev/diagnostics/#PS193), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499) |
+| [Render Graph compute buffer dispatch and readback](../Validation/simulator/tessera.json) | 1.91 MB | 80 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS347](https://polyspecs.dev/diagnostics/#PS347) |
+| [Framebuffer fetch and color attachments](../Validation/simulator/groundglass.json) | 1.31 MB | 388 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS193](https://polyspecs.dev/diagnostics/#PS193) |
+| [Multiple render targets and independent color channels](../Validation/simulator/trichrome.json) | 1.38 MB | 1,164 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS193](https://polyspecs.dev/diagnostics/#PS193), [PS182](https://polyspecs.dev/diagnostics/#PS182) |
+| [Renderer lists and layer visibility](../Validation/simulator/silkscreen.json) | 1.36 MB | 1,164 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS193](https://polyspecs.dev/diagnostics/#PS193) |
+| [Custom culling and color output](../Validation/simulator/matte.json) | 1.35 MB | 1,164 values | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499) |
+
+#### Scene visibility
+
+Inspect the data a render pass or terrain system uses before drawing.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Camera planes, visible lights, index maps and render callbacks](../Validation/simulator/frustum.json) | 1.30 MB | 1,038 values | [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS500](https://polyspecs.dev/diagnostics/#PS500) |
+| [Spot, point and directional shadow matrices and culling planes](../Validation/simulator/eclipse.json) | 1.28 MB | 1,578 values | [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS340](https://polyspecs.dev/diagnostics/#PS340) |
+| [Connected terrain tiles, placement and group filters](../Validation/simulator/watershed.json) | 1.22 MB | 37 values | [PS326](https://polyspecs.dev/diagnostics/#PS326) |
+| [Terrain patch bounds and level of detail errors](../Validation/simulator/contour.json) | 1.15 MB | 233 values | None |
+
+#### Runtime objects and diagnostics
+
+Check animated properties, asset lookups and the diagnostics that game scripts depend on.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Animation property handles, object references and value transfers](../Validation/simulator/easel.json) | 1.15 MB | 249 values | None |
+| [Resource loading, overrides and unloading](../Validation/simulator/posthouse.json) | 1.03 MB | 37 values | [PS226](https://polyspecs.dev/diagnostics/#PS226) ×11 |
+| [Native and managed object lookup by type and name](../Validation/simulator/trawl.json) | 1.07 MB | 61 values | None |
+| [Custom attribute data, stack traces and log callbacks](../Validation/simulator/colophon.json) | 1.86 MB | 24 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+| [Object equality, strings and assertion messages](../Validation/simulator/assay.json) | 1.26 MB | 2,016 values | None |
+| [Assertion comparers and exception details](../Validation/simulator/plumb.json) | 1.73 MB | 98 values | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+
+#### Collections and memory
+
+Compare the values returned by managed code using native containers, typed references and vector intrinsics. These tests do not measure native instruction speed.
+
+| Test | Size | Compared | Export warnings |
+| --- | ---: | ---: | --- |
+| [Allocator handles, native collections and rewindable storage](../Validation/simulator/spindle.json) | 1.30 MB | 114 values | None |
+| [Pointer lists, views and copying between native allocations](../Validation/simulator/heddle.json) | 1.10 MB | 92 values | None |
+| [Typed references, byte offsets and unaligned data](../Validation/simulator/loom.json) | 1.07 MB | 112 values | None |
+| [Arm Neon vector lanes, arithmetic and conversions](../Validation/simulator/warp.json) | 1.30 MB | 8,496 values | None |
+| [Arm Neon load and store operations](../Validation/simulator/weft.json) | 1.08 MB | 1,904 values | None |
+
 #### Hand input and UI
 
 [Trace a poke](Hands.md#trace-a-poke) or [check a world-space document](Toolkit.md#poke-a-world-space-document).
@@ -700,7 +839,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.98 fps | 36.05 ms | 2.65 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | just under 30 fps | 35.93 ms | 2.56 ms | Neither |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -794,8 +933,8 @@ Open a warning code to see what changes during export. A repeated code shows how
 | [Custom uGUI geometry and pixel readback](../Validation/simulator/meters.json) | 46 | 265 / 265 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 | [uGUI sliders and scrollbars](../Validation/simulator/faders.json) | 30 | 189 / 189 | 0 | [PS499](https://polyspecs.dev/diagnostics/#PS499) |
 | [Dynamic uGUI scoreboard](../Validation/simulator/placard.json) | 27 | 145 / 145 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327), [PS499](https://polyspecs.dev/diagnostics/#PS499) |
-| [TMP editing, overflow and layout](../Validation/simulator/caption.json) | 57 | 1,244 / 1,244 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
-| [TMP fallback glyphs and visible quads](../Validation/simulator/emotes.json) | 113 | 80 / 80 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499) |
+| [TMP editing, overflow and layout](../Validation/simulator/caption.json) | 57 | 1,244 / 1,244 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS171](https://polyspecs.dev/diagnostics/#PS171) ×4, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [TMP fallback glyphs and visible quads](../Validation/simulator/emotes.json) | 113 | 80 / 80 | 0 | [PS171](https://polyspecs.dev/diagnostics/#PS171) ×4, [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS499](https://polyspecs.dev/diagnostics/#PS499) |
 | [Gamepad navigation and focus](../Validation/simulator/wayfinding.json) | 58 | 1,071 / 1,073 | 2.980e-8 | [PS499](https://polyspecs.dev/diagnostics/#PS499) |
 | [Pointer capture and drag events](../Validation/simulator/carddrag.json) | 8 | 773 / 785 | 1.192e-7 | [PS499](https://polyspecs.dev/diagnostics/#PS499), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
 | [UI Toolkit change events](../Validation/simulator/dashboard.json) | 27 | 626 / 626 | 0 | [PS499](https://polyspecs.dev/diagnostics/#PS499) |

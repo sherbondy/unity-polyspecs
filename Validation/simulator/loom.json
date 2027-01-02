@@ -1,0 +1,110 @@
+{
+  "label": "loom",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.loom",
+  "packageSha256": "69a41122e4ed8701a3d2a22db926bc30385f13f40d088b2516950df681fef4d1",
+  "scriptSha256": "8783d3928ebd7745f1aa4caef894aae7fc9c5420611ef538b9960844ff93cd3c",
+  "packageBytes": 1073314,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "LoomClient ready | 2 objects | 0 meshes | 11 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Loom | 8 checks, 112 measurements PASS"
+  ],
+  "usage": {
+    "id": "74659662ed469af8c754fa819e6224e012e2547ab195e918685d7d93978b57c5",
+    "slots": 56,
+    "methods": 11,
+    "bits": "//////////8H",
+    "siteDeclarations": 56,
+    "reached": 56,
+    "emittedMethods": 11,
+    "entered": 11,
+    "enteredPublicDeclarations": 1
+  },
+  "loom": {
+    "source": [
+      "1081cbb80188052223dac5469c851eeff85566135f3bbbe6fe832f9a15a5c8ac",
+      "75ff31a09126952b74f52438ffc3704a0237f5e2af415851837c263ed11ac891",
+      "1def5fafff5cea97621b96e767f0714cf755861e601dd88982bb8653f66a7093",
+      "71befa8204eb2e50d05beb8d57569ba7f8abbea1c69f8d4567981172cc80ef6d",
+      "85046ca0a4232323efbbc058b62a9f1604367c2df7c3c7d40f1811842b1decfa",
+      "0cebaea85fc3506d1b895fb01b28f98fa4119fe307bc484d36ab16033b272b37"
+    ],
+    "desktop": "CAAAAAgAAAAOAAAAHAAAADAAAAA8AAAARgAAAFgAAABiAAAAcAAAAABAmkQAAAAAAKCWRQCrfkcAQJpEAAAAAACAOUQAAAAAAICFQwAAAAAAAABBAAAAAAAAAEEAAAAAAACgQAAAAAAAQIFGAODgRACCAkcAggJHAKCRRQAAkEEAAAJHAIICRwCgkUUAAAAAAIICRwCCAkcAABBBAAAAAAAAQEEAAAAAAAAAAACAfkYAAEBBAAAAAAAAOEIAAAAAAACAQQAAAAAA/H9HAP9/RwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAACAI0QAAAAAAACAQAAAAAAAAIxCAAAAAAAAkEEAAAAAAACAPwAAAAAAAAAAAAAAAAAAiEEAAAAAAACkQgAAAAAAAIhBAAAAAAAApEIAAAAAAACAQAAAAAAAAKBAAAAAAAAAgEAAAAAAAAAAQQAAAAAAAIA/AAAAAAAAAEEAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAA9kIAAOpCAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAABAQgAAAAAAAJBCAAAAAAAABEIAAAAAAAAAQQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAA=",
+    "desktopSha256": "1278d512d4189e89ffef0c9dac3d821e54ee8eb4a96c14f97806ea9e2c0b64fc",
+    "lens": "CAAAAAgAAAAOAAAAHAAAADAAAAA8AAAARgAAAFgAAABiAAAAcAAAAABAmkQAAAAAAKCWRQCrfkcAQJpEAAAAAACAOUQAAAAAAICFQwAAAAAAAABBAAAAAAAAAEEAAAAAAACgQAAAAAAAQIFGAODgRACCAkcAggJHAKCRRQAAkEEAAAJHAIICRwCgkUUAAAAAAIICRwCCAkcAABBBAAAAAAAAQEEAAAAAAAAAAACAfkYAAEBBAAAAAAAAOEIAAAAAAACAQQAAAAAA/H9HAP9/RwAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAACAI0QAAAAAAACAQAAAAAAAAIxCAAAAAAAAkEEAAAAAAACAPwAAAAAAAAAAAAAAAAAAiEEAAAAAAACkQgAAAAAAAIhBAAAAAAAApEIAAAAAAACAQAAAAAAAAKBAAAAAAAAAgEAAAAAAAAAAQQAAAAAAAIA/AAAAAAAAAEEAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAA9kIAAOpCAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAABAQgAAAAAAAJBCAAAAAAAABEIAAAAAAAAAQQAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAA=",
+    "lensSha256": "1278d512d4189e89ffef0c9dac3d821e54ee8eb4a96c14f97806ea9e2c0b64fc",
+    "summary": [
+      {
+        "stage": "Typed access",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unaligned values",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Aliases",
+        "count": 20,
+        "equal": 20,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reference identity",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Structs",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Storage slots",
+        "count": 18,
+        "equal": 18,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Safe points",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Layout",
+        "count": 14,
+        "equal": 14,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

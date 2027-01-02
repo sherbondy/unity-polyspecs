@@ -341,7 +341,10 @@ namespace PolySpecs.Editor
             if(list is UIE.MultiColumnListView table)
                 CaptureColumns(table.columns,table.sortColumnDescriptions,table.sortingMode,node,path,warnings);
             if(list.showFoldoutHeader)EnablePanelFields();
-            if(list.reorderable||list.horizontalScrollingEnabled)warnings.Add("ListView drag reorder or horizontal scrolling");
+            if(list.reorderable)data["listDrag"]=true;
+            options["reorderable"]=list.reorderable;
+            options["reorderMode"]=(int)list.reorderMode;
+            options["horizontalScrollingEnabled"]=list.horizontalScrollingEnabled;
             if(list.virtualizationMethod==UIE.CollectionVirtualizationMethod.DynamicHeight)
                 warnings.Add("ListView estimated row heights");
             node["list"]=options;
@@ -511,6 +514,15 @@ namespace PolySpecs.Editor
                 return;
             }
             CapturePanel(n,doc,path,doc.enabled,doc.sortingOrder,doc.panelSettings,doc.visualTreeAsset,doc.parentUI);
+#if UNITY_6000_7_OR_NEWER
+            var entry=(JObject)n["document"];
+            entry["position"]=(int)doc.position;
+            entry["pivotReferenceSize"]=(int)doc.pivotReferenceSize;
+            entry["generateAccessibilityHierarchy"]=doc.generateAccessibilityHierarchy;
+            if(entry["space"]==null)
+                entry["placement"]=new JObject{{"width",doc.worldSpaceSize.x},{"height",doc.worldSpaceSize.y},
+                    {"mode",(int)doc.worldSpaceSizeMode},{"pivot",(int)doc.pivot}};
+#endif
         }
         void CapturePanel(JObject n,Component doc,string path,bool enabled,float order,UIE.PanelSettings panel,
             UIE.VisualTreeAsset tree,bool nested)
@@ -558,6 +570,57 @@ namespace PolySpecs.Editor
             // document has no template to flatten or stylesheet to resolve.
             if(tree)report.Warn("PS146",path,"UI Toolkit uses a measured UXML layout. Check font metrics, flex changes, class styles, scrolling and panel placement.");
         }
+        // VectorImage can combine gradients, texture fills and solid paths
+        // in one indexed mesh. The paint selected by each triangle refers
+        // to an atlas rectangle, not to the full range of the texture.
+        bool CaptureVectorAtlas(Array values,ushort[] order,Array settings,Texture2D atlas,JObject batch,string path)
+        {
+            const BindingFlags all=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            var slot=values.GetType().GetElementType().GetField("settingIndex",all);
+            if(slot==null||settings==null||settings.Length==0||settings.Length>65536)return false;
+            var descriptor=settings.GetType().GetElementType();
+            var rectangle=descriptor.GetField("location",all);
+            var shape=descriptor.GetField("gradientType",all);
+            var address=descriptor.GetField("addressMode",all);
+            var focus=descriptor.GetField("radialFocus",all);
+            if(rectangle==null||shape==null||address==null||focus==null)return false;
+            var palette=new JArray();
+            var used=new Dictionary<int,int>();
+            var tags=new int[values.Length];
+            foreach(int i in order){
+                long n=Convert.ToInt64(slot.GetValue(values.GetValue(i)));
+                if(n<0||n>=settings.Length)return false;
+                if(!used.TryGetValue((int)n,out var key)){
+                    object paint=settings.GetValue((int)n);
+                    if(!(rectangle.GetValue(paint) is RectInt r)||r.width<=0||r.height<=0||
+                        r.x<0||r.y<0||r.x>atlas.width-r.width||r.y>atlas.height-r.height||
+                        !(focus.GetValue(paint) is Vector2 f)||!float.IsFinite(f.x)||!float.IsFinite(f.y))return false;
+                    int kind=Convert.ToInt32(shape.GetValue(paint)),mode=Convert.ToInt32(address.GetValue(paint));
+                    if(kind<0||kind>1||mode<0||mode>2)return false;
+                    key=palette.Count;
+                    used.Add((int)n,key);
+                    palette.Add(new JArray(r.x,r.y,r.width,r.height,kind,mode,f.x,f.y));
+                }
+                tags[i]=key;
+            }
+            // The shader uses a flat setting across a primitive. Keep only
+            // the start index of each contiguous range in draw order.
+            var ranges=new JArray();
+            int last=-1;
+            for(int i=0;i<order.Length;i+=3){
+                int tag=tags[order[i]];
+                if(tag!=tags[order[i+1]]||tag!=tags[order[i+2]])return false;
+                if(tag!=last){ranges.Add(i);ranges.Add(tag);last=tag;}
+            }
+            if(atlas.width>4096||atlas.height>4096){
+                report.Error("PS460",path,"Vector image atlas exceeds 4096 pixels per edge. Split the source artwork.");
+                return true;
+            }
+            batch["texture"]=assets.VectorAtlas(atlas);
+            batch["paints"]=new JObject{{"width",atlas.width},{"height",atlas.height},{"palette",palette},{"ranges",ranges}};
+            return true;
+        }
+
         void CaptureVectorImage(UIE.VectorImage image,JObject fields,string path)
         {
             Toolkit();
@@ -589,7 +652,21 @@ namespace PolySpecs.Editor
                 return;
             }
             var packed=new JArray();
+            var flags=item.GetField("vertexFlags",all);
+            var circle=item.GetField("circle",all);
+            var arcs=new JArray();
             foreach(object vertex in values){
+                // Unity 6 VectorImageVertex.IsArc. The two circle pairs
+                // include the distance field for straight edges and holes.
+                if(flags!=null&&(Convert.ToInt32(flags.GetValue(vertex))&8)!=0){
+                    if(!(circle?.GetValue(vertex) is Vector4 v)||
+                        !float.IsFinite(v.x)||!float.IsFinite(v.y)||!float.IsFinite(v.z)||!float.IsFinite(v.w)){
+                        report.Error("PS460",path,"Invalid vector coverage for "+image.name+".");
+                        return;
+                    }
+                    arcs.Add(packed.Count/12);
+                    arcs.Add(v.x);arcs.Add(v.y);arcs.Add(v.z);arcs.Add(v.w);
+                }
                 var p=(Vector3)position.GetValue(vertex);
                 var t=(Vector2)uv.GetValue(vertex);
                 var c=(Color32)tint.GetValue(vertex);
@@ -598,9 +675,11 @@ namespace PolySpecs.Editor
                 packed.Add(t.x);packed.Add(t.y);
                 packed.Add(c.r/255f);packed.Add(c.g/255f);packed.Add(c.b/255f);packed.Add(c.a/255f);
             }
-            batches.Add(new JObject{{"vertices",packed},{"indices",new JArray(order)}});
-            if(Read("atlas") is Texture2D atlas&&atlas)
-                report.Warn("PS461",path,"Vector image "+image.name+" has an atlas. Check the vertex colors in Preview. Imported gradient and texture settings need their original atlas.");
+            var batch=new JObject{{"vertices",packed},{"indices",new JArray(order)}};
+            if(arcs.Count!=0)batch["arcs"]=arcs;
+            batches.Add(batch);
+            if(Read("atlas") is Texture2D atlas&&atlas&&!CaptureVectorAtlas(values,order,Read("settings") as Array,atlas,batch,path))
+                report.Warn("PS461",path,"Vector image "+image.name+" has unmapped paint settings. Check the atlas rectangles and triangle indices. Preview uses the vertex colors.");
         }
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
@@ -636,6 +715,7 @@ namespace PolySpecs.Editor
                     fields["themeStyleSheet"]=Reference(panel.themeStyleSheet,path);
 #endif
                 using var settings=new SerializedObject(panel);
+                fields["pixelsPerUnit"]=settings.FindProperty("m_PixelsPerUnit")?.floatValue??100;
                 fields["colliderUpdateMode"]=settings.FindProperty("m_ColliderUpdateMode")?.intValue??1;
                 fields["colliderIsTrigger"]=settings.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
                 fields["resolution"]=V(panel.referenceResolution);
@@ -856,13 +936,14 @@ namespace PolySpecs.Editor
                     if(element is UIE.TextElement){
                         node["whiteSpace"]=(int)s.whiteSpace;
                         if(s.unityTextOutlineWidth>0){
+                            panelTextEffects=true;
                             node["unityTextOutlineWidth"]=s.unityTextOutlineWidth;
                             node["unityTextOutlineColor"]=V(s.unityTextOutlineColor);
                         }
                         var shadow=s.textShadow;
                         if(shadow.color.a>0){
                             node["textShadow"]=new JObject{{"offset",V(shadow.offset)},{"color",V(shadow.color)},{"blurRadius",shadow.blurRadius}};
-                            if(shadow.blurRadius>0)warnings.Add("text shadow blur");
+                            panelTextEffects=true;
                         }
                     }
                     void Metric(string name,float val){if(float.IsFinite(val)&&val>0)node[name]=val;}
@@ -943,6 +1024,8 @@ namespace PolySpecs.Editor
                         !float.IsNaN(pivot.x)&&!float.IsNaN(pivot.y)&&!float.IsNaN(pivot.z))node["origin"]=V(pivot);
                     if(s.rotate.angle.value!=0)node["rotation"]=s.rotate.angle.ToDegrees();
                     CaptureSurface(element,node);
+                    if(node["textShadow"]?["blurRadius"]?.Value<float>()>0&&node["panelFont"]==null)
+                        warnings.Add("text shadow blur on a fallback typeface");
                     CaptureElementMaterial(element,node,path);
                     var image=s.backgroundImage;
                     var vector=image.vectorImage;
@@ -1045,6 +1128,76 @@ namespace PolySpecs.Editor
                         }
                     }
 #endif
+                    if(element is UIE.RadioButton or UIE.RadioButtonGroup or UIE.GroupBox or UIE.Foldout){
+                        data["panelGroups"]=true;
+                        data["panelNavigation"]=true;
+                        node["focusable"]=element.focusable;
+                        if(element is UIE.Foldout foldout){
+                            node["value"]=foldout.value?1:0;
+                            node["text"]=foldout.text;
+                            node["toggleOnLabelClick"]=foldout.toggleOnLabelClick;
+                        }else if(element is UIE.GroupBox box){
+                            node["text"]=box.text;
+                        }else if(element is UIE.RadioButtonGroup buttons){
+                            node["value"]=buttons.value;
+                            // The public choices iterator includes radio buttons
+                            // authored as children. Those are serialized separately.
+                            var radioLabels=UIE.UQueryExtensions.Q<UIE.VisualElement>(buttons,"choicesContentContainer");
+                            if(radioLabels==null)report.Error("PS460",path,"Missing generated radio button container.");
+                            else node["choices"]=new JArray(radioLabels.Children().OfType<UIE.RadioButton>().Select(b=>b.text));
+                        }else if(element is UIE.RadioButton radio){
+                            node["value"]=radio.value?1:0;
+                            node["text"]=radio.text;
+                        }
+                    }
+                    if(element is UIE.BaseBoolField flag&&!flag.toggleOnLabelClick){
+                        data["panelGroups"]=true;
+                        node["toggleOnLabelClick"]=false;
+                    }
+                    if(element is UIE.TwoPaneSplitView split){
+                        data["panelPanes"]=true;
+                        node["fixedPaneIndex"]=split.fixedPaneIndex;
+                        node["fixedPaneInitialDimension"]=split.fixedPaneInitialDimension;
+                        node["orientation"]=(int)split.orientation;
+                    }else if(element is UIE.HelpBox help){
+                        data["panelPanes"]=true;
+                        node["text"]=help.text;
+                        node["messageType"]=(int)help.messageType;
+#if UNITY_6000_7_OR_NEWER
+                        node["buttonText"]=help.buttonText;
+                        node["linkText"]=help.linkText;
+                        node["linkHref"]=help.linkHref;
+                        if(!string.IsNullOrEmpty(help.linkHref)){
+                            data["deepLinks"]=true;
+                            data["host"]??=new JObject();
+                        }
+#endif
+                    }else if(element is UIE.TabView pages){
+                        data["panelTabs"]=true;
+                        node["selectedTabIndex"]=pages.selectedTabIndex;
+                        node["reorderable"]=pages.reorderable;
+                    }else if(element is UIE.Tab tab){
+                        data["panelTabs"]=true;
+                        node["label"]=tab.label;
+                        node["closeable"]=tab.closeable;
+                        var icon=tab.iconImage;
+                        if(icon.vectorImage)node["tabIcon"]=ScriptableReference(icon.vectorImage,path+"/iconImage");
+                        else if(icon.GetSelectedImage() is Object asset)node["tabIcon"]=Reference(asset,path+"/iconImage");
+#if UNITY_6000_7_OR_NEWER
+                        else if(!icon.gradient.IsEmpty()){
+                            node["tabGradient"]=SavedGradient(icon.gradient);
+                            data["panelSurfaces"]=true;
+                        }
+#endif
+                    }else if(element is UIE.ToggleButtonGroup group){
+                        data["panelTabs"]=data["i64"]=true;
+                        node["label"]=group.label;
+                        node["multiple"]=group.isMultipleSelection;
+                        node["allowEmpty"]=group.allowEmptySelection;
+                        var bits=group.value;
+                        // JSON numbers cannot represent an arbitrary 64-bit bitset.
+                        node["options"]=new JArray(Enumerable.Range(0,bits.length).Select(i=>bits[i]));
+                    }
                     if(element is UIE.AbstractProgressBar bar){
                         node["title"]=bar.title;node["value"]=bar.value;
                         node["low"]=bar.lowValue;node["high"]=bar.highValue;
@@ -1080,7 +1233,9 @@ namespace PolySpecs.Editor
                             if(tree is UIE.TreeView simple&&simple.itemTemplate)treeOptions["template"]=Reference(simple.itemTemplate,path+"/itemTemplate");
                             if(tree is UIE.MultiColumnTreeView multi)
                                 CaptureColumns(multi.columns,multi.sortColumnDescriptions,multi.sortingMode,node,path,warnings);
-                            if(tree.reorderable||tree.horizontalScrollingEnabled)warnings.Add("TreeView drag reorder or horizontal scrolling");
+                            if(tree.reorderable)data["listDrag"]=true;
+                            treeOptions["reorderable"]=tree.reorderable;
+                            treeOptions["horizontalScrollingEnabled"]=tree.horizontalScrollingEnabled;
                             node["list"]=treeOptions;
                             break;
                     }
@@ -1094,9 +1249,10 @@ namespace PolySpecs.Editor
                     // UXML children added by the application. ProgressBar
                     // exposes the complete subtree, including its USS parts.
                     bool generatedSurface=node["entry"]!=null||node["list"]!=null||element is UIE.Scroller or UIE.BaseSlider<float> or
-                        UIE.SliderInt or UIE.MinMaxSlider or UIE.Toggle or UIE.EnumField or UIE.DropdownField;
+                        UIE.SliderInt or UIE.MinMaxSlider or UIE.Toggle or UIE.EnumField or UIE.DropdownField or UIE.HelpBox or UIE.RadioButton;
+                    var groupHeading=element is UIE.GroupBox?element.Children().FirstOrDefault(c=>c is UIE.Label&&c.ClassListContains(UIE.GroupBox.labelUssClassName)):null;
                     foreach(var child in element.Children().ToArray()){
-                        if(generatedSurface&&UxmlData(child)==null)continue;
+                        if((generatedSurface||child==groupHeading)&&UxmlData(child)==null)continue;
                         children.Add(Element(child,depth+1,inheritedControl||isControl||hasParts));
                     }
                     if(children.Count>0)node["children"]=children;

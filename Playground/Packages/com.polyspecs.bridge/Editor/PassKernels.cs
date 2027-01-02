@@ -51,8 +51,10 @@ namespace PolySpecs.Editor
                 var path=FileUtil.GetPhysicalPath(source);
                 if(!File.Exists(path)||new FileInfo(path).Length>1024*1024)continue;
                 string body=File.ReadAllText(path);
-                if(SampleInput(body)==null)continue;
-                try{CaptureKernel(shader,body,source);}
+                try{
+                    if(RegisterAttachments(shader,body)||SampleInput(body)==null)continue;
+                    CaptureKernel(shader,body,source);
+                }
                 catch(Exception ex){
                     report.Warn("PS194",source,"Cannot measure "+shader.name+" as a full-screen filter. "+ex.Message);
                 }

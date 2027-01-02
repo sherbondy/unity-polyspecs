@@ -50,3 +50,28 @@ test('float vectors are copied across math operators and use per-axis scalar bro
     assert.equal(s.call('System.Single','IsNaN',null,[NaN]),1);
     assert.equal(s.call('System.Single','IsFinite',null,[Infinity]),0);
 });
+
+test('XRI jobs snap the full vector, publish one update later and keep the threshold exclusive',()=>{
+    const s=fixture().state,m=polyMath();
+    function result(kind,a,b,t){
+        const x=s.call(tween+'Primitives.'+kind+'TweenableVariable','.ctor',null,[]);
+        x.Value=a;x.target=b;
+        const handle=()=>s.call(tween+'TweenableVariableBase`1','HandleTween',x,[t]);
+        handle();
+        assert.deepEqual(x.Value,a);
+        handle();
+        return x.Value;
+    }
+    const edge=Math.fround(.0005);
+    assert.equal(result('Float',0,.00048,.2),.00048);
+    assert.equal(result('Float',0,edge,.5),edge*.5);
+    assert.equal(result('Float',1,5,-.5),-1);
+    const pos=m.v(0,0,-.032);
+    assert.deepEqual(result('Vector3',m.v(0,0,-.0317),pos,.5),pos);
+    const pair=m.v2(.0004,.0004);
+    assert.equal(result('Vector2',m.v2(),pair,.5).x,Math.fround(.0002));
+    const a=m.q(0,0,0,0),b=m.q(0,0,0,.00025);
+    assert.deepEqual(result('Vector4',a,b,.1),b);
+    const tint=m.color(.2,.3,.2,.9);
+    assert.deepEqual(result('Color',m.color(.2,.3,.2,.9004),tint,.1),tint);
+});

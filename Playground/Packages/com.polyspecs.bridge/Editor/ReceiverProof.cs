@@ -51,6 +51,7 @@ namespace PolySpecs.Editor
             readonly int[] values;
             readonly bool[] queued;
             readonly int locals;
+            readonly bool[] duplicated;
             readonly IList<Instruction> il;
             bool valid=true;
             static int Local(int slot)=>2+2*slot;
@@ -63,6 +64,7 @@ namespace PolySpecs.Editor
                 inputs=new int[code.Count][];
                 facts=new HashSet<int>[code.Count];
                 queued=new bool[code.Count];
+                duplicated=new bool[code.Count];
                 for(int i=0;i<code.Count;i++){
                     var op=code[i];
                     index.Add(op.offset,i);
@@ -84,11 +86,12 @@ namespace PolySpecs.Editor
                 return id;
             }
 
-            void Edge(int dest,int top,int nonNull=0)
+            void Edge(int dest,int top,int nonNull=0,bool duplicate=false)
             {
                 if((uint)dest>=il.Count||top!=locals+il[dest].height){valid=false;return;}
                 bool add=nonNull>Held&&proven.Add(nonNull);
                 if(inputs[dest]==null){
+                    duplicated[dest]=duplicate;
                     inputs[dest]=new int[top];
                     Array.Copy(values,inputs[dest],top);
                     facts[dest]=new HashSet<int>(proven);
@@ -96,7 +99,8 @@ namespace PolySpecs.Editor
                     var prior=facts[dest];
                     int count=prior.Count;
                     prior.IntersectWith(proven);
-                    bool changed=prior.Count!=count;
+                    bool changed=prior.Count!=count||duplicated[dest]&&!duplicate;
+                    duplicated[dest]&=duplicate;
                     var row=inputs[dest];
                     for(int i=0;i<top;i++){
                         if(row[i]==0||row[i]==values[i])continue;
@@ -171,7 +175,7 @@ namespace PolySpecs.Editor
                     if(op=="br"){Target((int)step.operand,top);continue;}
                     if(op=="dup"){
                         if(top<locals+1||top>=values.Length)return null;
-                        values[top]=values[top-1];Edge(i+1,top+1);continue;
+                        values[top]=values[top-1];Edge(i+1,top+1,duplicate:true);continue;
                     }
                     if(!StackEffect(step,out int pop,out int push)||top-pop<locals||top-pop+push>values.Length)return null;
                     top-=pop;
@@ -186,6 +190,17 @@ namespace PolySpecs.Editor
                             "brtrue"=>x,"brfalse"=>-x,
                             "beq"=>-other,"bne.un"=>other,_=>0
                         };
+                        // A conditional access often checks a copy of a getter
+                        // result (call, dup, brtrue). The surviving stack value
+                        // is the same receiver on every incoming dup edge. A
+                        // second evaluation of that getter has no such proof.
+                        if(duplicated[i]&&top>locals&&x==0&&op is "brtrue" or "brfalse"){
+                            if(op=="brtrue")values[top-1]=Held;
+                            Target((int)step.operand,top);
+                            values[top-1]=op=="brfalse"?Held:0;
+                            Edge(i+1,top);
+                            continue;
+                        }
                         Target((int)step.operand,top,test);
                         Edge(i+1,top,-test);continue;
                     }

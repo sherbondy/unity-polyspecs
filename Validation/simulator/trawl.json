@@ -1,0 +1,103 @@
+{
+  "label": "trawl",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.trawl",
+  "packageSha256": "8253a8456a5632d404d62ee88e7ec2a11607dc4d7da19683700b27942f0be059",
+  "scriptSha256": "7a2afdc53cfb18325106ed19d59f84fe98cee15810ac19c217b8c3ff4bd801e1",
+  "packageBytes": 1067228,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 21,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TrawlClient ready | 6 objects | 0 meshes | 21 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Trawl | 53 checks, 61 measurements PASS"
+  ],
+  "usage": {
+    "id": "1cb235f9579c04793e2694ae756de5ae84cf1b5e481d427446ff01bd677b4e02",
+    "slots": 52,
+    "methods": 21,
+    "bits": "////////8///AQ==",
+    "siteDeclarations": 52,
+    "reached": 50,
+    "emittedMethods": 21,
+    "entered": 21,
+    "enteredPublicDeclarations": 11
+  },
+  "trawl": {
+    "source": [
+      "89a762d645b621bb6bc9fc79eb908d6c8e1d4ab54c5fcd88c7be8c67930bdeef",
+      "54491f93f44791dea2ac4e471b475cb6cfc2865a2e29bb95803e504fb8edab13",
+      "3b36800d5b9de0b3fdea66feb8cf2181f9422b7cd89695a2851ac08efa4c432a",
+      "ee4f638a57a43ea3b7d653b364d016fa844921370a6c6ffd2e6f0176ddb619eb",
+      "721c27ef809ea01c7f3460adc77b7391aec6c75dc3deb388ba3cdac574714077",
+      "93ffab8a460345e4f0538e119cf17b38c2ff9e5bba8bcbf46585cc8ffc5cc5c1"
+    ],
+    "desktop": "BwAAADUAAAARAAAAGwAAACEAAAAmAAAAKQAAADAAAAA9AAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAQQQAAgD8AAHBBAACAPwAAEEEAAIA/AABwQQAAgD8AABBBAACAPwAAcEEAAIA/AAAQQQAAgD8AAHBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "desktopSha256": "d5ce3cc81b4a2828f0c8944165e0156049382b69367ee4607ff4158bd2a43013",
+    "lens": "BwAAADUAAAARAAAAGwAAACEAAAAmAAAAKQAAADAAAAA9AAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAQQQAAgD8AAHBBAACAPwAAEEEAAIA/AABwQQAAgD8AABBBAACAPwAAcEEAAIA/AAAQQQAAgD8AAHBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPw==",
+    "lensSha256": "d5ce3cc81b4a2828f0c8944165e0156049382b69367ee4607ff4158bd2a43013",
+    "summary": [
+      {
+        "stage": "Object search 1",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 2",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 3",
+        "count": 6,
+        "equal": 6,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 4",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 5",
+        "count": 3,
+        "equal": 3,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 6",
+        "count": 7,
+        "equal": 7,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Object search 7",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

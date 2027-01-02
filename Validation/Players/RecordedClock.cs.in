@@ -1,0 +1,66 @@
+    // A capture rate controls Time.deltaTime only. XRI, UI and gesture
+    // predictors also sample wall time. Run the clean reference first,
+    // then sign a Lens with just the observed unscaled clock as input.
+    EditorSceneManager.OpenScene(source, OpenSceneMode.Single);
+    var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+        scenes = new[] { source }, locationPathName = Path.Combine(dir, client + ".app"),
+        target = BuildTarget.StandaloneOSX, extraScriptingDefines = new[] { "POLYSPECS_@SYMBOL@_PLAYER" },
+        options = UnityEditor.BuildOptions.StrictMode
+    });
+    if (result.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        throw new InvalidOperationException("Reference player failed.");
+    var binaries = Path.Combine(dir, client + ".app", "Contents", "MacOS");
+    var executable = Directory.GetFiles(binaries).Single(f => !Path.GetFileName(f).StartsWith("."));
+    if ((File.GetAttributes(executable) & FileAttributes.ReparsePoint) != 0)
+        throw new InvalidOperationException("Expected a local reference player.");
+    var log = Path.Combine(dir, "capture.log");
+    var process = new System.Diagnostics.ProcessStartInfo {
+        FileName = executable, WorkingDirectory = dir, UseShellExecute = false,
+        Arguments = "-batchmode -noaudio -screen-width @Width@ -screen-height @Height@ -screen-fullscreen 0 -logFile \"" + log.Replace("\\","\\\\").Replace("\"","\\\"") + "\""
+    };
+    using (var player = System.Diagnostics.Process.Start(process)) {
+        if (!player.WaitForExit(60000)) {
+            player.Kill();
+            player.WaitForExit();
+            throw new TimeoutException("Timed out collecting reference intervals.");
+        }
+        if (player.ExitCode != 0) throw new InvalidOperationException("Check " + log);
+    }
+@Display@    var ticks = new System.Collections.Generic.List<string>();
+    using (var input = new BinaryReader(File.OpenRead(Path.Combine(dir, "frames.bin")))) {
+        var length = input.BaseStream.Length;
+        if (length == 0 || length % 8 != 0 || length > 900 * 8)
+            throw new InvalidOperationException("Expected one to 900 reference timestamps.");
+        double lastTime = 0;
+        while (input.BaseStream.Position < length) {
+            double sampleTime = input.ReadDouble();
+            if (!(sampleTime >= lastTime && sampleTime - lastTime <= 60))
+                throw new InvalidOperationException("Invalid reference timestamp.");
+            ticks.Add(sampleTime.ToString("G17", System.Globalization.CultureInfo.InvariantCulture));
+            lastTime = sampleTime;
+        }
+    }
+    var trace = File.ReadAllText(Path.GetFullPath("Inputs/@Name@Trace.js"));
+    const string slot = "const timestamps=null;";
+    if (trace.IndexOf(slot, StringComparison.Ordinal) < 0 ||
+        trace.IndexOf(slot, StringComparison.Ordinal) != trace.LastIndexOf(slot, StringComparison.Ordinal))
+        throw new InvalidOperationException("Expected a single timestamp slot.");
+    // Preserve the recording even if export fails. LensBuild requires an
+    // empty destination. All of these paths belong to this fresh build.
+    var desktop = dir + ".reference";
+    Directory.Move(dir, desktop);
+    var playback = Path.Combine(desktop, "Playback.js");
+    File.WriteAllText(playback, trace.Replace(slot,"const timestamps=[" + string.Join(",",ticks) + "];"));
+    EditorSceneManager.OpenScene(source, OpenSceneMode.Single);
+    var report = PolySpecs.Editor.LensBuild.Build(dir, new PolySpecs.Editor.BuildOptions {
+        mode = PolySpecs.Editor.BuildMode.Standalone, packageId = "dev.polyspecs.tests." + client.ToLowerInvariant(),
+        extension = playback, apiUsageFrame = -1, @Configuration@
+    });
+    foreach (var item in Directory.GetFileSystemEntries(desktop)) {
+        var to = Path.Combine(dir, Path.GetFileName(item));
+        if (File.Exists(item)) File.Move(item, to);
+        else Directory.Move(item, to);
+    }
+    Directory.Delete(desktop);
+    if (!report.accepted || !report.signatureVerified)
+        return new { dir, report.Failed, first = report.issues.Where(i => i.severity == "error").Take(5).ToArray() };

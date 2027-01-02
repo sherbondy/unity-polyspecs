@@ -1,0 +1,16 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.7.0",
+  "files": [
+    [
+      "Samples~/URPRenderGraphSamples/Culling/CullingRenderPassRendererFeature.cs",
+      "Assets/Matte/CullingRenderPassRendererFeature.cs",
+      "b5c511bf68de5b280683a5550dd0d831eeb91cb8df8fd7397c7ead36747a17dd"
+    ],
+    [
+      "Samples~/URPRenderGraphSamples/Blit/CopyRenderFeature.cs",
+      "Assets/Matte/CopyRenderFeature.cs",
+      "5f35b88fbd012bf09cc3ea78092a4fa1e9c6c189faabb45baafb07fad87871fb"
+    ]
+  ]
+}
